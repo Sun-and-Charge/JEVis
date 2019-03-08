@@ -1,161 +1,62 @@
 package org.jevis.jeconfig.plugin.Dashboard.widget;
 
 import javafx.application.Platform;
+import javafx.geometry.Side;
+import javafx.scene.chart.PieChart;
 import javafx.scene.image.ImageView;
-import javafx.scene.layout.BorderPane;
 import javafx.scene.paint.Color;
-import javafx.scene.text.Font;
+import org.apache.logging.log4j.LogManager;
+import org.apache.logging.log4j.Logger;
 import org.jevis.api.JEVisDataSource;
-import org.jevis.api.JEVisObject;
-import org.jevis.api.JEVisSample;
 import org.jevis.commons.dataprocessing.ManipulationMode;
 import org.jevis.jeconfig.JEConfig;
 import org.jevis.jeconfig.application.Chart.ChartDataModel;
 import org.jevis.jeconfig.application.Chart.Charts.LineChart;
 import org.jevis.jeconfig.application.Chart.Charts.MultiAxis.MultiAxisLineChart;
-import org.jevis.jeconfig.plugin.Dashboard.datahandler.SampleHandler;
-import org.jevis.jeconfig.plugin.Dashboard.datahandler.SimpleDataHandler;
-
-import java.util.ArrayList;
-import java.util.List;
+import org.jevis.jeconfig.plugin.Dashboard.config.WidgetConfig;
+import org.jevis.jeconfig.plugin.Dashboard.datahandler.DataModelDataHandler;
+import org.joda.time.Interval;
 
 public class ChartWidget extends Widget {
 
-    private final BorderPane rootNode = new BorderPane();
-    ChartDataModel chartDataModel;
-    LineChart lc;
-    private SimpleDataHandler simpleDataHandler;
+    private static final Logger logger = LogManager.getLogger(PieChart.class);
+    public static String WIDGET_ID = "Chart";
+    private LineChart lineChart;
+    private DataModelDataHandler sampleHandler;
+    private ChartDataModel chartDataModel;
 
     public ChartWidget(JEVisDataSource jeVisDataSource) {
-        super(jeVisDataSource);
+        super(jeVisDataSource, new WidgetConfig(WIDGET_ID));
+    }
 
-        simpleDataHandler = new SimpleDataHandler(getDataSource());
-        simpleDataHandler.lastUpdate.addListener((observable, oldValue, newValue) -> {
+    public ChartWidget(JEVisDataSource jeVisDataSource, WidgetConfig config) {
+        super(jeVisDataSource, config);
+    }
 
-            simpleDataHandler.getAttributeMap().forEach((s, jeVisAttribute) -> {
-                List<JEVisSample> samplesList = simpleDataHandler.getValuePropertyMap().get(s);
-                if (!samplesList.isEmpty() && samplesList.size() > 1) {
-                    try {
-                        System.out.println("New samples: " + samplesList);
-                        JEVisObject object = jeVisAttribute.getObject();
 
-                        if (object.getJEVisClassName().equals("Data"))
-                            chartDataModel.setObject(object);
-                        else if (jeVisAttribute.getObject().getJEVisClassName().equals("Clean Data")) {
-                            chartDataModel.setDataProcessor(object);
-                            chartDataModel.setObject(object.getParents().get(0));
-                        }
-
-                        List<Integer> list = new ArrayList<>();
-                        list.add(0);
-                        chartDataModel.setSelectedCharts(list);
-                        chartDataModel.setAttribute(jeVisAttribute);
-                        chartDataModel.setSamples(samplesList);
-
-                        chartDataModel.setSelectedStart(samplesList.get(0).getTimestamp());
-                        chartDataModel.setSelectedEnd(samplesList.get(samplesList.size() - 1).getTimestamp());
-
-                        chartDataModel.setColor(Color.BLUE);
-//                        chartDataModel.setSomethingChanged(false);
-                        Platform.runLater(() -> {
-                            lc.updateChart();
-                            setChartLabel((MultiAxisLineChart) lc.getChart(), config.fontColor.get());
-                        });
-
-                    } catch (Exception ex) {
-                        ex.printStackTrace();
-                    }
-                } else {
-                    System.out.println("no data");
-                }
-                //
-
+    @Override
+    public void update(Interval interval) {
+        logger.info("Update: {}", interval);
+        //if config changed
+        if (config.hasChanged("")) {
+            lineChart.setChartSettings(chart1 -> {
+                MultiAxisLineChart multiAxisLineChart = (MultiAxisLineChart) chart1;
+                multiAxisLineChart.setAnimated(true);
+                multiAxisLineChart.setLegendSide(Side.BOTTOM);
+                multiAxisLineChart.setLegendVisible(true);
 
             });
-        });
 
+            setChartLabel((MultiAxisLineChart) lineChart.getChart(), config.fontColor.get());
+        }
 
-    }
+        sampleHandler.setInterval(interval);
+        sampleHandler.update();
 
-    @Override
-    public SampleHandler getSampleHandler() {
-        System.out.println("getSampleHandler");
-        return simpleDataHandler;
-    }
-
-    @Override
-    public void setBackgroundColor(Color color) {
-
-    }
-
-    @Override
-    public void setTitle(String text) {
-
-    }
-
-    @Override
-    public void setFontColor(Color color) {
-
-    }
-
-    @Override
-    public void setCustomFont(Font font) {
-
-    }
-
-    @Override
-    public ImageView getImagePreview() {
-        return JEConfig.getImage("widget/DonutChart.png", previewSize.getHeight(), previewSize.getWidth());
-    }
-
-    @Override
-    public void update(WidgetData data, boolean hasNewData) {
-
-    }
-
-
-    @Override
-    public void init() {
-        System.out.println("init");
-
-        BorderPane bp = new BorderPane();
-        bp.setStyle("-fx-background-color: transparent");
-
-        chartDataModel = new ChartDataModel();
-
-
-        List<ChartDataModel> chartDataModelList = new ArrayList<>();
-        chartDataModelList.add(chartDataModel);
-        lc = new LineChart(chartDataModelList, false, ManipulationMode.NONE, 0, "");
-
-        MultiAxisLineChart chart = (MultiAxisLineChart) lc.getChart();
-//        chart.setMaxSize(100, 100);
-
-        chart.setMaxSize(config.size.get().getWidth(), config.size.get().getHeight());
-        chart.setPrefSize(config.size.get().getWidth(), config.size.get().getHeight());
-        config.size.addListener((observable, oldValue, newValue) -> {
-            chart.setMaxSize(newValue.getWidth(), newValue.getHeight());
-            chart.setPrefSize(newValue.getWidth(), newValue.getHeight());
-        });
-
-
-        chart.setAnimated(true);
-        chart.setLegendVisible(false);
-
-
-        setChartLabel(chart, config.fontColor.get());
-        config.fontColor.addListener((observable, oldValue, newValue) -> {
-            setChartLabel(chart, newValue);
+        Platform.runLater(() -> {
+            lineChart.updateChart();
 
         });
-
-
-        rootNode.setCenter(lc.getChart());
-        setGraphic(rootNode);
-    }
-
-    @Override
-    public void configChanged() {
 
     }
 
@@ -167,8 +68,30 @@ public class ChartWidget extends Widget {
         chart.getY1Axis().setLabel("");
     }
 
+
+    @Override
+    public void init() {
+
+        sampleHandler = new DataModelDataHandler(getDataSource(), config.getDataHandlerNode());
+        sampleHandler.setMultiSelect(true);
+//        chartDataModel = new ChartDataModel();
+
+
+//        List<ChartDataModel> chartDataModelList = new ArrayList<>();
+//        chartDataModelList.add(chartDataModel);
+        lineChart = new LineChart(sampleHandler.getDataModel(), false, ManipulationMode.NONE, 0, "");
+
+        setGraphic(lineChart.getChart());
+    }
+
+
     @Override
     public String typeID() {
-        return "Chart";
+        return WIDGET_ID;
+    }
+
+    @Override
+    public ImageView getImagePreview() {
+        return JEConfig.getImage("widget/DonutWidget.png", previewSize.getHeight(), previewSize.getWidth());
     }
 }

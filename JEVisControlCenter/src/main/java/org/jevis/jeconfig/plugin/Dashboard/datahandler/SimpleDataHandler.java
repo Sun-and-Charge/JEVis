@@ -18,6 +18,9 @@ import org.jevis.api.JEVisAttribute;
 import org.jevis.api.JEVisDataSource;
 import org.jevis.api.JEVisObject;
 import org.jevis.api.JEVisSample;
+import org.jevis.commons.dataprocessing.AggregationPeriod;
+import org.jevis.commons.dataprocessing.ManipulationMode;
+import org.jevis.commons.dataprocessing.SampleGenerator;
 import org.jevis.jeconfig.application.jevistree.Finder;
 import org.jevis.jeconfig.application.jevistree.JEVisTree;
 import org.jevis.jeconfig.application.jevistree.JEVisTreeFactory;
@@ -28,6 +31,7 @@ import org.jevis.jeconfig.dialog.SelectTargetDialog;
 import org.jevis.jeconfig.plugin.Dashboard.wizzard.Page;
 import org.jevis.jeconfig.tool.Layouts;
 import org.joda.time.DateTime;
+import org.joda.time.Interval;
 
 import java.util.*;
 
@@ -50,6 +54,7 @@ public class SimpleDataHandler extends SampleHandler {
     public SimpleDataHandler(JEVisDataSource jeVisDataSource, JsonNode configNode) {
         super(jeVisDataSource);
         logger.error("Has UUID: {}", uuid.toString());
+
 
         JsonNode attributeNodes = configNode.get("data");
         if (attributeNodes.isArray()) {
@@ -86,6 +91,10 @@ public class SimpleDataHandler extends SampleHandler {
         return attribute.getObjectID() + ":" + attribute.getName();
     }
 
+    public void setInterval(Interval interval) {
+        this.durationProperty.setValue(interval);
+    }
+
     @Override
     public JsonNode toJsonNode() {
         ArrayNode dataArrayNode = JsonNodeFactory.instance.arrayNode();
@@ -113,20 +122,32 @@ public class SimpleDataHandler extends SampleHandler {
         logger.error("Update Samples: {} -> {}", uuid.toString(), durationProperty.getValue());
         logger.error("AttributeMap: {}", attributeMap.size());
         attributeMap.forEach((s, jeVisAttribute) -> {
-            System.out.println("Update -> " + s);
-            getDataSource().reloadAttribute(jeVisAttribute);
-            List<JEVisSample> newSample = jeVisAttribute.getSamples(durationProperty.getValue().getStart(), durationProperty.getValue().getEnd());
-            if (newSample != null && !newSample.isEmpty()) {
-                try {
-                    System.out.println("newSamples:" + newSample.size());
-                    valueMap.put(s, newSample);
-                } catch (Exception ex) {
-                    ex.printStackTrace();
-                }
-            } else {
-                System.out.println("no new Samples");
-            }
+            try {
+                System.out.println("Update -> " + s);
+                getDataSource().reloadAttribute(jeVisAttribute);
+                ManipulationMode manMode = ManipulationMode.TOTAL;
+                AggregationPeriod aggregationPeriod = AggregationPeriod.DAILY;
 
+                SampleGenerator sg = new SampleGenerator(
+                        jeVisAttribute.getDataSource(), jeVisAttribute.getObject()
+                        , jeVisAttribute, durationProperty.getValue().getStart(), durationProperty.getValue().getEnd()
+                        , manMode, aggregationPeriod);
+
+                List<JEVisSample> newSample = sg.getAggregatedSamples(sg.generateSamples());
+//                List<JEVisSample> newSample = jeVisAttribute.getSamples(durationProperty.getValue().getStart(), durationProperty.getValue().getEnd());
+                if (newSample != null && !newSample.isEmpty()) {
+                    try {
+                        System.out.println("newSamples:" + newSample);
+                        valueMap.put(s, newSample);
+                    } catch (Exception ex) {
+                        ex.printStackTrace();
+                    }
+                } else {
+                    System.out.println("no new Samples");
+                }
+            } catch (Exception ex) {
+
+            }
         });
         lastUpdate.setValue(new DateTime());
     }
