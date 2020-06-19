@@ -27,13 +27,13 @@ import java.util.List;
 public class MeterDialog {
     private static final Logger logger = LogManager.getLogger(MeterDialog.class);
     private final JEVisClass jeVisClass;
-    private List<JEVisClass> possibleParents = new ArrayList<>();
-    private JEVisDataSource ds;
+    private final List<JEVisClass> possibleParents = new ArrayList<>();
+    private final JEVisDataSource ds;
     private Response response;
     private Stage stage;
     private GridPane gp;
     private JEVisObject newObject;
-    private List<AttributeEditor> attributeEditors = new ArrayList<>();
+    private final List<AttributeEditor> attributeEditors = new ArrayList<>();
     private String name;
 
     public MeterDialog(JEVisDataSource ds, JEVisClass jeVisClass) {
@@ -43,20 +43,15 @@ public class MeterDialog {
         try {
             for (JEVisClass aClass : ds.getJEVisClasses()) {
                 List<JEVisClassRelationship> relationships = aClass.getRelationships(3);
-                int count = 0;
 
                 for (JEVisClassRelationship jeVisClassRelationship : relationships) {
                     if (jeVisClassRelationship.getStart() != null && jeVisClassRelationship.getEnd() != null) {
-                        if (jeVisClassRelationship.getStart().equals(jeVisClass) && jeVisClassRelationship.getEnd().equals(aClass)) {
-                            count++;
-                        } else if (jeVisClassRelationship.getStart().equals(aClass) && jeVisClassRelationship.getEnd().equals(jeVisClass)) {
-                            count++;
+                        if (jeVisClassRelationship.getStart() != null && jeVisClassRelationship.getEnd() != null) {
+                            if (jeVisClassRelationship.getStart().equals(jeVisClass) && jeVisClassRelationship.getEnd().equals(aClass)) {
+                                possibleParents.add(aClass);
+                            }
                         }
                     }
-                }
-
-                if (count == 2) {
-                    possibleParents.add(aClass);
                 }
             }
         } catch (JEVisException e) {
