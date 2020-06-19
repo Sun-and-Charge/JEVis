@@ -101,7 +101,7 @@ public class MeterPlugin implements Plugin {
                 Platform.runLater(() -> {
                     if (selectedItem != null && selectedItem.getContent() instanceof TableView) {
 
-                        TableView<MeterRow> tableView = (TableView<MeterRow>) selectedItem.getContent();
+                        TableView<RegisterTableRow> tableView = (TableView<RegisterTableRow>) selectedItem.getContent();
 
                         if (tableView.getSelectionModel().getSelectedItem() != null) {
                             Platform.runLater(() -> replaceButton.setDisable(false));
@@ -119,8 +119,8 @@ public class MeterPlugin implements Plugin {
 
     }
 
-    public static void autoFitTable(TableView<MeterRow> tableView) {
-        for (TableColumn<MeterRow, ?> column : tableView.getColumns()) {
+    public static void autoFitTable(TableView<RegisterTableRow> tableView) {
+        for (TableColumn<RegisterTableRow, ?> column : tableView.getColumns()) {
 //            if (column.isVisible()) {
             try {
                 if (tableView.getSkin() != null) {
@@ -132,11 +132,11 @@ public class MeterPlugin implements Plugin {
         }
     }
 
-    private void createColumns(TableView<MeterRow> tableView, JEVisClass jeVisClass) {
+    private void createColumns(TableView<RegisterTableRow> tableView, JEVisClass jeVisClass) {
 
         try {
             if (isMultiSite()) {
-                TableColumn<MeterRow, String> multiSiteColumn = new TableColumn<>(I18n.getInstance().getString("plugin.meters.table.measurementpoint.columnsite"));
+                TableColumn<RegisterTableRow, String> multiSiteColumn = new TableColumn<>(I18n.getInstance().getString("plugin.meters.table.measurementpoint.columnsite"));
                 multiSiteColumn.setCellValueFactory(param -> new ReadOnlyObjectWrapper<>(objectRelations.getObjectPath(param.getValue().getObject())));
                 multiSiteColumn.setStyle("-fx-alignment: CENTER-LEFT;");
                 multiSiteColumn.setSortable(false);
@@ -144,7 +144,7 @@ public class MeterPlugin implements Plugin {
                 tableView.getColumns().add(multiSiteColumn);
             }
 
-            TableColumn<MeterRow, String> nameColumn = new TableColumn<>(I18n.getInstance().getString("plugin.meters.table.measurementpoint.columnname"));
+            TableColumn<RegisterTableRow, String> nameColumn = new TableColumn<>(I18n.getInstance().getString("plugin.meters.table.measurementpoint.columnname"));
             nameColumn.setCellValueFactory(param -> new ReadOnlyObjectWrapper<>(param.getValue().getObject().getName()));
             nameColumn.setStyle("-fx-alignment: CENTER-LEFT;");
             nameColumn.setSortable(false);
@@ -160,7 +160,7 @@ public class MeterPlugin implements Plugin {
             JEVisType measuringPointName = jeVisClass.getType("Measuring Point Name");
 
             for (JEVisType type : jeVisClass.getTypes()) {
-                TableColumn<MeterRow, JEVisAttribute> column = new TableColumn<>(I18nWS.getInstance().getTypeName(jeVisClass.getName(), type.getName()));
+                TableColumn<RegisterTableRow, JEVisAttribute> column = new TableColumn<>(I18nWS.getInstance().getTypeName(jeVisClass.getName(), type.getName()));
                 column.setStyle("-fx-alignment: CENTER;");
                 column.setSortable(false);
                 if (type.equals(locationType) || type.equals(measuringPointIdType) || type.equals(measuringPointName)) {
@@ -209,14 +209,14 @@ public class MeterPlugin implements Plugin {
                 tableView.getColumns().add(column);
 
                 if (type.equals(onlineIdType) && true == false) {
-                    TableColumn<MeterRow, Object> multiplierColumn = new TableColumn<>(I18nWS.getInstance().getTypeName(cleanDataClass.getName(), multiplierType.getName()));
+                    TableColumn<RegisterTableRow, Object> multiplierColumn = new TableColumn<>(I18nWS.getInstance().getTypeName(cleanDataClass.getName(), multiplierType.getName()));
                     multiplierColumn.setStyle("-fx-alignment: CENTER;");
                     multiplierColumn.setId(multiplierType.getName());
                     multiplierColumn.setCellValueFactory(param -> new ReadOnlyObjectWrapper<>(param.getValue().getObject()));
-                    multiplierColumn.setCellFactory(new Callback<TableColumn<MeterRow, Object>, TableCell<MeterRow, Object>>() {
+                    multiplierColumn.setCellFactory(new Callback<TableColumn<RegisterTableRow, Object>, TableCell<RegisterTableRow, Object>>() {
                         @Override
-                        public TableCell<MeterRow, Object> call(TableColumn<MeterRow, Object> param) {
-                            return new TableCell<MeterRow, Object>() {
+                        public TableCell<RegisterTableRow, Object> call(TableColumn<RegisterTableRow, Object> param) {
+                            return new TableCell<RegisterTableRow, Object>() {
                                 @Override
                                 protected void updateItem(Object item, boolean empty) {
                                     super.updateItem(item, empty);
@@ -225,8 +225,8 @@ public class MeterPlugin implements Plugin {
                                         setText(null);
                                         setGraphic(null);
                                     } else {
-                                        MeterRow meterRow = (MeterRow) getTableRow().getItem();
-                                        JEVisAttribute jeVisAttribute = meterRow.getAttributeMap().get(multiplierType);
+                                        RegisterTableRow registerTableRow = (RegisterTableRow) getTableRow().getItem();
+                                        JEVisAttribute jeVisAttribute = registerTableRow.getAttributeMap().get(multiplierType);
 
                                         if (jeVisAttribute != null) {
                                             String hash = jeVisAttribute.getObject().getID() + ":" + jeVisAttribute.getName();
@@ -271,11 +271,11 @@ public class MeterPlugin implements Plugin {
         return false;
     }
 
-    private Callback<TableColumn<MeterRow, JEVisAttribute>, TableCell<MeterRow, JEVisAttribute>> valueCellDateTime() {
-        return new Callback<TableColumn<MeterRow, JEVisAttribute>, TableCell<MeterRow, JEVisAttribute>>() {
+    private Callback<TableColumn<RegisterTableRow, JEVisAttribute>, TableCell<RegisterTableRow, JEVisAttribute>> valueCellDateTime() {
+        return new Callback<TableColumn<RegisterTableRow, JEVisAttribute>, TableCell<RegisterTableRow, JEVisAttribute>>() {
             @Override
-            public TableCell<MeterRow, JEVisAttribute> call(TableColumn<MeterRow, JEVisAttribute> param) {
-                return new TableCell<MeterRow, JEVisAttribute>() {
+            public TableCell<RegisterTableRow, JEVisAttribute> call(TableColumn<RegisterTableRow, JEVisAttribute> param) {
+                return new TableCell<RegisterTableRow, JEVisAttribute>() {
                     @Override
                     protected void updateItem(JEVisAttribute item, boolean empty) {
                         super.updateItem(item, empty);
@@ -340,11 +340,11 @@ public class MeterPlugin implements Plugin {
         };
     }
 
-    private Callback<TableColumn<MeterRow, JEVisAttribute>, TableCell<MeterRow, JEVisAttribute>> valueCellTargetSelection() {
-        return new Callback<TableColumn<MeterRow, JEVisAttribute>, TableCell<MeterRow, JEVisAttribute>>() {
+    private Callback<TableColumn<RegisterTableRow, JEVisAttribute>, TableCell<RegisterTableRow, JEVisAttribute>> valueCellTargetSelection() {
+        return new Callback<TableColumn<RegisterTableRow, JEVisAttribute>, TableCell<RegisterTableRow, JEVisAttribute>>() {
             @Override
-            public TableCell<MeterRow, JEVisAttribute> call(TableColumn<MeterRow, JEVisAttribute> param) {
-                return new TableCell<MeterRow, JEVisAttribute>() {
+            public TableCell<RegisterTableRow, JEVisAttribute> call(TableColumn<RegisterTableRow, JEVisAttribute> param) {
+                return new TableCell<RegisterTableRow, JEVisAttribute>() {
                     @Override
                     protected void updateItem(JEVisAttribute item, boolean empty) {
                         super.updateItem(item, empty);
@@ -352,7 +352,7 @@ public class MeterPlugin implements Plugin {
                             setText(null);
                             setGraphic(null);
                         } else {
-                            MeterRow meterRow = (MeterRow) getTableRow().getItem();
+                            RegisterTableRow registerTableRow = (RegisterTableRow) getTableRow().getItem();
 
                             Button manSampleButton = new Button("", JEConfig.getImage("if_textfield_add_64870.png", tableIconSize, tableIconSize));
                             manSampleButton.setDisable(true);
@@ -549,11 +549,11 @@ public class MeterPlugin implements Plugin {
         return foundTarget;
     }
 
-    private Callback<TableColumn<MeterRow, JEVisAttribute>, TableCell<MeterRow, JEVisAttribute>> valueCellString() {
-        return new Callback<TableColumn<MeterRow, JEVisAttribute>, TableCell<MeterRow, JEVisAttribute>>() {
+    private Callback<TableColumn<RegisterTableRow, JEVisAttribute>, TableCell<RegisterTableRow, JEVisAttribute>> valueCellString() {
+        return new Callback<TableColumn<RegisterTableRow, JEVisAttribute>, TableCell<RegisterTableRow, JEVisAttribute>>() {
             @Override
-            public TableCell<MeterRow, JEVisAttribute> call(TableColumn<MeterRow, JEVisAttribute> param) {
-                return new TableCell<MeterRow, JEVisAttribute>() {
+            public TableCell<RegisterTableRow, JEVisAttribute> call(TableColumn<RegisterTableRow, JEVisAttribute> param) {
+                return new TableCell<RegisterTableRow, JEVisAttribute>() {
                     @Override
                     protected void updateItem(JEVisAttribute item, boolean empty) {
                         super.updateItem(item, empty);
@@ -561,11 +561,11 @@ public class MeterPlugin implements Plugin {
                             setText(null);
                             setGraphic(null);
                         } else {
-                            MeterRow meterRow = (MeterRow) getTableRow().getItem();
+                            RegisterTableRow registerTableRow = (RegisterTableRow) getTableRow().getItem();
 
                             JFXTextField textField = new JFXTextField();
                             try {
-                                JEVisAttribute attribute = meterRow.getAttributeMap().get(item.getType());
+                                JEVisAttribute attribute = registerTableRow.getAttributeMap().get(item.getType());
                                 if (attribute != null && attribute.hasSample()) {
                                     textField.setText(attribute.getLatestSample().getValueAsString());
                                 }
@@ -597,20 +597,20 @@ public class MeterPlugin implements Plugin {
         };
     }
 
-    private Callback<TableColumn<MeterRow, JEVisAttribute>, TableCell<MeterRow, JEVisAttribute>> valueCellStringPassword() {
+    private Callback<TableColumn<RegisterTableRow, JEVisAttribute>, TableCell<RegisterTableRow, JEVisAttribute>> valueCellStringPassword() {
         return null;
     }
 
-    private Callback<TableColumn<MeterRow, JEVisAttribute>, TableCell<MeterRow, JEVisAttribute>> valueCellBoolean() {
+    private Callback<TableColumn<RegisterTableRow, JEVisAttribute>, TableCell<RegisterTableRow, JEVisAttribute>> valueCellBoolean() {
         return null;
     }
 
-    private Callback<TableColumn<MeterRow, JEVisAttribute>, TableCell<MeterRow, JEVisAttribute>> valueCellFile() {
-        return new Callback<TableColumn<MeterRow, JEVisAttribute>, TableCell<MeterRow, JEVisAttribute>>() {
+    private Callback<TableColumn<RegisterTableRow, JEVisAttribute>, TableCell<RegisterTableRow, JEVisAttribute>> valueCellFile() {
+        return new Callback<TableColumn<RegisterTableRow, JEVisAttribute>, TableCell<RegisterTableRow, JEVisAttribute>>() {
 
             @Override
-            public TableCell<MeterRow, JEVisAttribute> call(TableColumn<MeterRow, JEVisAttribute> param) {
-                return new TableCell<MeterRow, JEVisAttribute>() {
+            public TableCell<RegisterTableRow, JEVisAttribute> call(TableColumn<RegisterTableRow, JEVisAttribute> param) {
+                return new TableCell<RegisterTableRow, JEVisAttribute>() {
 
                     @Override
                     protected void updateItem(JEVisAttribute item, boolean empty) {
@@ -782,11 +782,11 @@ public class MeterPlugin implements Plugin {
         });
     }
 
-    private Callback<TableColumn<MeterRow, JEVisAttribute>, TableCell<MeterRow, JEVisAttribute>> valueCellDouble() {
-        return new Callback<TableColumn<MeterRow, JEVisAttribute>, TableCell<MeterRow, JEVisAttribute>>() {
+    private Callback<TableColumn<RegisterTableRow, JEVisAttribute>, TableCell<RegisterTableRow, JEVisAttribute>> valueCellDouble() {
+        return new Callback<TableColumn<RegisterTableRow, JEVisAttribute>, TableCell<RegisterTableRow, JEVisAttribute>>() {
             @Override
-            public TableCell<MeterRow, JEVisAttribute> call(TableColumn<MeterRow, JEVisAttribute> param) {
-                return new TableCell<MeterRow, JEVisAttribute>() {
+            public TableCell<RegisterTableRow, JEVisAttribute> call(TableColumn<RegisterTableRow, JEVisAttribute> param) {
+                return new TableCell<RegisterTableRow, JEVisAttribute>() {
 
                     @Override
                     protected void updateItem(JEVisAttribute item, boolean empty) {
@@ -795,11 +795,11 @@ public class MeterPlugin implements Plugin {
                             setText(null);
                             setGraphic(null);
                         } else {
-                            MeterRow meterRow = (MeterRow) getTableRow().getItem();
+                            RegisterTableRow registerTableRow = (RegisterTableRow) getTableRow().getItem();
 
                             JFXTextField textField = new JFXTextField();
                             try {
-                                JEVisAttribute attribute = meterRow.getAttributeMap().get(item.getType());
+                                JEVisAttribute attribute = registerTableRow.getAttributeMap().get(item.getType());
                                 if (attribute != null && attribute.hasSample()) {
                                     textField.setText(attribute.getLatestSample().getValueAsDouble().toString());
                                 }
@@ -858,11 +858,11 @@ public class MeterPlugin implements Plugin {
         };
     }
 
-    private Callback<TableColumn<MeterRow, JEVisAttribute>, TableCell<MeterRow, JEVisAttribute>> valueCellInteger() {
-        return new Callback<TableColumn<MeterRow, JEVisAttribute>, TableCell<MeterRow, JEVisAttribute>>() {
+    private Callback<TableColumn<RegisterTableRow, JEVisAttribute>, TableCell<RegisterTableRow, JEVisAttribute>> valueCellInteger() {
+        return new Callback<TableColumn<RegisterTableRow, JEVisAttribute>, TableCell<RegisterTableRow, JEVisAttribute>>() {
             @Override
-            public TableCell<MeterRow, JEVisAttribute> call(TableColumn<MeterRow, JEVisAttribute> param) {
-                return new TableCell<MeterRow, JEVisAttribute>() {
+            public TableCell<RegisterTableRow, JEVisAttribute> call(TableColumn<RegisterTableRow, JEVisAttribute> param) {
+                return new TableCell<RegisterTableRow, JEVisAttribute>() {
                     @Override
                     protected void updateItem(JEVisAttribute item, boolean empty) {
                         super.updateItem(item, empty);
@@ -870,11 +870,11 @@ public class MeterPlugin implements Plugin {
                             setText(null);
                             setGraphic(null);
                         } else {
-                            MeterRow meterRow = (MeterRow) getTableRow().getItem();
+                            RegisterTableRow registerTableRow = (RegisterTableRow) getTableRow().getItem();
 
                             JFXTextField textField = new JFXTextField();
                             try {
-                                JEVisAttribute attribute = meterRow.getAttributeMap().get(item.getType());
+                                JEVisAttribute attribute = registerTableRow.getAttributeMap().get(item.getType());
                                 if (attribute != null && attribute.hasSample()) {
                                     textField.setText(attribute.getLatestSample().getValueAsDouble().toString());
                                 }
@@ -950,7 +950,7 @@ public class MeterPlugin implements Plugin {
         GlobalToolBar.changeBackgroundOnHoverUsingBinding(replaceButton);
         replaceButton.setOnAction(event -> {
             JEVisClassTab selectedItem = (JEVisClassTab) tabPane.getSelectionModel().getSelectedItem();
-            TableView<MeterRow> tableView = (TableView<MeterRow>) selectedItem.getContent();
+            TableView<RegisterTableRow> tableView = (TableView<RegisterTableRow>) selectedItem.getContent();
 
             MeterDialog meterDialog = new MeterDialog(ds, selectedItem.getJeVisClass());
             if (meterDialog.showReplaceWindow(tableView.getSelectionModel().getSelectedItem().getObject()) == Response.OK) {
@@ -972,7 +972,7 @@ public class MeterPlugin implements Plugin {
 
         printButton.setOnAction(event -> {
             Tab selectedItem = tabPane.getSelectionModel().getSelectedItem();
-            TableView<MeterRow> tableView = (TableView<MeterRow>) selectedItem.getContent();
+            TableView<RegisterTableRow> tableView = (TableView<RegisterTableRow>) selectedItem.getContent();
 
             Printer printer = null;
             ObservableSet<Printer> printers = Printer.getAllPrinters();
@@ -1145,7 +1145,7 @@ public class MeterPlugin implements Plugin {
                 break;
             case Constants.Plugin.Command.DELETE:
                 Tab selectedItem = tabPane.getSelectionModel().getSelectedItem();
-                TableView<MeterRow> tableView = (TableView<MeterRow>) selectedItem.getContent();
+                TableView<RegisterTableRow> tableView = (TableView<RegisterTableRow>) selectedItem.getContent();
 
                 JEVisObject object = tableView.getSelectionModel().getSelectedItem().getObject();
 
@@ -1246,7 +1246,7 @@ public class MeterPlugin implements Plugin {
                 Task<JEVisClassTab> task = new Task<JEVisClassTab>() {
                     @Override
                     protected JEVisClassTab call() {
-                        TableView<MeterRow> tableView = new TableView<>();
+                        TableView<RegisterTableRow> tableView = new TableView<>();
                         JEVisClassTab tab = new JEVisClassTab();
                         List<JEVisObject> listObjects = allMeters.get(jeVisClass);
 
@@ -1258,7 +1258,7 @@ public class MeterPlugin implements Plugin {
 
                             tableView.setFixedCellSize(EDITOR_MAX_HEIGHT);
                             tableView.setSortPolicy(param -> {
-                                Comparator<MeterRow> comparator = (t1, t2) -> ac.compare(t1.getObject().getName(), t2.getObject().getName());
+                                Comparator<RegisterTableRow> comparator = (t1, t2) -> ac.compare(t1.getObject().getName(), t2.getObject().getName());
                                 FXCollections.sort(tableView.getItems(), comparator);
                                 return true;
                             });
@@ -1275,7 +1275,7 @@ public class MeterPlugin implements Plugin {
                                 }
                             });
 
-                            List<MeterRow> meterRows = new ArrayList<>();
+                            List<RegisterTableRow> registerTableRows = new ArrayList<>();
                             JEVisType onlineIdType = jeVisClass.getType("Online ID");
                             JEVisClass cleanDataClass = ds.getJEVisClass("Clean Data");
                             JEVisType multiplierType = cleanDataClass.getType("Value Multiplier");
@@ -1314,11 +1314,11 @@ public class MeterPlugin implements Plugin {
                                     }
                                 }
 
-                                MeterRow tableData = new MeterRow(map, meterObject);
-                                meterRows.add(tableData);
+                                RegisterTableRow tableData = new RegisterTableRow(map, meterObject);
+                                registerTableRows.add(tableData);
                             }
 
-                            tableView.getItems().setAll(meterRows);
+                            tableView.getItems().setAll(registerTableRows);
                             this.succeeded();
                         } catch (Exception e) {
                             logger.error(e);
