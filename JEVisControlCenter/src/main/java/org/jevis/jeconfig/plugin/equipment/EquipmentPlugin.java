@@ -143,21 +143,14 @@ public class EquipmentPlugin implements Plugin {
     private void createColumns(TableView<RegisterTableRow> tableView, JEVisClass jeVisClass) {
 
         try {
-            if (isMultiSite()) {
-                TableColumn<RegisterTableRow, String> multiSiteColumn = new TableColumn<>(I18n.getInstance().getString("plugin.meters.table.measurementpoint.columnsite"));
-                multiSiteColumn.setCellValueFactory(param -> new ReadOnlyObjectWrapper<>(objectRelations.getObjectPath(param.getValue().getObject())));
-                multiSiteColumn.setStyle("-fx-alignment: CENTER-LEFT;");
-                multiSiteColumn.setSortable(false);
-
-                tableView.getColumns().add(multiSiteColumn);
-            }
-
-            TableColumn<RegisterTableRow, String> nameColumn = new TableColumn<>(I18n.getInstance().getString("plugin.equipment.table.equipment.columnname"));
-            nameColumn.setCellValueFactory(param -> new ReadOnlyObjectWrapper<>(param.getValue().getObject().getName()));
+            TableColumn<RegisterTableRow, String> nameColumn = new TableColumn<>(I18n.getInstance().getString("plugin.meters.table.measurementpoint.columnname"));
+            nameColumn.setCellValueFactory(param -> new ReadOnlyObjectWrapper<>(param.getValue().getName()));
             nameColumn.setStyle("-fx-alignment: CENTER-LEFT;");
-            nameColumn.setSortable(false);
+            nameColumn.setSortable(true);
+            nameColumn.setSortType(TableColumn.SortType.ASCENDING);
 
             tableView.getColumns().add(nameColumn);
+            tableView.getSortOrder().addAll(nameColumn);
 
 
             for (JEVisType type : jeVisClass.getTypes()) {
