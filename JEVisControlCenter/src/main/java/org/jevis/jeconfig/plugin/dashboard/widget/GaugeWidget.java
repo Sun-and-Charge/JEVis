@@ -3,6 +3,7 @@ package org.jevis.jeconfig.plugin.dashboard.widget;
 import com.fasterxml.jackson.databind.node.ObjectNode;
 import com.google.common.util.concurrent.AtomicDouble;
 import com.jfoenix.controls.JFXTextField;
+import eu.hansolo.medusa.Gauge;
 import eu.hansolo.medusa.GaugeBuilder;
 import eu.hansolo.medusa.Section;
 import javafx.application.Platform;
@@ -17,6 +18,7 @@ import javafx.scene.control.Label;
 import javafx.scene.image.ImageView;
 import javafx.scene.input.MouseButton;
 import javafx.scene.layout.GridPane;
+import javafx.scene.paint.Color;
 import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
 import org.jevis.api.JEVisObject;
@@ -54,7 +56,7 @@ public class GaugeWidget extends Widget implements DataModelWidget {
 
     private static final Logger logger = LogManager.getLogger(GaugeWidget.class);
     public static String WIDGET_ID = "Gauge";
-    private eu.hansolo.medusa.Gauge gauge;// = GaugeBuilder.create().animated(false).build();
+    private eu.hansolo.medusa.Gauge gauge;
     private DataModelDataHandler sampleHandler;
     private final DoubleProperty displayedSample = new SimpleDoubleProperty(Double.NaN);
     private final StringProperty displayedUnit = new SimpleStringProperty("");
@@ -96,19 +98,18 @@ public class GaugeWidget extends Widget implements DataModelWidget {
 
 
         Platform.runLater(() -> {
-//            this.label.setText(I18n.getInstance().getString("plugin.dashboard.loading"));
-//        });
-//
+
             String widgetUUID = "-1";
-//
-//
             AtomicDouble total = new AtomicDouble(Double.MIN_VALUE);
-            //try {
             widgetUUID = getConfig().getUuid() + "";
+
             this.sampleHandler.setAutoAggregation(true);
-            this.sampleHandler.setInterval(interval);
+
+
+            setIntervallForLastValue(interval);
             this.sampleHandler.update();
             if (!this.sampleHandler.getDataModel().isEmpty()) {
+
                 ChartDataRow dataModel = this.sampleHandler.getDataModel().get(0);
                 dataModel.setCustomWorkDay(customWorkday);
                 List<JEVisSample> results;
@@ -129,10 +130,37 @@ public class GaugeWidget extends Widget implements DataModelWidget {
 
                     }
 
+                } else {
+                    gauge.setValue(0);
                 }
 
             }
         });
+    }
+
+    private void setIntervallForLastValue(Interval interval) {
+        if (this.getDataHandler().getTimeFrameFactory() != null) {
+            if (!this.getControl().getAllTimeFrames().getAll().contains(this.getDataHandler().getTimeFrameFactory()) && sampleHandler != null) {
+                sampleHandler.durationPropertyProperty().setValue(this.sampleHandler.getDashboardControl().getInterval());
+                sampleHandler.update();
+                if (this.sampleHandler.getDataModel().get(0).getSamples().size() > 0) {
+                    Interval interval1 = null;
+                    try {
+                        interval1 = new Interval(this.sampleHandler.getDataModel().get(0).getSamples().get(this.sampleHandler.getDataModel().get(0).getSamples().size() - 1).getTimestamp().minusMinutes(1), this.sampleHandler.getDataModel().get(0).getSamples().get(this.sampleHandler.getDataModel().get(0).getSamples().size() - 1).getTimestamp());
+                        sampleHandler.durationPropertyProperty().setValue(interval1);
+                    } catch (Exception e) {
+                        throw new RuntimeException(e);
+                    }
+                }
+
+
+            } else {
+                this.sampleHandler.setInterval(interval);
+            }
+        } else {
+            this.sampleHandler.setInterval(interval);
+        }
+
     }
 
     private void updateText() {
@@ -142,6 +170,17 @@ public class GaugeWidget extends Widget implements DataModelWidget {
             gauge.setUnitColor(this.config.getFontColor());
             gauge.setValueColor(this.config.getFontColor());
             gauge.setDecimals(this.config.getDecimals());
+
+            if (!gaugeSettings.isShowTitle()) {
+                gauge.setTitle("");
+            }
+            if (!gaugeSettings.isShowUnit()) {
+                gauge.setUnit("");
+            }
+            if (!gaugeSettings.isShowValue()) {
+                gauge.setValueColor(Color.valueOf("#ffffff00"));
+            }
+
         }
     }
 
@@ -168,8 +207,6 @@ public class GaugeWidget extends Widget implements DataModelWidget {
 
     @Override
     public void updateLayout() {
-        //updateText();
-        //updateSkin();
     }
 
     @Override
@@ -187,9 +224,11 @@ public class GaugeWidget extends Widget implements DataModelWidget {
 
         Optional<ButtonType> result = widgetConfigDialog.showAndWait();
         if (result.isPresent() && result.get() == ButtonType.OK) {
+            logger.debug("OK Pressed {}", this);
             try {
                 widgetConfigDialog.commitSettings();
                 control.updateWidget(this);
+                updateConfig();
             } catch (Exception ex) {
                 logger.error(ex);
             }
@@ -210,16 +249,21 @@ public class GaugeWidget extends Widget implements DataModelWidget {
 
     @Override
     public void updateConfig() {
-        Platform.runLater(() -> {
-            updateText();
-            updateSkin();
-        });
+        try {
+            logger.debug("UpdateConfig");
+            Platform.runLater(() -> {
+                updateText();
+                updateSkin();
+            });
+        } catch (Exception e) {
+            e.printStackTrace();
+        }
+
 
     }
 
     private void updateSkin() {
         if (gauge != null) {
-            gauge.setSkinType(eu.hansolo.medusa.Gauge.SkinType.SIMPLE_SECTION);
             if (gaugeSettings != null) {
 
                 if (gaugeSettings.isInPercent()) {
@@ -258,18 +302,21 @@ public class GaugeWidget extends Widget implements DataModelWidget {
     public void init() {
         logger.debug("init Value Widget: " + getConfig().getUuid());
 
-        gauge = GaugeBuilder.create().animated(false).build();
+        gauge = GaugeBuilder.create().animated(false).skinType(Gauge.SkinType.SIMPLE_SECTION).startFromZero(false).build();
         gauge.setPrefWidth(25);
         gauge.setPrefHeight(25);
-        gauge.setMinWidth(25);
-        gauge.setMinHeight(25);
 
-        this.sampleHandler = new DataModelDataHandler(getDataSource(), this.control, this.config.getConfigNode(WidgetConfig.DATA_HANDLER_NODE), WIDGET_ID);
+        this.sampleHandler = new DataModelDataHandler(getDataSource(), this.control, this.config.getConfigNode(WidgetConfig.DATA_HANDLER_NODE), this.getId());
         this.sampleHandler.setMultiSelect(false);
 
         logger.debug("Value.init() [{}] {}", config.getUuid(), this.config.getConfigNode(GAUGE_DESIGN_NODE_NAME));
         try {
             this.gaugeSettings = new GaugePojo(this.control, this.config.getConfigNode(GAUGE_DESIGN_NODE_NAME));
+            if (sampleHandler.getDataModel().size() > 0) {
+                if (sampleHandler.getDataModel().get(0) != null) {
+                    displayedUnit.setValue(sampleHandler.getDataModel().get(0).getUnitLabel());
+                }
+            }
         } catch (Exception ex) {
             logger.error(ex);
             ex.printStackTrace();
@@ -356,7 +403,7 @@ public class GaugeWidget extends Widget implements DataModelWidget {
             }
         });
 
-        System.out.println("init() done");
+
     }
 
 
