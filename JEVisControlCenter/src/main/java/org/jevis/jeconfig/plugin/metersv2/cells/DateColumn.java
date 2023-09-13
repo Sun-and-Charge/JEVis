@@ -8,6 +8,7 @@ import org.jevis.api.JEVisType;
 import org.jevis.commons.DatabaseHelper;
 import org.jevis.jeconfig.application.table.DateTimeColumnCell;
 import org.jevis.jeconfig.application.table.ShortColumnCell;
+import org.jevis.jeconfig.plugin.metersv2.data.JEVisTypeWrapper;
 import org.jevis.jeconfig.plugin.metersv2.data.MeterData;
 import org.joda.time.DateTime;
 import org.joda.time.format.DateTimeFormat;
@@ -19,21 +20,21 @@ public class DateColumn extends TableColumn<MeterData, DateTime > {
         super(s);
 
         this.setCellValueFactory(param -> {
-            if (param.getValue().getJeVisAttributeJEVisSampleMap().get(jeVisType) != null && param.getValue().getJeVisAttributeJEVisSampleMap().get(jeVisType).isPresent()) {
+            if (param.getValue().getJeVisAttributeJEVisSampleMap().get(new JEVisTypeWrapper(jeVisType)) != null && param.getValue().getJeVisAttributeJEVisSampleMap().get(new JEVisTypeWrapper(jeVisType)).isPresent()) {
                 try {
                     DateTime  dateTime = DatabaseHelper.getObjectAsDate(param.getValue().getJeVisObject(), jeVisType);
                     return new SimpleObjectProperty<>(dateTime);
                 } catch (Exception e) {
                     e.printStackTrace();
-                    return null;
+                    return new SimpleObjectProperty<>();
                 }
             }
 
-            return null;
+            return new SimpleObjectProperty<>();
         });
 
         this.setCellFactory(new DateTimeColumnCell<>());
-        this.setStyle("-fx-alignment: LEFT;");
+        //this.setStyle("-fx-alignment: LEFT;");
         this.setMinWidth(width);
 
     }
