@@ -3,7 +3,7 @@
 import { computed, onMounted, ref, shallowRef, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { applySharing, listUsers, loadSharing, previewSharing, type AdminUser, type SharingPlan, type SharingResult, type SiteSharing } from '../api/admin'
-import { changedAssignments, planActionText, PRESETS, sharingRows, sortByName, userName, type PresetChoice, type SharingRow } from '../admin/admin'
+import { changedAssignments, planActionText, planLines, PRESETS, sharingRows, sortByName, userName, type PresetChoice, type SharingRow } from '../admin/admin'
 import { useBusy, writeErrorText } from '../edit/edit'
 import { useAdminStore } from '../stores/admin'
 import { useAuthStore } from '../stores/auth'
@@ -28,7 +28,7 @@ const site = ref<number | null>(null)
 const sharing = shallowRef<SiteSharing | null>(null)
 const rows = ref<SharingRow[]>([])
 const users = shallowRef<AdminUser[]>([])
-const includeSubtree = ref(true)
+const includeSubtree = ref(false)
 const state = ref<'idle' | 'loading' | 'ready' | 'error'>('idle')
 const plan = shallowRef<SharingPlan | null>(null)
 const result = shallowRef<SharingResult | null>(null)
@@ -229,7 +229,7 @@ const groupName = (p: (typeof PRESETS)[number]) => sharing.value?.groups?.[p]?.n
       <h2 id="adm-plan-title">{{ t('admin.sharing.planTitle') }}</h2>
       <p v-if="!plan.actions.length" class="muted">{{ t('admin.sharing.nothing') }}</p>
       <ol v-else class="adm-plan-list">
-        <li v-for="(a, i) in plan.actions" :key="i" :class="'adm-plan-' + a.type">{{ planActionText(a, t) }}</li>
+        <li v-for="(line, i) in planLines(plan.actions, t)" :key="i" :class="'adm-plan-' + line.type">{{ line.text }}</li>
       </ol>
       <ul v-if="plan.warnings.length" class="edit-warnings adm-warnings">
         <li v-for="(w, i) in plan.warnings" :key="i">{{ w }}</li>

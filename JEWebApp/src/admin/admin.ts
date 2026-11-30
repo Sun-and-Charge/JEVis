@@ -249,18 +249,65 @@ export function changedAssignments(rows: readonly SharingRow[]): Record<string, 
 }
 
 /** Text of a planned change: the server's text, else composed from the action. */
+const MEMBER_RIGHTS: Record<number, Right> = { 101: 'READ', 102: 'WRITE', 103: 'EXECUTE', 104: 'CREATE', 105: 'DELETE' }
+
+/**
+ * Readable sentence of a planned change, built from its structured fields (the server's {@code text} is technical and
+ * only used when the fields are missing). Memberships name the right ({@code relType} 101–105).
+ */
 export function planActionText(a: PlanAction, t: (key: string, values?: Record<string, unknown>) => string): string {
-  if (a.text) return a.text
+  return planText(a, t, a.relType != null && MEMBER_RIGHTS[a.relType] ? [MEMBER_RIGHTS[a.relType]] : [])
+}
+
+function planText(a: PlanAction, t: (key: string, values?: Record<string, unknown>) => string, rights: Right[]): string {
+  const from = refName(a.from)
+  const to = refName(a.to)
   switch (a.type) {
-    case 'CREATE_OBJECT':
-      return t('admin.sharing.action.create', { name: a.name ?? '', className: a.className ?? '', parent: refName(a.parent) })
+    case 'CREATE_OBJECT': {
+      if (!a.name) break
+      const values = { name: a.name, className: a.className ?? '', parent: refName(a.parent) }
+      if (a.category === 'GROUP') return t('admin.sharing.action.createGroup', values)
+      if (a.category === 'DIRECTORY') return t('admin.sharing.action.createDirectory', values)
+      return t('admin.sharing.action.create', values)
+    }
     case 'ADD_RELATIONSHIP':
-      return t('admin.sharing.action.add', { from: refName(a.from), to: refName(a.to), kind: relationLabel(a, t) })
-    case 'REMOVE_RELATIONSHIP':
-      return t('admin.sharing.action.remove', { from: refName(a.from), to: refName(a.to), kind: relationLabel(a, t) })
-    default:
-      return String(a.type)
+    case 'REMOVE_RELATIONSHIP': {
+      if (!from || !to) break
+      const add = a.type === 'ADD_RELATIONSHIP'
+      if (a.category === 'OWNER') return t(add ? 'admin.sharing.action.addOwner' : 'admin.sharing.action.removeOwner', { object: from, group: to })
+      if (a.category === 'ENTRY_POINT') return t(add ? 'admin.sharing.action.addEntry' : 'admin.sharing.action.removeEntry', { group: from, object: to })
+      if (a.category === 'MEMBERSHIP' && rights.length) {
+        const names = rights.map((r) => t('admin.rights.' + r)).join(', ')
+        return t(add ? 'admin.sharing.action.addMember' : 'admin.sharing.action.removeMember', { user: from, group: to, rights: names })
+      }
+      return t(add ? 'admin.sharing.action.add' : 'admin.sharing.action.remove', { from, to, kind: relationLabel(a, t) })
+    }
   }
+  return a.text ? a.text : String(a.type)
+}
+
+/**
+ * The lines of a plan: memberships of one user in one group are joined into one line with all rights
+ * ("emuster erhält in „Musterwerk – Ansehen“: Lesen, Schreiben").
+ */
+export function planLines(actions: PlanAction[], t: (key: string, values?: Record<string, unknown>) => string): { text: string; type: string }[] {
+  const lines: { text: string; type: string }[] = []
+  const joined = new Map<string, { index: number; action: PlanAction; rights: Right[] }>()
+  for (const a of actions) {
+    const right = a.relType != null ? MEMBER_RIGHTS[a.relType] : undefined
+    if (a.category === 'MEMBERSHIP' && right && a.from && a.to) {
+      const key = [a.type, refName(a.from), refId(a.from), refName(a.to), refId(a.to)].join('|')
+      const entry = joined.get(key)
+      if (entry) {
+        entry.rights.push(right)
+        lines[entry.index] = { text: planText(entry.action, t, entry.rights), type: a.type }
+        continue
+      }
+      joined.set(key, { index: lines.length, action: a, rights: [right] })
+    }
+    lines.push({ text: planActionText(a, t), type: a.type })
+  }
+  return lines
 }
 
 function relationLabel(a: PlanAction, t: (key: string) => string): string {
