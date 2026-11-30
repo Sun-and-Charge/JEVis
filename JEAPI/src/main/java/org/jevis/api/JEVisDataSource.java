@@ -286,6 +286,19 @@ public interface JEVisDataSource {
     }
 
     /**
+     * Moves an object to a new parent with the server's move, which checks the rights of a move (delete right on the
+     * object, create right below the new parent) and logs it.
+     *
+     * @param object    the object to move
+     * @param newParent the new parent
+     * @return the moved object
+     * @throws JEVisException if the object can not be moved, e.g. because of missing rights
+     */
+    default JEVisObject moveObject(JEVisObject object, JEVisObject newParent) throws JEVisException {
+        throw new UnsupportedOperationException("moveObject");
+    }
+
+    /**
      * Permanently deletes all objects in the recycle bin. Only allowed for Sys Admins.
      *
      * @return the number of deleted objects
