@@ -81,8 +81,9 @@ public class SiteSharingTest {
             assertTrue(model.has(group.id, 20, ROOT));
             assertTrue(model.has(21, group.id, OWNER));
             assertTrue(model.has(22, group.id, OWNER));
-            assertFalse("administration stays private", model.has(admin.id, group.id, OWNER));
         }
+        assertFalse("administration stays private for viewers", model.has(admin.id, view.id, OWNER));
+        assertTrue("site managers read the way to their groups and users", model.has(admin.id, manage.id, OWNER));
         assertEquals(Integer.valueOf(Rights.READ), Rights.membershipsOf(model, 40).get(view.id));
         assertNull(Rights.membershipsOf(model, 40).get(manage.id));
         assertEquals(Integer.valueOf(Rights.ALL), Rights.membershipsOf(model, 41).get(manage.id));
@@ -149,12 +150,14 @@ public class SiteSharingTest {
         PlanSimulator.apply(model, new SiteSharing(model, 20, null).plan(assign(41, SiteSharing.Preset.MANAGE, 40, SiteSharing.Preset.VIEW), false));
         RightsModel.Node manage = group(SiteSharing.Preset.MANAGE);
         RightsModel.Node view = group(SiteSharing.Preset.VIEW);
+        assertTrue(model.has(50, manage.id, OWNER));
         assertTrue(model.has(51, manage.id, OWNER));
         assertTrue(model.has(54, manage.id, OWNER));
         assertTrue(model.has(55, manage.id, OWNER));
         assertTrue(model.has(view.id, manage.id, OWNER));
         assertTrue(model.has(manage.id, manage.id, OWNER));
         /* only "Verwalten" administers */
+        assertFalse(model.has(50, view.id, OWNER));
         assertFalse(model.has(51, view.id, OWNER));
         assertEquals(0, new SiteSharing(model, 20, null).plan(assign(41, SiteSharing.Preset.MANAGE, 40, SiteSharing.Preset.VIEW), false).getActions().size());
     }
