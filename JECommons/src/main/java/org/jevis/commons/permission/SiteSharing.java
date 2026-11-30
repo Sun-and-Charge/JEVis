@@ -221,6 +221,7 @@ public class SiteSharing {
         BuildingRightsTemplate.Structure structure = new BuildingRightsTemplate(model, location.id, name)
                 .resolve(new BuildingRightsTemplate.Options());
         RightsPlan.Ref groupDir = null;
+        RightsPlan.Ref administration = null;
         Map<Preset, RightsPlan.Ref> groupRefs = new EnumMap<>(Preset.class);
         for (Preset preset : Preset.GROUP_PRESETS) {
             if (!needed.contains(preset)) continue;
@@ -230,7 +231,8 @@ public class SiteSharing {
                 continue;
             }
             if (groupDir == null) {
-                RightsPlan.Ref administration = structure.administration != null ? plan.existing(structure.administration)
+                administration = structure.administration != null
+                        ? refs.computeIfAbsent(structure.administration.id, id -> plan.existing(structure.administration))
                         : plan.create(locationRef, BuildingRightsTemplate.ADMINISTRATION[0], RightsModel.CLASS_ADMINISTRATION_DIRECTORY,
                         BuildingRightsTemplate.localNames(BuildingRightsTemplate.ADMINISTRATION), RightsPlan.Category.DIRECTORY);
                 groupDir = structure.groupDir != null ? plan.existing(structure.groupDir)
@@ -254,9 +256,15 @@ public class SiteSharing {
 
         /* "Verwalten" administers the location (E10.1, 2026-11-27): its group owns the group and user directories of the
            location, the wizard groups and the users in the user directory, so that site managers can manage the
-           users and groups of their site (new groups and users get the owners of their directory) */
+           users and groups of their site (new groups and users get the owners of their directory); it also owns the
+           administration directory above them, otherwise the managers cannot read the way from the site to their
+           groups and users (2026-11-30: the sharing page showed the existing groups as "to be created") */
         RightsPlan.Ref manage = groupRefs.get(Preset.MANAGE);
         if (manage != null) {
+            RightsPlan.Ref administrationRef = administration != null ? administration
+                    : structure.administration != null
+                    ? refs.computeIfAbsent(structure.administration.id, id -> plan.existing(structure.administration)) : null;
+            if (administrationRef != null) ensureRel(plan, administrationRef, manage, OWNER, RightsPlan.Category.OWNER);
             RightsPlan.Ref groupDirRef = groupDir != null ? groupDir
                     : structure.groupDir != null ? refs.computeIfAbsent(structure.groupDir.id, id -> plan.existing(structure.groupDir)) : null;
             if (groupDirRef != null) ensureRel(plan, groupDirRef, manage, OWNER, RightsPlan.Category.OWNER);
