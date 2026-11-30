@@ -406,7 +406,6 @@ async function resetMfa() {
             <thead>
               <tr>
                 <th scope="col">{{ t('admin.col.group') }}</th>
-                <th scope="col">{{ t('admin.col.site') }}</th>
                 <th v-for="r in RIGHTS" :key="r" scope="col" class="adm-right-cell">{{ t('admin.rights.' + r) }}</th>
                 <th scope="col"><span class="visually-hidden">{{ t('admin.users.removeGroup') }}</span></th>
               </tr>
@@ -416,8 +415,8 @@ async function resetMfa() {
                 <th scope="row">
                   {{ groupLabel(m.id).name }}
                   <span v-if="!groupWritable(m.id)" class="muted adm-small">({{ t('admin.readOnly') }})</span>
+                  <span v-if="groupLabel(m.id).site" class="adm-group-site muted adm-small">{{ groupLabel(m.id).site }}</span>
                 </th>
-                <td>{{ groupLabel(m.id).site || '–' }}</td>
                 <RightsCheckboxes cells :model-value="m.rights" :of="groupLabel(m.id).name" :disabled="busy || !canWrite || !groupWritable(m.id)" @update:model-value="setRights(m.id, $event)" />
                 <td>
                   <button v-if="canWrite && groupWritable(m.id)" type="button" class="edit-btn is-small" :disabled="busy" :aria-label="t('admin.users.removeGroupOf', { name: groupLabel(m.id).name })" @click="removeGroup(m.id)">
