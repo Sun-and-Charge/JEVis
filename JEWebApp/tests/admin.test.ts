@@ -35,6 +35,7 @@ import {
   membershipsToSend,
   normalizeRights,
   planActionText,
+  planLines,
   presetOfRights,
   presetRights,
   refName,
@@ -220,6 +221,20 @@ describe('site sharing', () => {
 
   it('describes planned changes', () => {
     expect(planActionText({ type: 'ADD_RELATIONSHIP', text: 'fertig' }, t)).toBe('fertig')
+    expect(planActionText({ type: 'ADD_RELATIONSHIP', category: 'OWNER', from: { id: 3, name: 'Administration' }, to: { id: 4, name: 'V' }, relType: 100, text: 'add 3 -100-> 4' }, t)).toBe(
+      'addOwner:{"object":"Administration","group":"V"}',
+    )
+    const lines = planLines(
+      [
+        { type: 'ADD_RELATIONSHIP', category: 'MEMBERSHIP', from: { id: 5, name: 'emuster' }, to: 'G', relType: 101 },
+        { type: 'ADD_RELATIONSHIP', category: 'ENTRY_POINT', from: 'G', to: { id: 1, name: 'Musterwerk' }, relType: 3 },
+        { type: 'ADD_RELATIONSHIP', category: 'MEMBERSHIP', from: { id: 5, name: 'emuster' }, to: 'G', relType: 102 },
+      ],
+      t,
+    )
+    expect(lines).toHaveLength(2)
+    expect(lines[0].text).toBe('addMember:{"user":"emuster","group":"G","rights":"READ:{}, WRITE:{}"}')
+    expect(lines[1].text).toBe('addEntry:{"group":"G","object":"Musterwerk"}')
     expect(planActionText({ type: 'CREATE_OBJECT', name: 'Musterwerk – Ansehen', className: 'Group', parent: 'Gruppen' }, t)).toBe(
       'create:{"name":"Musterwerk – Ansehen","className":"Group","parent":"Gruppen"}',
     )

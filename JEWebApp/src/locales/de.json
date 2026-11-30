@@ -3189,7 +3189,15 @@
       "action": {
         "create": "Anlegen: „{name}“ ({className}) unter „{parent}“",
         "add": "Hinzufügen: {kind} „{from}“ → „{to}“",
-        "remove": "Entfernen: {kind} „{from}“ → „{to}“"
+        "remove": "Entfernen: {kind} „{from}“ → „{to}“",
+        "createGroup": "Neue Gruppe „{name}“ in „{parent}“",
+        "createDirectory": "Neuer Ordner „{name}“ in „{parent}“",
+        "addOwner": "„{group}“ wird Eigentümer von „{object}“",
+        "removeOwner": "„{group}“ ist nicht mehr Eigentümer von „{object}“",
+        "addEntry": "„{group}“ sieht „{object}“ als Einstieg im Objektbaum",
+        "removeEntry": "„{group}“ sieht „{object}“ nicht mehr als Einstieg im Objektbaum",
+        "addMember": "„{user}“ erhält in „{group}“: {rights}",
+        "removeMember": "„{user}“ verliert in „{group}“: {rights}"
       },
       "category": {
         "DIRECTORY": "Ordner",

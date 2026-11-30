@@ -3189,7 +3189,15 @@
       "action": {
         "create": "Create: “{name}” ({className}) below “{parent}”",
         "add": "Add: {kind} “{from}” → “{to}”",
-        "remove": "Remove: {kind} “{from}” → “{to}”"
+        "remove": "Remove: {kind} “{from}” → “{to}”",
+        "createGroup": "New group “{name}” in “{parent}”",
+        "createDirectory": "New directory “{name}” in “{parent}”",
+        "addOwner": "“{group}” becomes owner of “{object}”",
+        "removeOwner": "“{group}” is no longer owner of “{object}”",
+        "addEntry": "“{group}” sees “{object}” as entry point in the object tree",
+        "removeEntry": "“{group}” no longer sees “{object}” as entry point in the object tree",
+        "addMember": "“{user}” gets in “{group}”: {rights}",
+        "removeMember": "“{user}” loses in “{group}”: {rights}"
       },
       "category": {
         "DIRECTORY": "Directory",
