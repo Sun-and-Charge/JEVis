@@ -105,7 +105,7 @@ function onDeleted(name: string) {
       </div>
       <div class="control search">
         <label for="adm-groups-search">{{ t('modules.search') }}</label>
-        <input id="adm-groups-search" v-model="text" type="search" :placeholder="t('modules.searchPlaceholder')" />
+        <input id="adm-groups-search" v-model="text" type="search" :placeholder="t('admin.groups.searchPlaceholder')" />
       </div>
     </fieldset>
 

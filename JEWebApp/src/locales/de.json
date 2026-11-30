@@ -3144,6 +3144,7 @@
       "new": "Neue Gruppe",
       "create": "Anlegen",
       "createTitle": "Neue Gruppe",
+      "searchPlaceholder": "Gruppe, Standort oder Ablage …",
       "editTitle": "Gruppe „{name}“",
       "empty": "Keine Gruppen gefunden.",
       "created": "Die Gruppe „{name}“ wurde angelegt.",

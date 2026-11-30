@@ -52,6 +52,21 @@ tr.adm-disabled {
   white-space: nowrap;
 }
 
+/* the rights table fits the side panel: site below the group name, narrow cells */
+.adm-rights-table th,
+.adm-rights-table td {
+  padding-left: 0.4rem;
+  padding-right: 0.4rem;
+}
+
+.adm-rights-table thead .adm-right-cell {
+  font-size: 0.75rem;
+}
+
+.adm-group-site {
+  display: block;
+}
+
 .adm-rights-table input[type='checkbox'] {
   width: 1.05rem;
   height: 1.05rem;
@@ -74,6 +89,13 @@ tr.adm-readonly td {
   align-items: center;
   gap: 0.35rem;
   font-weight: 400;
+}
+
+/* checkboxes inside .edit-field must not take the full width of text inputs */
+.adm-check input[type='checkbox'] {
+  width: auto;
+  flex: 0 0 auto;
+  margin: 0;
 }
 
 .adm-checks {

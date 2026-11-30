@@ -3144,6 +3144,7 @@
       "new": "New group",
       "create": "Create",
       "createTitle": "New group",
+      "searchPlaceholder": "Group, site or location …",
       "editTitle": "Group “{name}”",
       "empty": "No groups found.",
       "created": "The group “{name}” was created.",
