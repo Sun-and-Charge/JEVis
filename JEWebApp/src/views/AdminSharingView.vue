@@ -15,7 +15,8 @@ import '../styles/admin.css'
  * "Freigaben" (E10.1, wizard "Zugriff einrichten" of the Control Center): per site one group per preset (Ansehen,
  * Bearbeiten, Verwalten); every user is a member of the group of his preset. The table sets the wanted preset per
  * user; "Vorschau" shows the planned changes (objects to create, relationships to add or remove, warnings), and only
- * an unchanged preview can be applied. "Übernehmen" executes the plan with the caller's rights and lists what failed.
+ * an unchanged preview can be applied. Without a change the preview checks that the groups, directories and owners of
+ * the site are complete (e.g. after a fix of the rules) and offers what is missing. "Übernehmen" executes the plan with the caller's rights and lists what failed.
  */
 
 const { t, locale } = useI18n()
@@ -216,10 +217,10 @@ const groupName = (p: (typeof PRESETS)[number]) => sharing.value?.groups?.[p]?.n
       </label>
 
       <div class="edit-actions adm-left">
-        <button type="button" class="edit-btn" :disabled="busy || !changed" @click="preview">{{ t('admin.sharing.preview') }}</button>
+        <button type="button" class="edit-btn" :disabled="busy" @click="preview">{{ t('admin.sharing.preview') }}</button>
         <button type="button" class="btn btn-primary" :disabled="busy || !plan || !plan.actions.length" @click="apply">{{ busy ? t('edit.saving') : t('admin.sharing.apply') }}</button>
       </div>
-      <p v-if="!changed && !result" class="muted">{{ t('admin.sharing.noChanges') }}</p>
+      <p v-if="!changed && !result && !plan" class="muted">{{ t('admin.sharing.noChanges') }}</p>
     </template>
 
     <p v-if="error && state !== 'error'" class="alert alert-error edit-error" role="alert">{{ error }}</p>

@@ -3180,7 +3180,7 @@
       "subtree": "Also make the groups owners of all existing objects below (except administration)",
       "preview": "Preview",
       "apply": "Apply",
-      "noChanges": "Change the access of a user, then the preview shows the planned changes.",
+      "noChanges": "Change the access of a user, then the preview shows the planned changes. Without a change the preview checks that the groups and rights of the site are complete.",
       "planTitle": "Planned changes",
       "nothing": "Nothing to do – the access is already set up this way.",
       "resultTitle": "Result",

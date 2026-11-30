@@ -331,6 +331,22 @@ describe('Freigaben', () => {
     expect(w.text()).toContain('1 Änderung ausgeführt · 1 fehlgeschlagen')
     expect(w.text()).toContain('keine Berechtigung')
   })
+
+  it('checks an unchanged site for missing owners', async () => {
+    const sharing: SiteSharing = {
+      groups: { VIEW: null, EDIT: null, MANAGE: { id: 43, name: 'Musterwerk – Verwalten' } },
+      users: [{ id: 501, account: 'emuster', name: 'Erika Muster', preset: 'MANAGE' }],
+    }
+    const get = api({ '/web/admin/scope': scope(), '/web/admin/sites/1/sharing': sharing, '/web/admin/users': [user()] })
+    const post = vi.fn(async () => ({ actions: [{ type: 'ADD_RELATIONSHIP', text: 'Administration gehört „Musterwerk – Verwalten“' }], warnings: [] }))
+    const w = await mountView(AdminSharingView, { get, post })
+    expect((button(w, 'Vorschau')!.element as HTMLButtonElement).disabled).toBe(false)
+    await button(w, 'Vorschau')!.trigger('click')
+    await flushPromises()
+    expect(post).toHaveBeenCalledWith('/web/admin/sites/1/sharing/preview', { assignments: {}, includeSubtree: true })
+    expect(w.find('.adm-plan li').exists()).toBe(true)
+    expect((button(w, 'Übernehmen')!.element as HTMLButtonElement).disabled).toBe(false)
+  })
 })
 
 describe('API-Schlüssel', () => {

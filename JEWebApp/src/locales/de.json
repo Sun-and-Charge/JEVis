@@ -3180,7 +3180,7 @@
       "subtree": "Gruppen auch zu Eigentümern aller vorhandenen Objekte unterhalb machen (außer Administration)",
       "preview": "Vorschau",
       "apply": "Übernehmen",
-      "noChanges": "Ändern Sie den Zugriff eines Benutzers, dann zeigt die Vorschau die geplanten Änderungen.",
+      "noChanges": "Ändern Sie den Zugriff eines Benutzers, dann zeigt die Vorschau die geplanten Änderungen. Ohne Änderung prüft die Vorschau, ob Gruppen und Rechte des Standorts vollständig sind.",
       "planTitle": "Geplante Änderungen",
       "nothing": "Nichts zu tun – der Zugriff ist bereits so eingerichtet.",
       "resultTitle": "Ergebnis",
