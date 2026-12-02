@@ -72,6 +72,10 @@ public class SQLDataSource {
      * after configuration; creating one per request is wasteful.
      */
     private static final ObjectMapper OBJECT_MAPPER = new ObjectMapper();
+    /**
+     * Relationship lookups on an unchanged relationship cache before {@link #relationshipIndex()} builds the index.
+     */
+    static final int SCANS_BEFORE_INDEX = 8;
 
     private final Connection dbConn;
     private JEVisUserSQL user;
@@ -84,11 +88,26 @@ public class SQLDataSource {
     /**
      * Request-scoped cache of all relationships (loaded lazily or via preload).
      */
-    private List<JsonRelationship> allRelationships = new ArrayList<>();
+    private TrackedList<JsonRelationship> allRelationships = new TrackedList<>();
+    /**
+     * Relationships of {@link #allRelationships} by object ID (both ends), rebuilt when the list changes.
+     */
+    private Map<Long, List<JsonRelationship>> relationshipsByObject;
+    private ListVersion relationshipsByObjectVersion;
+    /**
+     * Lookups on the current version of {@link #allRelationships} without index, see {@link #relationshipIndex()}.
+     */
+    private int relationshipScans;
+    private ListVersion relationshipScanVersion;
     /**
      * Request-scoped cache of all non-deleted objects.
      */
-    private List<JsonObject> allObjects = new ArrayList<>();
+    private TrackedList<JsonObject> allObjects = new TrackedList<>();
+    /**
+     * Objects of {@link #allObjects} by ID (first occurrence), rebuilt when the list changes.
+     */
+    private Map<Long, JsonObject> objectsByID;
+    private ListVersion objectsByIDVersion;
     /**
      * whether {@link #allObjects} holds all objects; {@link #getObject(Long)} also adds single objects to it, so a
      * non-empty list alone does not mean "all loaded" (before, a getObject before getObjects made getObjects return
@@ -348,14 +367,14 @@ public class SQLDataSource {
         try {
             switch (preload) {
                 case ALL_REL:
-                    this.allRelationships = getRelationshipTable().getAll();
+                    this.allRelationships = new TrackedList<>(getRelationshipTable().getAll());
                     break;
                 case ALL_CLASSES:
                     Config.getClassCache();
 //                    allTypes = getTypeTable().//todo
                     break;
                 case ALL_OBJECT:
-                    this.allObjects = getObjectTable().getAllObjects();
+                    this.allObjects = new TrackedList<>(getObjectTable().getAllObjects());
                     this.allObjectsLoaded = true;
                     break;
             }
@@ -593,17 +612,16 @@ public class SQLDataSource {
     public JsonObject getObject(Long id, boolean children) throws JEVisException {
         logger.debug("getObject: {}", id);
         if (!this.allObjects.isEmpty()) {
-            for (JsonObject ob : this.allObjects) {
-                if (id.equals(ob.getId())) {
-                    logger.debug("getObject- cache");
-                    return ob;
-                }
+            JsonObject cached = objectsByID().get(id);
+            if (cached != null) {
+                logger.debug("getObject- cache");
+                return cached;
             }
         }
         logger.debug("getObject- NON cache");
         JsonObject ob = this.oTable.getObject(id);
         if (ob != null) {
-            this.allObjects.add(ob);
+            cacheObject(ob);
 
             if (children) {
                 ob.setObjects(new ArrayList<>());
@@ -640,17 +658,16 @@ public class SQLDataSource {
     public JsonObject getObject(Long id) throws JEVisException {
         logger.debug("getObject: {}", id);
         if (!this.allObjects.isEmpty()) {
-            for (JsonObject ob : this.allObjects) {
-                if (id.equals(ob.getId())) {
-                    logger.debug("getObject- cache");
-                    return ob;
-                }
+            JsonObject cached = objectsByID().get(id);
+            if (cached != null) {
+                logger.debug("getObject- cache");
+                return cached;
             }
         }
         logger.debug("getObject- NON cache");
         JsonObject ob = this.getObjectTable().getObject(id);
         if (ob != null) {
-            this.allObjects.add(ob);
+            cacheObject(ob);
         }
         return ob;
 
@@ -714,7 +731,7 @@ public class SQLDataSource {
             return this.allObjects;
         }
 
-        this.allObjects = this.oTable.getAllObjects();
+        this.allObjects = new TrackedList<>(this.oTable.getAllObjects());
         this.allObjectsLoaded = true;
         logger.debug("NONE-Cache");
         return this.allObjects;
@@ -846,6 +863,18 @@ public class SQLDataSource {
     }
 
     /**
+     * Returns the most recent sample of each given attribute of each given object in a few queries.
+     *
+     * @param objects    the object IDs
+     * @param attributes the attribute names
+     * @return object ID -> attribute name (as stored) -> latest sample; pairs without samples are missing
+     * @throws JEVisException if a query fails
+     */
+    public Map<Long, Map<String, JsonSample>> getLastSamples(Collection<Long> objects, Collection<String> attributes) throws JEVisException {
+        return getSampleTable().getLatest(objects, attributes);
+    }
+
+    /**
      * Returns all relationships that involve the given object (either as source
      * or target), using the request-scoped cache when available.
      *
@@ -858,9 +887,7 @@ public class SQLDataSource {
     public List<JsonRelationship> getParentRelationships(long object) {
 
         if (!this.allRelationships.isEmpty()) {
-            return this.allRelationships.stream()
-                    .filter(rel -> rel.getTo() == object || rel.getFrom() == object)
-                    .collect(Collectors.toList());
+            return cachedRelationships(object);
         }
 
         return getRelationshipTable().getParentObject(object);
@@ -877,9 +904,7 @@ public class SQLDataSource {
     public List<JsonRelationship> getGroupOwnerRelationships(long object) {
 
         if (!this.allRelationships.isEmpty()) {
-            return this.allRelationships.stream()
-                    .filter(rel -> rel.getTo() == object || rel.getFrom() == object)
-                    .collect(Collectors.toList());
+            return cachedRelationships(object);
         }
 
         return getRelationshipTable().getGroupOwnerObject(object);
@@ -896,9 +921,14 @@ public class SQLDataSource {
      */
     public List<JsonRelationship> getRelationships(long object, int type) {
         if (!this.allRelationships.isEmpty()) {
-            return this.allRelationships.stream()
-                    .filter(rel -> (rel.getTo() == object || rel.getFrom() == object) && rel.getType() == type)
-                    .collect(Collectors.toList());
+            Map<Long, List<JsonRelationship>> index = relationshipIndex();
+            Collection<JsonRelationship> candidates = index != null
+                    ? index.getOrDefault(object, Collections.emptyList()) : this.allRelationships;
+            List<JsonRelationship> list = new ArrayList<>();
+            for (JsonRelationship rel : candidates) {
+                if ((rel.getTo() == object || rel.getFrom() == object) && rel.getType() == type) list.add(rel);
+            }
+            return list;
         }
         return getRelationshipTable().getAllForObject(object, type);
     }
@@ -912,9 +942,7 @@ public class SQLDataSource {
      */
     public List<JsonRelationship> getRelationships(long object) {
         if (!this.allRelationships.isEmpty()) {
-            return this.allRelationships.stream()
-                    .filter(rel -> rel.getTo() == object || rel.getFrom() == object)
-                    .collect(Collectors.toList());
+            return cachedRelationships(object);
         }
         return getRelationshipTable().getAllForObject(object);
     }
@@ -933,6 +961,87 @@ public class SQLDataSource {
     }
 
     /**
+     * @return the cached relationships of one object (either end) in the order of {@link #allRelationships}, as a new list
+     */
+    private List<JsonRelationship> cachedRelationships(long object) {
+        Map<Long, List<JsonRelationship>> index = relationshipIndex();
+        if (index != null) {
+            return new ArrayList<>(index.getOrDefault(object, Collections.emptyList()));
+        }
+        List<JsonRelationship> list = new ArrayList<>();
+        for (JsonRelationship rel : this.allRelationships) {
+            if (rel.getTo() == object || rel.getFrom() == object) list.add(rel);
+        }
+        return list;
+    }
+
+    /**
+     * The relationships of {@link #allRelationships} by object ID, or {@code null} if the caller should scan the list.
+     * Building the index costs about as much as ten scans, so it is built once the current version of the list was
+     * looked up {@value #SCANS_BEFORE_INDEX} times: requests that check many objects use the index, requests that
+     * change the relationships between single checks (copy jobs) do not rebuild it after each change. Synchronized
+     * because {@link #getAttributes()} checks the rights in a parallel stream.
+     */
+    private synchronized Map<Long, List<JsonRelationship>> relationshipIndex() {
+        ListVersion version = relationshipVersion();
+        if (this.relationshipsByObject != null && version.equals(this.relationshipsByObjectVersion)) {
+            return this.relationshipsByObject;
+        }
+        if (!version.equals(this.relationshipScanVersion)) {
+            this.relationshipScanVersion = version;
+            this.relationshipScans = 0;
+        }
+        if (++this.relationshipScans <= SCANS_BEFORE_INDEX) {
+            return null;
+        }
+        Map<Long, List<JsonRelationship>> index = new HashMap<>();
+        for (JsonRelationship rel : this.allRelationships) {
+            index.computeIfAbsent(rel.getFrom(), k -> new ArrayList<>()).add(rel);
+            if (rel.getTo() != rel.getFrom()) {
+                index.computeIfAbsent(rel.getTo(), k -> new ArrayList<>()).add(rel);
+            }
+        }
+        this.relationshipsByObject = index;
+        this.relationshipsByObjectVersion = version;
+        return index;
+    }
+
+    /**
+     * Adds a single object to {@link #allObjects} and keeps an up-to-date ID index current.
+     */
+    private synchronized void cacheObject(JsonObject ob) {
+        boolean indexCurrent = this.objectsByID != null && new ListVersion(this.allObjects).equals(this.objectsByIDVersion);
+        this.allObjects.add(ob);
+        if (indexCurrent) {
+            this.objectsByID.putIfAbsent(ob.getId(), ob);
+            this.objectsByIDVersion = new ListVersion(this.allObjects);
+        }
+    }
+
+    private synchronized Map<Long, JsonObject> objectsByID() {
+        ListVersion version = new ListVersion(this.allObjects);
+        if (this.objectsByID == null || !version.equals(this.objectsByIDVersion)) {
+            Map<Long, JsonObject> index = new HashMap<>();
+            for (JsonObject ob : this.allObjects) {
+                index.putIfAbsent(ob.getId(), ob);
+            }
+            this.objectsByID = index;
+            this.objectsByIDVersion = version;
+        }
+        return this.objectsByID;
+    }
+
+    /**
+     * Identifies the current content of the request-scoped relationship list: it changes when the list is replaced
+     * or structurally modified (add, remove), so derived indexes know when to rebuild.
+     *
+     * @return the version of {@link #getRelationships()}
+     */
+    ListVersion relationshipVersion() {
+        return new ListVersion(this.allRelationships);
+    }
+
+    /**
      * Returns all relationships, using the request-scoped cache.
      * On the first call the full relationship list is loaded from the database.
      *
@@ -945,7 +1054,7 @@ public class SQLDataSource {
             return this.allRelationships;
         }
 
-        this.allRelationships = this.rTable.getAll();
+        this.allRelationships = new TrackedList<>(this.rTable.getAll());
         logger.debug("getRelationships - None cache");
         return this.allRelationships;
 
@@ -1352,6 +1461,49 @@ public class SQLDataSource {
      */
     public ObjectMapper getObjectMapper() {
         return OBJECT_MAPPER;
+    }
+
+    /**
+     * {@link ArrayList} that exposes its structural modification count, so indexes over the request-scoped lists see
+     * changes made through the list returned by {@link #getRelationships()} or {@link #getObjects()}.
+     */
+    static final class TrackedList<E> extends ArrayList<E> {
+        TrackedList() {
+            super();
+        }
+
+        TrackedList(Collection<? extends E> c) {
+            super(c);
+        }
+
+        int version() {
+            return modCount;
+        }
+    }
+
+    /**
+     * A list instance together with its modification count.
+     */
+    static final class ListVersion {
+        private final Object list;
+        private final int version;
+
+        ListVersion(TrackedList<?> list) {
+            this.list = list;
+            this.version = list.version();
+        }
+
+        @Override
+        public boolean equals(Object o) {
+            if (!(o instanceof ListVersion)) return false;
+            ListVersion other = (ListVersion) o;
+            return other.list == this.list && other.version == this.version;
+        }
+
+        @Override
+        public int hashCode() {
+            return System.identityHashCode(list) * 31 + version;
+        }
     }
 
     /**

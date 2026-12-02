@@ -255,6 +255,27 @@ final class WebEdit {
         JsonSample latest(long id, String attribute) throws Exception;
 
         /**
+         * The latest samples of several objects and attributes (production: one query per 500 objects instead of one
+         * per object and attribute).
+         *
+         * @return object id -> attribute name -> latest sample; missing if there is none or it could not be read
+         */
+        default Map<Long, Map<String, JsonSample>> latest(Collection<Long> ids, Collection<String> attributes) throws Exception {
+            Map<Long, Map<String, JsonSample>> result = new HashMap<>();
+            for (Long id : ids) {
+                for (String attribute : attributes) {
+                    try {
+                        JsonSample sample = latest(id, attribute);
+                        if (sample != null) result.computeIfAbsent(id, k -> new HashMap<>()).put(attribute, sample);
+                    } catch (Exception e) {
+                        /* like a missing sample */
+                    }
+                }
+            }
+            return result;
+        }
+
+        /**
          * Stage E8.1: the latest samples of the attribute, newest first (production: {@code getLatestSamples}; this
          * default reads all samples and is meant for tests).
          */
@@ -402,6 +423,16 @@ final class WebEdit {
             @Override
             public JsonSample latest(long id, String attribute) throws Exception {
                 return ds.getLastSample(id, attribute);
+            }
+
+            @Override
+            public Map<Long, Map<String, JsonSample>> latest(Collection<Long> ids, Collection<String> attributes) throws Exception {
+                try {
+                    return ds.getLastSamples(ids, attributes);
+                } catch (Exception e) {
+                    logger.warn("Could not read the latest samples in one batch, reading them one by one", e);
+                    return Store.super.latest(ids, attributes);
+                }
             }
 
             @Override

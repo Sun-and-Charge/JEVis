@@ -60,7 +60,7 @@ public class CachedAccessControl {
     /**
      * Per-user group memberships, keyed by user ID.
      */
-    private final Map<Long, List<JsonRelationship>> groupMemberships = new ConcurrentHashMap();
+    private volatile Map<Long, List<JsonRelationship>> groupMemberships = new ConcurrentHashMap<>();
     /** Flag set when a structural change (membership/password) requires a cache refresh. */
     private final AtomicBoolean needUpdate = new AtomicBoolean(false);
     /** All known users, keyed by lowercase account name. */
@@ -109,7 +109,7 @@ public class CachedAccessControl {
                 }
             }
         }
-        if (instance.needUpdate()) instance.updateCache(ds);
+        if (instance.needUpdate()) instance.updateCacheIfNeeded(ds);
         return instance;
     }
 
@@ -141,22 +141,37 @@ public class CachedAccessControl {
      * @throws Exception if the query fails
      */
     public synchronized void updateCache(SQLDataSource dataSource) throws Exception {
-        logger.error("Update Access Control Cache");
+        logger.info("Update Access Control Cache");
         needUpdate.set(false);
-        setUsers(dataSource.getLoginTable().getAllUser());
-        groupMemberships.clear();
+        try {
+            Map<String, JEVisUserSQL> newUsers = dataSource.getLoginTable().getAllUser();
+            /* build the new maps completely and swap them in, so parallel requests never see an empty membership list */
+            Map<Long, List<JsonRelationship>> newMemberships = new ConcurrentHashMap<>();
+            newUsers.forEach((s, jeVisUserNew) -> newMemberships.put(jeVisUserNew.getUserID(), new ArrayList<>()));
 
-        users.forEach((s, jeVisUserNew) -> {
-            groupMemberships.put(jeVisUserNew.getUserID(), new ArrayList<>());
-        });
-
-        List<JsonRelationship> relationships = dataSource.getRelationshipTable().getAllMemberships();
-        logger.debug("Group Memberships: {}", relationships.size());
-        for (JsonRelationship rel : relationships) {
-            List<JsonRelationship> userRelList = groupMemberships.getOrDefault(rel.getFrom(), new ArrayList<>());
-            userRelList.add(rel);
-            groupMemberships.put(rel.getFrom(), userRelList);
+            List<JsonRelationship> relationships = dataSource.getRelationshipTable().getAllMemberships();
+            logger.debug("Group Memberships: {}", relationships.size());
+            for (JsonRelationship rel : relationships) {
+                newMemberships.computeIfAbsent(rel.getFrom(), k -> new ArrayList<>()).add(rel);
+            }
+            setUsers(newUsers);
+            groupMemberships = newMemberships;
+        } catch (Exception ex) {
+            /* try again with the next request */
+            needUpdate.set(true);
+            throw ex;
         }
+    }
+
+    /**
+     * Calls {@link #updateCache(SQLDataSource)} unless another request refreshed the cache while this one waited for
+     * the lock; requests that saw the flag at the same time do not reload one after another.
+     *
+     * @param dataSource the data source to query
+     * @throws Exception if the query fails
+     */
+    private synchronized void updateCacheIfNeeded(SQLDataSource dataSource) throws Exception {
+        if (needUpdate.get()) updateCache(dataSource);
     }
 
     /**
