@@ -1201,51 +1201,77 @@ public class SQLDataSource {
     }
 
     /**
-     * Moves an object to a new parent by deleting and re-creating all
-     * permission relationships recursively.
+     * Moves an object (with its subtree) to a new parent: the parent relationship of the object is replaced and the
+     * object and its subtree take over the owners of the new parent, as a newly created object would (user decision
+     * 2026-12-02). Memberships and links stay as they are. The caller checks the rights and that the new parent is
+     * not inside the moved subtree.
      *
      * @param original    the ID of the object to move
      * @param newParentID the ID of the new parent object
      * @throws JEVisException if the move operation fails
      */
     public void moveObject(long original, long newParentID) throws JEVisException {
-        JsonObject newParent = getObject(newParentID);
-
-        deleteRelationshipsRecursion(original);
-        addRelationshipsRecursion(getRelationships(newParentID), original, newParentID);
-
-        buildRelationship(original, newParentID, JEVisConstants.ObjectRelationship.PARENT);
-    }
-
-    private void addRelationshipsRecursion(List<JsonRelationship> rels, long oID, long oldID) throws JEVisException {
-        for (JsonRelationship rel : getRelationships(oID)) {
-            if (rel.getType() == JEVisConstants.ObjectRelationship.PARENT && rel.getTo() == oID) {
-                addRelationshipsRecursion(rels, rel.getFrom(), oID);
-                for (JsonRelationship copyRel : rels) {
-                    Integer[] rightsTypes = new Integer[]{
-                            JEVisConstants.ObjectRelationship.MEMBER_READ, JEVisConstants.ObjectRelationship.MEMBER_WRITE,
-                            JEVisConstants.ObjectRelationship.MEMBER_DELETE, JEVisConstants.ObjectRelationship.MEMBER_CREATE,
-                            JEVisConstants.ObjectRelationship.MEMBER_EXECUTE, JEVisConstants.ObjectRelationship.OWNER};
-                    if (Arrays.asList(rightsTypes).contains(copyRel.getType())) {
-                        if (copyRel.getFrom() == oldID) {
-                            getRelationshipTable().insert(oID, copyRel.getTo(), copyRel.getType());
-                        } else if (copyRel.getTo() == oldID) {
-                            getRelationshipTable().insert(copyRel.getFrom(), oID, copyRel.getType());
-                        }
-
-                    }
-                }
-
+        if (original == newParentID) {
+            throw new JEVisException("An object can not be its own parent", 409);
+        }
+        if (getObject(newParentID) == null) {
+            throw new JEVisException("New parent not found", 404);
+        }
+        /* read from the table, not from the request cache, and update the cache afterwards */
+        for (JsonRelationship rel : getRelationshipTable().getAllForObject(original, JEVisConstants.ObjectRelationship.PARENT)) {
+            if (rel.getFrom() == original) {
+                getRelationshipTable().delete(rel);
+                this.allRelationships.removeIf(cached -> cached.getFrom() == rel.getFrom() && cached.getTo() == rel.getTo()
+                        && cached.getType() == rel.getType());
             }
         }
+        JsonRelationship parent = getRelationshipTable().insert(original, newParentID, JEVisConstants.ObjectRelationship.PARENT);
+        if (!this.allRelationships.isEmpty() && parent != null) {
+            this.allRelationships.add(parent);
+        }
+        for (JsonObject cached : this.allObjects) {
+            if (cached.getId() == original) cached.setParent(newParentID);
+        }
+        takeOverOwners(original, newParentID);
     }
 
-    private void deleteRelationshipsRecursion(long oID) {
-        for (JsonRelationship rel : getRelationships(oID)) {
-            if (rel.getType() != JEVisConstants.ObjectRelationship.PARENT) {
-                getRelationshipTable().delete(rel);
-            } else if (rel.getTo() == oID) {
-                deleteRelationshipsRecursion(rel.getFrom());
+    /**
+     * Replaces the owner relationships of an object and of all objects below it (also those in the recycle bin) by the
+     * owners of the given parent.
+     */
+    private void takeOverOwners(long top, long newParentID) throws JEVisException {
+        List<Long> owners = new ArrayList<>();
+        for (JsonRelationship rel : getRelationshipTable().getAllForObject(newParentID, JEVisConstants.ObjectRelationship.OWNER)) {
+            if (rel.getFrom() == newParentID) owners.add(rel.getTo());
+        }
+        Deque<Long> todo = new ArrayDeque<>();
+        Set<Long> seen = new HashSet<>();
+        todo.push(top);
+        while (!todo.isEmpty()) {
+            long id = todo.pop();
+            if (!seen.add(id)) continue;
+            for (JsonRelationship rel : getRelationshipTable().getAllForObject(id)) {
+                boolean child = rel.getTo() == id && rel.getFrom() != id
+                        && (rel.getType() == JEVisConstants.ObjectRelationship.PARENT
+                        || rel.getType() == JEVisConstants.ObjectRelationship.DELETED_PARENT);
+                if (child) {
+                    todo.push(rel.getFrom());
+                } else if (rel.getType() == JEVisConstants.ObjectRelationship.OWNER && rel.getFrom() == id
+                        && !owners.contains(rel.getTo())) {
+                    getRelationshipTable().delete(rel);
+                    this.allRelationships.removeIf(cached -> cached.getFrom() == rel.getFrom() && cached.getTo() == rel.getTo()
+                            && cached.getType() == rel.getType());
+                }
+            }
+            for (Long owner : owners) {
+                boolean has = false;
+                for (JsonRelationship rel : getRelationshipTable().getAllForObject(id, JEVisConstants.ObjectRelationship.OWNER)) {
+                    if (rel.getFrom() == id && rel.getTo() == owner) has = true;
+                }
+                if (!has) {
+                    JsonRelationship added = getRelationshipTable().insert(id, owner, JEVisConstants.ObjectRelationship.OWNER);
+                    if (!this.allRelationships.isEmpty() && added != null) this.allRelationships.add(added);
+                }
             }
         }
     }
