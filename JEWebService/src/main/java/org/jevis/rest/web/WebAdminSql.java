@@ -211,6 +211,18 @@ final class WebAdminSql implements WebAdmin.Env {
         rel.setTo(parent);
         rel.setType(JEVisConstants.ObjectRelationship.PARENT);
         relationships.add(rel);
+        /* the new object got the owners of its parent (ObjectTable.insertObject) */
+        List<JsonRelationship> inherited = new ArrayList<>();
+        for (JsonRelationship owner : relationships) {
+            if (owner.getType() == JEVisConstants.ObjectRelationship.OWNER && owner.getFrom() == parent) {
+                JsonRelationship copy = new JsonRelationship();
+                copy.setFrom(created.getId());
+                copy.setTo(owner.getTo());
+                copy.setType(JEVisConstants.ObjectRelationship.OWNER);
+                inherited.add(copy);
+            }
+        }
+        relationships.addAll(inherited);
         return created;
     }
 

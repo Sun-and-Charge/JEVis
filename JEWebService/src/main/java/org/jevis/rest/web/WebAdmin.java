@@ -1179,6 +1179,8 @@ final class WebAdmin {
                         String refusal = check(action);
                         if (refusal != null) return refusal;
                         if (action.getType() == RightsPlan.ActionType.ADD_RELATIONSHIP) {
+                            /* e.g. an owner a new group already got from its directory */
+                            if (exists(from, to, action.getRelType())) return null;
                             env.addRelationship(from, to, action.getRelType());
                             env.log(SQLDataSource.LOG_EVENT.CREATE_RELATIONSHIP, relationshipLog(from, to, action.getRelType(), "admin-sharing"));
                         } else {
@@ -1193,6 +1195,13 @@ final class WebAdmin {
             } catch (Exception e) {
                 return e.getMessage() != null ? e.getMessage() : e.getClass().getSimpleName();
             }
+        }
+
+        private boolean exists(long from, long to, int type) {
+            for (JsonRelationship rel : env.relationships()) {
+                if (rel.getFrom() == from && rel.getTo() == to && rel.getType() == type) return true;
+            }
+            return false;
         }
     }
 }
