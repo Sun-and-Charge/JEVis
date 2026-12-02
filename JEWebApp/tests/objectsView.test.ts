@@ -432,6 +432,7 @@ describe('actions', () => {
     expect(del).toHaveBeenCalledWith('/web/admin/objects/10?version=v1')
     expect(w.text()).toContain('liegt jetzt im Papierkorb')
     expect(w.find('a.btn-link').text()).toBe('Zum Papierkorb')
+    expect(w.find('a.btn-link').attributes('href')).toBe('/recycle?kind=objects')
   })
 
   it('moves from the target dialog without a second question', async () => {

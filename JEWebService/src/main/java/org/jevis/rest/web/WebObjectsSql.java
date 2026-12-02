@@ -53,6 +53,7 @@ final class WebObjectsSql implements WebObjects.Env {
     private Map<Long, Long> parents;
     private Map<Long, List<Long>> children;
     private Map<Long, Long> links;
+    private Map<Long, List<Long>> deletedParents;
 
     /**
      * @param owned whether {@link #close()} closes the data source (copy jobs)
@@ -74,12 +75,15 @@ final class WebObjectsSql implements WebObjects.Env {
             parents = new HashMap<>();
             children = new HashMap<>();
             links = new HashMap<>();
+            deletedParents = new HashMap<>();
             for (JsonRelationship rel : ds.getRelationships()) {
                 if (rel.getType() == JEVisConstants.ObjectRelationship.PARENT) {
                     parents.put(rel.getFrom(), rel.getTo());
                     children.computeIfAbsent(rel.getTo(), k -> new ArrayList<>()).add(rel.getFrom());
                 } else if (rel.getType() == JEVisConstants.ObjectRelationship.LINK) {
                     links.put(rel.getFrom(), rel.getTo());
+                } else if (rel.getType() == JEVisConstants.ObjectRelationship.DELETED_PARENT) {
+                    deletedParents.computeIfAbsent(rel.getFrom(), k -> new ArrayList<>()).add(rel.getTo());
                 }
             }
         } catch (Exception e) {
@@ -321,6 +325,22 @@ final class WebObjectsSql implements WebObjects.Env {
         object.setDeleteTS(WebEdit.sampleTs(DateTime.now()));
         Long parent = parents.remove(object.getId());
         if (parent != null) children.getOrDefault(parent, new ArrayList<>()).remove(object.getId());
+    }
+
+    @Override
+    public List<Long> deletedParents(long id) {
+        load();
+        return new ArrayList<>(deletedParents.getOrDefault(id, Collections.emptyList()));
+    }
+
+    @Override
+    public void deleteForever(JsonObject object) throws Exception {
+        ds.deleteObject(object);
+        invalidate();
+        load();
+        Long parent = parents.remove(object.getId());
+        if (parent != null) children.getOrDefault(parent, new ArrayList<>()).remove(object.getId());
+        objects.remove(object.getId());
     }
 
     private void invalidate() {

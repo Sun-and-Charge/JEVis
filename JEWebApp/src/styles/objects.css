@@ -413,13 +413,33 @@
   font-size: 0.85rem;
 }
 
-.obj-inputs {
+.obj-inputs-wrap {
+  overflow-x: auto;
   margin-top: 0.5rem;
+}
+
+/* a real caption above the table (not the small block label, which slipped below the header row) */
+.obj-inputs-caption {
+  caption-side: top;
+  text-align: start;
+  font-weight: 600;
+  font-size: 0.9rem;
+  padding: 0 0 0.35rem;
 }
 
 .obj-inputs input {
   width: 100%;
   min-width: 6rem;
+}
+
+/* variable names like "Strom_Notstromaggregat" stay readable */
+.obj-inputs .obj-input-var {
+  min-width: 14rem;
+  width: 16rem;
+}
+
+.obj-inputs .obj-input-var input {
+  min-width: 14rem;
 }
 
 .obj-valid-from {
