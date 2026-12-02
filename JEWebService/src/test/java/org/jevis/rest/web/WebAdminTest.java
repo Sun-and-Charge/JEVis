@@ -159,7 +159,12 @@ public class WebAdminTest {
         public JsonObject create(long parent, String jevisClass, String name, Map<String, String> localNames) {
             long id = nextId++;
             JsonObject created = add(id, name, jevisClass, parent);
-            /* owners of the parent are copied */
+            /* owners of the parent are copied (as ObjectTable.insertObject) */
+            for (JsonRelationship owner : new ArrayList<>(relationships)) {
+                if (owner.getType() == ObjectRelationship.OWNER && owner.getFrom() == parent) {
+                    rel(id, owner.getTo(), ObjectRelationship.OWNER);
+                }
+            }
             if (writable.contains(parent)) writable.add(id);
             if (creatable.contains(parent)) creatable.add(id);
             return created;
@@ -183,6 +188,10 @@ public class WebAdminTest {
         @Override
         public void addRelationship(long from, long to, int type) throws Exception {
             if (failingTypes.contains(type)) throw new Exception("database error");
+            /* the relationship table has a unique key */
+            for (JsonRelationship rel : relationships) {
+                if (rel.getFrom() == from && rel.getTo() == to && rel.getType() == type) throw new Exception("Could not create the relationship");
+            }
             rel(from, to, type);
         }
 
@@ -569,6 +578,23 @@ public class WebAdminTest {
         env.sysAdmin = true;
         WebAdmin.apply(env, ORG, "{\"assignments\":{}}");
         assertTrue(env.has(ME, VIEW, ObjectRelationship.MEMBER_READ));
+    }
+
+    @Test
+    public void newGroupKeepsTheOwnerItInheritsFromItsDirectory() throws Exception {
+        /* live 2026-12-02: no "Ansehen" group yet, the group directory belongs to "Verwalten"; the new group inherits
+           that owner, so the planned owner relationship already exists and must not be reported as failed */
+        env.relationships.removeIf(rel -> rel.getFrom() == ME && rel.getTo() == VIEW || rel.getFrom() == ERIKA && rel.getTo() == VIEW);
+        env.objects.remove(VIEW);
+        env.rel(GROUP_DIR, MANAGE, ObjectRelationship.OWNER);
+        env.sysAdmin = true;
+        Map<String, Object> result = map(call(s -> WebAdmin.apply(env, ORG, "{\"assignments\":{},\"includeSubtree\":true}")).body);
+        assertEquals(list(result.get("failed")).toString(), 0, list(result.get("failed")).size());
+        JsonObject view = env.objects.values().stream().filter(o -> o.getName().endsWith("Ansehen")).findFirst().orElse(null);
+        assertNotNull(view);
+        assertTrue(env.has(view.getId(), MANAGE, ObjectRelationship.OWNER));
+        assertTrue(env.has(ME, view.getId(), ObjectRelationship.MEMBER_READ));
+        assertTrue(list(WebAdmin.preview(env, ORG, "{\"assignments\":{}}").get("actions")).isEmpty());
     }
 
     @Test
