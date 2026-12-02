@@ -2622,16 +2622,19 @@ Sharing and the administration directory (2026-11-30): the "– Verwalten" group
 between the location and its group/user directories, otherwise site managers cannot read the way to their groups. A
 preview without any change checks that groups, directories and owners are complete and offers only what is missing.
 
-Site managers read the contents (user 2026-12-02): every user with "Verwalten" on a site is also a member with READ only
-of the site's "– Ansehen" group (created like any preset group if missing), so managers read everything the "Ansehen"
-group owns without being able to change it (owning the contents with "– Verwalten" would give all rights). Preview
-actions of this membership have `category: "MANAGER_READ"` (web: "„user“: Mitglied (Lesen) in „… – Ansehen“ – liest als
-Verwalter …"). `currentPresets` still reports such users as `MANAGE` (highest preset wins); the completeness check
-adds the READ for current managers who lack it; leaving "Verwalten" for "Bearbeiten" or no access removes it, a change
-to "Ansehen" keeps it. Contents are readable only where the "Ansehen" group owns them (`includeSubtree`, default off,
-or new objects below owned ones). `includeSubtree` makes only "– Ansehen" and "– Bearbeiten" owners of the existing
-contents, never "– Verwalten" (user 2026-12-02: otherwise managers could delete every data row). E10.0 grant rule: a site manager can grant this READ only if he holds READ in
-"– Ansehen" himself, i.e. managers set up before this change need one apply by a Sys Admin (preview without change).
+Site managers edit the contents (user 2026-12-02, replaces the READ in "– Ansehen" of the same day): every user with
+"Verwalten" on a site is also a member of the site's "– Bearbeiten" group with READ, WRITE, EXECUTE and CREATE (no
+DELETE; the group is created like any preset group if missing), so managers read, change and create everything the
+"Bearbeiten" group owns but delete nothing (owning the contents with "– Verwalten" would give all rights; deleting
+contents stays with Sys Admins until finer roles exist). Preview actions of this membership have
+`category: "MANAGER_EDIT"`; the web joins them into one line ("„user“ erhält in „… – Bearbeiten“: Lesen, Schreiben, …
+– bearbeitet als Verwalter …"). `currentPresets` still reports such users as `MANAGE` (highest preset wins); the
+completeness check adds the rights for current managers who lack them; a change to "Bearbeiten" keeps them, a change to
+"Ansehen" or no access removes them. A READ in "– Ansehen" left from the earlier rule is removed as a normal
+`MEMBERSHIP` action when the manager is part of a request; a completeness check keeps it. Contents are editable only
+where the "Bearbeiten" group owns them (`includeSubtree`, default off, or new objects below owned ones). `includeSubtree` makes only "– Ansehen" and "– Bearbeiten" owners of the existing
+contents, never "– Verwalten" (user 2026-12-02: otherwise managers could delete every data row). E10.0 grant rule: a site manager can grant these rights only if they hold them in
+"– Bearbeiten" themselves, i.e. managers set up before this change need one apply by a Sys Admin (preview without change).
 The Control Center (`SiteSharingDialog`) uses the same `SiteSharing` and behaves the same.
 
 ### E10.2 object tree and generic attribute form (contract, decided 2026-11-30)

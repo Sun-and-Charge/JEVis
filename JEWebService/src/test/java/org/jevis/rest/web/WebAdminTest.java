@@ -533,23 +533,39 @@ public class WebAdminTest {
         assertEquals(403, call(s -> WebAdmin.apply(env, ORG, body)).status);
     }
 
+    /** the "– Bearbeiten" group of the site; the caller holds read, write, execute and create in it */
+    private long addEditGroup(boolean callerIsMember) {
+        long edit = 24;
+        env.add(edit, "Musterwerk – Bearbeiten", "Group", GROUP_DIR);
+        if (callerIsMember) {
+            for (int type = ObjectRelationship.MEMBER_READ; type <= ObjectRelationship.MEMBER_CREATE; type++) env.rel(ME, edit, type);
+        }
+        env.writable.add(edit);
+        return edit;
+    }
+
+    private static boolean managerEdit(Map<String, Object> action) {
+        return "MANAGER_EDIT".equals(action.get("category"));
+    }
+
     @Test
-    public void siteManagerMakesAnotherManagerWhoReadsTheSite() throws Exception {
-        /* 2026-12-02: "Verwalten" implies READ in "Ansehen"; the caller holds both, so the grant rule allows it */
+    public void siteManagerMakesAnotherManagerWhoEditsTheSite() throws Exception {
+        /* 2026-12-02: "Verwalten" implies read, write, execute and create in "Bearbeiten"; the caller holds them */
+        long edit = addEditGroup(true);
         String body = "{\"assignments\":{\"" + MAX + "\":\"MANAGE\"},\"includeSubtree\":false}";
-        Map<String, Object> preview = WebAdmin.preview(env, ORG, body);
-        List<Map<String, Object>> planned = list(preview.get("actions"));
-        Map<String, Object> read = planned.stream().filter(a -> "MANAGER_READ".equals(a.get("category"))).findFirst().orElse(null);
-        assertNotNull(read);
-        assertEquals("READ", read.get("right"));
-        assertEquals(VIEW, map(read.get("to")).get("id"));
-        assertEquals(MAX, map(read.get("from")).get("id"));
-        assertTrue(planned.stream().allMatch(a -> Boolean.TRUE.equals(a.get("allowed"))));
+        List<Map<String, Object>> planned = list(WebAdmin.preview(env, ORG, body).get("actions"));
+        List<Map<String, Object>> implied = planned.stream().filter(WebAdminTest::managerEdit).collect(java.util.stream.Collectors.toList());
+        assertEquals(implied.toString(), 4, implied.size());
+        assertTrue(implied.stream().allMatch(a -> map(a.get("to")).get("id").equals(edit) && map(a.get("from")).get("id").equals(MAX)));
+        assertTrue(implied.stream().noneMatch(a -> "DELETE".equals(a.get("right"))));
+        assertTrue(planned.toString(), planned.stream().allMatch(a -> Boolean.TRUE.equals(a.get("allowed"))));
 
         Map<String, Object> result = map(call(s -> WebAdmin.apply(env, ORG, body)).body);
-        assertTrue(list(result.get("failed")).isEmpty());
-        assertTrue(env.has(MAX, VIEW, ObjectRelationship.MEMBER_READ));
-        assertFalse(env.has(MAX, VIEW, ObjectRelationship.MEMBER_WRITE));
+        assertTrue(list(result.get("failed")).toString(), list(result.get("failed")).isEmpty());
+        assertTrue(env.has(MAX, edit, ObjectRelationship.MEMBER_WRITE));
+        assertTrue(env.has(MAX, edit, ObjectRelationship.MEMBER_CREATE));
+        assertFalse(env.has(MAX, edit, ObjectRelationship.MEMBER_DELETE));
+        assertFalse(env.has(MAX, VIEW, ObjectRelationship.MEMBER_READ));
         assertTrue(env.has(MAX, MANAGE, ObjectRelationship.MEMBER_DELETE));
         List<Map<String, Object>> users = list(WebAdmin.sharing(env, ORG).get("users"));
         assertEquals("MANAGE", users.stream().filter(u -> "max".equals(u.get("account"))).findFirst().get().get("preset"));
@@ -557,43 +573,49 @@ public class WebAdminTest {
         assertTrue(list(WebAdmin.preview(env, ORG, body).get("actions")).isEmpty());
         assertTrue(list(WebAdmin.preview(env, ORG, "{\"assignments\":{}}").get("actions")).isEmpty());
 
-        /* to "Ansehen" the READ stays; removing the access removes the implied READ */
-        Map<String, Object> toView = WebAdmin.preview(env, ORG, "{\"assignments\":{\"" + MAX + "\":\"VIEW\"}}");
-        assertTrue(list(toView.get("actions")).stream().noneMatch(a -> "MANAGER_READ".equals(a.get("category"))));
-        Map<String, Object> toNone = WebAdmin.preview(env, ORG, "{\"assignments\":{\"" + MAX + "\":null}}");
-        assertTrue(list(toNone.get("actions")).stream().anyMatch(a -> "MANAGER_READ".equals(a.get("category"))
-                && "REMOVE_RELATIONSHIP".equals(a.get("type")) && Boolean.TRUE.equals(a.get("allowed"))));
+        /* to "Bearbeiten" the rights stay; to "Ansehen" or no access they are removed */
+        Map<String, Object> toEdit = WebAdmin.preview(env, ORG, "{\"assignments\":{\"" + MAX + "\":\"EDIT\"}}");
+        assertTrue(list(toEdit.get("actions")).stream().noneMatch(WebAdminTest::managerEdit));
+        for (String preset : new String[]{"\"VIEW\"", "null"}) {
+            Map<String, Object> leave = WebAdmin.preview(env, ORG, "{\"assignments\":{\"" + MAX + "\":" + preset + "}}");
+            assertEquals(4, list(leave.get("actions")).stream().filter(a -> managerEdit(a)
+                    && "REMOVE_RELATIONSHIP".equals(a.get("type")) && Boolean.TRUE.equals(a.get("allowed"))).count());
+        }
     }
 
     @Test
-    public void managerWithoutReadInViewCannotGrantIt() throws Exception {
-        /* a manager set up before 2026-12-02: the completeness check plans the READ, but only a Sys Admin may grant it */
-        env.removeRelationship(ME, VIEW, ObjectRelationship.MEMBER_READ);
+    public void managerWithoutEditRightsCannotGrantThem() throws Exception {
+        /* a manager set up before 2026-12-02: the completeness check plans the edit rights, but only a Sys Admin may grant them */
         List<Map<String, Object>> planned = list(WebAdmin.preview(env, ORG, "{\"assignments\":{}}").get("actions"));
-        Map<String, Object> read = planned.stream().filter(a -> "MANAGER_READ".equals(a.get("category"))).findFirst().orElse(null);
-        assertNotNull(read);
-        assertEquals(ME, map(read.get("from")).get("id"));
-        assertEquals(Boolean.FALSE, read.get("allowed"));
-        assertEquals(WebAdmin.CODE_GRANT, read.get("reason"));
+        List<Map<String, Object>> implied = planned.stream().filter(WebAdminTest::managerEdit).collect(java.util.stream.Collectors.toList());
+        assertEquals(planned.toString(), 4, implied.size());
+        for (Map<String, Object> action : implied) {
+            assertEquals(ME, map(action.get("from")).get("id"));
+            assertEquals(Boolean.FALSE, action.get("allowed"));
+            assertEquals(WebAdmin.CODE_GRANT, action.get("reason"));
+        }
         env.sysAdmin = true;
-        WebAdmin.apply(env, ORG, "{\"assignments\":{}}");
-        assertTrue(env.has(ME, VIEW, ObjectRelationship.MEMBER_READ));
+        Map<String, Object> result = map(call(s -> WebAdmin.apply(env, ORG, "{\"assignments\":{}}")).body);
+        assertTrue(list(result.get("failed")).toString(), list(result.get("failed")).isEmpty());
+        JsonObject edit = env.objects.values().stream().filter(o -> o.getName().endsWith("Bearbeiten")).findFirst().orElse(null);
+        assertNotNull(edit);
+        assertTrue(env.has(ME, edit.getId(), ObjectRelationship.MEMBER_CREATE));
+        assertFalse(env.has(ME, edit.getId(), ObjectRelationship.MEMBER_DELETE));
+        assertTrue("the old read in Ansehen stays in a completeness run", env.has(ME, VIEW, ObjectRelationship.MEMBER_READ));
     }
 
     @Test
     public void newGroupKeepsTheOwnerItInheritsFromItsDirectory() throws Exception {
-        /* live 2026-12-02: no "Ansehen" group yet, the group directory belongs to "Verwalten"; the new group inherits
+        /* live 2026-12-02: no "Bearbeiten" group yet, the group directory belongs to "Verwalten"; the new group inherits
            that owner, so the planned owner relationship already exists and must not be reported as failed */
-        env.relationships.removeIf(rel -> rel.getFrom() == ME && rel.getTo() == VIEW || rel.getFrom() == ERIKA && rel.getTo() == VIEW);
-        env.objects.remove(VIEW);
         env.rel(GROUP_DIR, MANAGE, ObjectRelationship.OWNER);
         env.sysAdmin = true;
         Map<String, Object> result = map(call(s -> WebAdmin.apply(env, ORG, "{\"assignments\":{},\"includeSubtree\":true}")).body);
         assertEquals(list(result.get("failed")).toString(), 0, list(result.get("failed")).size());
-        JsonObject view = env.objects.values().stream().filter(o -> o.getName().endsWith("Ansehen")).findFirst().orElse(null);
-        assertNotNull(view);
-        assertTrue(env.has(view.getId(), MANAGE, ObjectRelationship.OWNER));
-        assertTrue(env.has(ME, view.getId(), ObjectRelationship.MEMBER_READ));
+        JsonObject edit = env.objects.values().stream().filter(o -> o.getName().endsWith("Bearbeiten")).findFirst().orElse(null);
+        assertNotNull(edit);
+        assertTrue(env.has(edit.getId(), MANAGE, ObjectRelationship.OWNER));
+        assertTrue(env.has(ME, edit.getId(), ObjectRelationship.MEMBER_READ));
         assertTrue(list(WebAdmin.preview(env, ORG, "{\"assignments\":{}}").get("actions")).isEmpty());
     }
 
