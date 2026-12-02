@@ -194,6 +194,10 @@ describe('editor values', () => {
   it('numbers use the decimal comma in German and are validated', () => {
     const f = field('number', 12.5)
     expect(initialDraft(f, 'de')).toBe('12,5')
+    /* binary rounding noise is not shown in the field */
+    expect(initialDraft(field('number', 11.714559999999999), 'de')).toBe('11,71456')
+    expect(initialDraft(field('number', 0.1 + 0.2), 'en')).toBe('0.3')
+    expect(initialDraft(field('number', 123456789.123456), 'en')).toBe('123456789.123456')
     expect(draftValue(f, '1.234,5', 'de')).toEqual({ value: 1234.5 })
     expect(draftValue(f, 'abc', 'de')).toEqual({ problem: 'objects.problem.number' })
     expect(draftValue(field('integer', 3), '3,5', 'de')).toEqual({ problem: 'objects.problem.integer' })

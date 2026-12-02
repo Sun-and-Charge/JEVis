@@ -278,7 +278,8 @@ const pad = (n: number) => String(n).padStart(2, '0')
 export function numberText(n: unknown, locale: string): string {
   const v = typeof n === 'number' ? n : typeof n === 'string' && n.trim() !== '' ? Number(n) : NaN
   if (!Number.isFinite(v)) return n == null ? '' : String(n)
-  const s = String(v)
+  /* 15 significant digits drop binary rounding noise (11.714559999999999 → 11.71456) and keep every real digit */
+  const s = String(Number(v.toPrecision(15)))
   return locale.startsWith('de') ? s.replace('.', ',') : s
 }
 
