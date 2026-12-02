@@ -174,6 +174,97 @@ public class SiteSharingTest {
         assertEquals(Integer.valueOf(Rights.READ | Rights.DELETE), Rights.membershipsOf(model, 40).get(manage.id));
     }
 
+    // ---------------------------------------------------------------- site managers read the contents (2026-12-02)
+
+    private static int count(RightsPlan plan, RightsPlan.ActionType type, RightsPlan.Category category) {
+        return plan.count(type, category);
+    }
+
+    @Test
+    public void managerReadsTheSiteThroughTheViewGroup() {
+        /* no VIEW group yet: it is created for the manager, like any preset group */
+        RightsPlan plan = new SiteSharing(model, 20, null).plan(assign(41, SiteSharing.Preset.MANAGE), false);
+        assertEquals(1, count(plan, RightsPlan.ActionType.ADD_RELATIONSHIP, RightsPlan.Category.MANAGER_READ));
+        PlanSimulator.apply(model, plan);
+        RightsModel.Node view = group(SiteSharing.Preset.VIEW);
+        RightsModel.Node manage = group(SiteSharing.Preset.MANAGE);
+        assertNotNull("VIEW group created for the manager", view);
+        assertTrue(model.has(20, view.id, OWNER));
+        assertTrue(model.has(view.id, 20, ROOT));
+        assertTrue("the manager administers the VIEW group", model.has(view.id, manage.id, OWNER));
+        assertFalse("contents stay unshared without subtree", model.has(21, view.id, OWNER));
+        assertEquals(Integer.valueOf(Rights.ALL), Rights.membershipsOf(model, 41).get(manage.id));
+        assertEquals("only READ in VIEW", Integer.valueOf(Rights.READ), Rights.membershipsOf(model, 41).get(view.id));
+        /* still a manager, not a viewer */
+        assertEquals(SiteSharing.Preset.MANAGE, new SiteSharing(model, 20, null).currentPresets().get(41L));
+        /* unchanged request and completeness check plan nothing */
+        RightsPlan again = new SiteSharing(model, 20, null).plan(assign(41, SiteSharing.Preset.MANAGE), false);
+        assertTrue(again.getActions().toString(), again.isEmpty());
+        RightsPlan check = new SiteSharing(model, 20, null).plan(assign(), false);
+        assertTrue(check.getActions().toString(), check.isEmpty());
+    }
+
+    @Test
+    public void managerReadsContentsOwnedByTheViewGroup() {
+        PlanSimulator.apply(model, new SiteSharing(model, 20, null).plan(assign(41, SiteSharing.Preset.MANAGE), true));
+        RightsModel.Node view = group(SiteSharing.Preset.VIEW);
+        assertTrue(model.has(22, view.id, OWNER));
+        assertEquals(Integer.valueOf(Rights.READ), Rights.membershipsOf(model, 41).get(view.id));
+    }
+
+    @Test
+    public void completenessAddsTheMissingReadForCurrentManagers() {
+        /* a manager set up before 2026-12-02 has no READ in VIEW */
+        PlanSimulator.apply(model, new SiteSharing(model, 20, null).plan(assign(40, SiteSharing.Preset.VIEW), false));
+        RightsModel.Node view = group(SiteSharing.Preset.VIEW);
+        add(model, 70, "Site A – Verwalten", "Group", view.getParentId());
+        model.addRelationship(20, 70, OWNER);
+        for (int type = MEMBER_READ; type <= MEMBER_DELETE; type++) model.addRelationship(41, 70, type);
+        RightsPlan check = new SiteSharing(model, 20, null).plan(assign(), false);
+        assertEquals(1, count(check, RightsPlan.ActionType.ADD_RELATIONSHIP, RightsPlan.Category.MANAGER_READ));
+        assertEquals(0, count(check, RightsPlan.ActionType.ADD_RELATIONSHIP, RightsPlan.Category.MEMBERSHIP));
+        assertEquals(0, check.count(RightsPlan.ActionType.REMOVE_RELATIONSHIP, null));
+        PlanSimulator.apply(model, check);
+        assertEquals(Integer.valueOf(Rights.READ), Rights.membershipsOf(model, 41).get(view.id));
+        assertEquals("the manager mask is not touched", Integer.valueOf(Rights.ALL), Rights.membershipsOf(model, 41).get(70L));
+        assertTrue(new SiteSharing(model, 20, null).plan(assign(), false).isEmpty());
+        /* the viewer is unaffected */
+        assertEquals(Integer.valueOf(Rights.READ), Rights.membershipsOf(model, 40).get(view.id));
+        assertEquals(SiteSharing.Preset.VIEW, new SiteSharing(model, 20, null).currentPresets().get(40L));
+    }
+
+    @Test
+    public void leavingManagerLosesTheImpliedRead() {
+        PlanSimulator.apply(model, new SiteSharing(model, 20, null).plan(assign(41, SiteSharing.Preset.MANAGE, 40, SiteSharing.Preset.VIEW), false));
+        RightsModel.Node view = group(SiteSharing.Preset.VIEW);
+        RightsPlan toEdit = new SiteSharing(model, 20, null).plan(assign(41, SiteSharing.Preset.EDIT), false);
+        assertEquals(1, count(toEdit, RightsPlan.ActionType.REMOVE_RELATIONSHIP, RightsPlan.Category.MANAGER_READ));
+        assertEquals(0, count(toEdit, RightsPlan.ActionType.ADD_RELATIONSHIP, RightsPlan.Category.MANAGER_READ));
+        PlanSimulator.apply(model, toEdit);
+        RightsModel.Node edit = group(SiteSharing.Preset.EDIT);
+        assertNull(Rights.membershipsOf(model, 41).get(view.id));
+        assertNull(Rights.membershipsOf(model, 41).get(group(SiteSharing.Preset.MANAGE).id));
+        assertEquals(Integer.valueOf(SiteSharing.Preset.EDIT.mask), Rights.membershipsOf(model, 41).get(edit.id));
+        assertEquals(SiteSharing.Preset.EDIT, new SiteSharing(model, 20, null).currentPresets().get(41L));
+        assertEquals("viewer unaffected", Integer.valueOf(Rights.READ), Rights.membershipsOf(model, 40).get(view.id));
+        assertTrue(new SiteSharing(model, 20, null).plan(assign(), false).isEmpty());
+
+        /* back to MANAGE adds it again; MANAGE -> VIEW keeps the READ; NONE removes it */
+        PlanSimulator.apply(model, new SiteSharing(model, 20, null).plan(assign(41, SiteSharing.Preset.MANAGE), false));
+        assertEquals(Integer.valueOf(Rights.READ), Rights.membershipsOf(model, 41).get(view.id));
+        RightsPlan toView = new SiteSharing(model, 20, null).plan(assign(41, SiteSharing.Preset.VIEW), false);
+        assertEquals(0, count(toView, RightsPlan.ActionType.REMOVE_RELATIONSHIP, RightsPlan.Category.MANAGER_READ));
+        PlanSimulator.apply(model, toView);
+        assertEquals(Integer.valueOf(Rights.READ), Rights.membershipsOf(model, 41).get(view.id));
+        assertEquals(SiteSharing.Preset.VIEW, new SiteSharing(model, 20, null).currentPresets().get(41L));
+        PlanSimulator.apply(model, new SiteSharing(model, 20, null).plan(assign(41, SiteSharing.Preset.MANAGE), false));
+        RightsPlan toNone = new SiteSharing(model, 20, null).plan(assign(41, SiteSharing.Preset.NONE), false);
+        assertEquals(1, count(toNone, RightsPlan.ActionType.REMOVE_RELATIONSHIP, RightsPlan.Category.MANAGER_READ));
+        PlanSimulator.apply(model, toNone);
+        assertNull(Rights.membershipsOf(model, 41).get(view.id));
+        assertNull(new SiteSharing(model, 20, null).currentPresets().get(41L));
+    }
+
     @Test
     public void presetOfMask() {
         assertEquals(SiteSharing.Preset.VIEW, SiteSharing.Preset.ofMask(Rights.READ));

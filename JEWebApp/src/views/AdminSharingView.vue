@@ -215,6 +215,7 @@ const groupName = (p: (typeof PRESETS)[number]) => sharing.value?.groups?.[p]?.n
         <input v-model="includeSubtree" type="checkbox" :disabled="busy" />
         {{ t('admin.sharing.subtree') }}
       </label>
+      <p class="muted adm-hint">{{ t('admin.sharing.subtreeHint') }}</p>
 
       <div class="edit-actions adm-left">
         <button type="button" class="edit-btn" :disabled="busy" @click="preview">{{ t('admin.sharing.preview') }}</button>

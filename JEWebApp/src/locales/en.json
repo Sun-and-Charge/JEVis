@@ -3186,7 +3186,7 @@
     },
     "sharing": {
       "intro": "Gives users access to a site. Per preset exactly one group is created or reused; every user becomes a member of the group of his preset. Other groups, memberships and roles stay unchanged.",
-      "presets": "View: read · Edit: read, write, execute, create · Manage: all rights incl. delete",
+      "presets": "View: read · Edit: read, write, execute, create · Manage: all rights incl. delete on site, groups and users; managers also become members (read) of “View” and so read all contents of the site without changing them",
       "chooseSite": "Choose site …",
       "noSites": "There is no site you manage.",
       "groupNew": "created when needed",
@@ -3197,6 +3197,7 @@
       "addUser": "Add user",
       "addUserChoose": "Choose user …",
       "subtree": "Also make the groups owners of all existing objects below (except administration)",
+      "subtreeHint": "Contents are only visible to groups that own them – managers read them through “View” as well. New objects get the owners of their parent; existing objects only with this option.",
       "preview": "Preview",
       "apply": "Apply",
       "noChanges": "Change the access of a user, then the preview shows the planned changes. Without a change the preview checks that the groups and rights of the site are complete.",
@@ -3216,7 +3217,9 @@
         "addEntry": "“{group}” sees “{object}” as entry point in the object tree",
         "removeEntry": "“{group}” no longer sees “{object}” as entry point in the object tree",
         "addMember": "“{user}” gets in “{group}”: {rights}",
-        "removeMember": "“{user}” loses in “{group}”: {rights}"
+        "removeMember": "“{user}” loses in “{group}”: {rights}",
+        "addManagerRead": "“{user}”: member (read) of “{group}” – reads all contents of the site as manager without changing them",
+        "removeManagerRead": "“{user}”: no longer member (read) of “{group}” – the manager's read right ends"
       },
       "category": {
         "DIRECTORY": "Directory",
@@ -3227,7 +3230,8 @@
         "ENTRY_POINT": "Entry point",
         "ROLE_RIGHT": "Role right",
         "ROLE_MEMBER": "Role member",
-        "MEMBERSHIP": "Membership"
+        "MEMBERSHIP": "Membership",
+        "MANAGER_READ": "Manager read right"
       }
     },
     "rightsView": {

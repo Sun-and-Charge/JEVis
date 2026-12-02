@@ -276,6 +276,10 @@ function planText(a: PlanAction, t: (key: string, values?: Record<string, unknow
       const add = a.type === 'ADD_RELATIONSHIP'
       if (a.category === 'OWNER') return t(add ? 'admin.sharing.action.addOwner' : 'admin.sharing.action.removeOwner', { object: from, group: to })
       if (a.category === 'ENTRY_POINT') return t(add ? 'admin.sharing.action.addEntry' : 'admin.sharing.action.removeEntry', { group: from, object: to })
+      /* the READ in "View" that "Manage" implies (site managers read the contents without changing them) */
+      if (a.category === 'MANAGER_READ') {
+        return t(add ? 'admin.sharing.action.addManagerRead' : 'admin.sharing.action.removeManagerRead', { user: from, group: to })
+      }
       if (a.category === 'MEMBERSHIP' && rights.length) {
         const names = rights.map((r) => t('admin.rights.' + r)).join(', ')
         return t(add ? 'admin.sharing.action.addMember' : 'admin.sharing.action.removeMember', { user: from, group: to, rights: names })

@@ -525,6 +525,53 @@ public class WebAdminTest {
     }
 
     @Test
+    public void siteManagerMakesAnotherManagerWhoReadsTheSite() throws Exception {
+        /* 2026-12-02: "Verwalten" implies READ in "Ansehen"; the caller holds both, so the grant rule allows it */
+        String body = "{\"assignments\":{\"" + MAX + "\":\"MANAGE\"},\"includeSubtree\":false}";
+        Map<String, Object> preview = WebAdmin.preview(env, ORG, body);
+        List<Map<String, Object>> planned = list(preview.get("actions"));
+        Map<String, Object> read = planned.stream().filter(a -> "MANAGER_READ".equals(a.get("category"))).findFirst().orElse(null);
+        assertNotNull(read);
+        assertEquals("READ", read.get("right"));
+        assertEquals(VIEW, map(read.get("to")).get("id"));
+        assertEquals(MAX, map(read.get("from")).get("id"));
+        assertTrue(planned.stream().allMatch(a -> Boolean.TRUE.equals(a.get("allowed"))));
+
+        Map<String, Object> result = map(call(s -> WebAdmin.apply(env, ORG, body)).body);
+        assertTrue(list(result.get("failed")).isEmpty());
+        assertTrue(env.has(MAX, VIEW, ObjectRelationship.MEMBER_READ));
+        assertFalse(env.has(MAX, VIEW, ObjectRelationship.MEMBER_WRITE));
+        assertTrue(env.has(MAX, MANAGE, ObjectRelationship.MEMBER_DELETE));
+        List<Map<String, Object>> users = list(WebAdmin.sharing(env, ORG).get("users"));
+        assertEquals("MANAGE", users.stream().filter(u -> "max".equals(u.get("account"))).findFirst().get().get("preset"));
+        /* nothing left to do */
+        assertTrue(list(WebAdmin.preview(env, ORG, body).get("actions")).isEmpty());
+        assertTrue(list(WebAdmin.preview(env, ORG, "{\"assignments\":{}}").get("actions")).isEmpty());
+
+        /* to "Ansehen" the READ stays; removing the access removes the implied READ */
+        Map<String, Object> toView = WebAdmin.preview(env, ORG, "{\"assignments\":{\"" + MAX + "\":\"VIEW\"}}");
+        assertTrue(list(toView.get("actions")).stream().noneMatch(a -> "MANAGER_READ".equals(a.get("category"))));
+        Map<String, Object> toNone = WebAdmin.preview(env, ORG, "{\"assignments\":{\"" + MAX + "\":null}}");
+        assertTrue(list(toNone.get("actions")).stream().anyMatch(a -> "MANAGER_READ".equals(a.get("category"))
+                && "REMOVE_RELATIONSHIP".equals(a.get("type")) && Boolean.TRUE.equals(a.get("allowed"))));
+    }
+
+    @Test
+    public void managerWithoutReadInViewCannotGrantIt() throws Exception {
+        /* a manager set up before 2026-12-02: the completeness check plans the READ, but only a Sys Admin may grant it */
+        env.removeRelationship(ME, VIEW, ObjectRelationship.MEMBER_READ);
+        List<Map<String, Object>> planned = list(WebAdmin.preview(env, ORG, "{\"assignments\":{}}").get("actions"));
+        Map<String, Object> read = planned.stream().filter(a -> "MANAGER_READ".equals(a.get("category"))).findFirst().orElse(null);
+        assertNotNull(read);
+        assertEquals(ME, map(read.get("from")).get("id"));
+        assertEquals(Boolean.FALSE, read.get("allowed"));
+        assertEquals(WebAdmin.CODE_GRANT, read.get("reason"));
+        env.sysAdmin = true;
+        WebAdmin.apply(env, ORG, "{\"assignments\":{}}");
+        assertTrue(env.has(ME, VIEW, ObjectRelationship.MEMBER_READ));
+    }
+
+    @Test
     public void sharingOfUnknownSite() throws Exception {
         assertEquals(404, call(s -> WebEdit.Reply.ok(WebAdmin.sharing(env, GROUP_DIR))).status);
         assertEquals(400, call(s -> WebEdit.Reply.ok(WebAdmin.preview(env, ORG, "{\"assignments\":{\"" + MAX + "\":\"ALL\"}}"))).status);
