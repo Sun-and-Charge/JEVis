@@ -53,6 +53,12 @@ public class UserRightManagerForWS {
     private final List<Long> deleteGIDS = new ArrayList<>();
     private final List<Long> exeGIDS = new ArrayList<>();
     private final List<Long> writeGIDS = new ArrayList<>();
+    /**
+     * Request-scoped result of {@link #readOwnedIDs(Set)} and what it was computed from (relationship list version and
+     * read groups).
+     */
+    private Set<Long> readOwnedCache;
+    private Object readOwnedCacheKey;
     private static final Logger logger = LogManager.getLogger(UserRightManagerForWS.class);
 
     /**
@@ -113,70 +119,31 @@ public class UserRightManagerForWS {
      * @return a filtered list containing only the visible relationships
      */
     public List<JsonRelationship> filterRelationships(List<JsonRelationship> allRelationShips) {
-//        logger.error("filterRelationships---\n{}\n---", this.readGIDS);
         //Sys Admin can read it all
         if (isSysAdmin()) {
             return allRelationShips;
         }
 
-        List<JsonRelationship> list = Collections.synchronizedList(new LinkedList());
-        List<Long> objectIBOGroupOwnedObj = Collections.synchronizedList(new LinkedList());
-
-        /**
-         * Add User
-         */
-        objectIBOGroupOwnedObj.add(this.user.getUserID());
-        objectIBOGroupOwnedObj.addAll(this.readGIDS);
-
-        /**
-         * Get all Objects which are owed by one of groups this user is member of
-         */
-        allRelationShips.parallelStream()
-                .filter(rel -> rel.getType() == JEVisConstants.ObjectRelationship.OWNER)
-                .forEach(rel -> {
-                    try {
-
-                        /**
-                         * if the relationship is an ownership and belongs to one of the usergoup where the user is part of
-                         */
-                        if (this.readGIDS.contains(rel.getTo())) {
-                            objectIBOGroupOwnedObj.add(rel.getFrom());
-                        }
-                    } catch (Exception ex) {
-                        logger.error(ex);
-                    }
-
-                });
-//        System.out.println("objectIBOGroupOwnedObj: " + objectIBOGroupOwnedObj.size());
-
-        /**
-         * Add all Public Objects
-         */
-        try {
-            for (JsonObject publicObj : this.ds.getObjectTable().getAllPublicObjects()) {
-                try {
-                    if (!objectIBOGroupOwnedObj.contains(publicObj.getId())) {
-                        objectIBOGroupOwnedObj.add(publicObj.getId());
-                    }
-                } catch (Exception ex) {
-                    logger.error(ex);
-                }
+        /* the user, the read groups, all objects owned by a read group and all public objects */
+        Set<Long> readGroups = readGroups();
+        Set<Long> visible = new HashSet<>();
+        visible.add(this.user.getUserID());
+        visible.addAll(readGroups);
+        for (JsonRelationship rel : allRelationShips) {
+            if (rel.getType() == JEVisConstants.ObjectRelationship.OWNER && readGroups.contains(rel.getTo())) {
+                visible.add(rel.getFrom());
             }
-        } catch (Exception ex) {
-            ex.printStackTrace();
         }
+        addPublicObjects(visible);
 
-//        System.out.println("objectIBOGroupOwnedObj: " + objectIBOGroupOwnedObj.size());
-        List<JsonRelationship> debugOut = Collections.synchronizedList(new LinkedList());
-        //.filter(rel -> rel.getType() == JEVisConstants.ObjectRelationship.OWNER)
-        allRelationShips.parallelStream().forEach(rel -> {
-//            System.out.println(rel + " " + objectIBOGroupOwnedObj.contains(rel.getFrom()) + "|" + objectIBOGroupOwnedObj.contains(rel.getTo()));
-            if (objectIBOGroupOwnedObj.contains(rel.getFrom()) && objectIBOGroupOwnedObj.contains(rel.getTo()) && !list.contains(rel)) {
+        /* JsonRelationship has no equals, the former contains() check only skipped the same instance twice */
+        Set<JsonRelationship> added = Collections.newSetFromMap(new IdentityHashMap<>());
+        List<JsonRelationship> list = new ArrayList<>();
+        for (JsonRelationship rel : allRelationShips) {
+            if (visible.contains(rel.getFrom()) && visible.contains(rel.getTo()) && added.add(rel)) {
                 list.add(rel);
-            } else {
-                debugOut.add(rel);
             }
-        });
+        }
         logger.debug("relationships after filter: {}", list.size());
         return list;
     }
@@ -187,33 +154,39 @@ public class UserRightManagerForWS {
             return rels;
         }
 
-        List<JsonRelationship> list = Collections.synchronizedList(new ArrayList<>());
-        List<Long> objectIDOFGroupOwenedObj = new LinkedList<>();
-
-        //hmm what is with object which are public??
-
-        rels.parallelStream().forEach(rel -> {
-            if (rel.getType() == JEVisConstants.ObjectRelationship.OWNER && this.readGIDS.contains(rel.getTo())) {
+        Set<Long> readGroups = readGroups();
+        Set<Long> objectIDOFGroupOwenedObj = new HashSet<>();
+        for (JsonRelationship rel : rels) {
+            if (rel.getType() == JEVisConstants.ObjectRelationship.OWNER && readGroups.contains(rel.getTo())) {
                 objectIDOFGroupOwenedObj.add(rel.getFrom());
             }
-        });
-
-
-        try {
-            for (JsonObject publicObj : this.ds.getObjectTable().getAllPublicObjects()) {
-                objectIDOFGroupOwenedObj.add(publicObj.getId());
-            }
-        } catch (JEVisException ex) {
-            ex.printStackTrace();
         }
+        addPublicObjects(objectIDOFGroupOwenedObj);
 
-        rels.parallelStream().forEach(rel -> {
+        List<JsonRelationship> list = new ArrayList<>();
+        for (JsonRelationship rel : rels) {
             if (objectIDOFGroupOwenedObj.contains(rel.getFrom()) || objectIDOFGroupOwenedObj.contains(rel.getTo())) {
-//            if ( readGIDS.contains(rel.getTo()) || readGIDS.contains(rel.getFrom())) {
                 list.add(rel);
             }
-        });
+        }
         return list;
+    }
+
+    /**
+     * @return {@link #readGIDS} as a set for O(1) lookups
+     */
+    private Set<Long> readGroups() {
+        return new HashSet<>(this.readGIDS);
+    }
+
+    private void addPublicObjects(Set<Long> ids) {
+        try {
+            for (JsonObject publicObj : this.ds.getObjectTable().getAllPublicObjects()) {
+                ids.add(publicObj.getId());
+            }
+        } catch (Exception ex) {
+            logger.error("Could not read the public objects", ex);
+        }
     }
 
     /**
@@ -252,7 +225,6 @@ public class UserRightManagerForWS {
             return true;
         }
 
-        List<JsonRelationship> debug = this.ds.getGroupOwnerRelationships(object.getId());
         //check for group permissions
         for (JsonRelationship rel : this.ds.getGroupOwnerRelationships(object.getId())) {
             if (rel.getType() == JEVisConstants.ObjectRelationship.OWNER && this.readGIDS.contains(rel.getTo())) {
@@ -296,22 +268,15 @@ public class UserRightManagerForWS {
      * @return a new list containing only readable objects
      */
     public List<JsonObject> filterList(List<JsonObject> objects) {
-        System.out.println("filterList:");
-        objects.forEach(jsonObject -> {
-            // System.out.printf("jsonObject: " + jsonObject);
-        });
-
         if (isSysAdmin()) {
             return objects;
         }
 
-        List<JsonObject> list = new LinkedList<>();
-        List<JsonRelationship> allRel = this.ds.getRelationships();
-
-        System.out.println("ISReadOK:");
+        Set<Long> readGroups = readGroups();
+        Set<Long> owned = readOwnedIDs(readGroups);
+        List<JsonObject> list = new ArrayList<>();
         for (JsonObject obj : objects) {
-            //System.out.println("OB: " + obj.getId() + "-" + obj.getName() + " bool: " + isReadOK(allRel, obj));
-            if (obj.getisPublic() || isReadOK(allRel, obj)) {
+            if (obj.getisPublic() || isReadOK(readGroups, owned, obj)) {
                 list.add(obj);
             }
         }
@@ -331,26 +296,41 @@ public class UserRightManagerForWS {
             return object;
         }
 
-        List<JsonRelationship> allRel = this.ds.getRelationships();
-
-
-        if (object.getisPublic() || isReadOK(allRel, object)) {
+        Set<Long> readGroups = readGroups();
+        if (object.getisPublic() || isReadOK(readGroups, readOwnedIDs(readGroups), object)) {
             return object;
         } else return null;
     }
 
-    private boolean isReadOK(List<JsonRelationship> jsonRelationships, JsonObject obj) {
-        /** user can read his user object and his groups**/
+    /**
+     * IDs of all objects with an OWNER relationship to one of the user's read groups, from all relationships of the
+     * request ({@link SQLDataSource#getRelationships()}). One pass over the relationships instead of one per object;
+     * computed again when the relationship list of the request changes.
+     */
+    private Set<Long> readOwnedIDs(Set<Long> readGroups) {
+        List<JsonRelationship> allRel = this.ds.getRelationships();
+        SQLDataSource.ListVersion version = this.ds.relationshipVersion();
+        List<Object> key = version != null ? Arrays.asList(version, readGroups) : null;
+        if (key != null && this.readOwnedCache != null && key.equals(this.readOwnedCacheKey)) {
+            return this.readOwnedCache;
+        }
+        Set<Long> owned = new HashSet<>();
+        for (JsonRelationship rel : allRel) {
+            if (rel.getType() == JEVisConstants.ObjectRelationship.OWNER && readGroups.contains(rel.getTo())) {
+                owned.add(rel.getFrom());
+            }
+        }
+        this.readOwnedCache = owned;
+        this.readOwnedCacheKey = key;
+        return owned;
+    }
 
-        if (this.readGIDS.contains(obj.getId()) || this.user.getUserID() == obj.getId()) {
+    private boolean isReadOK(Set<Long> readGroups, Set<Long> readOwned, JsonObject obj) {
+        /** user can read his user object and his groups**/
+        if (readGroups.contains(obj.getId()) || this.user.getUserID() == obj.getId()) {
             return true;
         }
-
-        return jsonRelationships.parallelStream().anyMatch(jsonRelationship ->
-                jsonRelationship.getType() == JEVisConstants.ObjectRelationship.OWNER
-                        && jsonRelationship.getFrom() == obj.getId()
-                        && this.readGIDS.contains(jsonRelationship.getTo()));
-
+        return readOwned.contains(obj.getId());
     }
 
     /**
@@ -466,7 +446,7 @@ public class UserRightManagerForWS {
 
         /** Rule exception , to allow all users to create notes if they can see the Data Object **/
         if (exceptionClass.contains(jevisClass) && canExecuteWOE(object)) {
-            logger.error("Can create because special rule");
+            logger.debug("Can create because special rule");
             return true;
         }
 
@@ -580,6 +560,8 @@ public class UserRightManagerForWS {
      */
     public void clear() {
         this.readGIDS.clear();
+        this.readOwnedCache = null;
+        this.readOwnedCacheKey = null;
         this.deleteGIDS.clear();
         this.exeGIDS.clear();
         this.writeGIDS.clear();

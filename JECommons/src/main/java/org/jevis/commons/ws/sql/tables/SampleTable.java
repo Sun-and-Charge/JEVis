@@ -634,6 +634,49 @@ public class SampleTable {
     }
 
     /**
+     * Returns the most recent sample of each given attribute of each given object with a few queries instead of one
+     * per object and attribute ({@link #getLatest(long, String)}).
+     *
+     * @param objects    the owning object IDs
+     * @param attributes the attribute names
+     * @return object ID -> attribute name -> latest sample; pairs without samples are missing
+     * @throws JEVisException if a query fails
+     */
+    public java.util.Map<Long, java.util.Map<String, JsonSample>> getLatest(java.util.Collection<Long> objects,
+                                                                          java.util.Collection<String> attributes) throws JEVisException {
+        java.util.Map<Long, java.util.Map<String, JsonSample>> result = new java.util.HashMap<>();
+        List<Long> ids = new ArrayList<>(new java.util.LinkedHashSet<>(objects));
+        List<String> names = new ArrayList<>(new java.util.LinkedHashSet<>(attributes));
+        if (ids.isEmpty() || names.isEmpty()) return result;
+        String namePlaceholders = String.join(",", java.util.Collections.nCopies(names.size(), "?"));
+        int chunkSize = 500;
+        for (int start = 0; start < ids.size(); start += chunkSize) {
+            List<Long> chunk = ids.subList(start, Math.min(ids.size(), start + chunkSize));
+            String idPlaceholders = String.join(",", java.util.Collections.nCopies(chunk.size(), "?"));
+            String sql = String.format("select s.* from %1$s s join (select %2$s, %3$s, max(%4$s) as maxts from %1$s"
+                            + " where %2$s in (%5$s) and %3$s in (%6$s) group by %2$s, %3$s) m"
+                            + " on s.%2$s = m.%2$s and s.%3$s = m.%3$s and s.%4$s = m.maxts",
+                    TABLE, COLUMN_OBJECT, COLUMN_ATTRIBUTE, COLUMN_TIMESTAMP, idPlaceholders, namePlaceholders);
+            try (PreparedStatement ps = _connection.getConnection().prepareStatement(sql)) {
+                int i = 1;
+                for (Long id : chunk) ps.setLong(i++, id);
+                for (String name : names) ps.setString(i++, name);
+                logger.trace("SQL: {}", ps);
+                ResultSet rs = ps.executeQuery();
+                while (rs.next()) {
+                    long object = rs.getLong(COLUMN_OBJECT);
+                    String attribute = rs.getString(COLUMN_ATTRIBUTE);
+                    result.computeIfAbsent(object, k -> new java.util.HashMap<>()).put(attribute, SQLtoJsonFactory.buildSample(rs));
+                }
+            } catch (SQLException ex) {
+                logger.error(ex);
+                throw new JEVisException("Error while reading samples", 234236, ex);
+            }
+        }
+        return result;
+    }
+
+    /**
      * Returns the most recent sample for the given object/attribute.
      *
      * @param object the owning object ID
