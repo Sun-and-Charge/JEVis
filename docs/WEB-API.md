@@ -2629,7 +2629,8 @@ actions of this membership have `category: "MANAGER_READ"` (web: "„user“: Mi
 Verwalter …"). `currentPresets` still reports such users as `MANAGE` (highest preset wins); the completeness check
 adds the READ for current managers who lack it; leaving "Verwalten" for "Bearbeiten" or no access removes it, a change
 to "Ansehen" keeps it. Contents are readable only where the "Ansehen" group owns them (`includeSubtree`, default off,
-or new objects below owned ones). E10.0 grant rule: a site manager can grant this READ only if he holds READ in
+or new objects below owned ones). `includeSubtree` makes only "– Ansehen" and "– Bearbeiten" owners of the existing
+contents, never "– Verwalten" (user 2026-12-02: otherwise managers could delete every data row). E10.0 grant rule: a site manager can grant this READ only if he holds READ in
 "– Ansehen" himself, i.e. managers set up before this change need one apply by a Sys Admin (preview without change).
 The Control Center (`SiteSharingDialog`) uses the same `SiteSharing` and behaves the same.
 

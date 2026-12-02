@@ -79,9 +79,12 @@ public class SiteSharingTest {
         for (RightsModel.Node group : new RightsModel.Node[]{view, manage}) {
             assertTrue(model.has(20, group.id, OWNER));
             assertTrue(model.has(group.id, 20, ROOT));
-            assertTrue(model.has(21, group.id, OWNER));
-            assertTrue(model.has(22, group.id, OWNER));
         }
+        assertTrue(model.has(21, view.id, OWNER));
+        assertTrue(model.has(22, view.id, OWNER));
+        /* managers read the contents through "Ansehen" and get no delete right on them (2026-12-02) */
+        assertFalse(model.has(21, manage.id, OWNER));
+        assertFalse(model.has(22, manage.id, OWNER));
         assertFalse("administration stays private for viewers", model.has(admin.id, view.id, OWNER));
         assertTrue("site managers read the way to their groups and users", model.has(admin.id, manage.id, OWNER));
         assertEquals(Integer.valueOf(Rights.READ), Rights.membershipsOf(model, 40).get(view.id));
