@@ -260,9 +260,13 @@ public class SiteSharing {
 
         /* owner and entry point */
         List<RightsModel.Node> subtree = includeSubtree ? sharedSubtree() : Collections.emptyList();
-        for (RightsPlan.Ref group : groupRefs.values()) {
+        for (Map.Entry<Preset, RightsPlan.Ref> entry : groupRefs.entrySet()) {
+            RightsPlan.Ref group = entry.getValue();
             ensureRel(plan, locationRef, group, OWNER, RightsPlan.Category.OWNER);
             ensureRel(plan, group, locationRef, ROOT, RightsPlan.Category.ENTRY_POINT);
+            /* the existing contents get "Ansehen" and "Bearbeiten" only (user 2026-12-02): "Verwalten" reads them through
+               its READ membership in "Ansehen" and would otherwise get the delete right on every data row */
+            if (entry.getKey() == Preset.MANAGE) continue;
             for (RightsModel.Node node : subtree) {
                 RightsPlan.Ref ref = refs.computeIfAbsent(node.id, id -> plan.existing(node));
                 ensureRel(plan, ref, group, OWNER, RightsPlan.Category.OWNER);
