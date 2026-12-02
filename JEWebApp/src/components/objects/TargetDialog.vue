@@ -11,11 +11,12 @@ import ObjectTree from './ObjectTree.vue'
 /*
  * "Verschieben" and "Verknüpfen" (E10.2): a target directory from the tree (only objects the user may create in, not
  * the object itself), opened at the current parent; linking takes the name of the link. The dialog itself is the
- * confirmation (only drag and drop asks once more). The page passes the write.
+ * confirmation (only drag and drop asks once more). The page passes the write. "Wiederherstellen nach …" of the
+ * recycle bin (mode restore) uses the same dialog for an object of the bin.
  */
 
 const props = defineProps<{
-  mode: 'move' | 'link'
+  mode: 'move' | 'link' | 'restore'
   source: { id: number; name: string }
   /** where the tree opens: the parent of the object */
   open?: number | null
@@ -30,7 +31,13 @@ const uid = `obj-target-${Math.random().toString(36).slice(2, 9)}`
 const target = shallowRef<TreeNode | null>(null)
 const name = ref(props.source.name)
 const error = ref<string | null>(null)
-const title = computed(() => t(props.mode === 'move' ? 'objects.moveTitle' : 'objects.linkTitle', { name: props.source.name }))
+const TEXTS = {
+  move: { title: 'objects.moveTitle', hint: 'objects.moveHint', action: 'objects.move' },
+  link: { title: 'objects.linkTitle', hint: 'objects.linkHint', action: 'objects.link' },
+  restore: { title: 'recycle.objects.restoreTitle', hint: 'recycle.objects.restoreHint', action: 'recycle.restore' },
+} as const
+const texts = computed(() => TEXTS[props.mode])
+const title = computed(() => t(texts.value.title, { name: props.source.name }))
 const pickable = (n: TreeNode) => n.canCreate && n.id !== props.source.id
 
 function next() {
@@ -58,7 +65,7 @@ async function execute() {
 
 <template>
   <EditDialog :title="title" :busy="busy" wide @close="emit('close')">
-    <p class="edit-hint">{{ t(mode === 'move' ? 'objects.moveHint' : 'objects.linkHint') }}</p>
+    <p class="edit-hint">{{ t(texts.hint, { name: source.name }) }}</p>
     <ObjectTree class="obj-picker-tree" :label="t('objects.targetTree')" :selected="target?.id ?? null" :open="open ?? null" :pickable="pickable" @select="target = $event" />
     <p class="obj-picked" role="status">{{ target ? t('objects.targetChosen', { name: nodeName(target) }) : t('objects.pickHint') }}</p>
     <div v-if="mode === 'link'" class="edit-field">
@@ -69,7 +76,7 @@ async function execute() {
     <template #footer>
       <button type="button" class="edit-btn edit-left" :disabled="busy" @click="emit('close')">{{ t('edit.cancel') }}</button>
       <button type="button" class="btn btn-primary edit-submit" :disabled="busy || !target" @click="next">
-        {{ busy ? t('edit.saving') : t(mode === 'move' ? 'objects.move' : 'objects.link') }}
+        {{ busy ? t('edit.saving') : t(texts.action) }}
       </button>
     </template>
   </EditDialog>

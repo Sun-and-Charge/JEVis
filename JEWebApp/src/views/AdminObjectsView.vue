@@ -308,7 +308,7 @@ const forbidden = computed(() => admin.loaded && !admin.visible)
     <p v-if="forbidden" class="alert alert-error" role="alert">{{ t('admin.forbidden') }}</p>
     <p v-if="message" class="alert alert-ok edit-result" role="status">
       {{ message }}
-      <RouterLink v-if="showRecycle" :to="{ name: 'recycle' }" class="btn-link">{{ t('objects.toRecycle') }}</RouterLink>
+      <RouterLink v-if="showRecycle" :to="{ name: 'recycle', query: { kind: 'objects' } }" class="btn-link">{{ t('objects.toRecycle') }}</RouterLink>
     </p>
     <p v-if="actionError" class="alert alert-error" role="alert">{{ actionError }}</p>
 

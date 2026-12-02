@@ -373,48 +373,50 @@ function removeInput(index: number) {
     <div v-else-if="f.editor === 'expression'" class="obj-expr">
       <textarea :id="id()" rows="3" spellcheck="false" class="obj-code" :value="expr.expression" :readonly="ro" :aria-describedby="describedBy" @input="setExpr({ expression: ($event.target as HTMLTextAreaElement).value })" />
       <p class="edit-hint">{{ t('objects.expressionHint') }}</p>
-      <table class="mod-table obj-inputs">
-        <caption class="obj-sub-label">{{ t('objects.inputs') }}</caption>
-        <thead>
-          <tr>
-            <th scope="col">{{ t('objects.field.identifier') }}</th>
-            <th scope="col">{{ t('objects.field.inputTarget') }}</th>
-            <th scope="col">{{ t('objects.field.inputType') }}</th>
-            <th scope="col"><span class="visually-hidden">{{ t('admin.remove') }}</span></th>
-          </tr>
-        </thead>
-        <tbody>
-          <tr v-for="(inp, i) in expr.inputs" :key="inp.id ?? 'n' + i">
-            <td>
-              <input type="text" :value="inp.identifier" :readonly="ro" :aria-label="t('objects.field.identifier')" @input="setInput(i, { identifier: ($event.target as HTMLInputElement).value })" />
-            </td>
-            <td>
-              <span class="obj-inline obj-input-target">
-                <span v-if="inp.target" class="obj-target-text" :title="inp.target">{{ inputTargetText(inp) }}</span>
-                <span v-else class="muted">{{ t('objects.noTarget') }}</span>
-                <button
-                  v-if="!ro"
-                  type="button"
-                  class="edit-btn is-small"
-                  :aria-label="t('objects.chooseInputTarget', { name: inp.identifier || '–' })"
-                  @click="picking = { kind: 'input', index: i }"
-                >
-                  {{ t('objects.choose') }}
-                </button>
-              </span>
-            </td>
-            <td>
-              <select :value="inp.inputType ?? ''" :disabled="ro" :aria-label="t('objects.field.inputType')" @change="setInput(i, { inputType: ($event.target as HTMLSelectElement).value })">
-                <option v-if="inp.inputType && !inputTypes.some((x) => x.value === inp.inputType)" :value="inp.inputType">{{ inp.inputType }}</option>
-                <option v-for="x in inputTypes" :key="x.value" :value="x.value">{{ x.label }}</option>
-              </select>
-            </td>
-            <td>
-              <button v-if="!ro" type="button" class="edit-btn is-small" :aria-label="t('objects.removeInput', { name: inp.identifier })" @click="removeInput(i)">{{ t('admin.remove') }}</button>
-            </td>
-          </tr>
-        </tbody>
-      </table>
+      <div class="obj-inputs-wrap">
+        <table class="mod-table obj-inputs">
+          <caption class="obj-inputs-caption">{{ t('objects.inputs') }}</caption>
+          <thead>
+            <tr>
+              <th scope="col" class="obj-input-var">{{ t('objects.field.identifier') }}</th>
+              <th scope="col">{{ t('objects.field.inputTarget') }}</th>
+              <th scope="col">{{ t('objects.field.inputType') }}</th>
+              <th scope="col"><span class="visually-hidden">{{ t('admin.remove') }}</span></th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr v-for="(inp, i) in expr.inputs" :key="inp.id ?? 'n' + i">
+              <td class="obj-input-var">
+                <input type="text" :value="inp.identifier" :readonly="ro" :aria-label="t('objects.field.identifier')" @input="setInput(i, { identifier: ($event.target as HTMLInputElement).value })" />
+              </td>
+              <td>
+                <span class="obj-inline obj-input-target">
+                  <span v-if="inp.target" class="obj-target-text" :title="inp.target">{{ inputTargetText(inp) }}</span>
+                  <span v-else class="muted">{{ t('objects.noTarget') }}</span>
+                  <button
+                    v-if="!ro"
+                    type="button"
+                    class="edit-btn is-small"
+                    :aria-label="t('objects.chooseInputTarget', { name: inp.identifier || '–' })"
+                    @click="picking = { kind: 'input', index: i }"
+                  >
+                    {{ t('objects.choose') }}
+                  </button>
+                </span>
+              </td>
+              <td>
+                <select :value="inp.inputType ?? ''" :disabled="ro" :aria-label="t('objects.field.inputType')" @change="setInput(i, { inputType: ($event.target as HTMLSelectElement).value })">
+                  <option v-if="inp.inputType && !inputTypes.some((x) => x.value === inp.inputType)" :value="inp.inputType">{{ inp.inputType }}</option>
+                  <option v-for="x in inputTypes" :key="x.value" :value="x.value">{{ x.label }}</option>
+                </select>
+              </td>
+              <td>
+                <button v-if="!ro" type="button" class="edit-btn is-small" :aria-label="t('objects.removeInput', { name: inp.identifier })" @click="removeInput(i)">{{ t('admin.remove') }}</button>
+              </td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
       <p v-if="!expr.inputs.length" class="muted">{{ t('objects.noInputs') }}</p>
       <button v-if="!ro" type="button" class="edit-btn is-small" @click="addInput">{{ t('objects.addInput') }}</button>
       <p v-if="unusedInputs.length" class="edit-hint">{{ t('objects.unusedInputs', { names: unusedInputs.join(', ') }) }}</p>

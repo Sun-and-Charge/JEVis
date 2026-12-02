@@ -193,6 +193,12 @@ final class WebObjects {
         /** into the recycle bin with its subtree */
         void recycle(JsonObject object) throws Exception;
 
+        /** the places the object was deleted from (DELETED_PARENT relationships), empty if it went with its parent */
+        List<Long> deletedParents(long id);
+
+        /** {@code SQLDataSource.deleteObject}: the object and its subtree for good */
+        void deleteForever(JsonObject object) throws Exception;
+
         void addRelationship(long from, long to, int type) throws Exception;
 
         void log(SQLDataSource.LOG_EVENT event, String details);

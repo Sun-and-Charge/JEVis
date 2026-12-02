@@ -59,6 +59,8 @@ public class WebObjectsTest {
         final Map<String, byte[]> files = new HashMap<>();
         final List<String> log = new ArrayList<>();
         final List<String> moves = new ArrayList<>();
+        final Map<Long, List<Long>> deletedParents = new HashMap<>();
+        final List<Long> deletedForever = new ArrayList<>();
         long nextId = 1000;
 
         JsonObject add(long id, String name, String jevisClass, Long parent) {
@@ -316,6 +318,18 @@ public class WebObjectsTest {
         @Override
         public void recycle(JsonObject object) {
             object.setDeleteTS("2026-11-30 10:00:00");
+            parents.remove(object.getId());
+        }
+
+        @Override
+        public List<Long> deletedParents(long id) {
+            return deletedParents.getOrDefault(id, Collections.emptyList());
+        }
+
+        @Override
+        public void deleteForever(JsonObject object) {
+            deletedForever.add(object.getId());
+            objects.remove(object.getId());
             parents.remove(object.getId());
         }
 

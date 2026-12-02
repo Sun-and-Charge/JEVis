@@ -1581,7 +1581,8 @@ the directory (`409 { "nameTaken": true, "id": … }`, overwrite offered by the 
 Since E3/E4 deleting an analysis or dashboard (web app and Control Center) moves it to the recycle bin (`deleteTS`
 set, its PARENT relationship becomes DELETED_PARENT). These endpoints are a light-weight view of the bin for the web
 app; the rules are those of the generic `/objects` endpoints (`ResourceObject`), implemented in
-`ResourceWebRecycleBin`. Only objects of class `Analysis` and `Dashboard Analysis` are handled.
+`ResourceWebRecycleBin`. Only objects of class `Analysis` and `Dashboard Analysis` are handled (all objects: `kind=objects`,
+see "Recycle bin for all objects" under E10.2).
 
 - `GET /web/recycle?kind=analyses|dashboards&lang=de` → the readable objects of the class in the bin, newest first:
   `[{ id, name, kind, deletedAt, deletedBy, path, parentGone, canRestore, canDeleteForever }]`. `name` is the local
@@ -2809,3 +2810,37 @@ Server `ResourceWebObjects` / `WebObjects` (tests `WebObjectsTest`), web app `ap
   object (else up to 6 decimals), the value column names the display unit. The move dialog is the confirmation (only
   drag and drop asks again); move, link and copy open the target tree at the object's parent. The actions are in the
   sticky header of the form next to the object name; the tree shows the full name (class in the tooltip).
+
+#### Recycle bin for all objects (E10.2 addition, 2026-12-02)
+
+`kind=objects` of the recycle bin endpoints (`ResourceWebRecycleBin` → `WebRecycleObjects`); `analyses` and
+`dashboards` are unchanged. A **bin root** is an object in the bin whose PARENT (if any) is not in the bin, i.e. it
+was deleted on its own (its PARENT became DELETED_PARENT); objects deleted together with it keep their PARENT to it
+and are not listed separately.
+
+- `GET /web/recycle?kind=objects&lang=de[&q=][&limit=200][&offset=0]` → `{ total, offset, limit, items }`, the
+  readable bin roots, newest first (then name, id). `q` filters by name, local name (case-insensitive substring) or
+  exact id; `limit` defaults to 200 (max 1000). Items: `{ id, name, kind: "objects", jevisClass, classLabel (i18n by
+  lang), isDirectory, deletedAt, deletedBy, subtreeCount, parentId, path, parentGone, openAt, canRestore,
+  canDeleteForever }`. `subtreeCount` = objects deleted with it (deleted descendants along PARENT); `parentId`/`path`
+  = the original parent (DELETED_PARENT outside the bin) if readable, path from the top; `parentGone` = no original
+  parent outside the bin; `openAt` = the original parent or, if it is in the bin, its nearest readable ancestor
+  outside the bin (where the target tree opens), null if none; `canRestore` = `canDeleteForever` = delete right.
+- `POST /web/recycle/{id}/restore?kind=objects&lang=de` with optional `{ "parent": id }`: only readable bin roots
+  (`404` otherwise), delete right on the object (`403 RIGHTS`). Without `parent` back to the original parent, none →
+  `409 { "parentGone": true }`. With `parent` the target must be readable and not in the bin (`404`), the class must
+  be allowed below it (OK_PARENT with inheritance and the unique rule, as moving in the object administration; `400
+  CLASS_NOT_ALLOWED`) and the caller needs the create right for the class there (`403 RIGHTS`). Restores the object
+  with the subtree deleted with it (`SQLDataSource.restoreObject` with `requireParent`); owners are not changed.
+  Answer `200 { id, name, kind, parentId, path }`; log `UPDATE_OBJECT restore <id>:<name>|web:recycle-restore`.
+- `DELETE /web/recycle/{id}?kind=objects` → `204`, the bin root and its subtree for good
+  (`SQLDataSource.deleteObject`); readable bin roots only (`404`), delete right (`403 RIGHTS`); log `DELETE_OBJECT
+  <id>:<name>|web:recycle-delete`.
+- Restore and delete with `kind=objects` are refused for API key logins (`403`), like the object administration.
+- Web app: tab "Objekte" on `/recycle?kind=objects` for the users of the object administration (same rule as
+  "Verwaltung → Objekte"); list with class icon, name (id), class, "enthält n weitere Objekte", original place,
+  deleted at / by; search field (300 ms debounce), "Weitere laden" for further pages. "Wiederherstellen" (original
+  place; on `409` the target dialog), "Wiederherstellen nach …" (the object tree of the move dialog, objects with
+  `canCreate`, opened at `openAt`), "Endgültig löschen" after a confirmation naming the number of contained objects.
+  After a restore the message links "Im Objektbaum öffnen" → `/app/admin/objects/<id>`; "Zum Papierkorb" of the
+  object page opens this tab.

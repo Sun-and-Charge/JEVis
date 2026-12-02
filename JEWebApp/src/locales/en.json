@@ -2686,19 +2686,22 @@
     "kindsLabel": "Recycle bin: kind",
     "kinds": {
       "dashboards": "Dashboards",
-      "analyses": "Analyses"
+      "analyses": "Analyses",
+      "objects": "Objects"
     },
     "listLabel": "Deleted {kind}",
     "back": {
       "dashboards": "Back to dashboards",
-      "analyses": "Back to analyses"
+      "analyses": "Back to analyses",
+      "objects": "Back to objects"
     },
     "loading": "Loading the recycle bin …",
     "loadError": "The recycle bin could not be loaded.",
     "retry": "Try again",
     "empty": {
       "dashboards": "No deleted dashboards in the recycle bin.",
-      "analyses": "No deleted analyses in the recycle bin."
+      "analyses": "No deleted analyses in the recycle bin.",
+      "objects": "No deleted objects in the recycle bin."
     },
     "origin": "Original location: {path}",
     "originGone": "Original location no longer exists",
@@ -2716,6 +2719,20 @@
     "restoredNoPath": "“{name}” was restored.",
     "deletedForever": "“{name}” was deleted permanently.",
     "open": "Open",
+    "objects": {
+      "intro": "Deleted objects stay in the recycle bin until they are restored or deleted permanently. Objects deleted together with an object above them are not listed on their own; they are restored or deleted with it.",
+      "searchLabel": "Search",
+      "searchPlaceholder": "Name or ID …",
+      "count": "{shown} of {total} objects",
+      "noMatch": "No deleted objects match the search.",
+      "contains": "contains 1 more object | contains {n} more objects",
+      "more": "Load more",
+      "restoreToOf": "Restore “{name}” to another location",
+      "restoreTitle": "Restore “{name}” to …",
+      "restoreHint": "Choose where “{name}” is restored. Only objects you may create in are offered.",
+      "openInTree": "Open in the object tree",
+      "confirmSubtree": "“{name}” and the contained object will be deleted permanently with all their values. This cannot be undone. | “{name}” and {n} contained objects will be deleted permanently with all their values. This cannot be undone."
+    },
     "target": {
       "title": "Choose a target for the restore",
       "message": "The original location of “{name}” no longer exists. Please choose a directory.",
