@@ -121,10 +121,10 @@ public class RightsPlan {
     public enum Category {
         DIRECTORY, GROUP, ROLE, USER, OWNER, ENTRY_POINT, ROLE_RIGHT, ROLE_MEMBER, MEMBERSHIP,
         /**
-         * The READ membership in the "Ansehen" group of a site that "Verwalten" implies: site managers read all
-         * contents of their site without changing them ({@link SiteSharing}).
+         * The membership in the "Bearbeiten" group of a site that "Verwalten" implies: site managers edit the contents
+         * of their site without deleting them ({@link SiteSharing}).
          */
-        MANAGER_READ
+        MANAGER_EDIT
     }
 
     /**

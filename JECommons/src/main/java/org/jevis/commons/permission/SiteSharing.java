@@ -33,10 +33,11 @@ import static org.jevis.api.JEVisConstants.ObjectRelationship.*;
  * preset, with the rights of the preset; his memberships in the other two wizard groups are removed. Rights that a
  * role of the user grants on these groups are kept. Nothing else is changed: no other group, membership or role.
  * <p>
- * Site managers ("Verwalten") also read all contents of their site without changing them (2026-12-02): every user with
- * {@link Preset#MANAGE} is additionally a member with READ of the "Ansehen" group ({@link RightsPlan.Category#MANAGER_READ}).
- * The membership is added for current managers too (completeness) and removed when the user leaves "Verwalten", unless
- * the new preset is "Ansehen" itself.
+ * Site managers ("Verwalten") also edit the contents of their site, without the delete right (user 2026-12-02): every
+ * user with {@link Preset#MANAGE} is additionally a member of the "Bearbeiten" group with its rights
+ * ({@link RightsPlan.Category#MANAGER_EDIT}); the "Verwalten" group itself owns only the location and its administration,
+ * not the contents. The membership is added for current managers too (completeness) and removed when the user leaves
+ * "Verwalten", unless the new preset is "Bearbeiten" itself.
  * <p>
  * The result is a {@link RightsPlan}; nothing is changed here. Running the plan twice plans nothing the second time.
  */
@@ -217,7 +218,7 @@ public class SiteSharing {
         RightsPlan.Ref locationRef = plan.existing(location);
         refs.put(location.id, locationRef);
 
-        /* the current presets: "Verwalten" implies READ in "Ansehen", also for current managers not in the request */
+        /* the current presets: "Verwalten" implies the rights of "Bearbeiten", also for current managers not in the request */
         Map<Long, Preset> current = currentPresets();
         Map<Long, Preset> effective = new LinkedHashMap<>(assignments);
         for (Map.Entry<Long, Preset> entry : current.entrySet()) {
@@ -229,7 +230,7 @@ public class SiteSharing {
         }
         for (Long userId : effective.keySet()) {
             Preset preset = assignments.containsKey(userId) ? assignments.get(userId) : Preset.MANAGE;
-            if (preset == Preset.MANAGE) needed.add(Preset.VIEW);
+            if (preset == Preset.MANAGE) needed.add(Preset.EDIT);
         }
         if (needed.isEmpty()) return plan;
 
@@ -264,8 +265,8 @@ public class SiteSharing {
             RightsPlan.Ref group = entry.getValue();
             ensureRel(plan, locationRef, group, OWNER, RightsPlan.Category.OWNER);
             ensureRel(plan, group, locationRef, ROOT, RightsPlan.Category.ENTRY_POINT);
-            /* the existing contents get "Ansehen" and "Bearbeiten" only (user 2026-12-02): "Verwalten" reads them through
-               its READ membership in "Ansehen" and would otherwise get the delete right on every data row */
+            /* the existing contents get "Ansehen" and "Bearbeiten" only (user 2026-12-02): managers edit them through
+               their membership in "Bearbeiten" and would otherwise get the delete right on every data row */
             if (entry.getKey() == Preset.MANAGE) continue;
             for (RightsModel.Node node : subtree) {
                 RightsPlan.Ref ref = refs.computeIfAbsent(node.id, id -> plan.existing(node));
@@ -304,7 +305,7 @@ public class SiteSharing {
         /* memberships */
         for (Map.Entry<Long, Preset> assignment : effective.entrySet()) {
             RightsModel.Node user = model.get(assignment.getKey());
-            /* a current manager not in the request only gets the READ in "Ansehen" that "Verwalten" implies */
+            /* a current manager not in the request only gets the rights in "Bearbeiten" that "Verwalten" implies */
             boolean completeOnly = !assignments.containsKey(assignment.getKey());
             Preset chosen = completeOnly ? Preset.MANAGE : assignment.getValue() == null ? Preset.NONE : assignment.getValue();
             if (user == null || user.isDeleted() || !RightsModel.CLASS_USER.equals(user.className)) {
@@ -318,12 +319,12 @@ public class SiteSharing {
             for (Map.Entry<Preset, RightsPlan.Ref> entry : groupRefs.entrySet()) {
                 RightsPlan.Ref group = entry.getValue();
                 Long groupId = group.isPlanned() ? null : group.getId();
-                boolean viewGroup = entry.getKey() == Preset.VIEW;
-                int implied = viewGroup && chosen == Preset.MANAGE ? Rights.READ : 0;
+                boolean editGroup = entry.getKey() == Preset.EDIT;
+                int implied = editGroup && chosen == Preset.MANAGE ? Preset.EDIT.mask : 0;
                 int has = groupId == null ? 0 : memberships.getOrDefault(groupId, 0);
                 if (completeOnly) {
                     for (Integer type : Rights.memberTypes(implied & ~has)) {
-                        plan.addRelationship(userRef, group, type, RightsPlan.Category.MANAGER_READ);
+                        plan.addRelationship(userRef, group, type, RightsPlan.Category.MANAGER_EDIT);
                     }
                     continue;
                 }
@@ -331,13 +332,13 @@ public class SiteSharing {
                         | (groupId == null ? 0 : roleGrants.getOrDefault(groupId, 0));
                 for (Integer type : Rights.memberTypes(desired & ~has)) {
                     plan.addRelationship(userRef, group, type,
-                            (Rights.bitOfMemberType(type) & implied) != 0 ? RightsPlan.Category.MANAGER_READ : RightsPlan.Category.MEMBERSHIP);
+                            (Rights.bitOfMemberType(type) & implied) != 0 ? RightsPlan.Category.MANAGER_EDIT : RightsPlan.Category.MEMBERSHIP);
                 }
-                /* the READ in "Ansehen" that a leaving manager had through "Verwalten" */
-                int leavingRead = viewGroup && wasManager ? Rights.READ : 0;
+                /* the rights in "Bearbeiten" that a leaving manager had through "Verwalten" */
+                int leavingImplied = editGroup && wasManager ? Preset.EDIT.mask : 0;
                 for (Integer type : Rights.memberTypes(has & ~desired)) {
                     plan.removeRelationship(userRef, group, type,
-                            (Rights.bitOfMemberType(type) & leavingRead) != 0 ? RightsPlan.Category.MANAGER_READ : RightsPlan.Category.MEMBERSHIP);
+                            (Rights.bitOfMemberType(type) & leavingImplied) != 0 ? RightsPlan.Category.MANAGER_EDIT : RightsPlan.Category.MEMBERSHIP);
                 }
             }
         }

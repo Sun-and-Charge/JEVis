@@ -3197,7 +3197,7 @@
       "addUser": "Add user",
       "addUserChoose": "Choose user …",
       "subtree": "Also make “View” and “Edit” owners of all existing objects below (except administration)",
-      "subtreeHint": "Contents are only visible to groups that own them – managers read them through “View” but do not change or delete them. New objects get the owners of their parent; existing objects only with this option.",
+      "subtreeHint": "Contents are only visible to groups that own them – managers edit them through “Edit” but do not delete them. New objects get the owners of their parent; existing objects only with this option.",
       "preview": "Preview",
       "apply": "Apply",
       "noChanges": "Change the access of a user, then the preview shows the planned changes. Without a change the preview checks that the groups and rights of the site are complete.",
@@ -3218,8 +3218,8 @@
         "removeEntry": "“{group}” no longer sees “{object}” as entry point in the object tree",
         "addMember": "“{user}” gets in “{group}”: {rights}",
         "removeMember": "“{user}” loses in “{group}”: {rights}",
-        "addManagerRead": "“{user}”: member (read) of “{group}” – reads all contents of the site as manager without changing them",
-        "removeManagerRead": "“{user}”: no longer member (read) of “{group}” – the manager's read right ends"
+        "addManagerEdit": "“{user}” gets in “{group}”: {rights} – edits the contents of the site as manager without deleting them",
+        "removeManagerEdit": "“{user}” loses in “{group}”: {rights} – the manager's edit rights end"
       },
       "category": {
         "DIRECTORY": "Directory",
@@ -3231,7 +3231,7 @@
         "ROLE_RIGHT": "Role right",
         "ROLE_MEMBER": "Role member",
         "MEMBERSHIP": "Membership",
-        "MANAGER_READ": "Manager read right"
+        "MANAGER_EDIT": "Manager edit rights"
       }
     },
     "rightsView": {
