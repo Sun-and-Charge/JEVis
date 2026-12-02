@@ -68,6 +68,11 @@ export class HttpClient {
     return this.request<T>('POST', path, form)
   }
 
+  /** Upload of raw bytes (E10.2: file attributes); the Content-Type is the file's type or application/octet-stream. */
+  postBlob<T>(path: string, blob: Blob): Promise<T> {
+    return this.request<T>('POST', path, blob)
+  }
+
   /** Multipart upload with PUT (E4: background image of a dashboard). */
   putForm<T>(path: string, form: FormData): Promise<T> {
     return this.request<T>('PUT', path, form)
@@ -78,12 +83,14 @@ export class HttpClient {
     const token = this.hooks.accessToken()
     if (token) headers.Authorization = `Bearer ${token}`
     const form = typeof FormData !== 'undefined' && body instanceof FormData
-    if (body !== undefined && !form) headers['Content-Type'] = 'application/json'
+    const raw = typeof Blob !== 'undefined' && body instanceof Blob
+    if (raw) headers['Content-Type'] = (body as Blob).type || 'application/octet-stream'
+    else if (body !== undefined && !form) headers['Content-Type'] = 'application/json'
 
     const response = await this.fetchFn(API + path, {
       method,
       headers,
-      body: body === undefined ? undefined : form ? (body as FormData) : JSON.stringify(body),
+      body: body === undefined ? undefined : form ? (body as FormData) : raw ? (body as Blob) : JSON.stringify(body),
       credentials: 'omit',
       cache: 'no-store',
       signal,

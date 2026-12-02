@@ -2616,3 +2616,196 @@ Delegation (user 2026-11-27): the sharing wizard (`SiteSharing`, web and Control
 owner of the location's group and user directories, of the wizard groups and of the users in the user directory, so
 that site managers can manage them; a group created by someone who is not a Sys Admin gets its creator as member with
 all five rights (E10.0: only rights one holds can be granted).
+
+Sharing and the administration directory (2026-11-30): the "– Verwalten" group also owns the administration directory
+between the location and its group/user directories, otherwise site managers cannot read the way to their groups. A
+preview without any change checks that groups, directories and owners are complete and offers only what is missing.
+
+### E10.2 object tree and generic attribute form (contract, decided 2026-11-30)
+
+The web counterpart of the Control Center "Konfiguration" (object tree, `ObjectEditor` with
+`GenericAttributeExtension`, `CopyObjectDialog`, `NewObjectDialog`, `LocalNameDialog`). User decisions: for site
+managers and Sys Admins (navigation "Verwaltung → Objekte"; the tree shows everything the caller may read, actions
+follow the caller's rights); actions create, rename with local names, move, delete to the recycle bin, link and copy
+**including data**; the attribute form covers **all** attribute types.
+
+Moving in the Control Center (done first, 2026-11-30): `TreeHelper.moveObject` calls `JEVisDataSource.moveObject`
+(`POST /objects?copy=`), no longer deleting and creating the parent relationship itself; the server treats a manual
+`PARENT` relationship change as a move (`POST /relationships` needs the create right for the child's class below the
+new parent, `DELETE` the delete right on the child; 403 otherwise).
+
+All under `/web/admin`, Bearer token, JSON, rights checked on the server, `version` + 409 on changed objects, every
+write to `user_log` (`web:admin-…`), refused for API key logins (403) like E10.1. Navigation:
+`GET /web/navigation` gets `admin.objects` = Sys Admin or `canManage` on a site (E10.1 scope).
+
+**Tree**
+- `GET tree?parent=<id>` → the readable children of an object, sorted like the CC (directories first, then by local
+  name): `{id, name, localName, jevisClass, classLabel, icon, isDirectory, isLink, link: {id, name, jevisClass}|null,
+  hasChildren, canWrite, canCreate, canDelete}`. Without `parent`: the roots, i.e. readable objects whose parent is not
+  readable (as the CC tree), for Sys Admins the system root.
+- `GET tree/path?id=` → the ids from a root to the object (to open a deep link or a search hit).
+- `GET tree/search?q=&class=&limit=` → readable objects by name, local name or id, with their path names.
+- `GET classes/icons` is served by the existing `/classicons`; class labels come from `/i18n`.
+
+**Object**
+- `GET objects/{id}` → `{object: {…tree fields, localNames: {lang: name}, isPublic, parent: {id, name}}, attributes:
+  [field], version, canWrite, canDelete, canCreate}`; fields in `guiPosition` order, only types of the class (deleted
+  types hidden as in the CC).
+- A field: `{name, label, description, primitiveType, guiType, editor, validity, value, ts, note, sampleCount,
+  inputUnit, displayUnit, inputSampleRate, displaySampleRate, options, target, readOnly}`.
+  - `editor` is chosen on the server like `GenericAttributeExtension.getEditor`: `text`, `textarea`, `number`
+    (DOUBLE, also "Number with Unit"), `integer` (LONG, also "Target Selector" = object id with `target`), `boolean`,
+    `date`, `datetime`, `time`, `period` (ISO, "valid from" date), `timezone`, `language`, `calendar`
+    (`"<country>,<state>"`), `enum` (`options` from the "Enum" objects of the class), `dynamicEnum` (`options` from
+    `/i18n`), `selection` / `multiSelection`, `objectTarget` / `attributeTarget` (`"<id>:<attribute>"`, several with
+    `;`; `target` = resolved names), `password` (STRING "Password"), `passwordHash` (PASSWORD_PBKDF2), `file`, `html`
+    (file), `gps` (file, GPX with one point → `{lat, lon, ele}`), `json` with `schema` = `gapFilling`, `limits`,
+    `delta`, `alarm`, `rangingValue`, `schedule`, `webView`, `opcProtocol`, and `expression` (the attribute
+    "Expression" of a Calculation, with the inputs, see below).
+  - Passwords are never returned: `value` is `null` with `isSet: true|false`; a write replaces the password. Driver
+    passwords stay readable for the generic API (E10.4), only this form hides them.
+  - `value` is the latest sample (as the CC), files as `{fileName, size}` with a download link
+    `GET objects/{id}/attributes/{name}/file?ts=`.
+- `PUT objects/{id}` `{name, localNames, isPublic?, version}` → rename (the name in the user's language becomes the
+  base name, as `LocalNameDialog`); `isPublic` only Sys Admins.
+- `PUT objects/{id}/attributes/{name}` `{value, from?, note?, version}` → a new sample at `from` (default now, as the
+  CC; `period` and every attribute with validity AT_DATE offer "gültig ab"); a sample at the same time is replaced.
+  Values are validated per editor (numbers, dates, ISO periods, zone ids, JSON against its schema, targets readable by
+  the caller). `POST objects/{id}/attributes/{name}/file?from=&filename=` uploads (raw bytes, 20 MB).
+- `PUT objects/{id}/attributes/{name}/settings` `{inputUnit, displayUnit, inputSampleRate, displaySampleRate}` → as
+  `AttributeUnitExtension`.
+- `GET objects/{id}/attributes/{name}/samples?from=&until=&limit=` (newest first, default 100) → the history;
+  `DELETE objects/{id}/attributes/{name}/samples?ts=` (one sample) or `?from=&until=` (range, with a confirmation in
+  the UI); editing an old value = `PUT` with `from` = its time. Needs write right; deleting needs delete right on the
+  object.
+
+**Create, move, delete, link**
+- `GET objects/{id}/classes` → the classes allowed below the object like `JEVisObjectWS.getAllowedChildrenClasses`
+  (OK_PARENT, unique classes once, directory heirs in themselves), each `{name, label, icon, isDirectory,
+  templates: [...]}` with the default class (`NewObjectDialog.getDefaultChildClass`) marked.
+- `POST objects` `{parent, jevisClass, name, localNames?, count? (1–99, " 1", " 2" appended), withCleanData?,
+  template?}` → the created objects. Unlike the generic API the web call enforces OK_PARENT and unique classes (400
+  `CLASS_NOT_ALLOWED`). Defaults as `NewObject.createDefaultValues`: Data/Clean Data period PT15M at 1990-01-01 and
+  sample rates, Data "with clean data" creates the Clean Data child, Calculation "Static Value"/"All Zero Value" 0;
+  templates as `Templates` (meters, temperature, building).
+- `POST objects/{id}/move` `{parent, version}` → the server move (`ds.moveObject`, rights of E10.0, OK_PARENT checked);
+  recycle bin objects are restored instead (`/objects/{id}/restore`).
+- `DELETE objects/{id}?version=` → to the recycle bin (subtree), the existing `/web/recycle` restores.
+- `POST objects/{id}/link` `{parent, name}` → an object of class "Link" with a LINK relationship to the source (as
+  `TreeHelper.buildLink`); the form of a link shows and edits the target's attributes (marked "Verknüpfung auf …").
+
+**Copy (with data)**
+- `POST objects/{id}/copy` `{parent, name?, count? (1–99), recursive, withValues, withSettings, remapTargets}` →
+  starts a copy job and answers `{job}`; `GET jobs/{job}` → `{state: running|done|failed|cancelled, objects, samples,
+  total, current, created: [{id, name}], errors: []}`; `DELETE jobs/{job}` cancels (created objects stay, listed).
+  Jobs run on the server in the caller's rights (create below the target, read on the source), one at a time per user,
+  results kept for one hour.
+- What is copied (fixing the CC's gaps): the object and (with `recursive`) its subtree with names and local names,
+  the attribute settings (units, sample rates) and the samples: `withValues` = the samples of the "Value" attributes
+  (measured data, CC "Werte"), `withSettings` = the samples of all other attributes incl. files (configuration, CC
+  "Daten"; without it only the class defaults are set — the CC ignored this option and always copied them); links stay links (a copied Link points to the same target, the CC materialised it);
+  `remapTargets` (default on) rewrites targets that point into the copied subtree (calculation inputs, clean data,
+  alarm targets) to the copies, like the `TreeExporter` id remap. Owners come from the new parent (as create).
+- Samples are copied in chunks of 50,000 directly in SQL on the server; the job counts the total first so the web app
+  shows progress. Not allowed: copying an object into its own subtree with `recursive` (400 `INTO_ITSELF`).
+
+**Calculation expression** (`editor: expression`): `{expression, inputs: [{id, identifier, target, inputType}]}`;
+the form edits the expression text with the variables `#{identifier}` (and `#{Pi}`, `#{E}`) and the inputs (add,
+change target, remove = child objects of class "Input" with "Identifier", "Input Data", "Input Data Type"). The full
+calculation settings with recalculation follow in E10.3.
+
+**JSON configurations** (`editor: json`): E10.2 has a checked JSON editor (formatted, validated against the model
+classes `JsonGapFillingConfig`, `JsonLimitsConfig`, `JsonDeltaConfig`, `JsonAlarmConfig`, `JsonScheduler`, ranging
+value) with the current value; the dedicated clean data forms (gap filling, limits, delta) follow in E10.3.
+
+Web app: "Verwaltung → Objekte" with the tree on the left (lazy, search, class icons, context menu Neu / Umbenennen /
+Kopieren / Verknüpfen / Verschieben / Löschen, drag and drop to move with a confirmation), the form on the right
+(sections by the CC order, "gültig ab" where needed, history per attribute in a side panel with delete, unit and
+sample rate settings), dialogs for new object (class, name, count, template, with clean data), copy (target, name,
+count, options, progress bar) and local names. Deep link `/admin/objects/<id>`.
+
+#### As built (2026-12-02)
+
+Server `ResourceWebObjects` / `WebObjects` (tests `WebObjectsTest`), web app `api/objects.ts`, `admin/objects.ts`,
+`AdminObjectsView` and `components/objects/*`; checked against each other.
+
+- Every endpoint takes `?lang=` (else `Accept-Language`, else `en`); the web app sends the app's locale with every
+  request (`setObjectsLanguage`). It decides labels, local names and which local name a rename/create sets as base.
+- `GET tree/path?id=` → `{ids: [root, …, id]}`. `GET tree/search` → tree items plus `path: [ancestor names]` (root
+  first, without the object); `limit` default 50, at most 500. Search matches name, local names or the exact id.
+- `GET objects/{id}` additionally has `attributesOf: {id, name}|null` (a link: the target whose attributes are listed;
+  writes to `…/attributes/…` of the link go to the target). `version` is the **object** version (name, local names,
+  public, parent, delete state): used by rename, move and delete (missing version on rename/move → 400; delete checks
+  it when given). The 409 of these answers the current `GET objects/{id}`.
+- Each field additionally has `version` (hash of its latest sample), `schema`, `isSet` (passwords). `PUT
+  attributes/{name}` checks the **field** version when sent; 409 answers the current field (not the object). The web
+  app sends the field's `version` and reloads the form after a failed write, keeping the input.
+- Write answers (`PUT attributes`, `…/settings`, file upload, `DELETE …/samples`) are the current field.
+- Values per editor (GET `value` → PUT `value`): `number` double → number or text (comma allowed); `integer` long;
+  `boolean` boolean (also "true"/"1"); `date`, `datetime`, `time` the stored text, which the Control Center writes as
+  a full ISO date-time (`2026-04-02T00:00:00.000+02:00`) → PUT accepts any ISO date-time (milliseconds and offset
+  optional), `yyyy-MM-dd` (midnight) and `HH:mm[:ss]` (today), all in the server's zone, stored as the CC does; the
+  web app sends `YYYY-MM-DD`, ISO with offset and `HH:mm[:ss]` and reads date/time from the stored text;
+  `multiSelection` the stored `a;b` text (PUT also takes a list); `json` the stored text (PUT text or object,
+  formatted on store); `objectTarget`/`attributeTarget` text plus `target: [{id, attribute, name, jevisClass,
+  readable}]` (also `[]` for LONG target selectors, null otherwise); `options` only for `enum` and `dynamicEnum`
+  (`[{value, label}]`, null else: the web app then shows a text field, for multi selections `a;b`).
+- Files: `value` = `{fileName, size, url}` (`url` relative to `/web/admin`, with `ts`), `html` adds `content` (up to
+  1 MB), `gps` adds `lat`, `lon`, `ele`. PUT of `gps` takes `{lat, lon, ele?}` (stored as GPX), of `html` a text;
+  `file` only by upload. Upload: `POST …/file?from=&filename=` with the raw bytes (the web app always sends
+  `application/octet-stream`), 20 MB (413 above), empty body 400. `GET …/file` without `ts` = the latest file.
+- Settings: units in the answer are JEVis unit objects `{formula, label, prefix}`; `PUT …/settings` takes such an
+  object (an unchanged unit is sent back as it came) or a **text** (a changed unit typed in the web form: becomes the
+  label, the formula if it parses as a unit, else `one`); null/empty clears. Sample rates: ISO period, empty → `PT0S`.
+- `GET …/samples` → `{attribute, editor, samples: [{ts, value, note}], canWrite, canDelete}`, newest first, values
+  as stored text (files `{fileName, url}`, passwords null); `limit` default 100, at most 10,000.
+- `GET objects/{id}/classes` → a list `[{name, label, icon, isDirectory, unique, canCreate, templates: [{id,
+  label}], default}]`; templates only for "Data" (the 8 meter/temperature templates, no building template); `POST
+  objects` takes `template` = the template `id`. The web app leaves out classes with `canCreate: false`.
+- `POST objects` → 201 with the list of created tree items; class "User" is refused (`CLASS_NOT_ALLOWED`, users are
+  created in the user administration). `POST objects/{id}/link` → 201 with the tree item of the link; `DELETE
+  objects/{id}` → 204.
+- Copy: `POST objects/{id}/copy` → 202 `{job}`; defaults when not sent: `recursive` false, `withValues` false,
+  `withSettings` true, `remapTargets` true (the web dialog sends all four, Unterstruktur preset on). One running job
+  per user (409 `JOB_RUNNING`). `GET jobs/{job}` / `DELETE jobs/{job}` → `{job, state, objects, totalObjects, samples,
+  total, current, created: [{id, name, source}], errors}`: `total` = samples to copy, `current` = the **name** of the
+  object being copied (null when finished). The web app shows `samples/total` (else `objects/totalObjects`) as
+  progress.
+- Expression: `value` = `{expression, inputs: [{id, identifier, target, targetName, inputType, canWrite}],
+  unknownVariables}`; PUT takes `{expression, inputs: [{id?, identifier, target, inputType}]}` (inputs without `id`
+  are created, existing inputs not listed go to the recycle bin; `inputs` omitted = unchanged) or a plain string.
+  `inputType` is a `CalcInputType`: `PERIODIC`, `STATIC`, `NON_PERIODIC`, `ASYNC`.
+- Error codes (400 unless noted, body `{code, message}`): `CLASS_NOT_ALLOWED`, `INTO_ITSELF`, `INVALID_VALUE` (the
+  web app shows its message), `RIGHTS` (403), `SYS_ADMIN` (403, public flag), `SELF` / `PASSWORD` (user password),
+  `JOB_RUNNING` (409); missing fields are plain-text 400s. The web app's `NAME`, `TARGET` and `TOO_LARGE` texts are
+  client-side (TOO_LARGE also for 413).
+- Navigation: `GET /web/navigation` has `admin.objects`; the web app shows "Objekte" by the same rule from `GET
+  /web/admin/scope` (Sys Admin or `canManage` on a site).
+
+#### Changes after the browser test (2026-12-02)
+
+- `sampleCount` of a field is the database column `attribute.samplecount`, which is only a flag (1 = the attribute
+  has samples, 0 = none; `AttributeTable.updateMinMaxTS`), not a count. The web app shows no count, only "Stand:
+  <ts>" or "Keine Werte".
+- Units: `GET units` → `[{group, label, formula, prefix}]`, the common units of the Control Center's unit chooser
+  (energy Wh/kWh/MWh/GWh/kvarh/kvah/J/kWh/m², power W/kW/MW/GW/kvar/kva/W/m², volume m³/Nm³/L, flow, mass g/kg/t,
+  °C/K, Pa/bar, V/A/Hz, s/min/h/d, m/km/m²/m/s, %, €, Stk, and the dimensionless entry with label `""`), each as the
+  CC stores it (`JsonFactory.buildUnit`, e.g. `{"formula":"kW·h","label":"kWh","prefix":"NONE"}`). The web dialog
+  offers this list (a stored unit that is not in it stays selectable) and sends the chosen entry as object.
+  `PUT …/settings` stores an empty prefix as `NONE` (never `""`); a text that is a label of the list becomes that
+  entry, any other text the label of a unit with prefix `NONE`. The web app never shows the prefix name and shows
+  nothing for `one` / `NONEone`.
+- `GET classes/{name}/icon` → the icon file of the class (png/jpg/gif from the class directory, `Cache-Control:
+  private, max-age=86400`), 404 if the class has none; any logged-in user. The tree loads it once per class with the
+  Bearer token (field `icon` of a tree item, for a link the target's class) and falls back to its generic icon.
+- Tree items of a link whose target lies in the recycle bin have `link: {id, name, jevisClass, deleted: true}` (only
+  when the caller may read the target); the form says so instead of "no attributes".
+- Target fields: each `target` entry also has `parentName` (the local name of the target's readable parent).
+  Expression inputs also have `targetParentName`; the expression `value` also has `inputTypes: [{value, label}]` (the
+  `CalcInputType` values labelled from `/i18n`, Input → "Input Data Type", unlabelled values with their name). `enum`
+  options take their labels from `/i18n` too when the type has `enums` there.
+- Web app: descriptions may contain HTML (class descriptions in `/i18n`); only `p, br, ul, ol, li, b, i, em, strong,
+  code` without attributes are rendered. History numbers are formatted in the locale with the "Decimal Places" of the
+  object (else up to 6 decimals), the value column names the display unit. The move dialog is the confirmation (only
+  drag and drop asks again); move, link and copy open the target tree at the object's parent. The actions are in the
+  sticky header of the form next to the object name; the tree shows the full name (class in the tooltip).

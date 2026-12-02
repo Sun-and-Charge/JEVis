@@ -87,10 +87,12 @@ public class ResourceWebNavigation {
             me.put("sysAdmin", user.isSysAdmin());
             result.put("user", me);
             result.put("startDashboard", startDashboard(ds, user.getUserID(), readable));
-            /* E10.1: show "Verwaltung" (Sys Admin or write right on a group or user directory) */
+            /* E10.1: "Benutzer" (Sys Admin or write right on a group or user directory) */
             Map<String, Object> admin = new LinkedHashMap<>();
             UserRightManagerForWS um = ds.getUserManager();
             admin.put("users", WebAdmin.managesSomething(user.isSysAdmin(), readable, um::canWriteWOE));
+            /* E10.2: "Objekte" for Sys Admins and site managers (canManage of the E10.1 scope) */
+            admin.put("objects", WebObjects.managesObjects(user.isSysAdmin(), all, readable, parents, um::canWriteWOE));
             result.put("admin", admin);
             ResourceWebModules.Lookup lookup = new ResourceWebModules.Lookup(all, readable, parents);
             result.put("modules", ResourceWebModules.moduleCounts(lookup, ResourceWebAlarms.sqlStore(ds),
