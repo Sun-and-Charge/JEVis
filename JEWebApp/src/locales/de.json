@@ -3186,7 +3186,7 @@
     },
     "sharing": {
       "intro": "Gibt Benutzern Zugriff auf einen Standort. Je Vorlage wird genau eine Gruppe angelegt oder wiederverwendet; jeder Benutzer wird Mitglied der Gruppe seiner Vorlage. Andere Gruppen, Mitgliedschaften und Rollen bleiben unverändert.",
-      "presets": "Ansehen: Lesen · Bearbeiten: Lesen, Schreiben, Ausführen, Erstellen · Verwalten: alle Rechte inkl. Löschen",
+      "presets": "Ansehen: Lesen · Bearbeiten: Lesen, Schreiben, Ausführen, Erstellen · Verwalten: alle Rechte inkl. Löschen auf Standort, Gruppen und Benutzer; Verwalter werden außerdem Mitglied (Lesen) in „Ansehen“ und lesen so alle Inhalte des Standorts, ohne sie zu ändern",
       "chooseSite": "Standort wählen …",
       "noSites": "Es gibt keinen Standort, den Sie verwalten.",
       "groupNew": "wird bei Bedarf angelegt",
@@ -3197,6 +3197,7 @@
       "addUser": "Benutzer hinzufügen",
       "addUserChoose": "Benutzer wählen …",
       "subtree": "Gruppen auch zu Eigentümern aller vorhandenen Objekte unterhalb machen (außer Administration)",
+      "subtreeHint": "Inhalte sehen nur Gruppen, denen sie gehören – auch Verwalter lesen sie über „Ansehen“. Neue Objekte erhalten die Eigentümer ihres übergeordneten Objekts; vorhandene Objekte nur mit dieser Option.",
       "preview": "Vorschau",
       "apply": "Übernehmen",
       "noChanges": "Ändern Sie den Zugriff eines Benutzers, dann zeigt die Vorschau die geplanten Änderungen. Ohne Änderung prüft die Vorschau, ob Gruppen und Rechte des Standorts vollständig sind.",
@@ -3216,7 +3217,9 @@
         "addEntry": "„{group}“ sieht „{object}“ als Einstieg im Objektbaum",
         "removeEntry": "„{group}“ sieht „{object}“ nicht mehr als Einstieg im Objektbaum",
         "addMember": "„{user}“ erhält in „{group}“: {rights}",
-        "removeMember": "„{user}“ verliert in „{group}“: {rights}"
+        "removeMember": "„{user}“ verliert in „{group}“: {rights}",
+        "addManagerRead": "„{user}“: Mitglied (Lesen) in „{group}“ – liest als Verwalter alle Inhalte des Standorts, ohne sie zu ändern",
+        "removeManagerRead": "„{user}“: nicht mehr Mitglied (Lesen) in „{group}“ – das Leserecht als Verwalter entfällt"
       },
       "category": {
         "DIRECTORY": "Ordner",
@@ -3227,7 +3230,8 @@
         "ENTRY_POINT": "Einstiegspunkt",
         "ROLE_RIGHT": "Rollenrecht",
         "ROLE_MEMBER": "Rollenmitglied",
-        "MEMBERSHIP": "Mitgliedschaft"
+        "MEMBERSHIP": "Mitgliedschaft",
+        "MANAGER_READ": "Leserecht als Verwalter"
       }
     },
     "rightsView": {

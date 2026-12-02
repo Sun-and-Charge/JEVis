@@ -18,6 +18,7 @@ import {
   type AdminScope,
   type AdminUser,
   type EffectiveRights,
+  type PlanAction,
 } from '../src/api/admin'
 import {
   adminErrorKey,
@@ -49,6 +50,7 @@ import {
   userName,
 } from '../src/admin/admin'
 import { adminPages, groupOfRoute } from '../src/nav/menu'
+import { i18n } from '../src/i18n'
 import { httpError } from './fixtures/edit'
 
 /* E10.1 administration: api paths and pure helpers; neutral placeholder data. */
@@ -239,6 +241,31 @@ describe('site sharing', () => {
       'create:{"name":"Musterwerk – Ansehen","className":"Group","parent":"Gruppen"}',
     )
     expect(planActionText({ type: 'REMOVE_RELATIONSHIP', from: { id: 5, name: 'emuster' }, to: { id: 1, name: 'G' }, category: 'MEMBERSHIP' }, t)).toContain('"from":"emuster"')
+  })
+
+  it('shows the read right that "Manage" implies as its own line', () => {
+    const actions: PlanAction[] = [
+      { type: 'ADD_RELATIONSHIP', category: 'MEMBERSHIP', from: { id: 7, name: 'demo-verwalter' }, to: { id: 2, name: 'Musterwerk – Verwalten' }, relType: 101 },
+      { type: 'ADD_RELATIONSHIP', category: 'MEMBERSHIP', from: { id: 7, name: 'demo-verwalter' }, to: { id: 2, name: 'Musterwerk – Verwalten' }, relType: 105 },
+      { type: 'ADD_RELATIONSHIP', category: 'MANAGER_READ', from: { id: 7, name: 'demo-verwalter' }, to: { id: 3, name: 'Musterwerk – Ansehen' }, relType: 101 },
+    ]
+    const lines = planLines(actions, t)
+    expect(lines).toHaveLength(2)
+    expect(lines[1].text).toBe('addManagerRead:{"user":"demo-verwalter","group":"Musterwerk – Ansehen"}')
+    expect(planActionText({ ...actions[2], type: 'REMOVE_RELATIONSHIP' }, t)).toBe('removeManagerRead:{"user":"demo-verwalter","group":"Musterwerk – Ansehen"}')
+
+    const locale = i18n.global.locale.value
+    try {
+      const real = (key: string, v?: Record<string, unknown>) => i18n.global.t(key, v ?? {})
+      i18n.global.locale.value = 'de'
+      expect(planLines(actions, real)[1].text).toBe('„demo-verwalter“: Mitglied (Lesen) in „Musterwerk – Ansehen“ – liest als Verwalter alle Inhalte des Standorts, ohne sie zu ändern')
+      expect(real('admin.sharing.category.MANAGER_READ')).toBe('Leserecht als Verwalter')
+      i18n.global.locale.value = 'en'
+      expect(planLines(actions, real)[1].text).toBe('“demo-verwalter”: member (read) of “Musterwerk – Ansehen” – reads all contents of the site as manager without changing them')
+      expect(planActionText({ ...actions[2], type: 'REMOVE_RELATIONSHIP' }, real)).toContain('no longer member (read)')
+    } finally {
+      i18n.global.locale.value = locale
+    }
   })
 })
 
