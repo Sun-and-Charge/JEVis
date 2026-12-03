@@ -42,6 +42,11 @@ public class NavigationBar extends HBox {
         getChildren().add(menu);
 
         List<JEVisObject> sites = search.sites();
+        /* a remembered site that was deleted or is no longer readable would hide every entry of the overviews */
+        if (!NavigationStore.isKnownSite(NavigationStore.siteProperty().get(),
+                sites.stream().map(JEVisObject::getID).collect(java.util.stream.Collectors.toList()))) {
+            NavigationStore.siteProperty().set(0);
+        }
         if (sites.size() > 1) {
             List<JEVisObject> items = new ArrayList<>();
             items.add(null);

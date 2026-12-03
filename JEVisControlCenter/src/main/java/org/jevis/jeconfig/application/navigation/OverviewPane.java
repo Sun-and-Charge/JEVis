@@ -49,6 +49,12 @@ public class OverviewPane extends BorderPane {
     private final Map<Long, String> siteNames = new HashMap<>();
     private final Map<Long, Long> siteIds = new HashMap<>();
     private List<JEVisObject> objects = new ArrayList<>();
+    /* cards are nodes: thousands of them (e.g. 2,000 analyses on many sites) make the page lag. Each section shows
+       its first entries, the whole page at most CARD_BUDGET; the rest opens per section or through the search */
+    static final int SECTION_LIMIT = 24;
+    static final int CARD_BUDGET = 150;
+    private final Set<String> expanded = new HashSet<>();
+    private int cardsLeft;
 
     /**
      * @param title   heading, e.g. "Analysen"
@@ -141,6 +147,7 @@ public class OverviewPane extends BorderPane {
         visible.forEach(object -> byId.put(object.getID(), object));
 
         sections.getChildren().clear();
+        cardsLeft = CARD_BUDGET;
         boolean searching = !search.getText().trim().isEmpty();
         if (!searching) {
             addSection(PluginSidebar.text("navigation.overview.favourites", "Favoriten", "Favourites"), pick(byId, NavigationStore.favourites()));
@@ -173,9 +180,33 @@ public class OverviewPane extends BorderPane {
         if (entries.isEmpty()) return;
         Label header = new Label(title + "  " + entries.size());
         header.getStyleClass().add("overview-section");
+        int shown = shownCount(entries.size(), expanded.contains(title), cardsLeft);
+        cardsLeft = Math.max(0, cardsLeft - shown);
         FlowPane cards = new FlowPane(10, 10);
-        for (JEVisObject object : entries) cards.getChildren().add(card(object));
-        sections.getChildren().add(new VBox(8, header, cards));
+        for (JEVisObject object : entries.subList(0, shown)) cards.getChildren().add(card(object));
+        VBox section = new VBox(8, header);
+        if (shown > 0) section.getChildren().add(cards);
+        if (shown < entries.size()) {
+            Button more = new Button(shown == 0
+                    ? PluginSidebar.text("navigation.overview.show", "Anzeigen", "Show") + " (" + entries.size() + ")"
+                    : PluginSidebar.text("navigation.overview.showall", "Alle anzeigen", "Show all") + " (" + entries.size() + ")");
+            more.getStyleClass().add("flat");
+            more.setOnAction(event -> {
+                expanded.add(title);
+                render();
+            });
+            section.getChildren().add(more);
+        }
+        sections.getChildren().add(section);
+    }
+
+    /**
+     * @return how many cards of a section are shown: all if the user opened it, otherwise the first
+     * {@link #SECTION_LIMIT} as long as the page budget lasts
+     */
+    static int shownCount(int size, boolean expanded, int budgetLeft) {
+        if (expanded) return size;
+        return Math.max(0, Math.min(size, Math.min(SECTION_LIMIT, budgetLeft)));
     }
 
     private javafx.scene.Node card(JEVisObject object) {
