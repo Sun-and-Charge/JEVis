@@ -1,0 +1,894 @@
+/* SPDX-License-Identifier: GPL-3.0-only
+ * Copyright (C) 2026 Sun and Charge Germany GmbH */
+
+/* "Verwaltung → Objekte" (E10.2): tree on the left, attribute form on the right, side panel, context menu. */
+
+.obj-layout {
+  display: grid;
+  grid-template-columns: minmax(18rem, 24rem) minmax(0, 1fr);
+  gap: 1rem;
+  align-items: start;
+}
+
+/* wide screens: room for long names in the tree (the class is in the tooltip) */
+@media (min-width: 1400px) {
+  .obj-layout {
+    grid-template-columns: minmax(20rem, 26rem) minmax(0, 1fr);
+  }
+}
+
+@media (max-width: 800px) {
+  .obj-layout {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+.obj-side,
+.obj-main {
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  padding: 0.75rem;
+  min-width: 0;
+}
+
+.obj-side {
+  position: sticky;
+  /* the app content below the top bar is the scroll container */
+  top: 0.5rem;
+  max-height: calc(100vh - var(--header-h) - 2rem);
+  overflow: auto;
+}
+
+@media (max-width: 800px) {
+  .obj-side {
+    position: static;
+    max-height: 50vh;
+  }
+}
+
+.obj-toolbar {
+  flex-wrap: wrap;
+}
+
+/* ---------- tree ---------- */
+
+.obj-tree-search input {
+  width: 100%;
+  font: inherit;
+  font-size: 0.9rem;
+  height: 2.25rem;
+  padding: 0 0.5rem;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: var(--surface);
+  color: var(--ink);
+  box-sizing: border-box;
+}
+
+.obj-tree-search input:focus-visible {
+  outline: 3px solid var(--sun);
+  outline-offset: 1px;
+}
+
+.obj-hits {
+  margin: 0.5rem 0;
+  padding-bottom: 0.5rem;
+  border-bottom: 1px solid var(--line);
+}
+
+.obj-hit-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.obj-hit {
+  display: block;
+  width: 100%;
+  text-align: left;
+  font: inherit;
+  padding: 0.3rem 0.4rem;
+  background: none;
+  border: none;
+  border-radius: 4px;
+  color: var(--ink);
+  cursor: pointer;
+}
+
+.obj-hit:hover,
+.obj-hit:focus-visible {
+  background: var(--bg);
+}
+
+.obj-hit-name {
+  display: block;
+  font-weight: 600;
+}
+
+.obj-hit-path {
+  display: block;
+  font-size: 0.8rem;
+  overflow-wrap: anywhere;
+}
+
+.obj-tree-list {
+  list-style: none;
+  margin: 0.5rem 0 0;
+  padding: 0;
+}
+
+.obj-node {
+  display: flex;
+  align-items: center;
+  gap: 0.35rem;
+  padding: 0.2rem 0.4rem 0.2rem calc(0.4rem + (var(--level, 1) - 1) * 1rem);
+  border-radius: 4px;
+  cursor: pointer;
+  white-space: nowrap;
+  outline: none;
+}
+
+.obj-node:hover {
+  background: var(--bg);
+}
+
+.obj-node:focus-visible {
+  outline: 3px solid var(--sun);
+  outline-offset: -3px;
+}
+
+.obj-node.is-selected {
+  background: var(--blueberry);
+  color: #fff;
+}
+
+.obj-node.is-disabled {
+  opacity: 0.55;
+}
+
+.obj-node.is-over {
+  box-shadow: inset 0 0 0 2px var(--sun);
+}
+
+.obj-twisty {
+  flex: 0 0 auto;
+  display: inline-flex;
+  width: 1rem;
+  justify-content: center;
+  transition: transform 0.1s;
+}
+
+.obj-twisty.is-open {
+  transform: rotate(90deg);
+}
+
+.obj-icon {
+  flex: 0 0 auto;
+}
+
+/* the full name; a very deep or long one scrolls the tree sideways */
+.obj-node-name {
+  flex: 0 0 auto;
+}
+
+.obj-icon {
+  object-fit: contain;
+}
+
+.obj-picker-tree {
+  max-height: 45vh;
+  overflow: auto;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  padding: 0.5rem;
+}
+
+.obj-picked {
+  margin: 0.5rem 0;
+  font-size: 0.9rem;
+}
+
+/* ---------- context menu ---------- */
+
+.obj-menu {
+  position: fixed;
+  z-index: 90;
+  list-style: none;
+  margin: 0;
+  padding: 0.25rem;
+  min-width: 11rem;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  box-shadow: 0 8px 24px rgb(26 42 69 / 25%);
+}
+
+.obj-menu button {
+  display: block;
+  width: 100%;
+  text-align: left;
+  font: inherit;
+  padding: 0.4rem 0.6rem;
+  background: none;
+  border: none;
+  border-radius: 4px;
+  color: var(--ink);
+  cursor: pointer;
+}
+
+.obj-menu button:hover,
+.obj-menu button:focus-visible {
+  background: var(--bg);
+  outline: none;
+}
+
+.obj-menu button.is-danger {
+  color: var(--error);
+}
+
+/* ---------- form ---------- */
+
+/* name and actions of the object stay visible while the form scrolls */
+.obj-form-top {
+  position: sticky;
+  top: 0;
+  z-index: 5;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem 1rem;
+  margin: -0.75rem -0.75rem 0.5rem;
+  padding: 0.75rem 0.75rem 0.5rem;
+  background: var(--surface);
+  border-bottom: 1px solid var(--line);
+  border-radius: var(--radius) var(--radius) 0 0;
+}
+
+.obj-form-head h2 {
+  margin: 0;
+  font-size: 1.2rem;
+  overflow-wrap: anywhere;
+}
+
+.obj-link-note.is-gone {
+  border-left-color: var(--error);
+}
+
+.obj-desc :is(p, ul, ol) {
+  margin: 0.25rem 0;
+}
+
+.obj-desc :is(ul, ol) {
+  padding-left: 1.25rem;
+}
+
+.obj-input-target {
+  flex-wrap: wrap;
+}
+
+.obj-target-text {
+  overflow-wrap: anywhere;
+}
+
+.obj-history .obj-num {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+
+.obj-facts {
+  margin: 0 0 0.75rem;
+}
+
+.obj-link-note {
+  padding: 0.4rem 0.6rem;
+  border-left: 3px solid var(--sun);
+  background: var(--bg);
+}
+
+.obj-attrs {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+}
+
+.obj-field {
+  padding: 0.6rem 0;
+  border-top: 1px solid var(--line);
+}
+
+.obj-field.is-dirty {
+  border-left: 3px solid var(--sun);
+  padding-left: 0.5rem;
+}
+
+.obj-field-head {
+  display: flex;
+  align-items: baseline;
+  gap: 0.5rem;
+  margin-bottom: 0.25rem;
+}
+
+.obj-field-label {
+  font-weight: 600;
+  font-size: 0.9rem;
+}
+
+.obj-changed {
+  font-weight: 400;
+  color: var(--muted);
+}
+
+.obj-field-tools {
+  margin-left: auto;
+  display: flex;
+  gap: 0.35rem;
+}
+
+.obj-field input[type='text'],
+.obj-field input[type='password'],
+.obj-field input[type='date'],
+.obj-field input[type='datetime-local'],
+.obj-field input[type='time'],
+.obj-field select,
+.obj-field textarea {
+  font: inherit;
+  font-size: 0.95rem;
+  padding: 0.4rem 0.5rem;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: var(--surface);
+  color: var(--ink);
+  max-width: 100%;
+  box-sizing: border-box;
+}
+
+.obj-field > input[type='text'],
+.obj-field > textarea,
+.obj-field > select,
+.obj-json textarea,
+.obj-expr textarea {
+  width: 100%;
+}
+
+.obj-field input:read-only,
+.obj-field textarea:read-only {
+  background: var(--bg);
+}
+
+.obj-field input:focus-visible,
+.obj-field select:focus-visible,
+.obj-field textarea:focus-visible {
+  outline: 3px solid var(--sun);
+  outline-offset: 1px;
+}
+
+.obj-code {
+  font-family: ui-monospace, SFMono-Regular, Consolas, monospace;
+  font-size: 0.85rem;
+}
+
+.obj-inline {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.4rem 0.6rem;
+  margin: 0;
+}
+
+.obj-sub-label {
+  display: block;
+  font-size: 0.75rem;
+  color: var(--muted);
+  margin: 0.25rem 0 0.15rem;
+}
+
+.obj-secret {
+  margin: 0 0 0.25rem;
+}
+
+.obj-multi {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem 1rem;
+  border: none;
+  margin: 0;
+  padding: 0;
+}
+
+.obj-gps {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem 1rem;
+}
+
+.obj-gps input {
+  width: 9rem;
+}
+
+.obj-target-names {
+  margin: 0.25rem 0 0;
+  padding-left: 1.2rem;
+  font-size: 0.85rem;
+}
+
+.obj-inputs-wrap {
+  overflow-x: auto;
+  margin-top: 0.5rem;
+}
+
+/* a real caption above the table (not the small block label, which slipped below the header row) */
+.obj-inputs-caption {
+  caption-side: top;
+  text-align: start;
+  font-weight: 600;
+  font-size: 0.9rem;
+  padding: 0 0 0.35rem;
+}
+
+.obj-inputs input {
+  width: 100%;
+  min-width: 6rem;
+}
+
+/* variable names like "Strom_Notstromaggregat" stay readable */
+.obj-inputs .obj-input-var {
+  min-width: 14rem;
+  width: 16rem;
+}
+
+.obj-inputs .obj-input-var input {
+  min-width: 14rem;
+}
+
+.obj-valid-from {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.25rem 0.6rem;
+  margin-top: 0.4rem;
+}
+
+.obj-valid-from .obj-sub-label {
+  margin: 0;
+}
+
+.obj-field-meta {
+  margin: 0.25rem 0 0;
+  font-size: 0.8rem;
+}
+
+.obj-form-foot {
+  position: sticky;
+  bottom: 0;
+  padding: 0.75rem 0 0.25rem;
+  background: var(--surface);
+  border-top: 1px solid var(--line);
+}
+
+.obj-empty {
+  margin: 1rem 0;
+}
+
+/* ---------- side panel (history) ---------- */
+
+.obj-panel-backdrop {
+  justify-content: flex-end;
+  align-items: stretch;
+  padding: 0;
+}
+
+.obj-panel-backdrop .edit-dialog {
+  width: min(36rem, 100%);
+  min-height: 100%;
+  border-radius: 0;
+  border-left: 3px solid var(--sun);
+  display: flex;
+  flex-direction: column;
+}
+
+.obj-panel-backdrop .edit-body {
+  flex: 1;
+}
+
+.obj-panel-backdrop .edit-foot {
+  position: sticky;
+  bottom: 0;
+  background: var(--surface);
+  border-top: 1px solid var(--line);
+}
+
+@media (max-width: 800px) {
+  .obj-panel-backdrop .edit-dialog {
+    width: 100%;
+    border-left: none;
+  }
+}
+
+.obj-history .obj-ts {
+  white-space: nowrap;
+  font-weight: 400;
+  text-align: left;
+}
+
+.obj-row-actions {
+  white-space: nowrap;
+  text-align: right;
+}
+
+.obj-note {
+  display: block;
+  font-size: 0.8rem;
+}
+
+.obj-range {
+  margin-top: 1rem;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  padding: 0.5rem 0.75rem 0.75rem;
+}
+
+.obj-range .obj-inline {
+  align-items: flex-end;
+}
+
+/* ---------- copy job ---------- */
+
+.obj-copy-options {
+  border: none;
+  padding: 0;
+  margin: 0.75rem 0 0;
+}
+
+.obj-progress {
+  width: 100%;
+  height: 1rem;
+}
+
+.obj-created,
+.obj-job-errors {
+  margin: 0;
+  padding-left: 1.2rem;
+  max-height: 12rem;
+  overflow: auto;
+}
+
+/* ---------- E10.3: sections, clean data editors, recalculation, bulk changes ---------- */
+
+.obj-section {
+  margin: 0;
+  padding: 0;
+  border: none;
+  min-width: 0;
+}
+
+fieldset.obj-section {
+  margin-top: 0.75rem;
+}
+
+fieldset.obj-section > legend {
+  padding: 0;
+  margin-bottom: 0.25rem;
+  font-weight: 700;
+  font-size: 1rem;
+}
+
+.obj-form-extra {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35rem;
+}
+
+.obj-clean-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(11rem, 1fr));
+  gap: 0.5rem 1rem;
+}
+
+.obj-clean-grid .edit-field {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.obj-clean-grid input,
+.obj-clean-grid select {
+  width: 100%;
+}
+
+.obj-clean-step + .obj-clean-step {
+  margin-top: 0.5rem;
+}
+
+.obj-gap {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+
+.obj-gap-entry {
+  margin: 0;
+  padding: 0.5rem 0.75rem;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  min-width: 0;
+}
+
+.obj-gap-entry > legend {
+  padding: 0 0.25rem;
+  font-weight: 600;
+  font-size: 0.9rem;
+}
+
+.obj-gap-entry > button {
+  margin-top: 0.5rem;
+}
+
+.obj-alarm-link,
+.obj-calc-output {
+  padding: 0.4rem 0;
+}
+
+.obj-recalc-path {
+  display: block;
+  font-size: 0.8rem;
+  font-weight: 400;
+}
+
+.obj-recalc-range {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.4rem 0.75rem;
+  border: none;
+  padding: 0;
+  margin: 0 0 0.5rem;
+}
+
+.obj-recalc-range > legend {
+  font-weight: 600;
+  margin-bottom: 0.25rem;
+}
+
+/* the date field keeps its natural width, so "Alle Werte" stays on one line next to it */
+.obj-recalc-range input[type='datetime-local'] {
+  width: auto;
+  flex: 0 0 auto;
+}
+
+.obj-recalc-range .adm-check {
+  white-space: nowrap;
+}
+
+/* long paths wrap inside the first column instead of pushing the other columns out of view */
+.obj-recalc-table th[scope='row'],
+.obj-bulk-table th[scope='row'] {
+  white-space: normal;
+  min-width: 14rem;
+  max-width: 24rem;
+  overflow-wrap: anywhere;
+}
+
+.obj-recalc-table td,
+.obj-bulk-table td {
+  white-space: nowrap;
+}
+
+.obj-recalc-table th[scope='row'] {
+  max-width: 18rem;
+}
+
+.obj-recalc-span {
+  font-size: 0.85rem;
+  line-height: 1.3;
+}
+
+.obj-recalc-preview,
+.obj-bulk-preview {
+  margin-top: 0.75rem;
+}
+
+.obj-recalc-table .obj-num {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+
+.obj-recalc-table tr.is-skipped,
+.obj-bulk-table tr.is-skipped {
+  color: var(--muted);
+}
+
+.obj-recalc-calcs {
+  margin: 0;
+  padding-left: 1.2rem;
+}
+
+.obj-dependents {
+  margin-top: 0.5rem;
+}
+
+/* recalculation and bulk change: wide enough for the preview tables */
+.obj-preview-backdrop .edit-dialog.is-wide {
+  width: min(64rem, 100%);
+}
+
+/* ---------- E10.4 data sources and CSV import ---------- */
+
+.obj-source {
+  display: block;
+}
+
+.ds-site {
+  max-width: 24rem;
+  margin-bottom: 0.75rem;
+}
+
+.ds-row {
+  cursor: pointer;
+}
+
+.ds-row:hover > *,
+.ds-row:focus-visible > * {
+  background: rgb(26 42 69 / 4%);
+}
+
+.ds-row:focus-visible {
+  outline: 3px solid var(--sun);
+  outline-offset: -3px;
+}
+
+.ds-row th[scope='row'] {
+  white-space: normal;
+  min-width: 12rem;
+  max-width: 22rem;
+  overflow-wrap: anywhere;
+}
+
+.mod-badge.is-idle {
+  background: var(--bg);
+  color: var(--muted);
+}
+
+.ds-error-text {
+  display: block;
+  max-width: 22rem;
+  margin-top: 0.2rem;
+  font-size: 0.8rem;
+  color: var(--error);
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+
+.ds-channels > span {
+  display: block;
+}
+
+.ds-overdue,
+.ds-without {
+  color: var(--error);
+  font-weight: 600;
+}
+
+.ds-without {
+  font-weight: 400;
+}
+
+.ds-actions .adm-actions {
+  flex-wrap: nowrap;
+}
+
+.ds-note {
+  display: block;
+  margin-top: 0.25rem;
+  font-size: 0.8rem;
+  color: var(--ok);
+}
+
+.ds-back {
+  margin: 0 0 0.5rem;
+}
+
+.ds-target-list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.ds-label {
+  font-weight: 600;
+  font-size: 0.9rem;
+}
+
+.ds-settings-table input {
+  width: 100%;
+  min-width: 10rem;
+}
+
+.csv-steps {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem 1rem;
+  margin: 0 0 0.75rem;
+  padding: 0;
+  list-style: none;
+  font-size: 0.9rem;
+  color: var(--muted);
+}
+
+.csv-steps li.is-current {
+  color: var(--ink);
+  font-weight: 600;
+}
+
+.csv-steps li.is-done {
+  color: var(--ink);
+}
+
+.csv-step-n {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 1.5rem;
+  height: 1.5rem;
+  border: 1px solid var(--line);
+  border-radius: 50%;
+  font-size: 0.8rem;
+}
+
+.csv-steps li.is-current .csv-step-n {
+  background: var(--sun);
+  border-color: var(--sun);
+  color: var(--blueberry);
+}
+
+.csv-step-title:focus {
+  outline: none;
+}
+
+.csv-drop {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.4rem 0.75rem;
+  padding: 1rem;
+  max-width: 40rem;
+}
+
+.csv-drop .edit-hint {
+  margin: 0;
+}
+
+.csv-raw-wrap {
+  max-height: 24rem;
+  overflow: auto;
+}
+
+.csv-raw td,
+.csv-examples {
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 0.8rem;
+}
+
+.csv-columns input[type='text'] {
+  min-width: 12rem;
+}
+
+.csv-conflict {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem 1.25rem;
+  border: none;
+  padding: 0;
+  margin: 0.75rem 0 0.5rem;
+}
+
+.csv-conflict > legend {
+  font-weight: 600;
+  margin-bottom: 0.25rem;
+}
+
+.csv-nav {
+  margin-top: 1rem;
+  justify-content: flex-start;
+}

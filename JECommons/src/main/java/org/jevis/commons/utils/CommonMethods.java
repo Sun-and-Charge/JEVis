@@ -19,6 +19,7 @@
  */
 package org.jevis.commons.utils;
 
+import org.jevis.commons.cli.ServiceObjects;
 import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
 import org.jevis.api.*;
@@ -459,9 +460,7 @@ public class CommonMethods {
     public static int getProcessingSizeFromService(JEVisDataSource ds, String serviceClassName) {
         int size = 50000;
         try {
-            JEVisClass serviceClass = ds.getJEVisClass(serviceClassName);
-            List<JEVisObject> listServices = ds.getObjects(serviceClass, false);
-            JEVisAttribute sizeAtt = listServices.get(0).getAttribute("Processing Size");
+            JEVisAttribute sizeAtt = ServiceObjects.resolve(ds, serviceClassName).getAttribute("Processing Size");
             if (sizeAtt != null && sizeAtt.hasSample()) {
                 size = sizeAtt.getLatestSample().getValueAsLong().intValue();
             }

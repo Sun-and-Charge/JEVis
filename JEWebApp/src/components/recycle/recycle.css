@@ -103,6 +103,48 @@
   gap: 0.5rem;
 }
 
+.rb-search {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.4rem 0.75rem;
+  margin: 0 0 1rem;
+}
+
+.rb-search label {
+  font-weight: 600;
+}
+
+.rb-search input {
+  flex: 0 1 22rem;
+  min-width: 0;
+  font: inherit;
+  font-size: 0.9rem;
+  height: 2.25rem;
+  padding: 0 0.5rem;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: var(--surface);
+  color: var(--ink);
+  box-sizing: border-box;
+}
+
+.rb-search input:focus-visible {
+  outline: 3px solid var(--sun);
+  outline-offset: 1px;
+}
+
+.rb-name .obj-icon {
+  vertical-align: -2px;
+  margin-right: 0.2rem;
+}
+
+.rb-id {
+  font-weight: 400;
+  font-size: 0.85rem;
+  color: var(--muted);
+}
+
 @media (max-width: 800px) {
   .rb-actions {
     width: 100%;

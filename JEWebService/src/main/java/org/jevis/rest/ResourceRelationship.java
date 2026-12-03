@@ -25,6 +25,7 @@ import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
 import org.jevis.api.JEVisException;
 import org.jevis.commons.ws.json.JsonObject;
+import org.jevis.api.JEVisConstants;
 import org.jevis.commons.ws.json.JsonRelationship;
 import org.jevis.commons.ws.sql.CachedAccessControl;
 import org.jevis.commons.ws.sql.Config;
@@ -125,6 +126,14 @@ public class ResourceRelationship {
 
             ds.getUserManager().canWrite(fromObj);
             ds.getUserManager().canWrite(toObj);
+            if (!RelationshipGrant.mayGrant(ds, json)) {
+                return Response.status(Response.Status.FORBIDDEN).entity("Only rights you hold yourself can be granted").build();
+            }
+            /* a new parent is a move (E10.2): create right for the class of the child below the new parent */
+            if (json.getType() == JEVisConstants.ObjectRelationship.PARENT
+                    && (fromObj == null || toObj == null || !ds.getUserManager().canCreateWOE(toObj, fromObj.getJevisClass()))) {
+                return Response.status(Response.Status.FORBIDDEN).entity("Moving needs the create right below the new parent").build();
+            }
 
             JsonRelationship newJSON = ds.setRelationships(json);
             try {
@@ -179,6 +188,10 @@ public class ResourceRelationship {
 
             ds.getUserManager().canWrite(fromObj);
             ds.getUserManager().canWrite(toObj);
+            /* taking an object away from its parent is a move (E10.2): delete right on the object */
+            if (type == JEVisConstants.ObjectRelationship.PARENT && !canDeleteQuietly(fromObj)) {
+                return Response.status(Response.Status.FORBIDDEN).entity("Moving needs the delete right on the object").build();
+            }
 
             boolean delete = ds.deleteRelationship(from, to, type);
             if (delete) {
@@ -262,6 +275,15 @@ public class ResourceRelationship {
         if (ds != null) {
             ds.clear();
             ds = null;
+        }
+    }
+
+    /** delete right without the exception of {@code UserRightManagerForWS.canDelete} */
+    private boolean canDeleteQuietly(JsonObject object) {
+        try {
+            return object != null && ds.getUserManager().canDelete(object);
+        } catch (Exception e) {
+            return false;
         }
     }
 }

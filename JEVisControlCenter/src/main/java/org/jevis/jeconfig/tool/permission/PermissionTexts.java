@@ -100,7 +100,9 @@ final class PermissionTexts {
     }
 
     static String actionWhat(RightsPlan.Action action) {
-        if (action.getType() == RightsPlan.ActionType.CREATE_OBJECT) {
+        if (action.getType() == RightsPlan.ActionType.CREATE_OBJECT
+                || action.getCategory() == RightsPlan.Category.MANAGER_EDIT) {
+            /* the rights in "Bearbeiten" that "Verwalten" implies get their own text */
             return category(action.getCategory());
         }
         return relationship(action.getRelType());

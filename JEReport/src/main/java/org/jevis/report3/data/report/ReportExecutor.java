@@ -19,6 +19,7 @@
  */
 package org.jevis.report3.data.report;
 
+import org.jevis.commons.cli.ServiceObjects;
 import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
 import org.jevis.api.*;
@@ -329,11 +330,7 @@ public class ReportExecutor {
 
             EmailServiceProperty service = new EmailServiceProperty();
 
-            JEVisClass jeVisClass = dataSource.getJEVisClass("JEReport");
-            List<JEVisObject> reportServices = dataSource.getObjects(jeVisClass, true);
-            if (reportServices.size() == 1) {
-                service.initialize(reportServices.get(0));
-            }
+            service.initialize(ServiceObjects.resolve(dataSource, "JEReport"));
 
             return service;
         } catch (JEVisException e) {

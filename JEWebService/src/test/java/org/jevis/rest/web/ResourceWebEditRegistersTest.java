@@ -799,7 +799,7 @@ public class ResourceWebEditRegistersTest {
     private static FakeEditStore exchangeStore() {
         FakeEditStore store = store();
         store.write.addAll(Arrays.asList(12L, 20L));
-        store.delete.add(21L);
+        store.write.add(21L);
         store.dependents.add(21L);
         store.sample(21, "Conversion to Differential", NOW.minusDays(100), "true", null);
         store.sample(20, "Value", EXCHANGE.minusHours(2), "1000", null);

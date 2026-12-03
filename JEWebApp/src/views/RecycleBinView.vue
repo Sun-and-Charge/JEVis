@@ -1,13 +1,15 @@
 <!-- SPDX-License-Identifier: GPL-3.0-only · Copyright (C) 2026 Sun and Charge Germany GmbH -->
 <script setup lang="ts">
-import { computed, ref, watch } from 'vue'
+import { computed, onMounted, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useRoute } from 'vue-router'
 import type { AnalysisDirectory } from '../api/analysis'
-import { deleteForever, isParentGone, loadRecycleBin, parseKind, RECYCLE_KINDS, restoreEntry, type RecycleEntry, type RecycleKind, type RestoredEntry } from '../api/recycle'
+import { deleteForever, isParentGone, loadRecycleBin, parseKind, recycleKinds, restoreEntry, type RecycleEntry, type RecycleKind, type RestoredEntry } from '../api/recycle'
 import ConfirmDialog from '../components/edit/ConfirmDialog.vue'
+import ObjectRecycleBin from '../components/recycle/ObjectRecycleBin.vue'
 import RestoreTargetDialog from '../components/recycle/RestoreTargetDialog.vue'
 import { useBusy, writeErrorKind, writeErrorText } from '../edit/edit'
+import { useAdminStore } from '../stores/admin'
 import { useAuthStore } from '../stores/auth'
 import { useNavigationStore } from '../stores/navigation'
 import '../styles/overview.css'
@@ -18,16 +20,25 @@ import '../components/recycle/recycle.css'
  * Recycle bin of dashboards and analyses (/recycle?kind=dashboards|analyses), as in the Control Center: name,
  * original place, deleted at / by; "Wiederherstellen" (to the original place, or into a chosen directory when it is
  * gone) and "Endgültig löschen" after a confirmation. After a change the navigation is reloaded, so restored items
- * show up in the menu and the overview pages.
+ * show up in the menu and the overview pages. The tab "Objekte" (?kind=objects, E10.2) is the bin of all objects for
+ * the users of the object administration (Sys Admins and site managers), see ObjectRecycleBin.
  */
 
 const { t, locale } = useI18n()
 const route = useRoute()
 const auth = useAuthStore()
 const nav = useNavigationStore()
+const admin = useAdminStore()
 const { busy, run } = useBusy()
 
 const kind = computed<RecycleKind>(() => parseKind(route.query.kind))
+/** the tabs: "Objekte" for the users of the object administration (also while the scope loads, if asked for) */
+const kinds = computed(() => recycleKinds(admin.visible || (kind.value === 'objects' && !admin.loaded)))
+const objectsForbidden = computed(() => kind.value === 'objects' && admin.loaded && !admin.visible)
+
+onMounted(() => {
+  void admin.load()
+})
 const entries = ref<RecycleEntry[] | null>(null)
 const loading = ref(false)
 const loadFailed = ref(false)
@@ -45,6 +56,7 @@ const deleteError = ref<string | null>(null)
 let request = 0
 
 async function load(): Promise<void> {
+  if (kind.value === 'objects') return
   const mine = ++request
   loading.value = true
   loadFailed.value = false
@@ -190,7 +202,7 @@ function originText(entry: RecycleEntry): string {
 }
 
 const openRoute = (r: RestoredEntry) => ({ name: r.kind === 'analyses' ? 'analysis' : 'dashboard', params: { id: r.id } })
-const backRoute = computed(() => ({ name: kind.value === 'analyses' ? 'analyses' : 'dashboards' }))
+const backRoute = computed(() => ({ name: kind.value === 'objects' ? 'adminObjects' : kind.value === 'analyses' ? 'analyses' : 'dashboards' }))
 const uid = 'rb'
 </script>
 
@@ -202,49 +214,57 @@ const uid = 'rb'
         <RouterLink :to="backRoute" class="edit-btn rb-back rb-link">{{ t('recycle.back.' + kind) }}</RouterLink>
       </div>
     </div>
-    <p class="muted rb-intro">{{ t('recycle.intro') }}</p>
+    <p class="muted rb-intro">{{ kind === 'objects' ? t('recycle.objects.intro') : t('recycle.intro') }}</p>
 
     <nav :aria-label="t('recycle.kindsLabel')">
       <ul class="rb-switch">
-        <li v-for="k in RECYCLE_KINDS" :key="k">
+        <li v-for="k in kinds" :key="k">
           <RouterLink :to="{ name: 'recycle', query: { kind: k } }" :aria-current="k === kind ? 'page' : undefined">{{ t('recycle.kinds.' + k) }}</RouterLink>
         </li>
       </ul>
     </nav>
 
-    <div role="status" aria-live="polite">
-      <div v-if="done" class="alert alert-ok rb-done">
-        <span>{{ done.text }}</span>
-        <RouterLink v-if="done.restored" :to="openRoute(done.restored)" class="btn-link">{{ t('recycle.open') }}</RouterLink>
+    <template v-if="kind === 'objects'">
+      <p v-if="objectsForbidden" class="alert alert-error" role="alert">{{ t('admin.forbidden') }}</p>
+      <ObjectRecycleBin v-else-if="admin.visible" :key="locale" />
+      <p v-else class="muted" role="status">{{ t('recycle.loading') }}</p>
+    </template>
+
+    <template v-else>
+      <div role="status" aria-live="polite">
+        <div v-if="done" class="alert alert-ok rb-done">
+          <span>{{ done.text }}</span>
+          <RouterLink v-if="done.restored" :to="openRoute(done.restored)" class="btn-link">{{ t('recycle.open') }}</RouterLink>
+        </div>
       </div>
-    </div>
-    <p v-if="actionError" class="alert alert-error" role="alert">{{ actionError }}</p>
+      <p v-if="actionError" class="alert alert-error" role="alert">{{ actionError }}</p>
 
-    <p v-if="loading && !entries" class="muted" role="status">{{ t('recycle.loading') }}</p>
-    <div v-else-if="loadFailed" class="alert alert-error" role="alert">
-      {{ t('recycle.loadError') }}
-      <button type="button" class="btn-link" @click="load">{{ t('recycle.retry') }}</button>
-    </div>
-    <p v-else-if="entries && !entries.length" class="muted rb-empty">{{ t('recycle.empty.' + kind) }}</p>
+      <p v-if="loading && !entries" class="muted" role="status">{{ t('recycle.loading') }}</p>
+      <div v-else-if="loadFailed" class="alert alert-error" role="alert">
+        {{ t('recycle.loadError') }}
+        <button type="button" class="btn-link" @click="load">{{ t('recycle.retry') }}</button>
+      </div>
+      <p v-else-if="entries && !entries.length" class="muted rb-empty">{{ t('recycle.empty.' + kind) }}</p>
 
-    <ul v-else-if="entries" class="rb-list" :aria-label="t('recycle.listLabel', { kind: t('recycle.kinds.' + kind) })">
-      <li v-for="e in entries" :key="e.id" class="rb-item">
-        <div class="rb-text">
-          <h2 class="rb-name">{{ e.name }}</h2>
-          <span class="rb-meta" :class="{ 'is-gone': e.parentGone }">{{ originText(e) }}</span>
-          <span v-if="deletedText(e)" class="rb-meta">{{ deletedText(e) }}</span>
-        </div>
-        <div v-if="e.canRestore || e.canDeleteForever" class="rb-actions">
-          <button v-if="e.canRestore" type="button" class="edit-btn" :disabled="busy" :aria-label="t('recycle.restoreOf', { name: e.name })" @click="startRestore(e)">
-            {{ e.parentGone ? t('recycle.restoreTo') : t('recycle.restore') }}
-          </button>
-          <button v-if="e.canDeleteForever" type="button" class="edit-btn is-danger" :disabled="busy" :aria-label="t('recycle.deleteForeverOf', { name: e.name })" @click="startDelete(e)">
-            {{ t('recycle.deleteForever') }}
-          </button>
-        </div>
-        <span v-else class="rb-meta">{{ t('recycle.noRights') }}</span>
-      </li>
-    </ul>
+      <ul v-else-if="entries" class="rb-list" :aria-label="t('recycle.listLabel', { kind: t('recycle.kinds.' + kind) })">
+        <li v-for="e in entries" :key="e.id" class="rb-item">
+          <div class="rb-text">
+            <h2 class="rb-name">{{ e.name }}</h2>
+            <span class="rb-meta" :class="{ 'is-gone': e.parentGone }">{{ originText(e) }}</span>
+            <span v-if="deletedText(e)" class="rb-meta">{{ deletedText(e) }}</span>
+          </div>
+          <div v-if="e.canRestore || e.canDeleteForever" class="rb-actions">
+            <button v-if="e.canRestore" type="button" class="edit-btn" :disabled="busy" :aria-label="t('recycle.restoreOf', { name: e.name })" @click="startRestore(e)">
+              {{ e.parentGone ? t('recycle.restoreTo') : t('recycle.restore') }}
+            </button>
+            <button v-if="e.canDeleteForever" type="button" class="edit-btn is-danger" :disabled="busy" :aria-label="t('recycle.deleteForeverOf', { name: e.name })" @click="startDelete(e)">
+              {{ t('recycle.deleteForever') }}
+            </button>
+          </div>
+          <span v-else class="rb-meta">{{ t('recycle.noRights') }}</span>
+        </li>
+      </ul>
+    </template>
 
     <Teleport to="body">
       <RestoreTargetDialog

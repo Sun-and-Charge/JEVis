@@ -1454,30 +1454,8 @@ public class TreeHelper {
                     continue;
                 }
 
-                // remove other parent relationships
-                try {
-                    //From Child to Parent
-                    for (JEVisRelationship rel : obj.getRelationships()) {
-                        if (rel.isType(JEVisConstants.ObjectRelationship.PARENT) && rel.getStartObject().equals(obj)) {
-                            obj.deleteRelationship(rel);
-                        }
-                        if (rel.isType(JEVisConstants.ObjectRelationship.DELETED_PARENT) && rel.getStartObject().equals(obj)) {
-                            obj.deleteRelationship(rel);
-                        }
-                    }
-
-
-                } catch (Exception ex) {
-                    logger.error("Error while deleting old parentship", ex, ex);
-                }
-
-                try {
-                    JEVisRelationship newRel = obj.buildRelationship(targetObj, JEVisConstants.ObjectRelationship.PARENT, JEVisConstants.Direction.FORWARD);
-                } catch (Exception ex) {
-                    logger.error("Error while creating new parentship", ex, ex);
-                }
-
-
+                // the server's move checks the rights (delete on the object, create below the target) and logs it
+                obj.getDataSource().moveObject(obj, targetObj);
             } catch (Exception ex) {
                 logger.catching(ex);
                 CommonDialogs.showError(I18n.getInstance().getString("jevistree.dialog.move.error.title"),

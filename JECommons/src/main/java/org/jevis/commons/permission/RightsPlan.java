@@ -119,7 +119,12 @@ public class RightsPlan {
      * What an action is about, for grouping in the preview.
      */
     public enum Category {
-        DIRECTORY, GROUP, ROLE, USER, OWNER, ENTRY_POINT, ROLE_RIGHT, ROLE_MEMBER, MEMBERSHIP
+        DIRECTORY, GROUP, ROLE, USER, OWNER, ENTRY_POINT, ROLE_RIGHT, ROLE_MEMBER, MEMBERSHIP,
+        /**
+         * The membership in the "Bearbeiten" group of a site that "Verwalten" implies: site managers edit the contents
+         * of their site without deleting them ({@link SiteSharing}).
+         */
+        MANAGER_EDIT
     }
 
     /**

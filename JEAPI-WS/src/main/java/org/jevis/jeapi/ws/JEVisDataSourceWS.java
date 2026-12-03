@@ -1757,6 +1757,57 @@ public class JEVisDataSourceWS implements JEVisDataSource {
         return object;
     }
 
+    /**
+     * Moves an object with {@code POST /objects?copy=<id>} (the server checks delete right on the object and create
+     * right below the new parent, E10.0) and updates the caches. The old parent gets
+     * {@link JEVisEvent.TYPE#OBJECT_CHILD_DELETED}, the new parent {@link JEVisEvent.TYPE#OBJECT_NEW_CHILD}.
+     */
+    @Override
+    public JEVisObject moveObject(JEVisObject object, JEVisObject newParent) throws JEVisException {
+        String resource = REQUEST.API_PATH_V1 + REQUEST.OBJECTS.PATH + "?copy=" + object.getID();
+        JsonObject body = new JsonObject();
+        body.setName(object.getName());
+        body.setJevisClass(object.getJEVisClassName());
+        body.setParent(newParent.getID());
+        JsonObject json;
+        try {
+            HTTPConnection.HttpResult result = this.con.postJson(resource, this.objectMapper.writeValueAsString(body), true);
+            if (result.getCode() != HttpURLConnection.HTTP_OK) {
+                boolean rights = result.getCode() == HttpURLConnection.HTTP_UNAUTHORIZED || result.getCode() == HttpURLConnection.HTTP_FORBIDDEN;
+                throw new JEVisException(rights ? "Missing rights to move " + object.getName()
+                        : "Move failed [" + result.getCode() + "]", result.getCode());
+            }
+            json = this.objectMapper.readValue(result.getBody(), JsonObject.class);
+        } catch (IOException ex) {
+            throw new JEVisException("Move failed: " + ex.getMessage(), 500, ex);
+        }
+
+        List<JEVisObject> oldParents = new ArrayList<>();
+        List<JEVisRelationship> rels = this.objectRelMapCache.getOrDefault(object.getID(), Collections.emptyList());
+        for (JEVisRelationship rel : new ArrayList<>(rels)) {
+            boolean parentRel = rel.getType() == JEVisConstants.ObjectRelationship.PARENT
+                    || rel.getType() == JEVisConstants.ObjectRelationship.DELETED_PARENT;
+            if (rel.getStartID() != object.getID() || !parentRel) {
+                continue;
+            }
+            JEVisObject old = this.objectCache.get(rel.getEndID());
+            if (old != null && rel.getType() == JEVisConstants.ObjectRelationship.PARENT) {
+                oldParents.add(old);
+            }
+            removeRelationshipFromCache(rel.getStartID(), rel.getEndID(), rel.getType());
+        }
+        addRelationshipToCache(object.getID(), newParent.getID(), JEVisConstants.ObjectRelationship.PARENT);
+        if (object instanceof JEVisObjectWS) {
+            ((JEVisObjectWS) object).update(json);
+        }
+        for (JEVisObject old : oldParents) {
+            old.notifyListeners(new JEVisEvent(old, JEVisEvent.TYPE.OBJECT_CHILD_DELETED, object));
+        }
+        newParent.notifyListeners(new JEVisEvent(newParent, JEVisEvent.TYPE.OBJECT_NEW_CHILD, object));
+        object.notifyListeners(new JEVisEvent(object, JEVisEvent.TYPE.OBJECT_UPDATED, object));
+        return object;
+    }
+
     @Override
     public int emptyRecycleBin() throws JEVisException {
         String resource = REQUEST.API_PATH_V1 + REQUEST.OBJECTS.PATH + "deleted";

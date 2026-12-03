@@ -1581,7 +1581,8 @@ the directory (`409 { "nameTaken": true, "id": … }`, overwrite offered by the 
 Since E3/E4 deleting an analysis or dashboard (web app and Control Center) moves it to the recycle bin (`deleteTS`
 set, its PARENT relationship becomes DELETED_PARENT). These endpoints are a light-weight view of the bin for the web
 app; the rules are those of the generic `/objects` endpoints (`ResourceObject`), implemented in
-`ResourceWebRecycleBin`. Only objects of class `Analysis` and `Dashboard Analysis` are handled.
+`ResourceWebRecycleBin`. Only objects of class `Analysis` and `Dashboard Analysis` are handled (all objects: `kind=objects`,
+see "Recycle bin for all objects" under E10.2).
 
 - `GET /web/recycle?kind=analyses|dashboards&lang=de` → the readable objects of the class in the bin, newest first:
   `[{ id, name, kind, deletedAt, deletedBy, path, parentGone, canRestore, canDeleteForever }]`. `name` is the local
@@ -2525,3 +2526,922 @@ today; the web writes them in the Control Center's formats. Rules of E1–E8 (se
   - substitution: the JEDataProcessor's `LimitsStep` fills step-2 violations with the row's gap-filling
     configuration, not with the step's `typeOfSubstituteValue`; the web reads and writes that key like the CC
     `LimitEditor` (no effect on processing today).
+
+## Administration, stage E10 (decided 2026-11-27)
+
+Administration in the web app instead of the Control Center "Konfiguration": E10.0 security fixes, E10.1 users,
+groups, roles and rights, E10.2 object tree and generic attribute form, E10.3 clean data and calculation settings with
+recalculation, E10.4 data sources/channels and CSV import (touches the Control Center, last before J25.6), E10.5
+service status. Users, groups and rights are managed per site: users with the share right "Verwalten" on a site manage
+the users and groups of that site, Sys Admins everything. Recalculation deletes the dependent values from a chosen
+time; JEDataProcessor and JECalc calculate them again in their next cycle (as `ResourceWebEditValues.resetDependents`).
+
+### E10.0 security fixes (generic API, also used by the Control Center)
+
+- **Audit of Sys Admins:** `SQLDataSource.logUserAction` wrote no `user_log` entry for Sys Admins. Now actions of
+  Sys Admins who logged in interactively (access token, SSO session) are logged; their service logins (API key,
+  Basic) stay unlogged because of the volume of service writes (`SQLDataSource.logsActionsOf`).
+- **Granting rights:** `POST /relationships` needed only write right on both objects, so a user who could edit a group
+  could give himself or others any right on it. Now (`RelationshipGrant`) a membership `MEMBER_x` (user → group) and
+  a role right `ROLE_x` (role → group) need the membership `MEMBER_x` of the granting user on that group, a role
+  assignment `ROLE_MEMBER` every right of the role; `403` otherwise. Sys Admins grant everything; owner, parent and
+  root relationships and removing relationships are unchanged. Site managers ("Verwalten") hold all rights on their
+  site groups and keep managing them.
+- **Moving objects:** `POST /objects?copy=<id>` (move) also needs the delete right on the moved object (it leaves its
+  old place) and writes a `user_log` entry `move <id>:<name> from <old parent> to <new parent>`.
+- Moved to E10.4: driver passwords (attributes with guiType "Password", primitive STRING) are returned in plain text;
+  the DataCollector needs them, the Control Center shows them readable and would write a mask back, so masking needs
+  the data source forms.
+
+### E10.1 users, groups, rights (contract)
+
+All under `/web/admin`, Bearer token, JSON. Rights are checked on the server with the existing rules (read/write/create
+on the objects, E10.0 grant rule for memberships); answers carry `canWrite`/`canDelete`/`version`, writes take
+`version` (409 with the current state), every write goes to `user_log` (`web:admin-…`). "Manageable" means the caller
+may write the object (Sys Admins: everything; site managers: the users and groups their "Verwalten" group owns).
+
+- `GET /web/admin/scope`: `{sysAdmin, sites: [{id, name, className, groupDirectory, userDirectory, canManage}]}`, the
+  organisations and buildings the caller can read, with the directories new users/groups go into (`null` if none
+  writable); `canManage` = the caller may write the site's group directory.
+- `GET /web/admin/users?q=&site=`: readable users: `{id, account, firstName, lastName, email, enabled, sysAdmin,
+  mfa, directory: {id, name, site}, groups: [{id, name, rights: ["READ","WRITE","EXECUTE","CREATE","DELETE"]}],
+  canWrite, version}`; `site` filters to users that are members of a group of that site or live in its user directory.
+- `POST /web/admin/users` `{directory, account, firstName, lastName, email, enabled, password}`: create right in the
+  directory; account unique (409 `ACCOUNT_EXISTS`); password checked like `/auth/password` (policy), stored hashed.
+- `PUT /web/admin/users/{id}` `{version, firstName, lastName, email, enabled, sysAdmin}`: write right on the user;
+  `sysAdmin` only by Sys Admins; nobody disables or demotes himself (400 `SELF`).
+- `POST /web/admin/users/{id}/password` `{password}`: write right on the user; all sessions of the user end
+  (`AuthService.setPassword`). `POST /web/admin/users/{id}/mfa-reset`: Sys Admins only (as `DELETE /auth/mfa/{id}`).
+- `PUT /web/admin/users/{id}/groups` `{version, groups: [{id, rights: [...]}]}`: the wanted memberships; the server adds
+  and removes `MEMBER_*` relationships for the groups the caller may write; a right the caller does not hold himself
+  on a group cannot be added (E10.0, 403 `GRANT`); memberships in groups the caller may not write stay untouched and
+  are reported as `unchanged`.
+- `GET /web/admin/groups?q=&site=`: readable groups `{id, name, site, path, members, canWrite, canDelete, version}`;
+  `POST /web/admin/groups` `{directory, name}`; `PUT /web/admin/groups/{id}` `{version, name}`; `DELETE
+  /web/admin/groups/{id}` into the recycle bin, only without members (409 `HAS_MEMBERS`).
+- `GET /web/admin/groups/{id}/members`: `[{user: {id, account, name}, rights}]`; `PUT` with `{version, members: [{user,
+  rights}]}` like the user side.
+- Sharing of a site (wizard "Zugriff einrichten", `SiteSharing`): `GET /web/admin/sites/{id}/sharing` →
+  `{groups: {VIEW, EDIT, MANAGE: {id, name} | null}, users: [{id, account, name, preset}]}`; `POST
+  /web/admin/sites/{id}/sharing/preview` `{assignments: {userId: "VIEW"|"EDIT"|"MANAGE"|null}, includeSubtree}` →
+  the planned changes (`RightsPlan`: objects to create, relationships to add/remove, warnings); `POST …/apply` with the
+  same body executes the plan with the caller's rights (each action checked like a single request; failed actions
+  are listed) and logs it.
+- "Who may do what": `GET /web/admin/rights?object={id}` and `?user={id}` (the existing `/permissions` views with the
+  reason of each right).
+- API keys (Sys Admins, interactive login): `GET/POST/DELETE /web/admin/apikeys` wrap `/auth/apikeys`.
+
+Implementation notes (server, `ResourceWebAdmin`, logic in `WebAdmin`):
+
+- Errors with a code answer `{code, message}` (`ACCOUNT_EXISTS`, `SELF`, `GRANT` with `group`, `user`, `rights`,
+  `HAS_MEMBERS` with `members`, `PASSWORD`, `SYS_ADMIN`, `RIGHTS`); a version conflict answers 409 with the current
+  state as before. `version` is an opaque hash: of a user over name fields, flags and memberships, of a group over
+  name and members. `DELETE groups/{id}` takes `?version=` optionally.
+- Directories in `scope` are `{id, name}`; the chosen directory is the topmost one of the site (nearest organisation
+  or building) the caller may create in. The `site` filter of users and groups means "below the site".
+- A membership change needs write right on the user and on the group (as `POST /relationships`). `PUT users/{id}/groups`
+  answers the user (as in the list) plus `unchanged: [{id, name}]`; `PUT groups/{id}/members` answers `{group, members,
+  unchanged}`; groups or users the caller cannot read are ignored. Changing one's own password here is refused
+  (`SELF`, use `/auth/password`); all writes are refused for API key logins (403).
+- Sharing: preview actions carry `type, category, text, object/parent` or `from/to/relType/right`, and `allowed` /
+  `reason` (the same check as apply). Apply answers the actions with `done`/`error`, `done` (count) and `failed: [{action,
+  text, error}]`. Objects created by the plan get the owners of their parent, so they are checked with its rights.
+- `GET rights?user=` also allows users the caller may write (site managers); otherwise as `/permissions/user/{id}`.
+- Navigation: `GET /web/navigation` has `admin: {users}` = Sys Admin or write right on a group or user directory.
+
+Web app: navigation group "Verwaltung" (only with `canManage` somewhere or Sys Admin) with "Benutzer" (list, search,
+site filter; side panel: data, password, MFA reset, groups with rights checkboxes), "Gruppen" (list, members),
+"Freigaben" (site sharing with preview before apply), "Wer darf was?" and, for Sys Admins, "API-Schlüssel".
+
+Delegation (user 2026-11-27): the sharing wizard (`SiteSharing`, web and Control Center) makes the "– Verwalten" group
+owner of the location's group and user directories, of the wizard groups and of the users in the user directory, so
+that site managers can manage them; a group created by someone who is not a Sys Admin gets its creator as member with
+all five rights (E10.0: only rights one holds can be granted).
+
+Sharing and the administration directory (2026-11-30): the "– Verwalten" group also owns the administration directory
+between the location and its group/user directories, otherwise site managers cannot read the way to their groups. A
+preview without any change checks that groups, directories and owners are complete and offers only what is missing.
+
+Site managers edit the contents (user 2026-12-02, replaces the READ in "– Ansehen" of the same day): every user with
+"Verwalten" on a site is also a member of the site's "– Bearbeiten" group with READ, WRITE, EXECUTE and CREATE (no
+DELETE; the group is created like any preset group if missing), so managers read, change and create everything the
+"Bearbeiten" group owns but delete nothing (owning the contents with "– Verwalten" would give all rights; deleting
+contents stays with Sys Admins until finer roles exist). Preview actions of this membership have
+`category: "MANAGER_EDIT"`; the web joins them into one line ("„user“ erhält in „… – Bearbeiten“: Lesen, Schreiben, …
+– bearbeitet als Verwalter …"). `currentPresets` still reports such users as `MANAGE` (highest preset wins); the
+completeness check adds the rights for current managers who lack them; a change to "Bearbeiten" keeps them, a change to
+"Ansehen" or no access removes them. A READ in "– Ansehen" left from the earlier rule is removed as a normal
+`MEMBERSHIP` action when the manager is part of a request; a completeness check keeps it. Contents are editable only
+where the "Bearbeiten" group owns them (`includeSubtree`, default off, or new objects below owned ones). `includeSubtree` makes only "– Ansehen" and "– Bearbeiten" owners of the existing
+contents, never "– Verwalten" (user 2026-12-02: otherwise managers could delete every data row). E10.0 grant rule: a site manager can grant these rights only if they hold them in
+"– Bearbeiten" themselves, i.e. managers set up before this change need one apply by a Sys Admin (preview without change).
+The Control Center (`SiteSharingDialog`) uses the same `SiteSharing` and behaves the same.
+
+### E10.2 object tree and generic attribute form (contract, decided 2026-11-30)
+
+The web counterpart of the Control Center "Konfiguration" (object tree, `ObjectEditor` with
+`GenericAttributeExtension`, `CopyObjectDialog`, `NewObjectDialog`, `LocalNameDialog`). User decisions: for site
+managers and Sys Admins (navigation "Verwaltung → Objekte"; the tree shows everything the caller may read, actions
+follow the caller's rights); actions create, rename with local names, move, delete to the recycle bin, link and copy
+**including data**; the attribute form covers **all** attribute types.
+
+Moving in the Control Center (done first, 2026-11-30): `TreeHelper.moveObject` calls `JEVisDataSource.moveObject`
+(`POST /objects?copy=`), no longer deleting and creating the parent relationship itself; the server treats a manual
+`PARENT` relationship change as a move (`POST /relationships` needs the create right for the child's class below the
+new parent, `DELETE` the delete right on the child; 403 otherwise).
+
+All under `/web/admin`, Bearer token, JSON, rights checked on the server, `version` + 409 on changed objects, every
+write to `user_log` (`web:admin-…`), refused for API key logins (403) like E10.1. Navigation:
+`GET /web/navigation` gets `admin.objects` = Sys Admin or `canManage` on a site (E10.1 scope).
+
+**Tree**
+- `GET tree?parent=<id>` → the readable children of an object, sorted like the CC (directories first, then by local
+  name): `{id, name, localName, jevisClass, classLabel, icon, isDirectory, isLink, link: {id, name, jevisClass}|null,
+  hasChildren, canWrite, canCreate, canDelete}`. Without `parent`: the roots, i.e. readable objects whose parent is not
+  readable (as the CC tree), for Sys Admins the system root.
+- `GET tree/path?id=` → the ids from a root to the object (to open a deep link or a search hit).
+- `GET tree/search?q=&class=&limit=` → readable objects by name, local name or id, with their path names.
+- `GET classes/icons` is served by the existing `/classicons`; class labels come from `/i18n`.
+
+**Object**
+- `GET objects/{id}` → `{object: {…tree fields, localNames: {lang: name}, isPublic, parent: {id, name}}, attributes:
+  [field], version, canWrite, canDelete, canCreate}`; fields in `guiPosition` order, only types of the class (deleted
+  types hidden as in the CC).
+- A field: `{name, label, description, primitiveType, guiType, editor, validity, value, ts, note, sampleCount,
+  inputUnit, displayUnit, inputSampleRate, displaySampleRate, options, target, readOnly}`.
+  - `editor` is chosen on the server like `GenericAttributeExtension.getEditor`: `text`, `textarea`, `number`
+    (DOUBLE, also "Number with Unit"), `integer` (LONG, also "Target Selector" = object id with `target`), `boolean`,
+    `date`, `datetime`, `time`, `period` (ISO, "valid from" date), `timezone`, `language`, `calendar`
+    (`"<country>,<state>"`), `enum` (`options` from the "Enum" objects of the class), `dynamicEnum` (`options` from
+    `/i18n`), `selection` / `multiSelection`, `objectTarget` / `attributeTarget` (`"<id>:<attribute>"`, several with
+    `;`; `target` = resolved names), `password` (STRING "Password"), `passwordHash` (PASSWORD_PBKDF2), `file`, `html`
+    (file), `gps` (file, GPX with one point → `{lat, lon, ele}`), `json` with `schema` = `gapFilling`, `limits`,
+    `delta`, `alarm`, `rangingValue`, `schedule`, `webView`, `opcProtocol`, and `expression` (the attribute
+    "Expression" of a Calculation, with the inputs, see below).
+  - Passwords are never returned: `value` is `null` with `isSet: true|false`; a write replaces the password. Driver
+    passwords stay readable for the generic API (E10.4), only this form hides them.
+  - `value` is the latest sample (as the CC), files as `{fileName, size}` with a download link
+    `GET objects/{id}/attributes/{name}/file?ts=`.
+- `PUT objects/{id}` `{name, localNames, isPublic?, version}` → rename (the name in the user's language becomes the
+  base name, as `LocalNameDialog`); `isPublic` only Sys Admins.
+- `PUT objects/{id}/attributes/{name}` `{value, from?, note?, version}` → a new sample at `from` (default now, as the
+  CC; `period` and every attribute with validity AT_DATE offer "gültig ab"); a sample at the same time is replaced.
+  Values are validated per editor (numbers, dates, ISO periods, zone ids, JSON against its schema, targets readable by
+  the caller). `POST objects/{id}/attributes/{name}/file?from=&filename=` uploads (raw bytes, 20 MB).
+- `PUT objects/{id}/attributes/{name}/settings` `{inputUnit, displayUnit, inputSampleRate, displaySampleRate}` → as
+  `AttributeUnitExtension`.
+- `GET objects/{id}/attributes/{name}/samples?from=&until=&limit=` (newest first, default 100) → the history;
+  `DELETE objects/{id}/attributes/{name}/samples?ts=` (one sample) or `?from=&until=` (range, with a confirmation in
+  the UI); editing an old value = `PUT` with `from` = its time. Needs write right; deleting needs delete right on the
+  object.
+
+**Create, move, delete, link**
+- `GET objects/{id}/classes` → the classes allowed below the object like `JEVisObjectWS.getAllowedChildrenClasses`
+  (OK_PARENT, unique classes once, directory heirs in themselves), each `{name, label, icon, isDirectory,
+  templates: [...]}` with the default class (`NewObjectDialog.getDefaultChildClass`) marked.
+- `POST objects` `{parent, jevisClass, name, localNames?, count? (1–99, " 1", " 2" appended), withCleanData?,
+  template?}` → the created objects. Unlike the generic API the web call enforces OK_PARENT and unique classes (400
+  `CLASS_NOT_ALLOWED`). Defaults as `NewObject.createDefaultValues`: Data/Clean Data period PT15M at 1990-01-01 and
+  sample rates, Data "with clean data" creates the Clean Data child, Calculation "Static Value"/"All Zero Value" 0;
+  templates as `Templates` (meters, temperature, building).
+- `POST objects/{id}/move` `{parent, version}` → the server move (`ds.moveObject`, rights of E10.0, OK_PARENT checked);
+  recycle bin objects are restored instead (`/objects/{id}/restore`).
+- `DELETE objects/{id}?version=` → to the recycle bin (subtree), the existing `/web/recycle` restores.
+- `POST objects/{id}/link` `{parent, name}` → an object of class "Link" with a LINK relationship to the source (as
+  `TreeHelper.buildLink`); the form of a link shows and edits the target's attributes (marked "Verknüpfung auf …").
+
+**Copy (with data)**
+- `POST objects/{id}/copy` `{parent, name?, count? (1–99), recursive, withValues, withSettings, remapTargets}` →
+  starts a copy job and answers `{job}`; `GET jobs/{job}` → `{state: running|done|failed|cancelled, objects, samples,
+  total, current, created: [{id, name}], errors: []}`; `DELETE jobs/{job}` cancels (created objects stay, listed).
+  Jobs run on the server in the caller's rights (create below the target, read on the source), one at a time per user,
+  results kept for one hour.
+- What is copied (fixing the CC's gaps): the object and (with `recursive`) its subtree with names and local names,
+  the attribute settings (units, sample rates) and the samples: `withValues` = the samples of the "Value" attributes
+  (measured data, CC "Werte"), `withSettings` = the samples of all other attributes incl. files (configuration, CC
+  "Daten"; without it only the class defaults are set — the CC ignored this option and always copied them); links stay links (a copied Link points to the same target, the CC materialised it);
+  `remapTargets` (default on) rewrites targets that point into the copied subtree (calculation inputs, clean data,
+  alarm targets) to the copies, like the `TreeExporter` id remap. Owners come from the new parent (as create).
+- Samples are copied in chunks of 50,000 directly in SQL on the server; the job counts the total first so the web app
+  shows progress. Not allowed: copying an object into its own subtree with `recursive` (400 `INTO_ITSELF`).
+
+**Calculation expression** (`editor: expression`): `{expression, inputs: [{id, identifier, target, inputType}]}`;
+the form edits the expression text with the variables `#{identifier}` (and `#{Pi}`, `#{E}`) and the inputs (add,
+change target, remove = child objects of class "Input" with "Identifier", "Input Data", "Input Data Type"). The full
+calculation settings with recalculation follow in E10.3.
+
+**JSON configurations** (`editor: json`): E10.2 has a checked JSON editor (formatted, validated against the model
+classes `JsonGapFillingConfig`, `JsonLimitsConfig`, `JsonDeltaConfig`, `JsonAlarmConfig`, `JsonScheduler`, ranging
+value) with the current value; the dedicated clean data forms (gap filling, limits, delta) follow in E10.3.
+
+Web app: "Verwaltung → Objekte" with the tree on the left (lazy, search, class icons, context menu Neu / Umbenennen /
+Kopieren / Verknüpfen / Verschieben / Löschen, drag and drop to move with a confirmation), the form on the right
+(sections by the CC order, "gültig ab" where needed, history per attribute in a side panel with delete, unit and
+sample rate settings), dialogs for new object (class, name, count, template, with clean data), copy (target, name,
+count, options, progress bar) and local names. Deep link `/admin/objects/<id>`.
+
+#### As built (2026-12-02)
+
+Server `ResourceWebObjects` / `WebObjects` (tests `WebObjectsTest`), web app `api/objects.ts`, `admin/objects.ts`,
+`AdminObjectsView` and `components/objects/*`; checked against each other.
+
+- Every endpoint takes `?lang=` (else `Accept-Language`, else `en`); the web app sends the app's locale with every
+  request (`setObjectsLanguage`). It decides labels, local names and which local name a rename/create sets as base.
+- `GET tree/path?id=` → `{ids: [root, …, id]}`. `GET tree/search` → tree items plus `path: [ancestor names]` (root
+  first, without the object); `limit` default 50, at most 500. Search matches name, local names or the exact id.
+- `GET objects/{id}` additionally has `attributesOf: {id, name}|null` (a link: the target whose attributes are listed;
+  writes to `…/attributes/…` of the link go to the target). `version` is the **object** version (name, local names,
+  public, parent, delete state): used by rename, move and delete (missing version on rename/move → 400; delete checks
+  it when given). The 409 of these answers the current `GET objects/{id}`.
+- Each field additionally has `version` (hash of its latest sample), `schema`, `isSet` (passwords). `PUT
+  attributes/{name}` checks the **field** version when sent; 409 answers the current field (not the object). The web
+  app sends the field's `version` and reloads the form after a failed write, keeping the input.
+- Write answers (`PUT attributes`, `…/settings`, file upload, `DELETE …/samples`) are the current field.
+- Values per editor (GET `value` → PUT `value`): `number` double → number or text (comma allowed); `integer` long;
+  `boolean` boolean (also "true"/"1"); `date`, `datetime`, `time` the stored text, which the Control Center writes as
+  a full ISO date-time (`2026-04-02T00:00:00.000+02:00`) → PUT accepts any ISO date-time (milliseconds and offset
+  optional), `yyyy-MM-dd` (midnight) and `HH:mm[:ss]` (today), all in the server's zone, stored as the CC does; the
+  web app sends `YYYY-MM-DD`, ISO with offset and `HH:mm[:ss]` and reads date/time from the stored text;
+  `multiSelection` the stored `a;b` text (PUT also takes a list); `json` the stored text (PUT text or object,
+  formatted on store); `objectTarget`/`attributeTarget` text plus `target: [{id, attribute, name, jevisClass,
+  readable}]` (also `[]` for LONG target selectors, null otherwise); `options` only for `enum` and `dynamicEnum`
+  (`[{value, label}]`, null else: the web app then shows a text field, for multi selections `a;b`).
+- Files: `value` = `{fileName, size, url}` (`url` relative to `/web/admin`, with `ts`), `html` adds `content` (up to
+  1 MB), `gps` adds `lat`, `lon`, `ele`. PUT of `gps` takes `{lat, lon, ele?}` (stored as GPX), of `html` a text;
+  `file` only by upload. Upload: `POST …/file?from=&filename=` with the raw bytes (the web app always sends
+  `application/octet-stream`), 20 MB (413 above), empty body 400. `GET …/file` without `ts` = the latest file.
+- Settings: units in the answer are JEVis unit objects `{formula, label, prefix}`; `PUT …/settings` takes such an
+  object (an unchanged unit is sent back as it came) or a **text** (a changed unit typed in the web form: becomes the
+  label, the formula if it parses as a unit, else `one`); null/empty clears. Sample rates: ISO period, empty → `PT0S`.
+- `GET …/samples` → `{attribute, editor, samples: [{ts, value, note}], canWrite, canDelete}`, newest first, values
+  as stored text (files `{fileName, url}`, passwords null); `limit` default 100, at most 10,000.
+- `GET objects/{id}/classes` → a list `[{name, label, icon, isDirectory, unique, canCreate, templates: [{id,
+  label}], default}]`; templates only for "Data" (the 8 meter/temperature templates, no building template); `POST
+  objects` takes `template` = the template `id`. The web app leaves out classes with `canCreate: false`.
+- `POST objects` → 201 with the list of created tree items; class "User" is refused (`CLASS_NOT_ALLOWED`, users are
+  created in the user administration). `POST objects/{id}/link` → 201 with the tree item of the link; `DELETE
+  objects/{id}` → 204.
+- Copy: `POST objects/{id}/copy` → 202 `{job}`; defaults when not sent: `recursive` false, `withValues` false,
+  `withSettings` true, `remapTargets` true (the web dialog sends all four, Unterstruktur preset on). One running job
+  per user (409 `JOB_RUNNING`). `GET jobs/{job}` / `DELETE jobs/{job}` → `{job, state, objects, totalObjects, samples,
+  total, current, created: [{id, name, source}], errors}`: `total` = samples to copy, `current` = the **name** of the
+  object being copied (null when finished). The web app shows `samples/total` (else `objects/totalObjects`) as
+  progress.
+- Expression: `value` = `{expression, inputs: [{id, identifier, target, targetName, inputType, canWrite}],
+  unknownVariables}`; PUT takes `{expression, inputs: [{id?, identifier, target, inputType}]}` (inputs without `id`
+  are created, existing inputs not listed go to the recycle bin; `inputs` omitted = unchanged) or a plain string.
+  `inputType` is a `CalcInputType`: `PERIODIC`, `STATIC`, `NON_PERIODIC`, `ASYNC`.
+- Error codes (400 unless noted, body `{code, message}`): `CLASS_NOT_ALLOWED`, `INTO_ITSELF`, `INVALID_VALUE` (the
+  web app shows its message), `RIGHTS` (403), `SYS_ADMIN` (403, public flag), `SELF` / `PASSWORD` (user password),
+  `JOB_RUNNING` (409); missing fields are plain-text 400s. The web app's `NAME`, `TARGET` and `TOO_LARGE` texts are
+  client-side (TOO_LARGE also for 413).
+- Navigation: `GET /web/navigation` has `admin.objects`; the web app shows "Objekte" by the same rule from `GET
+  /web/admin/scope` (Sys Admin or `canManage` on a site).
+
+#### Changes after the browser test (2026-12-02)
+
+- `sampleCount` of a field is the database column `attribute.samplecount`, which is only a flag (1 = the attribute
+  has samples, 0 = none; `AttributeTable.updateMinMaxTS`), not a count. The web app shows no count, only "Stand:
+  <ts>" or "Keine Werte".
+- Units: `GET units` → `[{group, label, formula, prefix}]`, the common units of the Control Center's unit chooser
+  (energy Wh/kWh/MWh/GWh/kvarh/kvah/J/kWh/m², power W/kW/MW/GW/kvar/kva/W/m², volume m³/Nm³/L, flow, mass g/kg/t,
+  °C/K, Pa/bar, V/A/Hz, s/min/h/d, m/km/m²/m/s, %, €, Stk, and the dimensionless entry with label `""`), each as the
+  CC stores it (`JsonFactory.buildUnit`, e.g. `{"formula":"kW·h","label":"kWh","prefix":"NONE"}`). The web dialog
+  offers this list (a stored unit that is not in it stays selectable) and sends the chosen entry as object.
+  `PUT …/settings` stores an empty prefix as `NONE` (never `""`); a text that is a label of the list becomes that
+  entry, any other text the label of a unit with prefix `NONE`. The web app never shows the prefix name and shows
+  nothing for `one` / `NONEone`.
+- `GET classes/{name}/icon` → the icon file of the class (png/jpg/gif from the class directory, `Cache-Control:
+  private, max-age=86400`), 404 if the class has none; any logged-in user. The tree loads it once per class with the
+  Bearer token (field `icon` of a tree item, for a link the target's class) and falls back to its generic icon.
+- Tree items of a link whose target lies in the recycle bin have `link: {id, name, jevisClass, deleted: true}` (only
+  when the caller may read the target); the form says so instead of "no attributes".
+- Target fields: each `target` entry also has `parentName` (the local name of the target's readable parent).
+  Expression inputs also have `targetParentName`; the expression `value` also has `inputTypes: [{value, label}]` (the
+  `CalcInputType` values labelled from `/i18n`, Input → "Input Data Type", unlabelled values with their name). `enum`
+  options take their labels from `/i18n` too when the type has `enums` there.
+- Web app: descriptions may contain HTML (class descriptions in `/i18n`); only `p, br, ul, ol, li, b, i, em, strong,
+  code` without attributes are rendered. History numbers are formatted in the locale with the "Decimal Places" of the
+  object (else up to 6 decimals), the value column names the display unit. The move dialog is the confirmation (only
+  drag and drop asks again); move, link and copy open the target tree at the object's parent. The actions are in the
+  sticky header of the form next to the object name; the tree shows the full name (class in the tooltip).
+
+#### Recycle bin for all objects (E10.2 addition, 2026-12-02)
+
+`kind=objects` of the recycle bin endpoints (`ResourceWebRecycleBin` → `WebRecycleObjects`); `analyses` and
+`dashboards` are unchanged. A **bin root** is an object in the bin whose PARENT (if any) is not in the bin, i.e. it
+was deleted on its own (its PARENT became DELETED_PARENT); objects deleted together with it keep their PARENT to it
+and are not listed separately.
+
+- `GET /web/recycle?kind=objects&lang=de[&q=][&limit=200][&offset=0]` → `{ total, offset, limit, items }`, the
+  readable bin roots, newest first (then name, id). `q` filters by name, local name (case-insensitive substring) or
+  exact id; `limit` defaults to 200 (max 1000). Items: `{ id, name, kind: "objects", jevisClass, classLabel (i18n by
+  lang), isDirectory, deletedAt, deletedBy, subtreeCount, parentId, path, parentGone, openAt, canRestore,
+  canDeleteForever }`. `subtreeCount` = objects deleted with it (deleted descendants along PARENT); `parentId`/`path`
+  = the original parent (DELETED_PARENT outside the bin) if readable, path from the top; `parentGone` = no original
+  parent outside the bin; `openAt` = the original parent or, if it is in the bin, its nearest readable ancestor
+  outside the bin (where the target tree opens), null if none; `canRestore` = `canDeleteForever` = delete right.
+- `POST /web/recycle/{id}/restore?kind=objects&lang=de` with optional `{ "parent": id }`: only readable bin roots
+  (`404` otherwise), delete right on the object (`403 RIGHTS`). Without `parent` back to the original parent, none →
+  `409 { "parentGone": true }`. With `parent` the target must be readable and not in the bin (`404`), the class must
+  be allowed below it (OK_PARENT with inheritance and the unique rule, as moving in the object administration; `400
+  CLASS_NOT_ALLOWED`) and the caller needs the create right for the class there (`403 RIGHTS`). Restores the object
+  with the subtree deleted with it (`SQLDataSource.restoreObject` with `requireParent`); owners are not changed.
+  Answer `200 { id, name, kind, parentId, path }`; log `UPDATE_OBJECT restore <id>:<name>|web:recycle-restore`.
+- `DELETE /web/recycle/{id}?kind=objects` → `204`, the bin root and its subtree for good
+  (`SQLDataSource.deleteObject`); readable bin roots only (`404`), delete right (`403 RIGHTS`); log `DELETE_OBJECT
+  <id>:<name>|web:recycle-delete`.
+- Restore and delete with `kind=objects` are refused for API key logins (`403`), like the object administration.
+- Web app: tab "Objekte" on `/recycle?kind=objects` for the users of the object administration (same rule as
+  "Verwaltung → Objekte"); list with class icon, name (id), class, "enthält n weitere Objekte", original place,
+  deleted at / by; search field (300 ms debounce), "Weitere laden" for further pages. "Wiederherstellen" (original
+  place; on `409` the target dialog), "Wiederherstellen nach …" (the object tree of the move dialog, objects with
+  `canCreate`, opened at `openAt`), "Endgültig löschen" after a confirmation naming the number of contained objects.
+  After a restore the message links "Im Objektbaum öffnen" → `/app/admin/objects/<id>`; "Zum Papierkorb" of the
+  object page opens this tab.
+
+### E10.3 clean data and calculation settings, recalculation, bulk changes (contract, decided 2026-12-02)
+
+User decisions 2026-12-02: dedicated forms instead of JSON text, recalculation with a preview, recalculation needs
+only the **write** right (it deletes only derived values that the services produce again), bulk changes for a subtree
+with a preview. All endpoints below `/web/admin/`, `?lang=` as in E10.2, every write in `user_log`. The Control
+Center keeps its own behaviour.
+
+**Derived rows.** A row is *derived* if it is of class Clean Data, Math Data or Forecast Data, or if it is the output
+target of a calculation (`Output` child of a Calculation, target `"<id>:<attribute>"`, `TargetHelper`). Plain Data
+rows that are not a calculation output (data source channels, manual entry, imports) are never derived; no
+recalculation or dependent reset deletes their values.
+
+#### 1. Clean data form (no API change except validation)
+
+`GET objects/{id}` for class "Clean Data" is unchanged; the web app groups the fields of this class into sections:
+- **Allgemein**: Enabled, Period, Period Alignment, Period Offset, Value is a Quantity, Conversion to Differential,
+  Value Multiplier, Value Offset, Counter Overflow, Reset By Period, Reset Period.
+- **Grenzwerte**: Limits Enabled + Limits Configuration (`schema: limits`).
+- **Delta-Prüfung**: Delta Enabled + Delta Config (`schema: delta`).
+- **Lückenfüllung**: GapFilling Enabled + Gap Filling Config (`schema: gapFilling`).
+- **Alarm**: Alarm Enabled with a link to the alarm settings of the row (E7); Alarm Config / Alarm Log stay there.
+- Everything else under "Weitere Eigenschaften".
+
+The server marks **Period, Conversion to Differential and Value Multiplier** of Clean Data as `validity: AT_DATE`
+(valid-from field, as the CC `TimeStampEditor`); all other attributes are written at now.
+
+Structured editors (web app, used wherever a field has the schema; the JSON value stays the CC format):
+- `limits`: array of two `JsonLimitsConfig` (step 1 = note only, step 2 = substitute via gap filling); the form edits
+  `min`/`max` of both steps as numbers in the unit of "Value" and keeps all other keys unchanged. A single object is
+  read as step 1.
+- `gapFilling`: array of `JsonGapFillingConfig` (usually 2 entries, add/remove allowed, at most 6): `type`
+  (`GapFillingType` without REGRESSION, which the processor does not handle), `boundary` shown in seconds and stored in
+  ms (string), `defaultvalue` (DEFAULT_VALUE only), `referenceperiod` (DAY, WEEK, MONTH, YEAR, ALL),
+  `referenceperiodcount` (1–6) and `bindtospecific` (NONE, WEEKDAY, WEEKOFYEAR, MONTHOFYEAR) for MINIMUM, MAXIMUM,
+  MEDIAN, AVERAGE, DELETE.
+- `delta`: one `JsonDeltaConfig`: `min`/`max` in percent and `maxConfig` as one gap filling entry.
+- A "JSON" toggle shows the raw text (the E10.2 editor) for experts.
+
+Server validation (`validateJson`, 400 `INVALID_VALUE` with the reason) additionally checks: numbers in
+`min`/`max`/`defaultvalue`, `boundary` an integer >= 0, `type`/`referenceperiod`/`bindtospecific` from the lists
+above, `referenceperiodcount` 1–6. Turning Limits/Delta/GapFilling Enabled on while the config has no sample writes
+the CC default config (`createDefaultConfig`) in the same request.
+
+#### 2. Calculation form
+
+`GET objects/{id}` of class "Calculation" additionally has
+`calculation: {output: {id, attribute, name, path, className}|null, outputs: n, canWrite}` (the first `Output` child;
+`outputs` > 1 is shown as a hint, the web edits only the first, as the CC).
+- `PUT objects/{id}/calculation/output` `{target: "<id>[:<attribute>]", version}` sets the target of the first
+  Output child (creates it, named `NameFormatter.createVariableName(target)`, when missing; attribute default "Value";
+  the target must be a Data row the caller can write). `{createIn: <dir id>}` instead of `target` creates a Data row
+  named after the calculation (with Clean Data, period of the inputs) below that directory and uses it (CC
+  `FormulaBox`). Needs write on the calculation and create below the Output's parent; answers the new `GET objects/{id}`.
+- The form shows Enabled, Expression with inputs (E10.2), Output (with "Auswählen"), Static Value, All Zero Value
+  and the remaining attributes.
+
+#### 3. Progress ("Stand")
+
+`GET objects/{id}` for Data, Clean Data, Math Data, Forecast Data and Calculation additionally has
+`progress: {last: <ts of the last "Value" sample; for a calculation of its output target>|null, raw: <ts of the last
+raw sample of the parent Data; Clean Data only>|null}`. The form shows "Letzter Wert: …" and, for Clean Data,
+"Rohdaten bis: …", so a user sees whether a recalculation has finished.
+
+#### 4. Recalculation
+
+- `POST objects/{id}/recalculate/preview` `{from: <ISO date-time>|null}` (`null` = all values) answers
+  `{from, rows: [{id, name, path, className, role: CLEAN|MATH|FORECAST|CALC_OUTPUT, samples, first, last, allowed,
+  reason}], calculations: [{id, name, enabled}]}`.
+  - Start object Data: its derived dependents; Clean/Math/Forecast Data: itself and its dependents; Calculation: its
+    output target(s) and their dependents; a directory is not allowed (400, use bulk changes).
+  - Dependents as `resetDependents` (`CommonMethods.getAllDependentObjects` with the calculation map, chains
+    included), filtered to derived rows, readable and not in the recycle bin.
+  - `samples` = values of "Value" from `from` (or all); rows without values in the range are listed with 0.
+  - `allowed` = write right on the row; else `reason: NO_RIGHT` (the row is skipped on apply).
+- `POST objects/{id}/recalculate` `{from}` answers `{rows: n, samples: n, failed: [{id, name, error}]}`. Deletes the
+  "Value" samples of the allowed rows from `from` (all when null) and, for Math/Forecast Data, trims the "Last Run"
+  samples after `from` (as `CommonMethods.deleteAllSamples`). JEDataProcessor and JECalc continue from the last
+  remaining value in their next cycle (`CleanDataObject.getFirstDate`, `CalcJobFactory.getStartTimeFromOutputs`).
+  Rows are deleted from the end of the chain to the start (outputs of later calculations first) so a service run at
+  the same moment does not keep stale values; `user_log` action `web:admin-recalculate` per row with from and count.
+- The same rule now applies to the automatic dependent reset after manual values, value deletes, the reading review
+  and meter exchanges (`ResourceWebEditValues.resetDependents`): derived rows with **write** right (before: delete
+  right), plain Data rows never.
+- `DELETE objects/{id}/attributes/Value/samples?from=&until=&dependents=true` (history "Zeitraum löschen") also resets
+  the derived dependents from `from` after the delete; the answer gets `dependents: {rows, samples}`.
+
+#### 5. Bulk changes for a subtree
+
+- `POST objects/{id}/bulk/preview` and `POST objects/{id}/bulk` with `{action, options}`; the preview answers
+  `{action, objects: [{id, name, path, className, classLabel, before, after, allowed, reason}], count, allowedCount}`, the apply
+  `{changed, failed: [{id, name, error}]}`. Affected = the object itself and all descendants (not in the recycle bin)
+  of the classes of the action, at most 5,000 (else 400 `TOO_MANY`); `allowed` = write right. `user_log` per object.
+- Actions (as the CC expert menu "Rekursiv", `TreeHelper`/`DataMethods`):
+  - `limits` (Clean Data): `{mode: "manual", step1Min, step1Max, step2Min, step2Max}` or `{mode: "auto", from, until,
+    minZero (default true), toleranceMin (% default 0), toleranceMax (% default 15)}` (auto: per row from MIN/MAX of
+    "Value" in the range, as `setAutoLimits`); writes Limits Enabled = true and Limits Configuration at now.
+  - `gapFilling` (Clean Data): `{config: [JsonGapFillingConfig]}`; writes GapFilling Enabled = true and the config.
+  - `multiplier` (Clean Data): `{multiplier?, differential?, validFrom}`; writes Value Multiplier / Conversion to
+    Differential at `validFrom` (a sample at exactly that time is replaced).
+  - `unitPeriod` (Data, Clean Data, Base Data, Math Data, String Data): `{unit?, period?, validFrom}`; unit = input and
+    display unit of "Value"; period = the "Period" attribute at `validFrom` (replacing a sample at that time) and the
+    sample rates of "Value".
+  - `enabled` (all classes with an "Enabled" attribute, optionally one class `className`): `{enabled, className?}`;
+    writes Enabled at now.
+- A bulk change does not recalculate; the result hint offers "Neu berechnen" for the start object where it applies.
+
+#### Web app
+
+Form head of Data, Clean Data, Math Data, Forecast Data and Calculation: **Neu berechnen …** (dialog: "Ab" date/time
+or "Alle Werte", preview table with rows, values and skipped rows, "Ausführen"). Directories and other objects with
+children: **Massenänderung …** (choose the action, its form, preview with before → after, "Übernehmen"). History
+"Zeitraum löschen" gets the checkbox "Abhängige Datenreihen neu berechnen" (on by default for "Value").
+
+#### As built (E10.3 server)
+
+Server `WebDataSettings` (calculation block and output, progress, recalculation, bulk changes), `WebDerived` (derived
+rows, dependents, delete order; shared by the object administration and `ResourceWebEditValues.resetDependents`),
+`WebObjects` (validation, default configs, valid-from, `dependents=true`), endpoints in `ResourceWebObjects`; tests
+`WebDataSettingsTest`. JECommons: `SampleTable.getStats` (count, first/last time stamp, min/max in one query).
+
+- Validity: Period, Conversion to Differential and Value Multiplier of class "Clean Data" are `AT_DATE`.
+- Validation: `type`, `referenceperiod`, `bindtospecific` are compared case-insensitively ("Interpolation", "DEFAULT
+  VALUE" are accepted, as stored by older configs); empty values and `NONE` are allowed. The number of gap filling
+  entries is not limited on the server. A single limits object is accepted (step 1).
+- Enabling: the default config is written at the same `from` as the "… Enabled" sample; step names are
+  `newobject.title1/2` in the request language ("Stufe 1", "Level 1").
+- `calculation.output` of an unreadable target: `{id, attribute, name: null, path: [], className: null}`. `path` here
+  and in the recalculation and bulk rows is the list of the readable ancestors' local names (root first, without the
+  object), as in `tree/search`.
+- `PUT …/calculation/output`: `version` is optional (checked when sent, 409 answers `GET objects/{id}`). Errors:
+  `INVALID_VALUE` (not a calculation, target not readable, not a data row, unknown attribute), `RIGHTS` (write on the
+  calculation, the existing Output or the target; create for a new Output or the new Data row), `CLASS_NOT_ALLOWED`
+  (`createIn` not a "Data Directory" or heir), plain 400 if neither `target` nor `createIn`. The Output is renamed to
+  the variable name of the target (`NameFormatter.formatVariableText`, Clean Data → its data row). `createIn`: Data
+  named like the calculation (with its local names), Clean Data child, period = the "Period" of the first input
+  target that has one, else PT15M.
+- Recalculation: a Data row that is itself a calculation output is recalculated with itself (it is derived); Base
+  Data and String Data are treated like Data; every other non-data class answers 400 `NOT_RECALCULABLE` (also
+  directories). The preview lists the rows from the start of the chain to its end (`samples` a number, `first`/`last`
+  ISO or null); `calculations` are those whose outputs are among the rows. The apply skips rows without write right
+  (they are not in `failed`); `rows` = reset rows. `user_log`: `DELETE_SAMPLE <id>:Value|<from or "all"> -> <last
+  ts>|<count>|web:admin-recalculate` per row, the "Last Run" trim separately with the same action. Calculations with
+  several outputs: all outputs count as derived and as dependents.
+- `DELETE …/samples?dependents=true` works for any attribute (the web app uses it for "Value"); the derived dependents
+  with write right are reset from `from` (or `ts`) on like a recalculation (incl. "Last Run"), log action
+  `web:admin-object-samples-reset`.
+- `resetDependents` of E1/E8: `WebEdit.Store.dependents` now returns the derived dependents in delete order
+  (`WebDerived` on the objects of the request, no more `LocalDataSource`); write right per row.
+- Bulk: `before`/`after` are display texts: limits `[off] 1: <min> … <max> | 2: <min> … <max>` (`-` = empty), gap
+  filling `[off] TYPE ≤ <seconds> s; …`, `multiplier <x>, differential <true|false>`, `unit <label>, period <ISO>`,
+  enabled `true`/`false`/`-`. `reason` is `NO_RIGHT` or `NO_VALUES` (auto limits without values in the range).
+  - `limits` manual: a step field that is left out keeps its current value, `null`/`""` clears it; the other keys of
+    existing entries are kept. Auto: step 2 as the CC defaults (factor 2 on min/max, then the tolerances).
+  - `multiplier`: `validFrom` required, at least one of `multiplier`/`differential`. `unitPeriod`: `unit` like `PUT
+    …/settings` (entry of `GET units` or text); `validFrom` required with `period`; `period` also sets both sample
+    rates of "Value". `enabled`: `className` `"All"` or empty = every class.
+  - Apply: objects without write right or without values are reported in `failed` (`error` = the reason). The preview
+    is allowed for API keys, the apply (like the recalculation) is refused (403). `user_log` action
+    `web:admin-bulk-<action>` per written sample (`UPDATE_ATTRIBUTE` for the units).
+
+### E10.4 data sources, channels and CSV import (contract, decided 2026-12-03)
+
+User decisions 2026-12-03:
+1. A "Datenquellen" page with the state of every data source and "Jetzt abrufen".
+2. The channel ↔ data row mapping with target editing and "Neuer Kanal mit Datenreihe".
+3. A CSV/XLSX import in the browser with a preview. If a value already exists at the same time, the user chooses in
+   the preview between "Vorhandene behalten" (default) and "Überschreiben".
+
+OPC UA/Loytec node browsing comes later.
+
+General rules:
+- All endpoints are below `/web/admin/`, with `?lang=` as in E10.2.
+- Every write goes to `user_log` (`ACTION_PREFIX` as in E10.2/E10.3).
+- Driver passwords stay readable in the old REST v1 API, because the DataCollector and the CC need them. The web API
+  masks them already (E10.2).
+
+**Terms.**
+- *Data source*: an object whose class inherits from `Data Source` (`DataCollectorTypes.DataSource`). It usually lies
+  below a "Data Source Directory", but it counts anywhere the user can read it.
+- *Target object*: an object below a data source that has an attribute `Target`, `Target ID` or `Target Id`.
+  - These are channels such as OPC UA, Loytec, DWD, SQL, JEVis, RevPi, VIDA350 and ECP channels, and parser data
+    points such as CSV, XLSX, XML, JSON, MSCONS and SQL data points.
+  - The target value is `"<id>[:<attribute>]"`; several targets are joined with `;` (`TargetHelper`). A missing
+    attribute means `Value`.
+- *Channel*: an object of a class inheriting from `Channel`. It carries `Last Readout` (a string date). A data point
+  uses the `Last Readout` of its nearest channel ancestor.
+
+#### 1. Data source overview
+
+`GET datasources?site=<id>` lists the data sources. `site` is optional; without it the answer has all readable data
+sources. Answer:
+
+```
+{sources: [{id, name, className, classLabel, path, enabled, manualTrigger, cycleMs, timezone, lastRun,
+  lastRunState, lastRunMessage, nextRun, latestReportedHours, channels: {total, overdue, withoutTarget},
+  canWrite}]}
+```
+
+- `lastRun` is the timestamp of the latest `Last Run` sample.
+- Its note has one of these forms: `"OK | next: <ts>"`, `"ERROR: <msg> | next: <ts>"` or `"IDLE: <ts>"`. From it come:
+  - `lastRunState`: `OK`, `ERROR`, `IDLE` or `null`;
+  - `lastRunMessage`: the text after `ERROR: `;
+  - `nextRun`: ISO, parsed leniently; `null` if it cannot be parsed.
+- A channel is *overdue* if `latestReportedHours > 0` and its `Last Readout` is missing or older than now minus that
+  many hours.
+- `withoutTarget` counts target objects that have no target.
+- The list is sorted by site path, then name. Only readable sources are listed.
+
+`GET datasources/{id}` returns the source as above plus a list of all target objects below it, in tree order:
+
+```
+targets: [{id, name, className, classLabel, channel: {id, name} | null, path, lastReadout, overdue,
+  targets: [{id, attribute, name, path, className, missing}], canWrite}]
+```
+
+- `path` holds the names from the source to the object, excluding the source.
+- `missing: true` means the target object does not exist or is not readable. Then only the id is given.
+
+`POST datasources/{id}/trigger` writes `Manual Trigger = true` at now.
+- It needs the write right on the source and is logged in `user_log`.
+- Answer: `{manualTrigger: true}`.
+- The DataCollector picks the trigger up in its next cycle, also when the source is disabled.
+
+Enabling and disabling a source uses the generic `PUT objects/{id}/attributes/Enabled`.
+
+DataCollector fix (same stage): when a source is due anyway **and** `Manual Trigger` is true, the trigger is now
+reset after the run as well. Today it stays true, and the source runs again on the next cycle.
+
+A triggered run before the source is due is an extra run (user 2026-12-03): it does not move the regular schedule.
+The collector keeps the time of the last regular run for the cycle, and the "Last Run" note of the extra run gives the
+next regular run (`OK | next: <last regular run + cycle>`), so `nextRun` in the web stays the same. After a collector
+restart the first run of each source counts as regular, as before.
+
+#### 2. Channel ↔ data row mapping
+
+**Target editing.** Use the generic `PUT objects/{id}/attributes/<Target|Target ID|Target Id>` (E10.2, target editor).
+
+**Source of a data row.** `GET objects/{id}` for Data and String Data adds:
+
+```
+sources: [{id, name, className, classLabel, dataSource: {id, name} | null, attribute}]
+```
+
+- The list holds every readable target object whose latest target value references this object, through any
+  attribute.
+- The server finds them with SQL over the latest samples of the three target attributes, with
+  `ChannelTools.getTargetAndChannel` as the model.
+- The list is empty when there is no source.
+
+**New target object with data row.** `POST objects/{parent}/target-object` with:
+
+```
+{className, name, attributes: {<name>: <value>, …}, row: {parent, name, unit?, period?, cleanData: true}}
+```
+
+- `parent` is a source, a channel directory, a channel or a data point directory.
+- `className` must be a class allowed below `parent` (E10.2 `classes`) and must have a target attribute.
+- The server:
+  1. creates the target object with the given attributes, validated like `PUT attributes` (passwords are not allowed
+     here);
+  2. creates the data row (class `Data`) below `row.parent`:
+     - `unit` becomes the input and display unit of `Value`;
+     - `period` is an ISO period, written to `Period` and to the sample rates;
+     - with `cleanData` it gets a "Clean Data" child, as E10.2 "Mit bereinigten Daten";
+  3. sets the target to `"<row>:Value"`.
+- Rights: the create right below `parent` and below `row.parent`.
+- All or nothing: on an error the server deletes the objects it has already created.
+- Answer: `{object: {id, name}, row: {id, name}, clean: {id} | null}`.
+
+#### 3. CSV/XLSX import
+
+The server parses the file: CSV with the JDK, XLSX with POI, as the CC `CSVImportDialog`. The browser uploads the file
+once and then sends only settings.
+
+**Upload.** `POST import/files` takes a multipart `file` of at most 20 MB, type `.csv`, `.txt` or `.xlsx`. Answer:
+
+```
+{token, fileName, sheets?: [names],
+ detected: {charset, delimiter, quote, headerRows, decimalSeparator,
+            columns: [{index, header, kind: DATETIME|DATE|TIME|NUMBER|TEXT|EMPTY, format?}]},
+ rows: [[cells as text], …]}
+```
+
+- `rows` holds the first 50 rows after `headerRows`, raw.
+- The token is bound to the user and expires after 60 minutes. Files are kept in memory, at most 5 per user.
+
+**Preview and import.** `POST import/preview` and `POST import` take the same body:
+
+```
+{token, sheet?, charset?, delimiter, quote, headerRows, decimalSeparator: "." | ",", thousandSeparator?,
+ timezone: "Europe/Berlin",
+ timestamp: {dateTime: {column, format}} | {date: {column, format}, time: {column, format}},
+ columns: [{column, target: "<id>:<attribute>"}],
+ conflict: "keep" | "overwrite", recalculate: false, note?}
+```
+
+Parsing rules:
+- `format` uses Java `DateTimeFormatter` patterns, e.g. `dd.MM.yyyy HH:mm`. An ISO timestamp is accepted with
+  `format: "ISO"`.
+- Times without an offset are read in `timezone`. DST gaps and overlaps are handled as in the CC (earlier offset).
+- Each value column needs a target attribute of a readable object with a numeric or string primitive type.
+- Numbers are parsed with the given separators. Empty cells are skipped; other cells that cannot be parsed are errors.
+
+**Preview answer:**
+
+```
+{rows: [{column, target: {id, attribute, name, path, unit}, values, first, last, conflicts, errors, allowed,
+  reason}],
+ skippedLines, errors: [{line, column, message}], samples: [{line, timestamp, values: [..]}]}
+```
+
+- `errors` lists the first 50 errors; `samples` the first 20 parsed lines.
+- `conflicts` is the number of timestamps that already have a value in the target attribute.
+- Without the write right on the target, a row has `allowed: false` and `reason: NO_RIGHT`.
+
+**Import:**
+- The server writes the parsed samples per target attribute in chunks of 5000 (`SampleTable` insert).
+  - With `conflict: keep`, timestamps that already have a value are left out.
+  - With `overwrite`, they are replaced.
+- Sample note: `"CSV Import by <account>[; <note>]"`, as in the CC.
+- With `recalculate: true`, the dependents of each target are reset from the first imported timestamp
+  (`resetDependents`, as the E10.3 history delete).
+- Rows without the write right are skipped.
+- A line with an error is skipped for that column only.
+- `user_log` gets one entry per target.
+- Answer: `{rows: [{column, target, written, kept, failed}], dependents: {rows, samples} | null}`.
+
+**Limits:** at most 500,000 values per import and 50 value columns. Larger files get `422 TOO_LARGE`.
+
+**Errors:**
+- `404` with `IMPORT_EXPIRED` for an unknown or expired token.
+- `422` with one of the codes `NO_TIMESTAMP`, `BAD_FORMAT`, `NO_TARGET`, `TOO_LARGE`, `NOT_A_TARGET_CLASS`.
+
+#### Web app
+
+**Verwaltung → Datenquellen** (`/admin/datasources`), visible to site managers and Sys Admins:
+- A table of the sources with:
+  - a state badge (OK / Fehler / Leerlauf / –);
+  - last and next run, and the cycle;
+  - the channels, with overdue ones in red;
+  - the actions **Jetzt abrufen**, **Aktivieren/Deaktivieren** and **Öffnen** (object form).
+- A click on a row opens the detail view:
+  - a channel table: object, path, target row(s) with link, last readout, overdue;
+  - **Ziel ändern** (target picker);
+  - **Neuer Kanal mit Datenreihe …**: a dialog with the class, the name, the class's required settings (such as
+    Node ID, Path, Mapping Identifier or Value Index), the data row folder, name, unit and period, and "Mit bereinigten
+    Daten".
+
+**Object form of a data row:** shows "Quelle: <channel> (<data source>)" with links, from `sources`.
+
+**CSV-Import** (`/admin/import`): also reachable as "CSV importieren …" on a data row form, with that row preselected.
+The steps are:
+1. **File.**
+2. **Format:** delimiter, quote, header rows, decimal separator, sheet and time zone, with a raw table of the first
+   rows.
+3. **Columns:** for each column, one of Zeitstempel, Datum, Uhrzeit, Wert → Datenreihe (row picker, attribute
+   `Value`) or Ignorieren, plus a format field with the detected pattern.
+4. **Preview:** per row the values, period, conflicts and errors; the choice "Vorhandene Werte behalten" or
+   "Überschreiben"; and "Abhängige Datenreihen neu berechnen".
+5. **Result.**
+
+#### As built (E10.4 server)
+
+Server `ResourceWebDataSources` (endpoints), `WebDataSources` (overview, detail, trigger, `sources`, target classes,
+new target object), `WebImport` (upload store, CSV/XLSX reading, detection, preview, import); tests
+`WebDataSourcesTest`, `WebImportTest`. JECommons: `SampleTable.getTimestamps` (time stamps of a range without values).
+JEWebService now depends on `poi-ooxml` (Apache 2.0, version of the parent pom). DataCollector: `Launcher` resets
+`Manual Trigger` (false at now) also after a run that was due anyway (no unit test, the launcher is not testable).
+
+- Classes: a data source is any class inheriting from `Data Source`, a channel any class inheriting from `Channel`; a
+  target object is a readable object below a data source whose class has `Target`, `Target ID` or `Target Id` (the
+  first of these the class has). A data source below a data source is not part of the outer one's targets.
+- `GET datasources?site=` (site must be readable, else 404; filter = at or below the site). Each source additionally
+  has `hasManualTrigger` (the class has "Manual Trigger"). `enabled` and `manualTrigger` are booleans (false when
+  unset), `cycleMs` and `latestReportedHours` numbers or null, `timezone` the stored zone id or null,
+  `lastRun`/`nextRun` ISO in the server zone. `channels.total` = number of target objects, `overdue` = target objects
+  whose readout is overdue, `withoutTarget` = target objects with an empty or unparsable target. Sorted by the joined
+  `path`, then name, then id.
+- Note parsing: `OK...`, `ERROR[: msg]...`, `IDLE: <ts>`; the part after the last `" | next: "` is the next run.
+  `lastRunMessage` is null for a plain `ERROR`. Unparsable time stamps give null; unknown notes `lastRunState: null`.
+- `GET datasources/{id}` (400 `NOT_A_DATA_SOURCE` for other objects, 404 if not readable): `targets` in tree order.
+  Each entry additionally has `targetAttribute` (the attribute to `PUT` for "Ziel aendern") and `targetValue` (the
+  stored text). `channel` = the object itself if it is a channel, else its nearest channel ancestor below the source,
+  null if none. `path` = local names between the source and the object (both excluded). `targets[].attribute` is
+  `Value` when the target names no attribute; `missing: true` entries have `name: null`, `path: []`,
+  `className: null`.
+- `POST datasources/{id}/trigger`: body may be empty or `{}`. 403 `RIGHTS` without write right, 400 `INVALID_VALUE`
+  if the class has no "Manual Trigger", 400 `NOT_A_DATA_SOURCE`, 403 for API keys. Log action
+  `web:admin-datasource-trigger`.
+- `sources` on `GET objects/{id}` only for classes `Data` and `String Data`. Only objects below a data source count
+  (alarms and other classes with a "Target" are not sources). Entry: `{id, name, className, classLabel,
+  dataSource: {id, name}|null, attribute (default "Value"), targetAttribute}`.
+- Addition `GET objects/{id}/target-classes` -> `[{name, label, icon, targetAttribute, canCreate, fields}]`: the
+  classes with a target attribute allowed below the object (rules as E10.2 `classes`), empty if the object is not a
+  data source or below one. `fields` are E10.2 fields without value, leaving out the target attributes,
+  "Last Readout", passwords, files, HTML, GPS. The "Neuer Kanal mit Datenreihe" dialog uses them.
+- `POST objects/{parent}/target-object`: `attributes` are validated like `PUT attributes` (400 `INVALID_VALUE`);
+  empty values are skipped; unknown, target, password and file/HTML/GPS attributes are 400 `INVALID_VALUE`.
+  `row.unit` like `PUT .../settings`, set on the row **and** on its Clean Data. `row.period` default `PT15M`.
+  `row.cleanData` defaults to true. Errors: 422 `NOT_A_TARGET_CLASS`, 400 `CLASS_NOT_ALLOWED`, 403 `RIGHTS`, plain
+  400 for missing `className`/`name`/`row`/`row.parent`/`row.name`. Answer `201 {object, row, clean}`. On an error
+  after the first object was created, the created objects are deleted for good (log
+  `web:admin-target-object-rollback`) and the request fails (500).
+- Navigation: `GET /web/navigation` has `admin.datasources` and `admin.import`, both equal to `admin.objects`.
+
+**Import**
+- `POST import/files`: multipart `file`; type by file name (`.csv`, `.txt`, `.xlsx`, else 422 `BAD_FORMAT`); empty
+  file 400; above 20 MB 413 `{code: TOO_LARGE}`. Allowed for API keys. Answer additionally has `totalRows` (data rows
+  after the header rows) and `detected.thousandSeparator` (`"."`/`","` or null). `sheets` is null for CSV; for XLSX
+  `charset`, `delimiter`, `quote` are null and the first sheet is read. `rows` = the first 50 data rows as text
+  (XLSX numbers with a dot, dates as `yyyy-MM-dd HH:mm:ss`, `yyyy-MM-dd` or `HH:mm:ss`).
+- Detection: charset = BOM, else UTF-8 if valid, else `windows-1252`; delimiter of `;`, `,`, tab, `|` by consistent
+  field count (`;` first on a tie); header rows = rows before the first row with a date/time or number cell; decimal
+  separator by vote. `ISO` format is only detected for values containing `T`.
+- Addition `POST import/parse` `{token, sheet?, charset?, delimiter?, quote?, headerRows?, decimalSeparator?,
+  thousandSeparator?}` -> the upload answer (same `token`) read with these settings, missing ones detected.
+- Preview/import body: `delimiter` `"\t"` or `"tab"` for the tab; `quote: ""` = no quoting; missing
+  `delimiter`/`quote`/`charset` are detected, missing `headerRows` = 0, `decimalSeparator` = `.`, `thousandSeparator`
+  = none, `timezone` = server zone, `format` = `ISO`. Patterns are `java.time` patterns, resolved strictly
+  (`yyyy` works). XLSX date and number cells ignore format and separators. DST: gaps move forward, overlaps take the
+  earlier offset; two lines on the same instant: the later line wins.
+- Numbers: spaces (also no-break spaces) and the thousand separator are removed; another `.` or `,` makes the cell
+  invalid. LONG attributes need integral values. Target attributes must be DOUBLE, LONG or STRING.
+- Errors 422: `NO_TIMESTAMP`, `NO_TARGET` (also: time stamp column used as value column, a column or target used
+  twice, other attribute type), `TOO_LARGE` (> 50 value columns, > 500,000 values), `BAD_FORMAT` (charset, delimiter,
+  sheet, pattern, zone, separators); 404 `IMPORT_EXPIRED` (unknown, expired or other user's token). A `conflict` other
+  than `keep`/`overwrite` is a plain 400.
+- Preview: `errors[].line` is the 1-based file line (XLSX: row number), messages in English. Rows without write right
+  still show their counts. `target.unit` = display unit label (else input unit) or null.
+- Import: refused for API keys (403). Rows without write right are skipped (`allowed: false`, `reason: NO_RIGHT`).
+  Rows have `column`, `target`, `written`, `kept`, `failed`, `allowed`, `reason`. Sample note
+  `CSV Import by <account>[; <note>]`. Log action `web:admin-import` per target.
+- `recalculate: true`: derived dependents (E10.3 rule) of the written targets are reset from the earliest written time
+  stamp, dependents that are themselves import targets are left alone; log `web:admin-import-reset`.
+- Upload store: in memory per web service instance, at most 5 files per user, 60 minutes; a restart drops all tokens
+  (-> `IMPORT_EXPIRED`, the web app asks for the file again).
+
+### E10.5 service status (contract, decided 2026-12-03)
+
+User decisions 2026-12-03:
+1. A page "Verwaltung → Dienste" for Sys Admins and site managers (users with the share "Verwalten" on a site).
+2. Sys Admins see and change the services; site managers see the service state read-only and the problems of their
+   sites only.
+3. Content: the service list, stuck data rows (clean data and calculations), data source errors and overdue channels
+   (E10.4), reports with an overdue or failed run, disk space (Sys Admin only).
+4. Actions on services (Sys Admin only): enable/disable and change the cycle time (attributes `Enable`, `Cycle Time`),
+   logged. No start/stop of processes, no logs.
+
+General rules: endpoints below `/web/admin/`, `?lang=` as in E10.2, writes to `user_log` (`ACTION_PREFIX` as in E10.2),
+the same access check as the E10.4 pages (Sys Admin or site manager; others 403). Only readable objects are used.
+
+#### 1. Services
+
+`GET services` → `{services: [...], canWrite, disk?}`
+
+```
+{id, name, className, classLabel, enabled, cycleMs, maxThreads, state, stateSince, lastReport, perRun,
+ versions: {Enable, Cycle Time}}
+```
+
+- Services are the objects whose class inherits from `Service` (`JEAlarm`, `JECalc`, `JEDataCollector`,
+  `JEDataProcessor`, `JEReport`, `JENotifier`, `JEStatus`, `JEDemo`, `JEOPCUAWriter`, …), sorted by name. Site managers
+  get only the service objects they may read (changed 2026-12-03: a service running at a customer site belongs to that
+  customer); they get no versions and `canWrite: false`.
+- `cycleMs` is `Cycle Time` (milliseconds, as `AbstractCliApp`), `maxThreads` is `Max Number Threads` (null if none).
+- `state` from the latest `Status` sample (`AbstractCliApp.setServiceStatus`): `2` → `RUNNING`, `1` → `IDLE`,
+  `0` → `STOPPED`; no sample → `null`. `lastReport` is the time of that sample; `stateSince` the time of the first
+  sample of the current run of equal values (looked up in the samples of the last 30 days, at most 500).
+- `perRun: true` for the classes whose launcher writes `2` at the start of every run (JEDataCollector, JEDataProcessor,
+  JECalc, JEAlarm, JEReport, JENotifier, JEDemo). For these `state` becomes `SILENT` when the service is enabled and
+  `lastReport` is older than `max(3 × cycleMs, 2 h)` (the process is gone or hangs). Other services never get `SILENT`.
+- `canWrite` (top level): Sys Admin. `disk` only for Sys Admins: the file stores of the web service host
+  (`FileSystems.getDefault().getFileStores()`, stores with size 0 and pseudo file systems such as `tmpfs`, `proc`,
+  `sysfs`, `devtmpfs`, `overlay` left out), each `{name, mount, totalBytes, freeBytes}`. The page says that the
+  values are those of the web service host.
+
+`PUT services/{id}` (Sys Admin only, else 403): `{enabled?, cycleMs?, versions: {Enable?, Cycle Time?}}`
+- Writes a sample at now for each given field. `versions` as in E5 (latest sample time; 409 when it changed).
+- `cycleMs` from 10 000 (10 s) to 7 days, else 400 `BAD_CYCLE`. Answer: the service as in the list. Log action
+  `service.update` with the old and new values.
+
+#### 2. Health of the data pipeline
+
+`GET health?site=<id>` → the problems in the readable part of the site (without `site`: all readable sites; for site
+managers all their managed sites). Every list is sorted worst first and capped at 200 entries with a `total`.
+
+```
+{checkedAt,
+ sources: {total, items: [{id, name, path, state, message, lastRun, overdueChannels, withoutTarget}]},
+ cleanData: {total, items: [{id, name, path, rawId, rawLast, cleanLast, lagMs, periodMs, canWrite}]},
+ calculations: {total, items: [{id, name, path, outputs: [{id, name, last}], inputsLast, lagMs, canWrite}]},
+ reports: {total, items: [{id, name, path, startRecord, schedule, overdueSince, lastOutput, failedRequests:
+   [{period, requestedAt, message}]}]}}
+```
+
+- **sources**: the E10.4 overview entries with `lastRunState = ERROR` or `channels.overdue > 0`, only enabled sources.
+- **cleanData**: enabled `Clean Data` objects (attribute `Enabled` true; missing counts as enabled, as JEDataProcessor)
+  with a period other than zero whose parent raw row has values. Stuck when the clean row has no value or
+  `rawLast − cleanLast > max(2 × period, 2 h)`. `lagMs` is that difference (raw last when the clean row is empty:
+  `rawLast − first raw value`). Latest timestamps with one query per attribute (as `WebDataSources`).
+- **calculations**: enabled `Calculation` objects. `inputsLast` is the earliest of the latest timestamps of the input
+  rows (the inputs as `WebDerived` reads them); stuck when an output row has no value or
+  `inputsLast − outputLast > max(2 × output period, 2 h)` (period of the output row; zero/unknown period: 2 h).
+- **reports**: enabled `Periodic Report` objects. `overdueSince` = end of the period that starts at `Start Record`
+  (one schedule period later, as the report on demand computes periods) plus 1 day; overdue when that is in the
+  past. `lastOutput` = time of the latest `Last Report PDF` sample. `failedRequests`: on-demand requests with state
+  `FAILED` of the last 30 days (also for reports that are not overdue; such a report is then listed too).
+- Rights: `canWrite` per item is the write right on the clean data row / the output row (for "Neu berechnen", E10.3).
+  The check runs as the user; nothing is written.
+
+#### 3. Web app
+
+- Route `/admin/services`, item "Dienste" under Verwaltung (after "CSV-Import"), same visibility as "Datenquellen".
+- Head: tiles "Dienste" (all OK / n with a problem), "Datenquellen" (errors + overdue), "Bereinigte Daten",
+  "Berechnungen", "Berichte"; each tile jumps to its section. Site filter like the data source page.
+- Services table: name, state badge (läuft / wartet / gestoppt / keine Meldung, with "seit"), last report, cycle
+  (as in E10.4: "alle 15 Minuten"), threads, enabled; Sys Admin: "Aktivieren/Deaktivieren" and "Zyklus ändern …"
+  (small dialog with number + unit seconds/minutes/hours).
+- Problem sections with links: sources → `/admin/datasources/:id`, rows/calculations → `/admin/objects/:id` and
+  "Neu berechnen …" (the E10.3 dialog, when `canWrite`), reports → `/reports?id=`. Empty sections say "Keine Probleme".
+- Disk space (Sys Admin): table with mount, size, free, free % (bar; red below 10 %).
+- "Aktualisieren" reloads; the page shows `checkedAt`.
+
+#### As built (E10.5 server)
+
+Server `ResourceWebServices` (endpoints), `WebServices` (access check, service list, update, disk), `WebHealth`
+(health); test `WebServicesTest`. JECommons: `SampleTable.getTimeRanges` (first and last time stamp of one attribute
+for many objects, one grouped query per 500 objects); `WebObjects.Env.timeRanges` uses it. `WebDataSources.list` has
+an overload with an object filter (site managers' sites).
+
+- Access: Sys Admin, or site manager = write right on a `Group Directory` whose nearest organisation or building is
+  readable (as `admin.objects`); else 403 `RIGHTS`. Navigation: `GET /web/navigation` has `admin.services`, equal to
+  `admin.objects`.
+- `GET services`: services = objects of a class inheriting from `Service` (outside the recycle bin), sorted by name,
+  then id. Additional field `perRun` is always present. `enabled` false when unset; `cycleMs`, `maxThreads` null when
+  unset. `stateSince`/`lastReport` ISO in the server zone. `versions` (Sys Admin only; the key is missing for site
+  managers) holds the time of the latest `Enable`/`Cycle Time` sample, null without sample.
+- Site managers: only service objects with read right (`WebServices.serviceObjects`); Sys Admins all.
+- `UNUSED` (2026-12-03) replaces `SILENT` when the service has not reported for more than 7 days (or never) while
+  another object of the same class is `RUNNING` or `IDLE`: a left-over service object no process uses. It is no
+  problem in the web app ("nicht verwendet"); a shorter silence stays `SILENT`. The PUT reply compares with the other
+  objects of the class the same way. Web app cycle texts show minutes with up to two decimals ("alle 7,5 Minuten").
+- Each service process writes its `Status` to its own object (`org.jevis.commons.cli.ServiceObjects`): the object set
+  as `<jevis><serviceid>ID[ ID…]</serviceid></jevis>` (IDs separated by blanks) in its configuration (or `-o serviceid=…`), else the object
+  of its class with the lowest ID. Before 2026-12-03 every process used the first object of an unordered list, so two
+  JEDataCollectors (server and customer site) could write into the same object and the other one showed `SILENT`.
+- `SILENT` only replaces `RUNNING` or `IDLE`: a service whose last status is `STOPPED` (written by the shutdown hook)
+  stays `STOPPED`; no status stays `null`. Threshold `max(3 × cycleMs, 2 h)`, 2 h without cycle.
+- `disk`: Sys Admin only, sorted by mount. `mount` = the mount point (Unix, from `FileStore.toString()`) or `C:\`
+  (Windows, the label is `name`); stores with size 0 and pseudo file systems (`tmpfs`, `proc`, `sysfs`, `devtmpfs`,
+  `overlay`, `squashfs`, `cgroup`, … ) are left out; `freeBytes` is the usable space.
+- `PUT services/{id}`: 403 `SYS_ADMIN` for others, 403 for API keys, 404 for unknown/deleted ids, 400
+  `NOT_A_SERVICE`. Neither `enabled` nor `cycleMs` given: plain 400. `enabled` must be a boolean (400
+  `INVALID_VALUE`); a class without the attribute: 400 `INVALID_VALUE`. `cycleMs` an integral number (or numeric
+  string) from 10000 to 604800000, else 400 `BAD_CYCLE`. For each given field, `versions.<attribute>` must be present
+  (missing: plain 400); `null` matches an attribute without samples. 409 body = the service as in the list (with
+  versions). Log entries (`CREATE_SAMPLE`): `<id>:<attribute>|<old> -> <new>|web:service.update`, one per field.
+- `GET health?site=`: `site` must be readable (else 404). For site managers the result is always limited to the
+  objects at or below their managed sites (also with `site`; a site outside them gives empty lists). All lists are
+  `{total, items}` with at most 200 items; `path` = readable ancestors' local names.
+  - **sources**: items additionally sorted ERROR first, then by `overdueChannels` descending, then path/name;
+    `state` is `lastRunState` (`ERROR` or the state of an enabled source with overdue channels), `message` =
+    `lastRunMessage`.
+  - **cleanData**: deviation: a clean data row with **no** `Enabled` sample counts as **disabled** — this is what
+    JEDataProcessor really does (`AbstractCliApp.isEnabled` returns false without sample). The raw row = the
+    readable parent; rows whose period is zero are skipped, a missing/invalid period gives `periodMs: null` and the
+    2 h rule. `periodMs` of calendar periods (P1M) is measured backwards from `rawLast`. Sorted by `lagMs`
+    descending.
+  - **calculations**: `Enabled` missing = disabled (as JECalc). Inputs = readable `Input` children with the first
+    target of `Input Data` (attribute default `Value`); only inputs of type `PERIODIC` or without type count
+    (`STATIC`, `NON_PERIODIC`, `ASYNC` inputs would pin `inputsLast` to old values). A calculation whose counted inputs
+    have no values is not checked. `lagMs` = the largest `inputsLast − outputLast` of the stuck outputs; for an empty
+    output `inputsLast − earliest first input value`. `outputs` lists all readable output rows (`last` null when
+    empty); `canWrite` = write right on all of them. Sorted by `lagMs` descending.
+  - **reports**: classes inheriting from `Periodic Report`, `Enabled` missing = disabled (as JEReport/JEStatus).
+    `Start Record` is read in the report's `Time Zone` (else server zone); `schedule` is upper case; custom or
+    unknown schedules are never overdue. `overdueSince` is null when the report is not overdue. `lastOutput` = time of
+    the latest `Last Report PDF` sample. `failedRequests` (newest failure first): requests whose **latest** status is
+    `FAILED` and was written in the last 30 days; `period` = the requested period start (ISO), `requestedAt` = time of
+    the request sample (null if the request is older than 31 days), `message` may be null. Only reports with a status
+    sample in the last 30 days are read. Sorted: overdue first (oldest `overdueSince` first), then by number of
+    failures.
+- Queries: services 5 grouped queries + 1 per service (`Status`, newest 500); health: the E10.4 overview for the
+  sources, and per section a few grouped queries (`latestValues` / `timeRanges` per attribute), plus 2 sample reads
+  per report with a recent on-demand status.
