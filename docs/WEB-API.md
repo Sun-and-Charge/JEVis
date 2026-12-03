@@ -3296,3 +3296,143 @@ JEWebService now depends on `poi-ooxml` (Apache 2.0, version of the parent pom).
   stamp, dependents that are themselves import targets are left alone; log `web:admin-import-reset`.
 - Upload store: in memory per web service instance, at most 5 files per user, 60 minutes; a restart drops all tokens
   (-> `IMPORT_EXPIRED`, the web app asks for the file again).
+
+### E10.5 service status (contract, decided 2026-12-03)
+
+User decisions 2026-12-03:
+1. A page "Verwaltung → Dienste" for Sys Admins and site managers (users with the share "Verwalten" on a site).
+2. Sys Admins see and change the services; site managers see the service state read-only and the problems of their
+   sites only.
+3. Content: the service list, stuck data rows (clean data and calculations), data source errors and overdue channels
+   (E10.4), reports with an overdue or failed run, disk space (Sys Admin only).
+4. Actions on services (Sys Admin only): enable/disable and change the cycle time (attributes `Enable`, `Cycle Time`),
+   logged. No start/stop of processes, no logs.
+
+General rules: endpoints below `/web/admin/`, `?lang=` as in E10.2, writes to `user_log` (`ACTION_PREFIX` as in E10.2),
+the same access check as the E10.4 pages (Sys Admin or site manager; others 403). Only readable objects are used.
+
+#### 1. Services
+
+`GET services` → `{services: [...], canWrite, disk?}`
+
+```
+{id, name, className, classLabel, enabled, cycleMs, maxThreads, state, stateSince, lastReport, perRun,
+ versions: {Enable, Cycle Time}}
+```
+
+- Services are the objects whose class inherits from `Service` (`JEAlarm`, `JECalc`, `JEDataCollector`,
+  `JEDataProcessor`, `JEReport`, `JENotifier`, `JEStatus`, `JEDemo`, `JEOPCUAWriter`, …), sorted by name. Site managers
+  get the list even without read right on the service objects (the server reads them as the system); they get no
+  versions and `canWrite: false`.
+- `cycleMs` is `Cycle Time` (milliseconds, as `AbstractCliApp`), `maxThreads` is `Max Number Threads` (null if none).
+- `state` from the latest `Status` sample (`AbstractCliApp.setServiceStatus`): `2` → `RUNNING`, `1` → `IDLE`,
+  `0` → `STOPPED`; no sample → `null`. `lastReport` is the time of that sample; `stateSince` the time of the first
+  sample of the current run of equal values (looked up in the samples of the last 30 days, at most 500).
+- `perRun: true` for the classes whose launcher writes `2` at the start of every run (JEDataCollector, JEDataProcessor,
+  JECalc, JEAlarm, JEReport, JENotifier, JEDemo). For these `state` becomes `SILENT` when the service is enabled and
+  `lastReport` is older than `max(3 × cycleMs, 2 h)` (the process is gone or hangs). Other services never get `SILENT`.
+- `canWrite` (top level): Sys Admin. `disk` only for Sys Admins: the file stores of the web service host
+  (`FileSystems.getDefault().getFileStores()`, stores with size 0 and pseudo file systems such as `tmpfs`, `proc`,
+  `sysfs`, `devtmpfs`, `overlay` left out), each `{name, mount, totalBytes, freeBytes}`. The page says that the
+  values are those of the web service host.
+
+`PUT services/{id}` (Sys Admin only, else 403): `{enabled?, cycleMs?, versions: {Enable?, Cycle Time?}}`
+- Writes a sample at now for each given field. `versions` as in E5 (latest sample time; 409 when it changed).
+- `cycleMs` from 10 000 (10 s) to 7 days, else 400 `BAD_CYCLE`. Answer: the service as in the list. Log action
+  `service.update` with the old and new values.
+
+#### 2. Health of the data pipeline
+
+`GET health?site=<id>` → the problems in the readable part of the site (without `site`: all readable sites; for site
+managers all their managed sites). Every list is sorted worst first and capped at 200 entries with a `total`.
+
+```
+{checkedAt,
+ sources: {total, items: [{id, name, path, state, message, lastRun, overdueChannels, withoutTarget}]},
+ cleanData: {total, items: [{id, name, path, rawId, rawLast, cleanLast, lagMs, periodMs, canWrite}]},
+ calculations: {total, items: [{id, name, path, outputs: [{id, name, last}], inputsLast, lagMs, canWrite}]},
+ reports: {total, items: [{id, name, path, startRecord, schedule, overdueSince, lastOutput, failedRequests:
+   [{period, requestedAt, message}]}]}}
+```
+
+- **sources**: the E10.4 overview entries with `lastRunState = ERROR` or `channels.overdue > 0`, only enabled sources.
+- **cleanData**: enabled `Clean Data` objects (attribute `Enabled` true; missing counts as enabled, as JEDataProcessor)
+  with a period other than zero whose parent raw row has values. Stuck when the clean row has no value or
+  `rawLast − cleanLast > max(2 × period, 2 h)`. `lagMs` is that difference (raw last when the clean row is empty:
+  `rawLast − first raw value`). Latest timestamps with one query per attribute (as `WebDataSources`).
+- **calculations**: enabled `Calculation` objects. `inputsLast` is the earliest of the latest timestamps of the input
+  rows (the inputs as `WebDerived` reads them); stuck when an output row has no value or
+  `inputsLast − outputLast > max(2 × output period, 2 h)` (period of the output row; zero/unknown period: 2 h).
+- **reports**: enabled `Periodic Report` objects. `overdueSince` = end of the period that starts at `Start Record`
+  (one schedule period later, as the report on demand computes periods) plus 1 day; overdue when that is in the
+  past. `lastOutput` = time of the latest `Last Report PDF` sample. `failedRequests`: on-demand requests with state
+  `FAILED` of the last 30 days (also for reports that are not overdue; such a report is then listed too).
+- Rights: `canWrite` per item is the write right on the clean data row / the output row (for "Neu berechnen", E10.3).
+  The check runs as the user; nothing is written.
+
+#### 3. Web app
+
+- Route `/admin/services`, item "Dienste" under Verwaltung (after "CSV-Import"), same visibility as "Datenquellen".
+- Head: tiles "Dienste" (all OK / n with a problem), "Datenquellen" (errors + overdue), "Bereinigte Daten",
+  "Berechnungen", "Berichte"; each tile jumps to its section. Site filter like the data source page.
+- Services table: name, state badge (läuft / wartet / gestoppt / keine Meldung, with "seit"), last report, cycle
+  (as in E10.4: "alle 15 Minuten"), threads, enabled; Sys Admin: "Aktivieren/Deaktivieren" and "Zyklus ändern …"
+  (small dialog with number + unit seconds/minutes/hours).
+- Problem sections with links: sources → `/admin/datasources/:id`, rows/calculations → `/admin/objects/:id` and
+  "Neu berechnen …" (the E10.3 dialog, when `canWrite`), reports → `/reports?id=`. Empty sections say "Keine Probleme".
+- Disk space (Sys Admin): table with mount, size, free, free % (bar; red below 10 %).
+- "Aktualisieren" reloads; the page shows `checkedAt`.
+
+#### As built (E10.5 server)
+
+Server `ResourceWebServices` (endpoints), `WebServices` (access check, service list, update, disk), `WebHealth`
+(health); test `WebServicesTest`. JECommons: `SampleTable.getTimeRanges` (first and last time stamp of one attribute
+for many objects, one grouped query per 500 objects); `WebObjects.Env.timeRanges` uses it. `WebDataSources.list` has
+an overload with an object filter (site managers' sites).
+
+- Access: Sys Admin, or site manager = write right on a `Group Directory` whose nearest organisation or building is
+  readable (as `admin.objects`); else 403 `RIGHTS`. Navigation: `GET /web/navigation` has `admin.services`, equal to
+  `admin.objects`.
+- `GET services`: services = objects of a class inheriting from `Service` (outside the recycle bin), sorted by name,
+  then id. Additional field `perRun` is always present. `enabled` false when unset; `cycleMs`, `maxThreads` null when
+  unset. `stateSince`/`lastReport` ISO in the server zone. `versions` (Sys Admin only; the key is missing for site
+  managers) holds the time of the latest `Enable`/`Cycle Time` sample, null without sample.
+- `SILENT` only replaces `RUNNING` or `IDLE`: a service whose last status is `STOPPED` (written by the shutdown hook)
+  stays `STOPPED`; no status stays `null`. Threshold `max(3 × cycleMs, 2 h)`, 2 h without cycle.
+- `disk`: Sys Admin only, sorted by mount. `mount` = the mount point (Unix, from `FileStore.toString()`) or `C:\`
+  (Windows, the label is `name`); stores with size 0 and pseudo file systems (`tmpfs`, `proc`, `sysfs`, `devtmpfs`,
+  `overlay`, `squashfs`, `cgroup`, … ) are left out; `freeBytes` is the usable space.
+- `PUT services/{id}`: 403 `SYS_ADMIN` for others, 403 for API keys, 404 for unknown/deleted ids, 400
+  `NOT_A_SERVICE`. Neither `enabled` nor `cycleMs` given: plain 400. `enabled` must be a boolean (400
+  `INVALID_VALUE`); a class without the attribute: 400 `INVALID_VALUE`. `cycleMs` an integral number (or numeric
+  string) from 10000 to 604800000, else 400 `BAD_CYCLE`. For each given field, `versions.<attribute>` must be present
+  (missing: plain 400); `null` matches an attribute without samples. 409 body = the service as in the list (with
+  versions). Log entries (`CREATE_SAMPLE`): `<id>:<attribute>|<old> -> <new>|web:service.update`, one per field.
+- `GET health?site=`: `site` must be readable (else 404). For site managers the result is always limited to the
+  objects at or below their managed sites (also with `site`; a site outside them gives empty lists). All lists are
+  `{total, items}` with at most 200 items; `path` = readable ancestors' local names.
+  - **sources**: items additionally sorted ERROR first, then by `overdueChannels` descending, then path/name;
+    `state` is `lastRunState` (`ERROR` or the state of an enabled source with overdue channels), `message` =
+    `lastRunMessage`.
+  - **cleanData**: deviation: a clean data row with **no** `Enabled` sample counts as **disabled** — this is what
+    JEDataProcessor really does (`AbstractCliApp.isEnabled` returns false without sample). The raw row = the
+    readable parent; rows whose period is zero are skipped, a missing/invalid period gives `periodMs: null` and the
+    2 h rule. `periodMs` of calendar periods (P1M) is measured backwards from `rawLast`. Sorted by `lagMs`
+    descending.
+  - **calculations**: `Enabled` missing = disabled (as JECalc). Inputs = readable `Input` children with the first
+    target of `Input Data` (attribute default `Value`); only inputs of type `PERIODIC` or without type count
+    (`STATIC`, `NON_PERIODIC`, `ASYNC` inputs would pin `inputsLast` to old values). A calculation whose counted inputs
+    have no values is not checked. `lagMs` = the largest `inputsLast − outputLast` of the stuck outputs; for an empty
+    output `inputsLast − earliest first input value`. `outputs` lists all readable output rows (`last` null when
+    empty); `canWrite` = write right on all of them. Sorted by `lagMs` descending.
+  - **reports**: classes inheriting from `Periodic Report`, `Enabled` missing = disabled (as JEReport/JEStatus).
+    `Start Record` is read in the report's `Time Zone` (else server zone); `schedule` is upper case; custom or
+    unknown schedules are never overdue. `overdueSince` is null when the report is not overdue. `lastOutput` = time of
+    the latest `Last Report PDF` sample. `failedRequests` (newest failure first): requests whose **latest** status is
+    `FAILED` and was written in the last 30 days; `period` = the requested period start (ISO), `requestedAt` = time of
+    the request sample (null if the request is older than 31 days), `message` may be null. Only reports with a status
+    sample in the last 30 days are read. Sorted: overdue first (oldest `overdueSince` first), then by number of
+    failures.
+- Queries: services 5 grouped queries + 1 per service (`Status`, newest 500); health: the E10.4 overview for the
+  sources, and per section a few grouped queries (`latestValues` / `timeRanges` per attribute), plus 2 sample reads
+  per report with a recent on-demand status.

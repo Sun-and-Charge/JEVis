@@ -205,3 +205,138 @@ tr.adm-changed {
   border-radius: 4px;
   user-select: all;
 }
+
+/* ---------- E10.5 services ---------- */
+
+.svc-checked {
+  font-size: 0.85rem;
+  align-self: center;
+}
+
+.svc-tiles {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(11rem, 1fr));
+  gap: 0.6rem;
+  margin: 0 0 1rem;
+  padding: 0;
+  list-style: none;
+}
+
+.svc-tile {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0.15rem;
+  width: 100%;
+  height: 100%;
+  padding: 0.6rem 0.8rem;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-left: 4px solid var(--ok);
+  border-radius: var(--radius);
+  font: inherit;
+  color: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.svc-tile:hover {
+  background: var(--bg);
+}
+
+.svc-tile:focus-visible {
+  outline: 3px solid var(--sun);
+  outline-offset: 2px;
+}
+
+.svc-tile.is-alert {
+  border-left-color: var(--error);
+}
+
+.svc-tile-label {
+  font-size: 0.85rem;
+  font-weight: 600;
+  color: var(--muted);
+}
+
+.svc-tile-value {
+  font-size: 1.1rem;
+  font-weight: 600;
+  color: var(--blueberry);
+}
+
+.svc-tile.is-alert .svc-tile-value {
+  color: var(--error);
+}
+
+.svc-tile-sub {
+  font-size: 0.78rem;
+  color: var(--muted);
+}
+
+.svc-section {
+  margin-bottom: 1.25rem;
+}
+
+.svc-section h2:focus {
+  outline: none;
+}
+
+.svc-section h2:focus-visible {
+  outline: 3px solid var(--sun);
+}
+
+.svc-name {
+  font-weight: 600;
+}
+
+.svc-lag {
+  color: var(--error);
+  font-weight: 600;
+}
+
+.svc-free {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  min-width: 12rem;
+}
+
+.svc-bar {
+  flex: 1 1 8rem;
+  height: 0.6rem;
+  background: var(--bg);
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  overflow: hidden;
+}
+
+.svc-bar-fill {
+  display: block;
+  height: 100%;
+  background: var(--ok);
+}
+
+.svc-disk-low .svc-bar-fill {
+  background: var(--error);
+}
+
+.svc-disk-low .svc-pct {
+  color: var(--error);
+  font-weight: 600;
+}
+
+.svc-pct {
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.svc-cycle-fields {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 0.75rem;
+}
+
+.svc-cycle-fields .edit-field input {
+  width: 8rem;
+}

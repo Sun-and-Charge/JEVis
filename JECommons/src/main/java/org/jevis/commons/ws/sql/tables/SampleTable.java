@@ -769,6 +769,47 @@ public class SampleTable {
     }
 
     /**
+     * Returns the first and the last time stamp (milliseconds) of the samples of one attribute for many objects with
+     * one grouped query per 500 objects, without reading values (E10.5 health of the data pipeline).
+     *
+     * @param objects   the owning object IDs
+     * @param attribute the attribute name
+     * @return object ID -> {first, last}; objects without samples are missing
+     * @throws JEVisException if a query fails
+     */
+    public java.util.Map<Long, long[]> getTimeRanges(java.util.Collection<Long> objects, String attribute) throws JEVisException {
+        java.util.Map<Long, long[]> result = new java.util.HashMap<>();
+        List<Long> ids = new ArrayList<>(new java.util.LinkedHashSet<>(objects));
+        if (ids.isEmpty() || attribute == null) return result;
+        int chunkSize = 500;
+        for (int start = 0; start < ids.size(); start += chunkSize) {
+            List<Long> chunk = ids.subList(start, Math.min(ids.size(), start + chunkSize));
+            String idPlaceholders = String.join(",", java.util.Collections.nCopies(chunk.size(), "?"));
+            String sql = String.format("select %1$s, min(%2$s) as firstts, max(%2$s) as lastts from %3$s"
+                            + " where %4$s=? and %1$s in (%5$s) group by %1$s",
+                    COLUMN_OBJECT, COLUMN_TIMESTAMP, TABLE, COLUMN_ATTRIBUTE, idPlaceholders);
+            try (PreparedStatement ps = _connection.getConnection().prepareStatement(sql)) {
+                int i = 1;
+                ps.setString(i++, attribute);
+                for (Long id : chunk) ps.setLong(i++, id);
+                logger.trace("SQL: {}", ps);
+                try (ResultSet rs = ps.executeQuery()) {
+                    while (rs.next()) {
+                        Timestamp first = rs.getTimestamp("firstts");
+                        Timestamp last = rs.getTimestamp("lastts");
+                        if (first == null || last == null) continue;
+                        result.put(rs.getLong(COLUMN_OBJECT), new long[]{first.getTime(), last.getTime()});
+                    }
+                }
+            } catch (SQLException ex) {
+                logger.error(ex);
+                throw new JEVisException("Error while reading time ranges", 234239, ex);
+            }
+        }
+        return result;
+    }
+
+    /**
      * Returns the most recent sample for the given object/attribute.
      *
      * @param object the owning object ID

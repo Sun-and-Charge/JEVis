@@ -242,6 +242,18 @@ final class WebObjects {
             return result;
         }
 
+        /** E10.5: the first and the last time stamp (ms) of the attribute per object (missing = no samples) */
+        default Map<Long, long[]> timeRanges(Collection<Long> ids, String attribute) throws Exception {
+            Map<Long, long[]> result = new HashMap<>();
+            for (Long id : new LinkedHashSet<>(ids)) {
+                SampleTable.Stats stats = stats(id, attribute, null, null);
+                if (stats != null && stats.count > 0 && stats.first != null && stats.last != null) {
+                    result.put(id, new long[]{stats.first.getMillis(), stats.last.getMillis()});
+                }
+            }
+            return result;
+        }
+
         /** releases the data source of a job */
         default void close() {
         }

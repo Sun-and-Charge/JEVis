@@ -3062,6 +3062,7 @@
       "adminObjects": "Objects",
       "adminDataSources": "Data sources",
       "adminImport": "CSV import",
+      "adminServices": "Services",
       "adminApiKeys": "API keys"
     },
     "loading": "Loading …",
@@ -3921,6 +3922,110 @@
       "noValue": "Please set at least one value column.",
       "tooManyColumns": "At most {n} value columns per import.",
       "noTarget": "Please choose the data row for the column “{name}”."
+    }
+  },
+  "services": {
+    "hint": "The services on the server and what is stuck in data processing: data sources, clean data, calculations and reports.",
+    "refresh": "Refresh",
+    "checkedAt": "As of {time}",
+    "checking": "Looking for problems …",
+    "empty": "No services found.",
+    "noProblems": "No problems",
+    "more": "{shown} of {total} shown.",
+    "tilesLabel": "Overview",
+    "tile": {
+      "services": "Services",
+      "allOk": "All fine",
+      "withProblem": "{n} with a problem | {n} with a problem",
+      "sources": "Data sources",
+      "sourcesSub": "{errors} with errors · {overdue} with overdue channels",
+      "cleanData": "Clean data",
+      "calculations": "Calculations",
+      "reports": "Reports",
+      "stuck": "{n} stuck | {n} stuck",
+      "late": "{n} late or failed | {n} late or failed"
+    },
+    "section": {
+      "services": "Services",
+      "sources": "Data sources with problems",
+      "cleanData": "Clean data that is stuck",
+      "calculations": "Calculations that are stuck",
+      "reports": "Reports that are missing or failed",
+      "disk": "Disk space"
+    },
+    "col": {
+      "service": "Service",
+      "state": "State",
+      "lastReport": "Last report",
+      "cycle": "Cycle",
+      "threads": "Parallel runs",
+      "enabled": "Enabled",
+      "actions": "Actions",
+      "row": "Data row",
+      "rawLast": "Last raw value",
+      "cleanLast": "Last clean value",
+      "lag": "Behind by",
+      "calculation": "Calculation",
+      "inputsLast": "Inputs up to",
+      "outputs": "Outputs",
+      "report": "Report",
+      "schedule": "Schedule",
+      "overdueSince": "Overdue since",
+      "lastOutput": "Last output",
+      "failed": "Failed requests",
+      "mount": "Drive",
+      "size": "Size",
+      "free": "Free",
+      "freePct": "Free in %"
+    },
+    "state": {
+      "running": "running",
+      "idle": "waiting",
+      "stopped": "stopped",
+      "silent": "no report",
+      "none": "–"
+    },
+    "since": "since {time}",
+    "yes": "yes",
+    "no": "no",
+    "enable": "Enable",
+    "disable": "Disable",
+    "enableOf": "Enable {name}",
+    "disableOf": "Disable {name}",
+    "enabledNow": "“{name}” is enabled.",
+    "disabledNow": "“{name}” is disabled.",
+    "changeCycle": "Change cycle …",
+    "changeCycleOf": "Change the cycle of {name}",
+    "cycleSaved": "“{name}” now runs {cycle}.",
+    "noValues": "no values yet",
+    "noOutput": "none yet",
+    "requestedAt": "requested {time}",
+    "diskHint": "The values are those of the computer the web service runs on.",
+    "noDisk": "No drives found.",
+    "diskLow": "low space",
+    "duration": {
+      "minutes": "{n} minute | {n} minutes",
+      "hours": "{n} hour | {n} hours",
+      "days": "{n} day | {n} days"
+    },
+    "cycleDialog": {
+      "title": "Change the cycle of {name}",
+      "value": "Every",
+      "unit": "Unit",
+      "units": {
+        "s": "seconds",
+        "min": "minutes",
+        "h": "hours"
+      },
+      "hint": "Allowed are 10 seconds to 7 days. The service uses the new cycle from its next run.",
+      "problem": {
+        "number": "Please enter a positive number.",
+        "range": "The cycle must be between 10 seconds and 7 days."
+      }
+    },
+    "error": {
+      "BAD_CYCLE": "The cycle must be between 10 seconds and 7 days.",
+      "conflict": "The service was changed in the meantime. The list has been reloaded – please try again."
     }
   }
 }
