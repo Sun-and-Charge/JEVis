@@ -164,7 +164,7 @@ public class CalculationTable extends AlarmTable {
                 JEVisAttribute attribute = target.getAttribute(PERIOD_ATTRIBUTE_NAME);
                 if (attribute.hasSample()) {
                     try {
-                        if (new Period(attribute.getLatestSample()).equals(Period.ZERO))
+                        if (new Period(attribute.getLatestSample().getValueAsString()).equals(Period.ZERO))
                             asyncTargets.add(calculation);
                     } catch (Exception e) {
                         logger.error("Could not get Period for object {}:{}", target.getName(), target.getID(), e);

@@ -35,16 +35,13 @@ public class ShortColumnCell<T> implements Callback<TableColumn<T, String>, Tabl
                         setTextOverrun(OverrunStyle.ELLIPSIS);
                         setWrapText(false);
                         setGraphic(null);
-                        if (item != null) {
-                            if (!empty) {
-                                if (item.contains("\n")) {
-                                    setText(item.substring(0, item.indexOf("\n")));
-                                } else {
-                                    setText(item);
-                                }
+                        if (item != null && !empty) {
+                            if (item.contains("\n")) {
+                                setText(item.substring(0, item.indexOf("\n")));
+                            } else {
+                                setText(item);
                             }
-                        }
-                        else {
+                        } else {
                             setText(null);
                         }
 

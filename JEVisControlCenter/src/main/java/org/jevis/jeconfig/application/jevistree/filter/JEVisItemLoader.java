@@ -162,14 +162,8 @@ public class JEVisItemLoader {
                 JEVisTreeItem item = new JEVisTreeItem(object);
                 registerEventHandler(object);
                 this.itemObjectLinker.put(object, item);
-                for (JEVisAttribute attribute : object.getAttributes()) {
-                    try {
-                        JEVisTreeItem attributeItem = new JEVisTreeItem(attribute);
-                        this.itemAttributeLinker.put(attributeKey(attribute), attributeItem);
-                    } catch (Exception aex) {
-                        logger.error("Error while loading type {}", attribute.getName(), aex);
-                    }
-                }
+                /* attribute items are made when a filter shows them (filterTree); most trees show no attributes and
+                   one item per attribute filled the memory with large databases (100,000 objects: 850,000 items) */
 
             } catch (Exception ex) {
                 logger.error("Error while loading object {}", object.getID(), ex);
@@ -282,14 +276,16 @@ public class JEVisItemLoader {
 
 //        benchmark.printBenchmarkDetail("find matching objects");
 
-        /** find matching attributes **/
-        this.itemAttributeLinker.forEach((s, jeVisTreeItem) -> {
+        /** find matching attributes, their items are made only when they are shown **/
+        this.itemObjectLinker.forEach((object, objectItem) -> {
             try {
-                boolean show = filter.showItem(jeVisTreeItem.getValue().getJEVisAttribute());
-                if (show) {
-                    jeVisTreeItem.setFiltered(true);
-//                item.setParentForFilter(true);
-                    parentCheck(neededParents, jeVisTreeItem.getValue().getJEVisObject());
+                for (JEVisAttribute attribute : object.getAttributes()) {
+                    if (filter.showItem(attribute)) {
+                        JEVisTreeItem attributeItem = this.itemAttributeLinker.computeIfAbsent(attributeKey(attribute),
+                                key -> new JEVisTreeItem(attribute));
+                        attributeItem.setFiltered(true);
+                        parentCheck(neededParents, object);
+                    }
                 }
             } catch (Exception ex) {
                 logger.error(ex);
