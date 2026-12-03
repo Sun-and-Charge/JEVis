@@ -431,6 +431,11 @@ public class TableChartV extends XYChart {
                                     } catch (Exception e) {
                                         logger.error(e);
                                     }
+                                } else {
+                                    /* recycled cells below the last row must not keep the text of an earlier row */
+                                    setText(null);
+                                    setGraphic(null);
+                                    setStyle(null);
                                 }
                             }
 
@@ -516,6 +521,10 @@ public class TableChartV extends XYChart {
                                         } catch (Exception e) {
                                             logger.error(e);
                                         }
+                                    } else {
+                                        setText(null);
+                                        setGraphic(null);
+                                        setStyle(null);
                                     }
                                 }
 

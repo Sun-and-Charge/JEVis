@@ -53,6 +53,10 @@ public class AnalysesComboBox extends JFXComboBox<JEVisObject> {
     private final ObjectRelations objectRelations;
     private Boolean multiSite = null;
     private Boolean multiDir = null;
+    /* display name with site/directory prefix per analysis id; working them out walks the object tree, so they are
+       computed once per list update and not on every comparison or cell paint (2000+ analyses took minutes) */
+    private final java.util.Map<Long, String> labels = new java.util.HashMap<>();
+    private final java.util.Map<Long, Boolean> multiDirByParent = new java.util.HashMap<>();
 
     public AnalysesComboBox(JEVisDataSource ds, DataModel dataModel) {
         super();
@@ -72,19 +76,7 @@ public class AnalysesComboBox extends JFXComboBox<JEVisObject> {
 
                     try {
                         if (obj.getJEVisClassName().equals(ANALYSIS_CLASS_NAME)) {
-                            if (!ChartTools.isMultiSite(ds) && !ChartTools.isMultiDir(ds, obj))
-                                name = obj.getName();
-                            else {
-                                String prefix = "";
-                                if (ChartTools.isMultiSite(ds)) {
-                                    prefix += objectRelations.getObjectPath(obj);
-                                }
-                                if (ChartTools.isMultiDir(ds, obj)) {
-                                    prefix += objectRelations.getRelativePath(obj);
-                                }
-
-                                name = prefix + obj.getName();
-                            }
+                            name = label(obj);
                         } else {
                             if (obj.getJEVisClassName().equals(USER_CLASS_NAME)) {
                                 name = I18n.getInstance().getString("plugin.graph.analysis.tempanalysis");
@@ -105,19 +97,7 @@ public class AnalysesComboBox extends JFXComboBox<JEVisObject> {
                     String name = "";
                     try {
                         if (obj.getJEVisClassName().equals(ANALYSIS_CLASS_NAME)) {
-                            if (!ChartTools.isMultiSite(ds) && !ChartTools.isMultiDir(ds, obj))
-                                name = obj.getName();
-                            else {
-                                String prefix = "";
-                                if (ChartTools.isMultiSite(ds)) {
-                                    prefix += objectRelations.getObjectPath(obj);
-                                }
-                                if (ChartTools.isMultiDir(ds, obj)) {
-                                    prefix += objectRelations.getRelativePath(obj);
-                                }
-
-                                name = prefix + obj.getName();
-                            }
+                            name = label(obj);
                         } else {
                             if (obj.getJEVisClassName().equals(USER_CLASS_NAME)) {
                                 name = I18n.getInstance().getString("plugin.graph.analysis.tempanalysis");
@@ -135,6 +115,36 @@ public class AnalysesComboBox extends JFXComboBox<JEVisObject> {
                 return returnObject;
             }
         });
+    }
+
+    /**
+     * @return the name of the analysis, with the site path and the directory path in front when there are several
+     * sites or directories
+     */
+    private String label(JEVisObject analysis) {
+        String cached = labels.get(analysis.getID());
+        if (cached != null) return cached;
+        if (multiSite == null) multiSite = ChartTools.isMultiSite(ds);
+        if (multiDir == null) multiDir = ChartTools.isMultiDir(ds);
+        String name = analysis.getName();
+        if (multiSite || multiDir) {
+            String prefix = "";
+            if (multiSite) {
+                prefix += objectRelations.getObjectPath(analysis);
+            }
+            if (multiDir && multiDirBelowParent(analysis)) {
+                prefix += objectRelations.getRelativePath(analysis);
+            }
+            name = prefix + name;
+        }
+        labels.put(analysis.getID(), name);
+        return name;
+    }
+
+    private boolean multiDirBelowParent(JEVisObject analysis) {
+        JEVisObject parent = objectRelations.getPrimaryParent(analysis);
+        if (parent == null) return ChartTools.isMultiDir(ds, analysis);
+        return multiDirByParent.computeIfAbsent(parent.getID(), id -> ChartTools.isMultiDir(ds, analysis));
     }
 
     public void updateListAnalyses() {
@@ -175,34 +185,15 @@ public class AnalysesComboBox extends JFXComboBox<JEVisObject> {
             logger.error("Error: could not get analysis", e);
         }
 
-        AlphanumComparator ac = new AlphanumComparator();
-        if (!ChartTools.isMultiDir(ds) && !ChartTools.isMultiSite(ds))
-            analysisObjects.sort((o1, o2) -> ac.compare(o1.getName(), o2.getName()));
-        else {
-            analysisObjects.sort((o1, o2) -> {
-
-                String prefix1 = "";
-                String prefix2 = "";
-
-                if (ChartTools.isMultiSite(ds)) {
-                    prefix1 += objectRelations.getObjectPath(o1);
-                }
-                if (ChartTools.isMultiDir(ds, o1)) {
-                    prefix1 += objectRelations.getRelativePath(o1);
-                }
-                prefix1 += o1.getName();
-
-                if (ChartTools.isMultiSite(ds)) {
-                    prefix2 += objectRelations.getObjectPath(o2);
-                }
-                if (ChartTools.isMultiDir(ds, o2)) {
-                    prefix2 += objectRelations.getRelativePath(o2);
-                }
-                prefix2 += o2.getName();
-
-                return ac.compare(prefix1, prefix2);
-            });
+        labels.clear();
+        multiDirByParent.clear();
+        multiSite = ChartTools.isMultiSite(ds);
+        multiDir = ChartTools.isMultiDir(ds);
+        for (JEVisObject analysis : analysisObjects) {
+            label(analysis);
         }
+        AlphanumComparator ac = new AlphanumComparator();
+        analysisObjects.sort((o1, o2) -> ac.compare(label(o1), label(o2)));
 
         try {
             JEVisObject userObject = ds.getCurrentUser().getUserObject();
