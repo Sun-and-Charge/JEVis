@@ -61,6 +61,8 @@ public class WebObjectsTest {
         final List<String> moves = new ArrayList<>();
         final Map<Long, List<Long>> deletedParents = new HashMap<>();
         final List<Long> deletedForever = new ArrayList<>();
+        /** classes whose creation fails (E10.4 all-or-nothing tests) */
+        final Set<String> failCreate = new HashSet<>();
         long nextId = 1000;
 
         JsonObject add(long id, String name, String jevisClass, Long parent) {
@@ -272,6 +274,7 @@ public class WebObjectsTest {
 
         @Override
         public JsonObject create(long parent, String jevisClass, String name, Map<String, String> localNames) {
+            if (failCreate.contains(jevisClass)) throw new IllegalStateException("Could not create " + jevisClass);
             long id = nextId++;
             JsonObject created = add(id, name, jevisClass, parent);
             List<JsonI18n> list = new ArrayList<>();

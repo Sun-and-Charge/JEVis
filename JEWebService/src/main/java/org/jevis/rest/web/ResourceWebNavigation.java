@@ -92,7 +92,11 @@ public class ResourceWebNavigation {
             UserRightManagerForWS um = ds.getUserManager();
             admin.put("users", WebAdmin.managesSomething(user.isSysAdmin(), readable, um::canWriteWOE));
             /* E10.2: "Objekte" for Sys Admins and site managers (canManage of the E10.1 scope) */
-            admin.put("objects", WebObjects.managesObjects(user.isSysAdmin(), all, readable, parents, um::canWriteWOE));
+            boolean managesObjects = WebObjects.managesObjects(user.isSysAdmin(), all, readable, parents, um::canWriteWOE);
+            admin.put("objects", managesObjects);
+            /* E10.4: "Datenquellen" and "CSV-Import" for the same users */
+            admin.put("datasources", managesObjects);
+            admin.put("import", managesObjects);
             result.put("admin", admin);
             ResourceWebModules.Lookup lookup = new ResourceWebModules.Lookup(all, readable, parents);
             result.put("modules", ResourceWebModules.moduleCounts(lookup, ResourceWebAlarms.sqlStore(ds),

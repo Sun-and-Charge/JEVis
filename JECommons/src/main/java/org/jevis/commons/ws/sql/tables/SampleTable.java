@@ -490,6 +490,41 @@ public class SampleTable {
     }
 
     /**
+     * The time stamps (milliseconds) of the samples of an attribute in an optional time window, oldest first, without
+     * reading the values (E10.4 CSV import: which values already exist).
+     *
+     * @param from  the inclusive start, or {@code null}
+     * @param until the inclusive end, or {@code null}
+     * @throws JEVisException if the query fails
+     */
+    public List<Long> getTimestamps(long object, String att, DateTime from, DateTime until) throws JEVisException {
+        String sql = String.format("select %s from %s where %s=? and %s=?", COLUMN_TIMESTAMP, TABLE, COLUMN_OBJECT, COLUMN_ATTRIBUTE);
+        if (from != null) sql += " and " + COLUMN_TIMESTAMP + ">=?";
+        if (until != null) sql += " and " + COLUMN_TIMESTAMP + "<=?";
+        sql += " order by " + COLUMN_TIMESTAMP;
+        List<Long> result = new ArrayList<>();
+        try (PreparedStatement ps = _connection.getConnection().prepareStatement(sql, ResultSet.TYPE_FORWARD_ONLY,
+                ResultSet.CONCUR_READ_ONLY)) {
+            int pos = 1;
+            ps.setLong(pos++, object);
+            ps.setString(pos++, att);
+            if (from != null) ps.setTimestamp(pos++, new Timestamp(from.getMillis()));
+            if (until != null) ps.setTimestamp(pos, new Timestamp(until.getMillis()));
+            logger.trace("SQL: {}", ps);
+            try (ResultSet rs = ps.executeQuery()) {
+                while (rs.next()) {
+                    Timestamp ts = rs.getTimestamp(1);
+                    if (ts != null) result.add(ts.getTime());
+                }
+            }
+        } catch (SQLException ex) {
+            logger.error(ex);
+            throw new JEVisException("Error while reading time stamps", 234238, ex);
+        }
+        return result;
+    }
+
+    /**
      * Deletes all samples for the given object/attribute combination.
      *
      * @param object the owning object ID

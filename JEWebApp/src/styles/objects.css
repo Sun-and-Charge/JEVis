@@ -712,3 +712,183 @@ fieldset.obj-section > legend {
 .obj-preview-backdrop .edit-dialog.is-wide {
   width: min(64rem, 100%);
 }
+
+/* ---------- E10.4 data sources and CSV import ---------- */
+
+.obj-source {
+  display: block;
+}
+
+.ds-site {
+  max-width: 24rem;
+  margin-bottom: 0.75rem;
+}
+
+.ds-row {
+  cursor: pointer;
+}
+
+.ds-row:hover > *,
+.ds-row:focus-visible > * {
+  background: rgb(26 42 69 / 4%);
+}
+
+.ds-row:focus-visible {
+  outline: 3px solid var(--sun);
+  outline-offset: -3px;
+}
+
+.ds-row th[scope='row'] {
+  white-space: normal;
+  min-width: 12rem;
+  max-width: 22rem;
+  overflow-wrap: anywhere;
+}
+
+.mod-badge.is-idle {
+  background: var(--bg);
+  color: var(--muted);
+}
+
+.ds-error-text {
+  display: block;
+  max-width: 22rem;
+  margin-top: 0.2rem;
+  font-size: 0.8rem;
+  color: var(--error);
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+
+.ds-channels > span {
+  display: block;
+}
+
+.ds-overdue,
+.ds-without {
+  color: var(--error);
+  font-weight: 600;
+}
+
+.ds-without {
+  font-weight: 400;
+}
+
+.ds-actions .adm-actions {
+  flex-wrap: nowrap;
+}
+
+.ds-note {
+  display: block;
+  margin-top: 0.25rem;
+  font-size: 0.8rem;
+  color: var(--ok);
+}
+
+.ds-back {
+  margin: 0 0 0.5rem;
+}
+
+.ds-target-list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.ds-label {
+  font-weight: 600;
+  font-size: 0.9rem;
+}
+
+.ds-settings-table input {
+  width: 100%;
+  min-width: 10rem;
+}
+
+.csv-steps {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem 1rem;
+  margin: 0 0 0.75rem;
+  padding: 0;
+  list-style: none;
+  font-size: 0.9rem;
+  color: var(--muted);
+}
+
+.csv-steps li.is-current {
+  color: var(--ink);
+  font-weight: 600;
+}
+
+.csv-steps li.is-done {
+  color: var(--ink);
+}
+
+.csv-step-n {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 1.5rem;
+  height: 1.5rem;
+  border: 1px solid var(--line);
+  border-radius: 50%;
+  font-size: 0.8rem;
+}
+
+.csv-steps li.is-current .csv-step-n {
+  background: var(--sun);
+  border-color: var(--sun);
+  color: var(--blueberry);
+}
+
+.csv-step-title:focus {
+  outline: none;
+}
+
+.csv-drop {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.4rem 0.75rem;
+  padding: 1rem;
+  max-width: 40rem;
+}
+
+.csv-drop .edit-hint {
+  margin: 0;
+}
+
+.csv-raw-wrap {
+  max-height: 24rem;
+  overflow: auto;
+}
+
+.csv-raw td,
+.csv-examples {
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 0.8rem;
+}
+
+.csv-columns input[type='text'] {
+  min-width: 12rem;
+}
+
+.csv-conflict {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem 1.25rem;
+  border: none;
+  padding: 0;
+  margin: 0.75rem 0 0.5rem;
+}
+
+.csv-conflict > legend {
+  font-weight: 600;
+  margin-bottom: 0.25rem;
+}
+
+.csv-nav {
+  margin-top: 1rem;
+  justify-content: flex-start;
+}

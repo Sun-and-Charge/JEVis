@@ -447,6 +447,7 @@ public class WebDataSettingsTest {
         assertEquals(2, preview.get("count"));
         assertEquals(1, preview.get("allowedCount"));
         assertEquals(CLEAN, objects.get(0).get("id"));
+        assertNotNull(objects.get(0).get("classLabel"));
         assertEquals("aus · Stufe 1: 0 … 10", objects.get(0).get("before"));
         assertEquals("Stufe 1: 0 … 100 · Stufe 2: -5 … 200", objects.get(0).get("after"));
         assertEquals("NO_RIGHT", objects.get(1).get("reason"));

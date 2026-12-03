@@ -1042,6 +1042,7 @@ final class WebDataSettings {
             o.put("name", WebObjects.localName(object, ctx.lang));
             o.put("path", pathNames(ctx, object.getId()));
             o.put("className", object.getJevisClass());
+            o.put("classLabel", ctx.classLabel(object.getJevisClass()));
             o.put("before", bulk.before(ctx, object));
             String after = bulk.after(ctx, object);
             o.put("after", after);

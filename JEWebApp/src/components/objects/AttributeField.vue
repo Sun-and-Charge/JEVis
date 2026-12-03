@@ -47,6 +47,8 @@ const props = defineProps<{
   error?: string | null
   /** the unit of "Value" of the row (limits are entered in it) */
   valueUnit?: string | null
+  /** a field of an object being created (E10.4 new channel): no history, units, "gültig ab" or time of the value */
+  create?: boolean
 }>()
 
 const emit = defineEmits<{
@@ -213,7 +215,7 @@ function removeInput(index: number) {
   <div class="obj-field" :class="{ 'is-dirty': dirty, 'has-error': !!error }" :data-attribute="f.name">
     <div class="obj-field-head">
       <label :for="id()" :id="id('l')" class="obj-field-label">{{ f.label || f.name }}<span v-if="dirty" class="obj-changed"> · {{ t('objects.changed') }}</span></label>
-      <span class="obj-field-tools">
+      <span v-if="!create" class="obj-field-tools">
         <button type="button" class="edit-btn is-small" :aria-label="t('objects.historyOf', { name: f.label || f.name })" @click="emit('history')">{{ t('objects.history') }}</button>
         <button v-if="showUnits" type="button" class="edit-btn is-small" :aria-label="t('objects.unitsOf', { name: f.label || f.name })" @click="emit('settings')">
           {{ t('objects.units') }}
@@ -457,7 +459,7 @@ function removeInput(index: number) {
 
     <input v-else :id="id()" type="text" :value="text" :readonly="ro" :aria-describedby="describedBy" @input="setText" />
 
-    <div v-if="needsValidFrom(f) && !ro" class="obj-valid-from">
+    <div v-if="needsValidFrom(f) && !ro && !create" class="obj-valid-from">
       <label :for="id('from')" class="obj-sub-label">{{ t('objects.validFrom') }}</label>
       <input :id="id('from')" type="datetime-local" :value="validFrom" @input="emit('update:validFrom', ($event.target as HTMLInputElement).value)" />
       <span class="edit-hint">{{ t('objects.validFromHint') }}</span>
@@ -465,7 +467,7 @@ function removeInput(index: number) {
 
     <!-- sanitized by descriptionHtml: only p, br, ul, ol, li, b, i, em, strong, code without attributes -->
     <div v-if="descHtml" :id="id('d')" class="edit-hint obj-desc" v-html="descHtml"></div>
-    <p class="obj-field-meta muted">
+    <p v-if="!create" class="obj-field-meta muted">
       {{ f.ts ? t('objects.since', { time: tsText(f.ts, locale) }) : t('objects.noValue') }}
     </p>
     <p v-if="error" :id="id('e')" class="iso-field-error" role="alert">{{ error }}</p>

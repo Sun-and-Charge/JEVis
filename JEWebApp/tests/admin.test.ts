@@ -194,7 +194,7 @@ describe('scope', () => {
     expect(userDirectories(scope).map((d) => d.directory)).toEqual([30])
     expect(groupDirectories({ sysAdmin: false, sites: [{ ...scope.sites[0], groupDirectory: 21 }] }).map((d) => d.directory)).toEqual([21])
     expect(adminPages(false, true)).toEqual([])
-    expect(adminPages(true, false)).toEqual(['adminUsers', 'adminGroups', 'adminSharing', 'adminRights', 'adminObjects'])
+    expect(adminPages(true, false)).toEqual(['adminUsers', 'adminGroups', 'adminSharing', 'adminRights', 'adminObjects', 'adminDataSources', 'adminImport'])
     expect(adminPages(true, true)).toContain('adminApiKeys')
     expect(groupOfRoute('adminGroups')).toBe('admin')
     expect(refName({ id: 1, name: 'Musterwerk' })).toBe('Musterwerk')

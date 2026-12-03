@@ -2949,7 +2949,7 @@ raw sample of the parent Data; Clean Data only>|null}`. The form shows "Letzter 
 #### 5. Bulk changes for a subtree
 
 - `POST objects/{id}/bulk/preview` and `POST objects/{id}/bulk` with `{action, options}`; the preview answers
-  `{action, objects: [{id, name, path, className, before, after, allowed, reason}], count, allowedCount}`, the apply
+  `{action, objects: [{id, name, path, className, classLabel, before, after, allowed, reason}], count, allowedCount}`, the apply
   `{changed, failed: [{id, name, error}]}`. Affected = the object itself and all descendants (not in the recycle bin)
   of the classes of the action, at most 5,000 (else 400 `TOO_MANY`); `allowed` = write right. `user_log` per object.
 - Actions (as the CC expert menu "Rekursiv", `TreeHelper`/`DataMethods`):
@@ -3019,3 +3019,275 @@ rows, dependents, delete order; shared by the object administration and `Resourc
   - Apply: objects without write right or without values are reported in `failed` (`error` = the reason). The preview
     is allowed for API keys, the apply (like the recalculation) is refused (403). `user_log` action
     `web:admin-bulk-<action>` per written sample (`UPDATE_ATTRIBUTE` for the units).
+
+### E10.4 data sources, channels and CSV import (contract, decided 2026-12-03)
+
+User decisions 2026-12-03:
+1. A "Datenquellen" page with the state of every data source and "Jetzt abrufen".
+2. The channel ↔ data row mapping with target editing and "Neuer Kanal mit Datenreihe".
+3. A CSV/XLSX import in the browser with a preview. If a value already exists at the same time, the user chooses in
+   the preview between "Vorhandene behalten" (default) and "Überschreiben".
+
+OPC UA/Loytec node browsing comes later.
+
+General rules:
+- All endpoints are below `/web/admin/`, with `?lang=` as in E10.2.
+- Every write goes to `user_log` (`ACTION_PREFIX` as in E10.2/E10.3).
+- Driver passwords stay readable in the old REST v1 API, because the DataCollector and the CC need them. The web API
+  masks them already (E10.2).
+
+**Terms.**
+- *Data source*: an object whose class inherits from `Data Source` (`DataCollectorTypes.DataSource`). It usually lies
+  below a "Data Source Directory", but it counts anywhere the user can read it.
+- *Target object*: an object below a data source that has an attribute `Target`, `Target ID` or `Target Id`.
+  - These are channels such as OPC UA, Loytec, DWD, SQL, JEVis, RevPi, VIDA350 and ECP channels, and parser data
+    points such as CSV, XLSX, XML, JSON, MSCONS and SQL data points.
+  - The target value is `"<id>[:<attribute>]"`; several targets are joined with `;` (`TargetHelper`). A missing
+    attribute means `Value`.
+- *Channel*: an object of a class inheriting from `Channel`. It carries `Last Readout` (a string date). A data point
+  uses the `Last Readout` of its nearest channel ancestor.
+
+#### 1. Data source overview
+
+`GET datasources?site=<id>` lists the data sources. `site` is optional; without it the answer has all readable data
+sources. Answer:
+
+```
+{sources: [{id, name, className, classLabel, path, enabled, manualTrigger, cycleMs, timezone, lastRun,
+  lastRunState, lastRunMessage, nextRun, latestReportedHours, channels: {total, overdue, withoutTarget},
+  canWrite}]}
+```
+
+- `lastRun` is the timestamp of the latest `Last Run` sample.
+- Its note has one of these forms: `"OK | next: <ts>"`, `"ERROR: <msg> | next: <ts>"` or `"IDLE: <ts>"`. From it come:
+  - `lastRunState`: `OK`, `ERROR`, `IDLE` or `null`;
+  - `lastRunMessage`: the text after `ERROR: `;
+  - `nextRun`: ISO, parsed leniently; `null` if it cannot be parsed.
+- A channel is *overdue* if `latestReportedHours > 0` and its `Last Readout` is missing or older than now minus that
+  many hours.
+- `withoutTarget` counts target objects that have no target.
+- The list is sorted by site path, then name. Only readable sources are listed.
+
+`GET datasources/{id}` returns the source as above plus a list of all target objects below it, in tree order:
+
+```
+targets: [{id, name, className, classLabel, channel: {id, name} | null, path, lastReadout, overdue,
+  targets: [{id, attribute, name, path, className, missing}], canWrite}]
+```
+
+- `path` holds the names from the source to the object, excluding the source.
+- `missing: true` means the target object does not exist or is not readable. Then only the id is given.
+
+`POST datasources/{id}/trigger` writes `Manual Trigger = true` at now.
+- It needs the write right on the source and is logged in `user_log`.
+- Answer: `{manualTrigger: true}`.
+- The DataCollector picks the trigger up in its next cycle, also when the source is disabled.
+
+Enabling and disabling a source uses the generic `PUT objects/{id}/attributes/Enabled`.
+
+DataCollector fix (same stage): when a source is due anyway **and** `Manual Trigger` is true, the trigger is now
+reset after the run as well. Today it stays true, and the source runs again on the next cycle.
+
+#### 2. Channel ↔ data row mapping
+
+**Target editing.** Use the generic `PUT objects/{id}/attributes/<Target|Target ID|Target Id>` (E10.2, target editor).
+
+**Source of a data row.** `GET objects/{id}` for Data and String Data adds:
+
+```
+sources: [{id, name, className, classLabel, dataSource: {id, name} | null, attribute}]
+```
+
+- The list holds every readable target object whose latest target value references this object, through any
+  attribute.
+- The server finds them with SQL over the latest samples of the three target attributes, with
+  `ChannelTools.getTargetAndChannel` as the model.
+- The list is empty when there is no source.
+
+**New target object with data row.** `POST objects/{parent}/target-object` with:
+
+```
+{className, name, attributes: {<name>: <value>, …}, row: {parent, name, unit?, period?, cleanData: true}}
+```
+
+- `parent` is a source, a channel directory, a channel or a data point directory.
+- `className` must be a class allowed below `parent` (E10.2 `classes`) and must have a target attribute.
+- The server:
+  1. creates the target object with the given attributes, validated like `PUT attributes` (passwords are not allowed
+     here);
+  2. creates the data row (class `Data`) below `row.parent`:
+     - `unit` becomes the input and display unit of `Value`;
+     - `period` is an ISO period, written to `Period` and to the sample rates;
+     - with `cleanData` it gets a "Clean Data" child, as E10.2 "Mit bereinigten Daten";
+  3. sets the target to `"<row>:Value"`.
+- Rights: the create right below `parent` and below `row.parent`.
+- All or nothing: on an error the server deletes the objects it has already created.
+- Answer: `{object: {id, name}, row: {id, name}, clean: {id} | null}`.
+
+#### 3. CSV/XLSX import
+
+The server parses the file: CSV with the JDK, XLSX with POI, as the CC `CSVImportDialog`. The browser uploads the file
+once and then sends only settings.
+
+**Upload.** `POST import/files` takes a multipart `file` of at most 20 MB, type `.csv`, `.txt` or `.xlsx`. Answer:
+
+```
+{token, fileName, sheets?: [names],
+ detected: {charset, delimiter, quote, headerRows, decimalSeparator,
+            columns: [{index, header, kind: DATETIME|DATE|TIME|NUMBER|TEXT|EMPTY, format?}]},
+ rows: [[cells as text], …]}
+```
+
+- `rows` holds the first 50 rows after `headerRows`, raw.
+- The token is bound to the user and expires after 60 minutes. Files are kept in memory, at most 5 per user.
+
+**Preview and import.** `POST import/preview` and `POST import` take the same body:
+
+```
+{token, sheet?, charset?, delimiter, quote, headerRows, decimalSeparator: "." | ",", thousandSeparator?,
+ timezone: "Europe/Berlin",
+ timestamp: {dateTime: {column, format}} | {date: {column, format}, time: {column, format}},
+ columns: [{column, target: "<id>:<attribute>"}],
+ conflict: "keep" | "overwrite", recalculate: false, note?}
+```
+
+Parsing rules:
+- `format` uses Java `DateTimeFormatter` patterns, e.g. `dd.MM.yyyy HH:mm`. An ISO timestamp is accepted with
+  `format: "ISO"`.
+- Times without an offset are read in `timezone`. DST gaps and overlaps are handled as in the CC (earlier offset).
+- Each value column needs a target attribute of a readable object with a numeric or string primitive type.
+- Numbers are parsed with the given separators. Empty cells are skipped; other cells that cannot be parsed are errors.
+
+**Preview answer:**
+
+```
+{rows: [{column, target: {id, attribute, name, path, unit}, values, first, last, conflicts, errors, allowed,
+  reason}],
+ skippedLines, errors: [{line, column, message}], samples: [{line, timestamp, values: [..]}]}
+```
+
+- `errors` lists the first 50 errors; `samples` the first 20 parsed lines.
+- `conflicts` is the number of timestamps that already have a value in the target attribute.
+- Without the write right on the target, a row has `allowed: false` and `reason: NO_RIGHT`.
+
+**Import:**
+- The server writes the parsed samples per target attribute in chunks of 5000 (`SampleTable` insert).
+  - With `conflict: keep`, timestamps that already have a value are left out.
+  - With `overwrite`, they are replaced.
+- Sample note: `"CSV Import by <account>[; <note>]"`, as in the CC.
+- With `recalculate: true`, the dependents of each target are reset from the first imported timestamp
+  (`resetDependents`, as the E10.3 history delete).
+- Rows without the write right are skipped.
+- A line with an error is skipped for that column only.
+- `user_log` gets one entry per target.
+- Answer: `{rows: [{column, target, written, kept, failed}], dependents: {rows, samples} | null}`.
+
+**Limits:** at most 500,000 values per import and 50 value columns. Larger files get `422 TOO_LARGE`.
+
+**Errors:**
+- `404` with `IMPORT_EXPIRED` for an unknown or expired token.
+- `422` with one of the codes `NO_TIMESTAMP`, `BAD_FORMAT`, `NO_TARGET`, `TOO_LARGE`, `NOT_A_TARGET_CLASS`.
+
+#### Web app
+
+**Verwaltung → Datenquellen** (`/admin/datasources`), visible to site managers and Sys Admins:
+- A table of the sources with:
+  - a state badge (OK / Fehler / Leerlauf / –);
+  - last and next run, and the cycle;
+  - the channels, with overdue ones in red;
+  - the actions **Jetzt abrufen**, **Aktivieren/Deaktivieren** and **Öffnen** (object form).
+- A click on a row opens the detail view:
+  - a channel table: object, path, target row(s) with link, last readout, overdue;
+  - **Ziel ändern** (target picker);
+  - **Neuer Kanal mit Datenreihe …**: a dialog with the class, the name, the class's required settings (such as
+    Node ID, Path, Mapping Identifier or Value Index), the data row folder, name, unit and period, and "Mit bereinigten
+    Daten".
+
+**Object form of a data row:** shows "Quelle: <channel> (<data source>)" with links, from `sources`.
+
+**CSV-Import** (`/admin/import`): also reachable as "CSV importieren …" on a data row form, with that row preselected.
+The steps are:
+1. **File.**
+2. **Format:** delimiter, quote, header rows, decimal separator, sheet and time zone, with a raw table of the first
+   rows.
+3. **Columns:** for each column, one of Zeitstempel, Datum, Uhrzeit, Wert → Datenreihe (row picker, attribute
+   `Value`) or Ignorieren, plus a format field with the detected pattern.
+4. **Preview:** per row the values, period, conflicts and errors; the choice "Vorhandene Werte behalten" or
+   "Überschreiben"; and "Abhängige Datenreihen neu berechnen".
+5. **Result.**
+
+#### As built (E10.4 server)
+
+Server `ResourceWebDataSources` (endpoints), `WebDataSources` (overview, detail, trigger, `sources`, target classes,
+new target object), `WebImport` (upload store, CSV/XLSX reading, detection, preview, import); tests
+`WebDataSourcesTest`, `WebImportTest`. JECommons: `SampleTable.getTimestamps` (time stamps of a range without values).
+JEWebService now depends on `poi-ooxml` (Apache 2.0, version of the parent pom). DataCollector: `Launcher` resets
+`Manual Trigger` (false at now) also after a run that was due anyway (no unit test, the launcher is not testable).
+
+- Classes: a data source is any class inheriting from `Data Source`, a channel any class inheriting from `Channel`; a
+  target object is a readable object below a data source whose class has `Target`, `Target ID` or `Target Id` (the
+  first of these the class has). A data source below a data source is not part of the outer one's targets.
+- `GET datasources?site=` (site must be readable, else 404; filter = at or below the site). Each source additionally
+  has `hasManualTrigger` (the class has "Manual Trigger"). `enabled` and `manualTrigger` are booleans (false when
+  unset), `cycleMs` and `latestReportedHours` numbers or null, `timezone` the stored zone id or null,
+  `lastRun`/`nextRun` ISO in the server zone. `channels.total` = number of target objects, `overdue` = target objects
+  whose readout is overdue, `withoutTarget` = target objects with an empty or unparsable target. Sorted by the joined
+  `path`, then name, then id.
+- Note parsing: `OK...`, `ERROR[: msg]...`, `IDLE: <ts>`; the part after the last `" | next: "` is the next run.
+  `lastRunMessage` is null for a plain `ERROR`. Unparsable time stamps give null; unknown notes `lastRunState: null`.
+- `GET datasources/{id}` (400 `NOT_A_DATA_SOURCE` for other objects, 404 if not readable): `targets` in tree order.
+  Each entry additionally has `targetAttribute` (the attribute to `PUT` for "Ziel aendern") and `targetValue` (the
+  stored text). `channel` = the object itself if it is a channel, else its nearest channel ancestor below the source,
+  null if none. `path` = local names between the source and the object (both excluded). `targets[].attribute` is
+  `Value` when the target names no attribute; `missing: true` entries have `name: null`, `path: []`,
+  `className: null`.
+- `POST datasources/{id}/trigger`: body may be empty or `{}`. 403 `RIGHTS` without write right, 400 `INVALID_VALUE`
+  if the class has no "Manual Trigger", 400 `NOT_A_DATA_SOURCE`, 403 for API keys. Log action
+  `web:admin-datasource-trigger`.
+- `sources` on `GET objects/{id}` only for classes `Data` and `String Data`. Only objects below a data source count
+  (alarms and other classes with a "Target" are not sources). Entry: `{id, name, className, classLabel,
+  dataSource: {id, name}|null, attribute (default "Value"), targetAttribute}`.
+- Addition `GET objects/{id}/target-classes` -> `[{name, label, icon, targetAttribute, canCreate, fields}]`: the
+  classes with a target attribute allowed below the object (rules as E10.2 `classes`), empty if the object is not a
+  data source or below one. `fields` are E10.2 fields without value, leaving out the target attributes,
+  "Last Readout", passwords, files, HTML, GPS. The "Neuer Kanal mit Datenreihe" dialog uses them.
+- `POST objects/{parent}/target-object`: `attributes` are validated like `PUT attributes` (400 `INVALID_VALUE`);
+  empty values are skipped; unknown, target, password and file/HTML/GPS attributes are 400 `INVALID_VALUE`.
+  `row.unit` like `PUT .../settings`, set on the row **and** on its Clean Data. `row.period` default `PT15M`.
+  `row.cleanData` defaults to true. Errors: 422 `NOT_A_TARGET_CLASS`, 400 `CLASS_NOT_ALLOWED`, 403 `RIGHTS`, plain
+  400 for missing `className`/`name`/`row`/`row.parent`/`row.name`. Answer `201 {object, row, clean}`. On an error
+  after the first object was created, the created objects are deleted for good (log
+  `web:admin-target-object-rollback`) and the request fails (500).
+- Navigation: `GET /web/navigation` has `admin.datasources` and `admin.import`, both equal to `admin.objects`.
+
+**Import**
+- `POST import/files`: multipart `file`; type by file name (`.csv`, `.txt`, `.xlsx`, else 422 `BAD_FORMAT`); empty
+  file 400; above 20 MB 413 `{code: TOO_LARGE}`. Allowed for API keys. Answer additionally has `totalRows` (data rows
+  after the header rows) and `detected.thousandSeparator` (`"."`/`","` or null). `sheets` is null for CSV; for XLSX
+  `charset`, `delimiter`, `quote` are null and the first sheet is read. `rows` = the first 50 data rows as text
+  (XLSX numbers with a dot, dates as `yyyy-MM-dd HH:mm:ss`, `yyyy-MM-dd` or `HH:mm:ss`).
+- Detection: charset = BOM, else UTF-8 if valid, else `windows-1252`; delimiter of `;`, `,`, tab, `|` by consistent
+  field count (`;` first on a tie); header rows = rows before the first row with a date/time or number cell; decimal
+  separator by vote. `ISO` format is only detected for values containing `T`.
+- Addition `POST import/parse` `{token, sheet?, charset?, delimiter?, quote?, headerRows?, decimalSeparator?,
+  thousandSeparator?}` -> the upload answer (same `token`) read with these settings, missing ones detected.
+- Preview/import body: `delimiter` `"\t"` or `"tab"` for the tab; `quote: ""` = no quoting; missing
+  `delimiter`/`quote`/`charset` are detected, missing `headerRows` = 0, `decimalSeparator` = `.`, `thousandSeparator`
+  = none, `timezone` = server zone, `format` = `ISO`. Patterns are `java.time` patterns, resolved strictly
+  (`yyyy` works). XLSX date and number cells ignore format and separators. DST: gaps move forward, overlaps take the
+  earlier offset; two lines on the same instant: the later line wins.
+- Numbers: spaces (also no-break spaces) and the thousand separator are removed; another `.` or `,` makes the cell
+  invalid. LONG attributes need integral values. Target attributes must be DOUBLE, LONG or STRING.
+- Errors 422: `NO_TIMESTAMP`, `NO_TARGET` (also: time stamp column used as value column, a column or target used
+  twice, other attribute type), `TOO_LARGE` (> 50 value columns, > 500,000 values), `BAD_FORMAT` (charset, delimiter,
+  sheet, pattern, zone, separators); 404 `IMPORT_EXPIRED` (unknown, expired or other user's token). A `conflict` other
+  than `keep`/`overwrite` is a plain 400.
+- Preview: `errors[].line` is the 1-based file line (XLSX: row number), messages in English. Rows without write right
+  still show their counts. `target.unit` = display unit label (else input unit) or null.
+- Import: refused for API keys (403). Rows without write right are skipped (`allowed: false`, `reason: NO_RIGHT`).
+  Rows have `column`, `target`, `written`, `kept`, `failed`, `allowed`, `reason`. Sample note
+  `CSV Import by <account>[; <note>]`. Log action `web:admin-import` per target.
+- `recalculate: true`: derived dependents (E10.3 rule) of the written targets are reset from the earliest written time
+  stamp, dependents that are themselves import targets are left alone; log `web:admin-import-reset`.
+- Upload store: in memory per web service instance, at most 5 files per user, 60 minutes; a restart drops all tokens
+  (-> `IMPORT_EXPIRED`, the web app asks for the file again).

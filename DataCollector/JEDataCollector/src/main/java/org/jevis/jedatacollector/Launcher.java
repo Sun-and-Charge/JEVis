@@ -109,7 +109,10 @@ public class Launcher extends AbstractCliApp {
 
                         if (dueForRun) {
                             logger.info("DataSource {}:{} is ready.", object.getName(), id);
+                            Boolean manualTrigger = sampleHandler.getLastSample(object, DataCollectorTypes.DataSource.MANUAL_TRIGGER, false);
                             runDataSource(object, dataSource, true);
+                            /* a trigger set while the source was due anyway is used up by this run */
+                            if (Boolean.TRUE.equals(manualTrigger)) resetManualTrigger(object);
                         } else {
                             logger.info("DataSource {}:{} is not ready. Next run at: {}", object.getName(), id, nextRun);
                             if (plannedJobs.containsKey(id)) {
@@ -117,14 +120,7 @@ public class Launcher extends AbstractCliApp {
                                 if (manualTrigger) {
                                     logger.info("DataSource {}:{} has active manual trigger.", object.getName(), id);
                                     runDataSource(object, dataSource, true);
-                                    try {
-                                        JEVisAttribute attribute = object.getAttribute(DataCollectorTypes.DataSource.MANUAL_TRIGGER);
-                                        JEVisSample sample = attribute.buildSample(DateTime.now(), false);
-                                        sample.commit();
-                                    } catch (Exception e) {
-                                        logger.error("Could not disable manual trigger for datasource {}:{}", object.getName(), id);
-                                        removeJob(object);
-                                    }
+                                    resetManualTrigger(object);
                                 } else {
                                     removeJob(object);
                                 }
@@ -148,6 +144,20 @@ public class Launcher extends AbstractCliApp {
 
         logger.info("---------------------finish------------------------");
 
+    }
+
+    /**
+     * Writes "Manual Trigger" = false after a run, so the trigger does not start the source again in the next cycle.
+     */
+    private void resetManualTrigger(JEVisObject object) {
+        try {
+            JEVisAttribute attribute = object.getAttribute(DataCollectorTypes.DataSource.MANUAL_TRIGGER);
+            JEVisSample sample = attribute.buildSample(DateTime.now(), false);
+            sample.commit();
+        } catch (Exception e) {
+            logger.error("Could not disable manual trigger for datasource {}:{}", object.getName(), object.getID());
+            removeJob(object);
+        }
     }
 
     private void runDataSource(JEVisObject object, DataSource dataSource, boolean finish) {

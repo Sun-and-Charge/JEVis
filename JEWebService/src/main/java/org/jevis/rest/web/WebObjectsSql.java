@@ -212,6 +212,11 @@ final class WebObjectsSql implements WebObjects.Env {
     }
 
     @Override
+    public Set<Long> timestamps(long id, String attribute, DateTime from, DateTime until) throws Exception {
+        return new HashSet<>(ds.getSampleTable().getTimestamps(id, attribute, from, until));
+    }
+
+    @Override
     public Map<Long, String> latestValues(Collection<Long> ids, String attribute) throws Exception {
         Map<Long, String> result = new HashMap<>();
         if (ids.isEmpty()) return result;
