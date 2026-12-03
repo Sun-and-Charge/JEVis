@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- False positives of the OWASP dependency-check, see docs/LICENSE-AUDIT.md ("Vulnerability check").
+     Use: mvn org.owasp:dependency-check-maven:aggregate -DsuppressionFile=docs/dependency-check-suppressions.xml -->
+<suppressions xmlns="https://jeremylong.github.io/DependencyCheck/dependency-suppression.1.3.xsd">
+    <suppress>
+        <notes>JEVis' own data collector parser modules; the CVEs belong to unrelated products with similar names
+            (EDM Informatics E-invoice, the Go library jsonparser).</notes>
+        <packageUrl regex="true">^pkg:maven/org\.jevis/(EInvoiceParser|JSONParser)@.*$</packageUrl>
+        <cve>CVE-2023-5443</cve>
+        <cve>CVE-2020-35381</cve>
+        <cve>CVE-2026-32285</cve>
+    </suppress>
+</suppressions>

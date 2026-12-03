@@ -20,13 +20,13 @@
  */
 package org.jevis.jeconfig.plugin.dashboard.widget;
 
+import javafx.scene.control.TextField;
 import com.fasterxml.jackson.databind.node.ObjectNode;
 import com.google.common.util.concurrent.AtomicDouble;
-import com.jfoenix.controls.JFXTextField;
 import eu.hansolo.tilesfx.Tile;
 import eu.hansolo.tilesfx.TileBuilder;
 import eu.hansolo.tilesfx.chart.ChartData;
-import eu.hansolo.tilesfx.chart.RadarChart;
+import eu.hansolo.tilesfx.chart.RadarChartMode;
 import javafx.application.Platform;
 import javafx.beans.property.DoubleProperty;
 import javafx.beans.property.SimpleDoubleProperty;
@@ -103,9 +103,9 @@ public class NetGraphWidget extends Widget implements DataModelWidget {
 
         netGraph = TileBuilder.create().skinType(Tile.SkinType.RADAR_CHART)
                 .prefSize(150, 150)
-                .radarChartMode(RadarChart.Mode.POLYGON)
+                .radarChartMode(RadarChartMode.POLYGON)
                 .startFromZero(false)
-                .minValue(10)
+                .minValue(0)
                 .autoScale(false)
                 .animated(false)
                 .gradientStops(new Stop(0.00000, Color.TRANSPARENT),
@@ -293,19 +293,20 @@ public class NetGraphWidget extends Widget implements DataModelWidget {
         netGraph.setBackgroundColor(this.config.getBackgroundColor());
         netGraph.setTitle("");
         netGraph.setForegroundBaseColor(this.config.getFontColor());
+        /* J25.5: the scale starts at 0; with the fixed minimum 10 smaller values were not drawn */
         if (!netGraphPojo.isInPercent()) {
             netGraph.setMaxValue(netGraphPojo.getMax());
-            netGraph.setMinValue(10);
+            netGraph.setMinValue(0);
         } else {
             netGraph.setMaxValue(100);
-            netGraph.setMinValue(10);
+            netGraph.setMinValue(0);
         }
         switch (netGraphPojo.getSkin()) {
             case SECTOR:
-                netGraph.setRadarChartMode(RadarChart.Mode.SECTOR);
+                netGraph.setRadarChartMode(RadarChartMode.SECTOR);
                 break;
             case POLYGON:
-                netGraph.setRadarChartMode(RadarChart.Mode.POLYGON);
+                netGraph.setRadarChartMode(RadarChartMode.POLYGON);
                 break;
         }
 
@@ -358,14 +359,16 @@ public class NetGraphWidget extends Widget implements DataModelWidget {
                     && event.getClickCount() == 1 && !event.isShiftDown()) {
                 int row = 0;
 
-                Alert alert = new Alert(Alert.AlertType.INFORMATION);
+                org.jevis.jeconfig.application.ui.SucDialog<ButtonType> alert = org.jevis.jeconfig.application.ui.SucDialog.result(
+                        org.jevis.jeconfig.application.navigation.PluginSidebar.text("plugin.dashboard.calc.title", "Werte der Berechnung", "Calculation inputs"),
+                        null, org.jevis.jeconfig.application.ui.SucDialog.Size.M);
                 GridPane gp = new GridPane();
                 gp.setHgap(4);
                 gp.setVgap(8);
                 for (ChartDataRow chartDataRow : sampleHandler.getChartDataRows()) {
                     if (chartDataRow.isCalculation()) {
                         try {
-                            alert.setHeaderText(CalcMethods.getTranslatedFormula(chartDataRow.getCalculationObject()));
+                            alert.setDescription(CalcMethods.getTranslatedFormula(chartDataRow.getCalculationObject()));
 
                             CalcJobFactory calcJobCreator = new CalcJobFactory();
 
@@ -384,7 +387,7 @@ public class NetGraphWidget extends Widget implements DataModelWidget {
                                     objectName.setText(calcInputObject.getValueAttribute().getObject().getName());
                                 }
 
-                                JFXTextField field = new JFXTextField();
+                                TextField field = new TextField();
                                 field.setMinWidth(240);
                                 Double value = Double.NaN;
                                 DateTime date = new DateTime();
@@ -414,7 +417,6 @@ public class NetGraphWidget extends Widget implements DataModelWidget {
                 }
                 if (!gp.getChildren().isEmpty()) {
                     alert.getDialogPane().setContent(gp);
-                    TopMenu.applyActiveTheme(alert.getDialogPane().getScene());
                     alert.showAndWait();
                 }
 

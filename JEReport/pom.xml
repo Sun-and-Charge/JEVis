@@ -71,8 +71,9 @@
         </dependency>
         <dependency>
             <groupId>org.jodconverter</groupId>
-            <artifactId>jodconverter-local</artifactId>
-            <version>4.4.8</version>
+            <!-- with the LibreOffice UNO libraries (MPL 2.0) instead of the old OpenOffice 4.1 ones -->
+            <artifactId>jodconverter-local-lo</artifactId>
+            <version>5.1.1</version>
         </dependency>
         <dependency>
             <groupId>org.apache.poi</groupId>

@@ -20,8 +20,9 @@
  */
 package org.jevis.jeconfig.plugin.notes;
 
-import com.jfoenix.controls.*;
-import com.sun.javafx.scene.control.skin.TableViewSkin;
+import org.controlsfx.control.ToggleSwitch;
+import org.jevis.jeconfig.application.tools.ColumnAutoFit;
+
 import javafx.application.Platform;
 import javafx.beans.property.*;
 import javafx.beans.value.ChangeListener;
@@ -75,16 +76,7 @@ public class NotesPlugin implements Plugin {
     private static final Logger logger = LogManager.getLogger(NotesPlugin.class);
     public static String PLUGIN_NAME = "Notes Plugin";
     public static String NOTES_CLASS = "Data Notes";
-    private static Method columnToFitMethod;
 
-    static {
-        try {
-            columnToFitMethod = TableViewSkin.class.getDeclaredMethod("resizeColumnToFitContent", TableColumn.class, int.class);
-            columnToFitMethod.setAccessible(true);
-        } catch (NoSuchMethodException e) {
-            e.printStackTrace();
-        }
-    }
 
     private final JEVisDataSource ds;
     private final String title;
@@ -97,15 +89,16 @@ public class NotesPlugin implements Plugin {
 
     private final TableView<NotesRow> tableView = new TableView<>();
     private final NumberFormat numberFormat = NumberFormat.getNumberInstance(I18n.getInstance().getLocale());
-    private final JFXDatePicker startDatePicker = new JFXDatePicker();
-    private final JFXDatePicker endDatePicker = new JFXDatePicker();
+    private final DatePicker startDatePicker = new DatePicker();
+    private final DatePicker endDatePicker = new DatePicker();
     private final boolean init = false;
-    private final JFXComboBox<TimeFrame> timeFrameComboBox;
+    private final ComboBox<TimeFrame> timeFrameComboBox;
     ObservableList<NotesRow> data = FXCollections.observableArrayList();
     FilteredList<NotesRow> filteredData = new FilteredList<>(data);
     BooleanProperty searchInNote = new SimpleBooleanProperty(false);
     BooleanProperty searchInUser = new SimpleBooleanProperty(false);
     BooleanProperty searchInDataRow = new SimpleBooleanProperty(false);
+    BooleanProperty searchInTag = new SimpleBooleanProperty(true);
     StringProperty searchTextProperty = new SimpleStringProperty("");
     ObservableList<String> selectedTags = FXCollections.observableArrayList();
     ObservableList<String> allTags = FXCollections.observableArrayList();
@@ -148,7 +141,7 @@ public class NotesPlugin implements Plugin {
         for (TableColumn<NotesRow, ?> column : tableView.getColumns()) {
             try {
                 if (tableView.getSkin() != null && !TableColumnStateStore.hasStoredWidth(column)) {
-                    columnToFitMethod.invoke(tableView.getSkin(), column, -1);
+                    ColumnAutoFit.fit(tableView, column);
                 }
             } catch (Exception e) {
             }
@@ -160,7 +153,7 @@ public class NotesPlugin implements Plugin {
         gridPane.setPadding(new Insets(12));
         gridPane.setHgap(12);
 
-        JFXTextField searchbar = new JFXTextField();
+        TextField searchbar = new TextField();
         searchbar.setPromptText(I18n.getInstance().getString("plugin.notes.search.prompt"));
         searchbar.setMinWidth(250);
 
@@ -170,17 +163,17 @@ public class NotesPlugin implements Plugin {
 
 
         Label filterLabel = new Label(I18n.getInstance().getString("plugin.notes.search.filterlabel"));
-        JFXToggleButton toggleUser = new JFXToggleButton();
+        ToggleSwitch toggleUser = new ToggleSwitch();
         toggleUser.setText(I18n.getInstance().getString("plugin.notes.search.toggle.user"));
         toggleUser.setSelected(true);
-        JFXToggleButton toggleNote = new JFXToggleButton();
+        ToggleSwitch toggleNote = new ToggleSwitch();
         toggleNote.setText(I18n.getInstance().getString("plugin.notes.search.toggle.note"));
         toggleNote.setSelected(true);
-        JFXToggleButton toggleDR = new JFXToggleButton();
+        ToggleSwitch toggleDR = new ToggleSwitch();
         toggleDR.setText(I18n.getInstance().getString("plugin.notes.search.toggle.data"));
         toggleDR.setSelected(true);
 
-        JFXToggleButton toggleTag = new JFXToggleButton();
+        ToggleSwitch toggleTag = new ToggleSwitch();
         toggleTag.setText(I18n.getInstance().getString("plugin.notes.search.toggle.tag"));
         toggleTag.setSelected(true);
 
@@ -188,6 +181,9 @@ public class NotesPlugin implements Plugin {
         searchInUser = toggleUser.selectedProperty();
         searchInNote = toggleNote.selectedProperty();
         searchInDataRow = toggleDR.selectedProperty();
+        /* the tag switch was shown but not used by the filter */
+        searchInTag = toggleTag.selectedProperty();
+        searchInTag.addListener((observable, oldValue, newValue) -> filter());
 
         searchTextProperty.addListener((observable, oldValue, newValue) -> {
             filter();
@@ -221,6 +217,8 @@ public class NotesPlugin implements Plugin {
         HBox hBox = new HBox();
         hBox.setFillHeight(true);
         hBox.setAlignment(Pos.CENTER_LEFT);
+        /* J25.5: gaps between the switches, otherwise the labels run into each other */
+        hBox.setSpacing(18);
         hBox.getChildren().addAll(filterLabel, toggleUser, toggleNote, toggleDR, toggleTag);
 
         Region spacer = new Region();
@@ -263,7 +261,7 @@ public class NotesPlugin implements Plugin {
         cm.getItems().addAll(selectAllMenuItem, deselectAllMenuItem);
 
         activeTags.forEach((tagKey, tagAktiv) -> {
-            JFXCheckBox cb = new JFXCheckBox(tagKey);
+            CheckBox cb = new CheckBox(tagKey);
             cb.selectedProperty().bindBidirectional(tagAktiv);
             //cb.setSelected(tagAktiv.get());
             cb.setOnAction(event -> {
@@ -274,7 +272,7 @@ public class NotesPlugin implements Plugin {
             cm.getItems().add(cmi);
         });
 
-        JFXButton tagButton = new JFXButton(I18n.getInstance().getString("plugin.notes.contextmenu.tags"));
+        Button tagButton = new Button(I18n.getInstance().getString("plugin.notes.contextmenu.tags"));
         tagButton.setContextMenu(cm);
         tagButton.setOnAction(event -> {
             cm.show(tagButton, Side.BOTTOM, 0, 0);
@@ -334,6 +332,10 @@ public class NotesPlugin implements Plugin {
                             }
 
                             if (searchInNote.get() && notesRow.getNote().contains(searchTextProperty.get())) {
+                                return true;
+                            }
+
+                            if (searchInTag.get() && notesRow.getTags().stream().anyMatch(tag -> tag.getName().contains(searchTextProperty.get()))) {
                                 return true;
                             }
                         } catch (Exception ex) {
@@ -446,20 +448,17 @@ public class NotesPlugin implements Plugin {
 
     private void restartExecutor() {
         try {
-            Alert alert = new Alert(Alert.AlertType.INFORMATION);
-            alert.setContentText(I18n.getInstance().getString("plugin.alarms.info.wait"));
-            alert.show();
+            org.jevis.jeconfig.application.ui.Notify.info(I18n.getInstance().getString("plugin.alarms.info.wait"));
             JEConfig.getStatusBar().startProgressJob("stoppingAlarms", runningUpdateTaskList.size(), I18n.getInstance().getString("plugin.alarms.message.stoppingthreads"));
 
             JEConfig.getStatusBar().stopTasks(NotesPlugin.class.getName());
             this.runningUpdateTaskList.clear();
             JEConfig.getStatusBar().finishProgressJob("stoppingAlarms", I18n.getInstance().getString("plugin.alarms.message.stoppedall"));
 
-            alert.close();
         } catch (Exception ex) {
             logger.error(ex);
         }
-    }    //    private ObservableList<AlarmRow> alarmRows = FXCollections.observableArrayList();    private final JFXComboBox<TimeFrame> timeFrameComboBox = getTimeFrameComboBox();
+    }    //    private ObservableList<AlarmRow> alarmRows = FXCollections.observableArrayList();    private final ComboBox<TimeFrame> timeFrameComboBox = getTimeFrameComboBox();
 
     private void createColumns() {
         TableColumn<NotesRow, DateTime> dateColumn = new TableColumn<>(I18n.getInstance().getString("plugin.notes.table.date"));
@@ -535,7 +534,7 @@ public class NotesPlugin implements Plugin {
                         super.startEdit();
 
                         NotesRow tableSample = (NotesRow) getTableRow().getItem();
-                        JFXTextArea jfxTextArea = new JFXTextArea(tableSample.getNoteProperty().get());
+                        TextArea jfxTextArea = new TextArea(tableSample.getNoteProperty().get());
                         jfxTextArea.setWrapText(true);
                         jfxTextArea.setPrefRowCount(8);
                         jfxTextArea.focusedProperty().addListener((observable, oldValue, newValue) -> {
@@ -843,6 +842,7 @@ public class NotesPlugin implements Plugin {
         });
 
 
+        tableView.getSelectionModel().selectedItemProperty().addListener((o, a, b) -> newB.setDisable(b == null));
         tableView.setOnMousePressed(new EventHandler<MouseEvent>() {
             @Override
             public void handle(MouseEvent event) {
@@ -859,20 +859,11 @@ public class NotesPlugin implements Plugin {
 
         delete.setOnAction(event ->
         {
-            Alert alert = new Alert(Alert.AlertType.CONFIRMATION);
-            alert.setTitle(I18n.getInstance().getString("plugin.note.delete.title"));
-            alert.setHeaderText(I18n.getInstance().getString("plugin.note.delete.message"));
-            //alert.setContentText("Before : ");
-
-            ButtonType buttonYes = new ButtonType(I18n.getInstance().getString("plugin.note.delete.delete"));
-            alert.getButtonTypes().clear();
-            alert.getButtonTypes().addAll(buttonYes, ButtonType.CANCEL);
-
-            Button noButton = (Button) alert.getDialogPane().lookupButton(ButtonType.CANCEL);
-            noButton.setDefaultButton(true);
-
-            final Optional<ButtonType> result = alert.showAndWait();
-            if (result.get() == buttonYes) {
+            int count = tableView.getSelectionModel().getSelectedItems().size();
+            if (count > 0 && org.jevis.jeconfig.application.ui.Confirm.ask(count == 1 ? org.jevis.jeconfig.application.navigation.PluginSidebar.text("plugin.note.delete.question.one", "Notiz löschen?", "Delete the note?")
+                            : String.format(org.jevis.jeconfig.application.navigation.PluginSidebar.text("plugin.note.delete.question.many", "%s Notizen löschen?", "Delete %s notes?"), count),
+                    org.jevis.jeconfig.application.navigation.PluginSidebar.text("plugin.note.delete.consequence", "Die Notizen werden aus den Datenreihen entfernt.", "The notes are removed from the rows."),
+                    org.jevis.jeconfig.application.navigation.PluginSidebar.text("dialog.ui.delete", "Löschen", "Delete"), true)) {
                 tableView.getSelectionModel().getSelectedItems().forEach(notesRow -> {
                     notesRow.delete();
                     data.remove(notesRow);
@@ -924,12 +915,12 @@ public class NotesPlugin implements Plugin {
     private void addNote() {
         NotePane notePane = new NotePane(allTags, ds, Optional.ofNullable(tableView.getSelectionModel().getSelectedItem()));
 
-        ButtonType okButtonType = new ButtonType(I18n.getInstance().getString("plugin.note.pane.ok"), ButtonBar.ButtonData.APPLY);
+        ButtonType okButtonType = new ButtonType(org.jevis.jeconfig.application.navigation.PluginSidebar.text("dialog.ui.save", "Speichern", "Save"), ButtonBar.ButtonData.OTHER);
         ButtonType cancelButtonType = new ButtonType(I18n.getInstance().getString("plugin.note.pane.cancel"), ButtonBar.ButtonData.CANCEL_CLOSE);
 
 
-        //JFXButton okButton = new JFXButton(I18n.getInstance().getString("plugin.note.pane.ok"));
-        //JFXButton cancelButton = new JFXButton(I18n.getInstance().getString("plugin.note.pane.cancel"));
+        //Button okButton = new Button(I18n.getInstance().getString("plugin.note.pane.ok"));
+        //Button cancelButton = new Button(I18n.getInstance().getString("plugin.note.pane.cancel"));
 
         notePane.getDialogPane().getButtonTypes().setAll(okButtonType, cancelButtonType);
 
@@ -956,6 +947,7 @@ public class NotesPlugin implements Plugin {
         //Dialog.getDialogPane().setContent(vBox);
 
         final Button btOk = (Button) notePane.getDialogPane().lookupButton(okButtonType);
+        btOk.getStyleClass().add("primary");
         final Button btCancel = (Button) notePane.getDialogPane().lookupButton(cancelButtonType);
 
         btOk.setOnAction(event1 -> {
@@ -984,8 +976,8 @@ public class NotesPlugin implements Plugin {
         }
     };
 
-    private JFXComboBox<TimeFrame> getTimeFrameComboBox() {
-        JFXComboBox<TimeFrame> box = new JFXComboBox<>();
+    private ComboBox<TimeFrame> getTimeFrameComboBox() {
+        ComboBox<TimeFrame> box = new ComboBox<>();
 
         final String today = I18n.getInstance().getString("plugin.graph.changedate.buttontoday");
         final String yesterday = I18n.getInstance().getString("plugin.graph.changedate.buttonyesterday");

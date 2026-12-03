@@ -21,7 +21,7 @@ package org.jevis.commons.json;
 
 import com.fasterxml.jackson.core.JsonProcessingException;
 
-import javax.xml.bind.annotation.XmlElement;
+import jakarta.xml.bind.annotation.XmlElement;
 import java.util.ArrayList;
 import java.util.List;
 

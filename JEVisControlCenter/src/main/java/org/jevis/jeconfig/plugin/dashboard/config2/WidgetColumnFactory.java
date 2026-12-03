@@ -20,8 +20,8 @@
  */
 package org.jevis.jeconfig.plugin.dashboard.config2;
 
-import com.jfoenix.controls.JFXButton;
-import com.jfoenix.controls.JFXTextField;
+import javafx.scene.control.Button;
+import javafx.scene.control.TextField;
 import javafx.beans.property.SimpleObjectProperty;
 import javafx.beans.property.SimpleStringProperty;
 import javafx.beans.value.ChangeListener;
@@ -187,14 +187,15 @@ public class WidgetColumnFactory {
                 TableCell<Widget, Widget> cell = new TableCell<Widget, Widget>() {
                     @Override
                     protected void updateItem(Widget item, boolean empty) {
+                        super.updateItem(item, empty);
 
 
                         if (empty || item == null) {
                             setText(null);
                             setGraphic(null);
                         } else {
-                            JFXButton downButton = new JFXButton("", JEConfig.getSVGImage(Icon.ARROW_DOWN, 15, 15));
-                            JFXButton upButton = new JFXButton("", JEConfig.getSVGImage(Icon.ARROW_UP, 15, 15));
+                            Button downButton = new Button("", JEConfig.getSVGImage(Icon.ARROW_DOWN, 15, 15));
+                            Button upButton = new Button("", JEConfig.getSVGImage(Icon.ARROW_UP, 15, 15));
 
                             upButton.setOnAction(event -> {
                                 if (table.getSelectionModel().getSelectedItems().contains(item)) {
@@ -265,6 +266,7 @@ public class WidgetColumnFactory {
                 TableCell<Widget, Integer> cell = new TableCell<Widget, Integer>() {
                     @Override
                     protected void updateItem(Integer item, boolean empty) {
+                        super.updateItem(item, empty);
                         if (item != null && !empty) {
                             setText(item.toString());
                         } else {
@@ -309,13 +311,14 @@ public class WidgetColumnFactory {
                 TableCell<Widget, Widget> cell = new TableCell<Widget, Widget>() {
                     @Override
                     protected void updateItem(Widget item, boolean empty) {
+                        super.updateItem(item, empty);
 
 
                         if (empty || item == null) {
                             setText(null);
                             setGraphic(null);
                         } else {
-                            JFXButton button = new JFXButton("", JEConfig.getSVGImage(Icon.SETTINGS, 15, 15));
+                            Button button = new Button("", JEConfig.getSVGImage(Icon.SETTINGS, 15, 15));
 
                             button.setOnAction(event -> {
                                 item.openConfig();
@@ -366,6 +369,7 @@ public class WidgetColumnFactory {
                 TableCell<Widget, String> cell = new TableCell<Widget, String>() {
                     @Override
                     protected void updateItem(String item, boolean empty) {
+                        super.updateItem(item, empty);
                         if (item != null && !empty) {
                             try {
                                 ImageView icon = ((Widget) getTableRow().getItem()).getImagePreview();
@@ -432,8 +436,9 @@ public class WidgetColumnFactory {
                 TableCell<Widget, String> cell = new TableCell<Widget, String>() {
                     @Override
                     protected void updateItem(String item, boolean empty) {
+                        super.updateItem(item, empty);
                         if (item != null && !empty) {
-                            JFXTextField textField = new JFXTextField(item);
+                            TextField textField = new TextField(item);
 
                             textField.textProperty().addListener((observable, oldValue, newValue) -> {
                                 setWidgetTitle(textField.getText(), (Widget) getTableRow().getItem());
@@ -493,6 +498,7 @@ public class WidgetColumnFactory {
                 TableCell<Widget, Color> cell = new TableCell<Widget, Color>() {
                     @Override
                     protected void updateItem(Color item, boolean empty) {
+                        super.updateItem(item, empty);
                         if (item != null && !empty) {
                             ColorPickerAdv colorPicker = new ColorPickerAdv();
                             colorPicker.setMaxWidth(100d);
@@ -546,6 +552,7 @@ public class WidgetColumnFactory {
                 TableCell<Widget, Color> cell = new TableCell<Widget, Color>() {
                     @Override
                     protected void updateItem(Color item, boolean empty) {
+                        super.updateItem(item, empty);
                         if (item != null && !empty) {
 //                            ColorPicker colorPicker = new ColorPicker(item);
 //                            colorPicker.setMaxWidth(100d);
@@ -606,8 +613,9 @@ public class WidgetColumnFactory {
                 TableCell<Widget, Double> cell = new TableCell<Widget, Double>() {
                     @Override
                     protected void updateItem(Double item, boolean empty) {
+                        super.updateItem(item, empty);
                         if (item != null && !empty) {
-                            JFXTextField textField = buildDoubleTextField(item.toString());
+                            TextField textField = buildDoubleTextField(item.toString());
                             textField.textProperty().addListener((observable, oldValue, newValue) -> {
                                 try {
                                     setWidgetXPosition(textField, (Widget) getTableRow().getItem());
@@ -659,9 +667,10 @@ public class WidgetColumnFactory {
                 TableCell<Widget, Double> cell = new TableCell<Widget, Double>() {
                     @Override
                     protected void updateItem(Double item, boolean empty) {
+                        super.updateItem(item, empty);
                         setGraphic(null);
                         if (item != null && !empty) {
-                            JFXTextField textField = buildDoubleTextField(item.toString());
+                            TextField textField = buildDoubleTextField(item.toString());
                             textField.textProperty().addListener((observable, oldValue, newValue) -> {
                                 try {
                                     setWidgetYPosition(textField, (Widget) getTableRow().getItem());
@@ -709,9 +718,10 @@ public class WidgetColumnFactory {
                 TableCell<Widget, Double> cell = new TableCell<Widget, Double>() {
                     @Override
                     protected void updateItem(Double item, boolean empty) {
+                        super.updateItem(item, empty);
 
                         if (item != null && !empty) {
-                            JFXTextField textField = buildDoubleTextField(item.toString());
+                            TextField textField = buildDoubleTextField(item.toString());
                             textField.textProperty().addListener((observable, oldValue, newValue) -> {
                                 try {
                                     setWidgetWidth(textField, (Widget) getTableRow().getItem());
@@ -872,8 +882,8 @@ public class WidgetColumnFactory {
     }
 
 
-    private JFXTextField buildDoubleTextField(String text) {
-        JFXTextField textField = new JFXTextField(text);
+    private TextField buildDoubleTextField(String text) {
+        TextField textField = new TextField(text);
         textField.focusedProperty().addListener(WidgetColumnFactory.this.focusListener);
         textField.setMaxWidth(this.numberColumDefaultSize);
         return textField;
@@ -887,8 +897,9 @@ public class WidgetColumnFactory {
                 TableCell<Widget, Double> cell = new TableCell<Widget, Double>() {
                     @Override
                     protected void updateItem(Double item, boolean empty) {
+                        super.updateItem(item, empty);
                         if (item != null && !empty) {
-                            JFXTextField textField = buildDoubleTextField(item.toString());
+                            TextField textField = buildDoubleTextField(item.toString());
 
                             textField.textProperty().addListener((observable, oldValue, newValue) -> {
                                 try {

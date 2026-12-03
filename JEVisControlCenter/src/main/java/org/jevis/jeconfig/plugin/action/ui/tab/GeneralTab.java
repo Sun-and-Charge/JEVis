@@ -19,9 +19,9 @@
  */
 package org.jevis.jeconfig.plugin.action.ui.tab;
 
-import com.jfoenix.controls.JFXComboBox;
-import com.jfoenix.controls.JFXDatePicker;
-import com.jfoenix.controls.JFXTextField;
+import javafx.scene.control.ComboBox;
+import javafx.scene.control.DatePicker;
+import javafx.scene.control.TextField;
 import javafx.beans.binding.Bindings;
 import javafx.beans.value.ChangeListener;
 import javafx.beans.value.ObservableValue;
@@ -51,8 +51,8 @@ import java.util.Optional;
 
 public class GeneralTab extends Tab {
     private static final Logger logger = LogManager.getLogger(GeneralTab.class);
-    private final JFXDatePicker f_plannedDate = new JFXDatePicker();
-    private final JFXDatePicker f_doneDate = new JFXDatePicker();
+    private final DatePicker f_plannedDate = new DatePicker();
+    private final DatePicker f_doneDate = new DatePicker();
     //private ActionData names = new ActionData();
     private final Label l_Note = new Label();
     private final Label l_Description = new Label();
@@ -69,27 +69,27 @@ public class GeneralTab extends Tab {
     private final Label l_statusTags = new Label();
     private final Label l_fieldTags = new Label();
     private final Region col3Spacer = new Region();
-    private final JFXTextField f_savingYear = new JFXTextField();
-    private final JFXTextField f_Investment = new JFXTextField();
-    private final JFXTextField f_ActionNr = new JFXTextField();
-    private final JFXTextField f_Title = new JFXTextField();
-    private final JFXTextField f_Responsible = new JFXTextField();
+    private final TextField f_savingYear = new TextField();
+    private final TextField f_Investment = new TextField();
+    private final TextField f_ActionNr = new TextField();
+    private final TextField f_Title = new TextField();
+    private final TextField f_Responsible = new TextField();
     private final TextArea f_Description = new TextArea();
     private final TextArea f_NoteBewertet = new TextArea();
-    private final JFXComboBox<String> f_statusTags;
+    private final ComboBox<String> f_statusTags;
     private final CheckComboBox<String> f_fieldTags;
     //private JFXCheckComboBox f_fieldTags2;
-    private final JFXTextField f_Attachment = new JFXTextField();
+    private final TextField f_Attachment = new TextField();
     private final TextArea f_Note = new TextArea();
     private final TextArea f_NoteEnergiefluss = new TextArea();
     private final Label l_seu = new Label(I18n.getInstance().getString("actionform.editor.tab.general.seu"));
     private final Label l_FromUser = new Label(I18n.getInstance().getString("plugin.action.fromuser"));
-    private final JFXTextField f_FromUser = new JFXTextField();
+    private final TextField f_FromUser = new TextField();
     private final Label l_CreateDate = new Label(I18n.getInstance().getString("plugin.action.created"));  //
-    private final JFXDatePicker f_CreateDate = new JFXDatePicker();
+    private final DatePicker f_CreateDate = new DatePicker();
     private final Label l_distributor = new Label(I18n.getInstance().getString("plugin.action.distributor"));
-    private final JFXTextField f_distributor = new JFXTextField();
-    private JFXComboBox<String> f_sueTags = new JFXComboBox<>();
+    private final TextField f_distributor = new TextField();
+    private ComboBox<String> f_sueTags = new ComboBox<>();
 
     {
         f_NoteBewertet.setWrapText(true);
@@ -131,9 +131,9 @@ public class GeneralTab extends Tab {
         //Bindings.bindBidirectional(f_ActionNr.textProperty(), data.nr, sdfs);
 
 
-        f_statusTags = new JFXComboBox<>(actionPlan.getStatustags());
+        f_statusTags = new ComboBox<>(actionPlan.getStatustags());
         f_fieldTags = new CheckComboBox<>(actionPlan.getFieldsTags());
-        f_sueTags = new JFXComboBox<>(actionPlan.significantEnergyUseTags());
+        f_sueTags = new ComboBox<>(actionPlan.significantEnergyUseTags());
         //f_mediaTags.setCellFactory();
 
         ObservableList<CheckBoxData> f_fieldTags2Data = FXCollections.observableArrayList();
@@ -244,7 +244,7 @@ public class GeneralTab extends Tab {
 
 
         // f_savingYear.setTextFormatter(new TextFormatter(new UnitDoubleConverter()));
-        JFXTextField l_savingsUnitLabel = new JFXTextField("€");
+        TextField l_savingsUnitLabel = new TextField("€");
         l_savingsUnitLabel.setEditable(false);
         l_savingsUnitLabel.setPrefWidth(25);
         HBox savingsBox = new HBox(f_savingYear, l_savingsUnitLabel);
@@ -252,7 +252,7 @@ public class GeneralTab extends Tab {
         f_savingYear.setAlignment(Pos.BASELINE_RIGHT);
 
 
-        JFXTextField l_investmentUnitLabel = new JFXTextField("€");
+        TextField l_investmentUnitLabel = new TextField("€");
         l_investmentUnitLabel.setEditable(false);
         l_investmentUnitLabel.setPrefWidth(25);
         HBox investBox = new HBox(f_Investment, l_investmentUnitLabel);
@@ -277,96 +277,46 @@ public class GeneralTab extends Tab {
 
         });
 
-        add(gridPane, 1, 1, 1, 1, Priority.NEVER, l_ActionNr);
-        add(gridPane, 1, 2, 1, 1, Priority.NEVER, l_Title);
-        add(gridPane, 1, 3, 1, 1, Priority.NEVER, l_Responsible);
-        add(gridPane, 1, 4, 1, 1, Priority.NEVER, l_CreateDate);
-        add(gridPane, 1, 5, 1, 1, Priority.NEVER, l_plannedDate);
-        add(gridPane, 1, 6, 1, 1, Priority.NEVER, l_doneDate);
-        // add(gridPane, 1, 7, 1, 1, Priority.NEVER, l_distributor);
-
-        add(gridPane, 2, 1, 1, 1, Priority.SOMETIMES, f_ActionNr);
-        add(gridPane, 2, 2, 1, 1, Priority.SOMETIMES, f_Title);
-        add(gridPane, 2, 3, 1, 1, Priority.SOMETIMES, f_Responsible);
-        add(gridPane, 2, 4, 1, 1, Priority.SOMETIMES, f_CreateDate);
-        add(gridPane, 2, 5, 1, 1, Priority.SOMETIMES, f_plannedDate);
-        add(gridPane, 2, 6, 1, 1, Priority.SOMETIMES, f_doneDate);
-        //add(gridPane, 2, 7, 1, 1, Priority.NEVER, f_distributor);
-
-        add(gridPane, 1, 8, 2, 1, Priority.SOMETIMES, l_Description);
-        add(gridPane, 1, 9, 2, 1, Priority.SOMETIMES, f_Description);
-        add(gridPane, 1, 10, 2, 1, Priority.SOMETIMES, l_NoteBewertet);
-        add(gridPane, 1, 11, 2, 1, Priority.SOMETIMES, f_NoteBewertet);
-
-        //Spacer column
-        gridPane.add(col3Spacer, 3, 1);
-
-        add(gridPane, 4, 1, 1, 1, Priority.SOMETIMES, l_statusTags);
-        add(gridPane, 4, 2, 1, 1, Priority.SOMETIMES, l_fieldTags);
-        add(gridPane, 4, 3, 1, 1, Priority.SOMETIMES, l_seu);
-        add(gridPane, 4, 4, 1, 1, Priority.SOMETIMES, l_FromUser);
-        add(gridPane, 4, 5, 1, 1, Priority.SOMETIMES, l_changeKost);
-        add(gridPane, 4, 6, 1, 1, Priority.SOMETIMES, l_Investment);
-        add(gridPane, 4, 7, 1, 1, Priority.SOMETIMES, l_Attachment);
-
-        add(gridPane, 5, 1, 1, 1, Priority.SOMETIMES, f_statusTags);
-        add(gridPane, 5, 2, 1, 1, Priority.SOMETIMES, f_fieldTags);//f_fieldTags2);
-        add(gridPane, 5, 3, 1, 1, Priority.SOMETIMES, f_sueTags);
-        add(gridPane, 5, 4, 1, 1, Priority.SOMETIMES, f_FromUser);
-        add(gridPane, 5, 5, 1, 1, Priority.SOMETIMES, savingsBox);//f_Investment
-        add(gridPane, 5, 6, 1, 1, Priority.SOMETIMES, investBox);//f_savings
-        add(gridPane, 5, 7, 1, 1, Priority.SOMETIMES, f_Attachment);
-
-        add(gridPane, 4, 8, 2, 1, Priority.SOMETIMES, l_NoteEnergiefluss);
-        add(gridPane, 4, 9, 2, 1, Priority.SOMETIMES, f_NoteEnergiefluss);
-        add(gridPane, 4, 10, 2, 1, Priority.SOMETIMES, l_Note);
-        add(gridPane, 4, 11, 2, 1, Priority.SOMETIMES, f_Note);
-
-        l_Attachment.setVisible(false);
-        f_Attachment.setVisible(false);
-
-        int textFieldHeight = 200;
-        int textFieldWeight = 400;
-
-        f_Description.setMaxHeight(textFieldHeight);
-        f_Note.setMaxHeight(textFieldHeight);
-        f_NoteBewertet.setMaxHeight(textFieldHeight);
-        f_NoteEnergiefluss.setMaxHeight(textFieldHeight);
-        f_Description.setPrefWidth(textFieldWeight);
-        f_Note.setPrefWidth(textFieldWeight);
-        f_NoteBewertet.setPrefWidth(textFieldWeight);
-        f_NoteEnergiefluss.setPrefWidth(textFieldWeight);
-
-        l_Description.setPadding(new Insets(15, 0, 0, 0));
-        l_Note.setPadding(new Insets(15, 0, 0, 0));
-        l_NoteBewertet.setPadding(new Insets(15, 0, 0, 0));
-        l_NoteEnergiefluss.setPadding(new Insets(15, 0, 0, 0));
-
-
-        GridPane.setHgrow(f_statusTags, Priority.ALWAYS);
-
-        scrollPane.setContent(gridPane);
-
-
-        l_doneDate.setText("Abgeschlossen");
+        l_doneDate.setText(org.jevis.jeconfig.application.navigation.PluginSidebar.text("plugin.action.donedate", "Abgeschlossen am", "Done on"));
         l_plannedDate.setText(I18n.getInstance().getString("plugin.action.plandate"));
         l_Note.setText(I18n.getInstance().getString("plugin.action.note"));
         l_Description.setText(I18n.getInstance().getString("plugin.action.description"));
         l_ActionNr.setText(I18n.getInstance().getString("plugin.action.nr"));
-        l_Attachment.setText("Anhang");
         l_statusTags.setText("Status");
         l_fieldTags.setText("Bereich");
-
         l_Responsible.setText("Verantwortlichkeit");
-
         l_Title.setText(I18n.getInstance().getString("plugin.action.affectedprocess"));
         l_NoteBewertet.setText(I18n.getInstance().getString("plugin.action.noteBewertet"));
         l_NoteEnergiefluss.setText(I18n.getInstance().getString("plugin.action.measureDescription"));
 
-        l_Title.setWrapText(true);
-        l_NoteBewertet.setWrapText(true);
-        l_NoteEnergiefluss.setWrapText(true);
-
+        /* J25.5: sections, labels above the fields (docs/DESIGN-CC.md) */
+        org.jevis.jeconfig.application.ui.FormLayout form = new org.jevis.jeconfig.application.ui.FormLayout();
+        form.section(org.jevis.jeconfig.application.navigation.PluginSidebar.text("plugin.action.form.action", "Maßnahme", "Action"))
+                .add(l_ActionNr.getText(), f_ActionNr)
+                .add(l_statusTags.getText(), f_statusTags)
+                .addWide(l_Title.getText(), f_Title)
+                .add(l_Responsible.getText(), f_Responsible)
+                .add(l_FromUser.getText(), f_FromUser)
+                .add(l_fieldTags.getText(), f_fieldTags)
+                .add(l_seu.getText(), f_sueTags);
+        form.section(org.jevis.jeconfig.application.navigation.PluginSidebar.text("plugin.action.form.dates", "Termine", "Dates"))
+                .add(l_CreateDate.getText(), f_CreateDate)
+                .add(l_plannedDate.getText(), f_plannedDate)
+                .add(l_doneDate.getText(), f_doneDate);
+        form.section(org.jevis.jeconfig.application.navigation.PluginSidebar.text("plugin.action.form.economics", "Wirtschaftlichkeit", "Economics"))
+                .add(l_changeKost.getText(), savingsBox)
+                .add(l_Investment.getText(), investBox);
+        for (javafx.scene.control.TextArea area : new javafx.scene.control.TextArea[]{f_Description, f_NoteEnergiefluss, f_NoteBewertet, f_Note}) {
+            area.setPrefRowCount(4);
+            area.setWrapText(true);
+        }
+        form.section(org.jevis.jeconfig.application.navigation.PluginSidebar.text("plugin.action.form.description", "Beschreibung", "Description"))
+                .addWide(l_Description.getText(), f_Description)
+                .addWide(l_NoteEnergiefluss.getText(), f_NoteEnergiefluss)
+                .addWide(l_NoteBewertet.getText(), f_NoteBewertet)
+                .addWide(l_Note.getText(), f_Note);
+        scrollPane.setFitToWidth(true);
+        scrollPane.setContent(form);
         setContent(scrollPane);
 
     }

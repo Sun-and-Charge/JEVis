@@ -20,13 +20,13 @@
  */
 package org.jevis.jeconfig.plugin.charts;
 
-import com.lowagie.text.Font;
-import com.lowagie.text.Image;
-import com.lowagie.text.Rectangle;
-import com.lowagie.text.*;
-import com.lowagie.text.pdf.PdfPCell;
-import com.lowagie.text.pdf.PdfPTable;
-import com.lowagie.text.pdf.PdfWriter;
+import org.openpdf.text.Font;
+import org.openpdf.text.Image;
+import org.openpdf.text.Rectangle;
+import org.openpdf.text.*;
+import org.openpdf.text.pdf.PdfPCell;
+import org.openpdf.text.pdf.PdfPTable;
+import org.openpdf.text.pdf.PdfWriter;
 import javafx.application.Platform;
 import javafx.embed.swing.SwingFXUtils;
 import javafx.scene.SnapshotParameters;
@@ -37,6 +37,7 @@ import javafx.scene.transform.Scale;
 import javafx.stage.FileChooser;
 import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
+import org.apache.pdfbox.Loader;
 import org.apache.pdfbox.pdmodel.PDDocument;
 import org.apache.pdfbox.printing.PDFPageable;
 import org.jevis.commons.i18n.I18n;
@@ -231,7 +232,7 @@ public class ChartExportPDF {
     private void print() {
         PrinterJob printerJob = PrinterJob.getPrinterJob();
         try {
-            PDDocument document = PDDocument.load(destinationFile);
+            PDDocument document = Loader.loadPDF(destinationFile);
             printerJob.setPageable(new PDFPageable(document));
             if (printerJob.printDialog()) {
                 printerJob.print();

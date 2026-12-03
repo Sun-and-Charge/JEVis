@@ -19,9 +19,9 @@
  */
 package org.jevis.jeconfig.plugin.object.attribute;
 
-import com.jfoenix.controls.JFXButton;
-import com.jfoenix.controls.JFXComboBox;
-import com.jfoenix.controls.JFXTextField;
+import javafx.scene.control.Button;
+import javafx.scene.control.ComboBox;
+import javafx.scene.control.TextField;
 import javafx.application.Platform;
 import javafx.beans.property.BooleanProperty;
 import javafx.beans.property.SimpleBooleanProperty;
@@ -100,7 +100,7 @@ public class AlarmEditor implements AttributeEditor {
      * Build main UI
      */
     private void init() {
-        JFXButton openConfig = new JFXButton(I18n.getInstance().getString("plugin.object.attribute.alarmeditor.openconfig"));
+        Button openConfig = new Button(I18n.getInstance().getString("plugin.object.attribute.alarmeditor.openconfig"));
         openConfig.setOnAction(action -> {
             try {
                 show();
@@ -208,7 +208,7 @@ public class AlarmEditor implements AttributeEditor {
 
 
         if (jsonstring.startsWith("[")) {
-            list = Arrays.asList(JsonTools.objectMapper().readValue(jsonstring, JsonAlarmConfig[].class));
+            list = new ArrayList<>(Arrays.asList(JsonTools.objectMapper().readValue(jsonstring, JsonAlarmConfig[].class)));
         } else {
             list.add(JsonTools.objectMapper().readValue(jsonstring, JsonAlarmConfig.class));
         }
@@ -235,19 +235,10 @@ public class AlarmEditor implements AttributeEditor {
 
         TabPane tabPane = new TabPane();
         tabPane.setTabClosingPolicy(TabPane.TabClosingPolicy.UNAVAILABLE);
-        tabPane.setMinWidth(800);
-        tabPane.setPrefWidth(480);
-        tabPane.setPrefHeight(350);
+        /* fits the dialog width (a minimum of 800 px overflowed the 640 px dialog); tall enough for validity time and mean */
+        tabPane.setPrefHeight(600);
 
-        Dialog dialog = new Dialog();
-        dialog.setTitle(I18n.getInstance().getString("plugin.configuration.alarmeditor.title"));
-        dialog.setHeaderText(I18n.getInstance().getString("plugin.configuration.alarmeditor.header"));
-        dialog.setResizable(true);
-        dialog.initOwner(JEConfig.getStage());
-        dialog.initModality(Modality.APPLICATION_MODAL);
-        Stage stage = (Stage) dialog.getDialogPane().getScene().getWindow();
-        TopMenu.applyActiveTheme(stage.getScene());
-        stage.setAlwaysOnTop(true);
+        org.jevis.jeconfig.application.ui.SucDialog<ButtonType> dialog = new org.jevis.jeconfig.application.ui.SucDialog<>(I18n.getInstance().getString("plugin.configuration.alarmeditor.title"), I18n.getInstance().getString("plugin.configuration.alarmeditor.header"), org.jevis.jeconfig.application.ui.SucDialog.Size.L);
 
         for (JsonAlarmConfig config : _listConfig) {
             Tab newTab = new Tab(config.getName());
@@ -256,21 +247,49 @@ public class AlarmEditor implements AttributeEditor {
 
         }
 
-        ButtonType okType = new ButtonType(I18n.getInstance().getString("newobject.ok"), ButtonBar.ButtonData.OK_DONE);
-        ButtonType cancelType = new ButtonType(I18n.getInstance().getString("newobject.cancel"), ButtonBar.ButtonData.CANCEL_CLOSE);
+        /* further rules of any kind once rules are stored (before only the two default tabs of an empty row existed) */
+        Button addStatic = new Button(I18n.getInstance().getString("newobject.alarmconfig1"), JEConfig.getSVGImage(Icon.PLUS, 14, 14));
+        addStatic.setOnAction(event -> addRule(tabPane, "STATIC", I18n.getInstance().getString("newobject.alarmconfig1")));
+        Button addDynamic = new Button(I18n.getInstance().getString("newobject.alarmconfig2"), JEConfig.getSVGImage(Icon.PLUS, 14, 14));
+        addDynamic.setOnAction(event -> addRule(tabPane, "DYNAMIC", I18n.getInstance().getString("newobject.alarmconfig2")));
+        Button removeRule = new Button(org.jevis.jeconfig.application.navigation.PluginSidebar.text("plugin.alarmeditor.remove", "Regel entfernen", "Remove rule"), JEConfig.getSVGImage(Icon.DELETE, 14, 14));
+        removeRule.setOnAction(event -> {
+            Tab selected = tabPane.getSelectionModel().getSelectedItem();
+            if (selected == null) return;
+            _listConfig.remove(tabPane.getTabs().indexOf(selected));
+            tabPane.getTabs().remove(selected);
+        });
+        removeRule.disableProperty().bind(javafx.beans.binding.Bindings.isEmpty(tabPane.getTabs()));
 
-        dialog.getDialogPane().getButtonTypes().addAll(cancelType, okType);
+        /* data outage rule (docs/ALARMS-OUTAGE.md): no new value for the given time */
+        Button addOutage = new Button(org.jevis.jeconfig.application.navigation.PluginSidebar.text("plugin.alarmeditor.addoutage", "Datenausfall überwachen", "Monitor data outage"));
+        addOutage.setOnAction(event -> {
+            JsonAlarmConfig outage = new JsonAlarmConfig();
+            outage.setName(org.jevis.jeconfig.application.navigation.PluginSidebar.text("plugin.alarmeditor.outage", "Datenausfall", "Data outage"));
+            outage.setId(nextId(_listConfig));
+            outage.setNoData("120");
+            _listConfig.add(outage);
+            Tab tab = new Tab(outage.getName());
+            tabPane.getTabs().add(tab);
+            fillTab(tab, outage);
+            tabPane.getSelectionModel().select(tab);
+        });
+        /* R16: the rules shown here to other rows (added to their rules, or instead of them) */
+        Button copyRules = new Button(org.jevis.jeconfig.application.navigation.PluginSidebar.text("plugin.alarmeditor.copy", "Auf andere Datenreihen übertragen …", "Copy to other data rows …"), JEConfig.getSVGImage(Icon.COPY, 14, 14));
+        copyRules.disableProperty().bind(javafx.beans.binding.Bindings.isEmpty(tabPane.getTabs()));
+        copyRules.setOnAction(event -> chooseCopyTargets());
+        HBox ruleButtons = new HBox(6, addStatic, addDynamic, addOutage, removeRule, copyRules);
 
+        /* J25.5: "Speichern" in Sun, no default button (Enter in a field must not save), "Abbrechen" */
+        ButtonType okType = dialog.addFormPrimary(org.jevis.jeconfig.application.navigation.PluginSidebar.text("dialog.ui.save", "Speichern", "Save"));
         Button okButton = (Button) dialog.getDialogPane().lookupButton(okType);
-        okButton.setDefaultButton(true);
-
-        Button cancelButton = (Button) dialog.getDialogPane().lookupButton(cancelType);
-        cancelButton.setCancelButton(true);
+        Button cancelButton = dialog.addCancel();
 
         Separator separator = new Separator(Orientation.HORIZONTAL);
         separator.setPadding(new Insets(8, 0, 8, 0));
 
-        VBox vBox = new VBox(6, tabPane, separator);
+        VBox vBox = new VBox(6, tabPane, ruleButtons, separator);
+        VBox.setVgrow(tabPane, Priority.ALWAYS);
         dialog.getDialogPane().setContent(vBox);
 
         okButton.setOnAction(event -> {
@@ -296,18 +315,211 @@ public class AlarmEditor implements AttributeEditor {
      * @param tab
      * @param config
      */
-    private void fillTab(Tab tab, JsonAlarmConfig config) {
-        Integer id = null;
-        if (config.getId() != null) {
-            id = Integer.parseInt(config.getId());
+    // ---------------------------------------------------------------- copy to other rows (R16)
+
+    private void chooseCopyTargets() {
+        try {
+            List<JEVisTreeFilter> filters = new ArrayList<>();
+            JEVisTreeFilter rows = SelectTargetDialog.buildAllDataAndCleanDataFilter();
+            filters.add(rows);
+            SelectTargetDialog select = new SelectTargetDialog(filters, rows, null, SelectionMode.MULTIPLE, _attribute.getDataSource(), new ArrayList<>());
+            select.setOnCloseRequest(event -> {
+                if (select.getResponse() != SelectTargetDialog.Response.OK) return;
+                List<JEVisObject> targets = new ArrayList<>();
+                for (UserSelection us : select.getUserSelection()) {
+                    if (us.getSelectedObject() != null) targets.add(us.getSelectedObject());
+                }
+                if (!targets.isEmpty()) Platform.runLater(() -> confirmCopy(targets));
+            });
+            select.show();
+        } catch (Exception e) {
+            logger.error("Could not choose the rows to copy the alarm rules to", e);
         }
+    }
+
+    private void confirmCopy(List<JEVisObject> targets) {
+        org.jevis.jeconfig.application.ui.SucDialog<ButtonType> ask = new org.jevis.jeconfig.application.ui.SucDialog<>(
+                org.jevis.jeconfig.application.navigation.PluginSidebar.text("plugin.alarmeditor.copy.title", "Alarmregeln übertragen", "Copy alarm rules"),
+                String.format(org.jevis.jeconfig.application.navigation.PluginSidebar.text("plugin.alarmeditor.copy.description", "%d Regeln auf %d Datenreihen", "%d rules to %d data rows"), _listConfig.size(), targets.size()),
+                org.jevis.jeconfig.application.ui.SucDialog.Size.M);
+        CheckBox replace = new CheckBox(org.jevis.jeconfig.application.navigation.PluginSidebar.text("plugin.alarmeditor.copy.replace", "Vorhandene Regeln der Ziel-Datenreihen ersetzen", "Replace the existing rules of the target rows"));
+        Label hint = new Label(org.jevis.jeconfig.application.navigation.PluginSidebar.text("plugin.alarmeditor.copy.hint",
+                "Übertragen werden die hier angezeigten Regeln; ohne „ersetzen“ kommen sie zu den vorhandenen Regeln hinzu (höchstens 10 je Datenreihe). Auf den Ziel-Datenreihen wird „Alarm aktiv“ eingeschaltet, Grenzwerte werden nicht übertragen.",
+                "The rules shown here are copied; without “replace” they are added to the existing rules (at most 10 per row). “Alarm enabled” is switched on at the target rows; limits are not copied."));
+        hint.setWrapText(true);
+        ask.setBody(new VBox(10, replace, hint));
+        ButtonType go = new ButtonType(org.jevis.jeconfig.application.navigation.PluginSidebar.text("plugin.alarmeditor.copy.submit", "Übertragen", "Copy"), ButtonBar.ButtonData.OK_DONE);
+        ask.addPrimary(go);
+        ask.addCancel();
+        java.util.Optional<ButtonType> answer = ask.open();
+        if (!answer.isPresent() || answer.get() != go) return;
+
+        List<String> changed = new ArrayList<>();
+        List<String> skipped = new ArrayList<>();
+        copyTo(targets, replace.isSelected(), changed, skipped);
+        org.jevis.jeconfig.application.ui.SucDialog<ButtonType> result = org.jevis.jeconfig.application.ui.SucDialog.result(
+                org.jevis.jeconfig.application.navigation.PluginSidebar.text("plugin.alarmeditor.copy.title", "Alarmregeln übertragen", "Copy alarm rules"),
+                String.format(org.jevis.jeconfig.application.navigation.PluginSidebar.text("plugin.alarmeditor.copy.result", "%d geändert, %d nicht geändert", "%d changed, %d not changed"), changed.size(), skipped.size()),
+                org.jevis.jeconfig.application.ui.SucDialog.Size.M);
+        StringBuilder text = new StringBuilder();
+        for (String c : changed) text.append("✓ ").append(c).append(System.lineSeparator());
+        for (String c : skipped) text.append("– ").append(c).append(System.lineSeparator());
+        Label list = new Label(text.toString().trim());
+        list.setWrapText(true);
+        result.setBody(list);
+        result.open();
+    }
+
+    /** writes the rules of the dialog to each target row the user may write (as the web service's copy) */
+    private void copyTo(List<JEVisObject> targets, boolean replace, List<String> changed, List<String> skipped) {
+        long source = _attribute.getObject().getID();
+        java.util.Set<Long> done = new java.util.HashSet<>();
+        for (JEVisObject target : targets) {
+            String label = rowLabel(target);
+            try {
+                JEVisObject clean = cleanOf(target);
+                JEVisAttribute config = clean != null ? clean.getAttribute(_attribute.getName()) : null;
+                if (config == null) {
+                    skipped.add(label + ": " + org.jevis.jeconfig.application.navigation.PluginSidebar.text("plugin.alarmeditor.copy.noClean", "keine bereinigte Datenreihe", "no clean data row"));
+                    continue;
+                }
+                if (!done.add(clean.getID())) continue;
+                if (clean.getID() == source) {
+                    skipped.add(label + ": " + org.jevis.jeconfig.application.navigation.PluginSidebar.text("plugin.alarmeditor.copy.source", "die Datenreihe selbst", "the row itself"));
+                    continue;
+                }
+                if (!clean.getDataSource().getCurrentUser().canWrite(clean.getID())) {
+                    skipped.add(label + ": " + org.jevis.jeconfig.application.navigation.PluginSidebar.text("plugin.alarmeditor.copy.noWrite", "kein Schreibrecht", "no write right"));
+                    continue;
+                }
+                List<JsonAlarmConfig> result = new ArrayList<>();
+                if (!replace) {
+                    JEVisSample latest = config.getLatestSample();
+                    String json = latest != null ? latest.getValueAsString() : null;
+                    if (json != null && !json.trim().isEmpty()) {
+                        try {
+                            result.addAll(parseJson(json.trim()));
+                        } catch (Exception e) {
+                            skipped.add(label + ": " + org.jevis.jeconfig.application.navigation.PluginSidebar.text("plugin.alarmeditor.copy.unreadable", "vorhandene Regeln nicht lesbar, mit „ersetzen“ möglich", "existing rules not readable, possible with “replace”"));
+                            continue;
+                        }
+                    }
+                }
+                if (result.size() + _listConfig.size() > 10) {
+                    skipped.add(label + ": " + org.jevis.jeconfig.application.navigation.PluginSidebar.text("plugin.alarmeditor.copy.tooMany", "mehr als 10 Regeln", "more than 10 rules"));
+                    continue;
+                }
+                java.util.Set<String> used = new java.util.HashSet<>();
+                for (JsonAlarmConfig rule : result) if (rule.getId() != null) used.add(rule.getId());
+                for (JsonAlarmConfig rule : _listConfig) {
+                    JsonAlarmConfig copy = JsonTools.objectMapper().readValue(JsonTools.objectMapper().writeValueAsString(rule), JsonAlarmConfig.class);
+                    if (copy.getId() == null || used.contains(copy.getId())) copy.setId(nextFree(used));
+                    used.add(copy.getId());
+                    result.add(copy);
+                }
+                DateTime now = new DateTime();
+                config.buildSample(now, result.toString()).commit();
+                JEVisAttribute enabled = clean.getAttribute("Alarm Enabled");
+                JEVisSample on = enabled != null ? enabled.getLatestSample() : null;
+                if (enabled != null && (on == null || !Boolean.TRUE.equals(on.getValueAsBoolean()))) enabled.buildSample(now, true).commit();
+                changed.add(label);
+            } catch (Exception e) {
+                logger.error("Could not copy the alarm rules to {}", target.getID(), e);
+                skipped.add(label + ": " + e.getMessage());
+            }
+        }
+    }
+
+    private static String nextFree(java.util.Set<String> used) {
+        int next = 0;
+        while (used.contains(String.valueOf(next))) next++;
+        return String.valueOf(next);
+    }
+
+    /** the clean data row itself, or the first clean data child of a raw data row */
+    private static JEVisObject cleanOf(JEVisObject object) throws JEVisException {
+        if ("Clean Data".equals(object.getJEVisClassName())) return object;
+        if ("Data".equals(object.getJEVisClassName())) {
+            for (JEVisObject child : object.getChildren()) {
+                if ("Clean Data".equals(child.getJEVisClassName())) return child;
+            }
+        }
+        return null;
+    }
+
+    private static String rowLabel(JEVisObject object) {
+        try {
+            if ("Clean Data".equals(object.getJEVisClassName()) && !object.getParents().isEmpty()) {
+                return object.getParents().get(0).getName() + " / " + object.getName();
+            }
+        } catch (Exception e) {
+            /* name only */
+        }
+        return object.getName();
+    }
+
+    /** kinds of rules added in this dialog that have no limit yet (kindOf would read an empty rule by its id) */
+    private final java.util.Map<JsonAlarmConfig, String> newKinds = new java.util.IdentityHashMap<>();
+
+    private void addRule(TabPane tabPane, String kind, String name) {
+        JsonAlarmConfig rule = new JsonAlarmConfig();
+        rule.setName(name);
+        rule.setId(nextId(_listConfig));
+        rule.setOperator(AlarmConstants.Operator.BIGGER.toString());
+        rule.setTolerance("0");
+        newKinds.put(rule, kind);
+        _listConfig.add(rule);
+        Tab tab = new Tab(name);
+        tabPane.getTabs().add(tab);
+        fillTab(tab, rule);
+        tabPane.getSelectionModel().select(tab);
+    }
+
+    /** scrolls vertically only; the rule fields take the width of the dialog */
+    private static ScrollPane fitted(GridPane gridPane) {
+        /* labels keep their width, the fields take the rest */
+        ColumnConstraints labels = new ColumnConstraints();
+        labels.setMinWidth(Region.USE_PREF_SIZE);
+        ColumnConstraints fields = new ColumnConstraints();
+        fields.setHgrow(Priority.ALWAYS);
+        ColumnConstraints units = new ColumnConstraints();
+        units.setMinWidth(Region.USE_PREF_SIZE);
+        gridPane.getColumnConstraints().setAll(labels, fields, units);
+        ScrollPane scroll = new ScrollPane(gridPane);
+        scroll.setFitToWidth(true);
+        scroll.setHbarPolicy(ScrollPane.ScrollBarPolicy.NEVER);
+        return scroll;
+    }
+
+    /** a free numeric id for a new rule */
+    static String nextId(List<JsonAlarmConfig> list) {
+        int max = 1;
+        for (JsonAlarmConfig c : list) {
+            try {
+                max = Math.max(max, Integer.parseInt(c.getId()));
+            } catch (Exception e) {
+                // not a number
+            }
+        }
+        return String.valueOf(max + 1);
+    }
+
+    /** kind of a rule as JEAlarm reads it: outage, comparison row, fixed limit; without either by id (1 = row) */
+    static String kindOf(JsonAlarmConfig config) {
+        if (config.getNoData() != null && !config.getNoData().trim().isEmpty()) return "NO_DATA";
+        if (config.getLimitData() != null && !config.getLimitData().trim().isEmpty()) return "DYNAMIC";
+        if (config.getLimit() != null && !config.getLimit().trim().isEmpty()) return "STATIC";
+        return "1".equals(config.getId()) ? "DYNAMIC" : "STATIC";
+    }
+
+    private void fillTab(Tab tab, JsonAlarmConfig config) {
+        String kind = newKinds.getOrDefault(config, kindOf(config));
 
         GridPane gridPane = new GridPane();
         gridPane.setPadding(new Insets(10));
         gridPane.setHgap(10);
         gridPane.setVgap(5);
         gridPane.setMinHeight(220);//we have hidden element and need space
-        gridPane.setMinWidth(435);
 
 
         Label limitDataLabel = new Label(I18n.getInstance().getString("plugin.object.attribute.alarmeditor.label.limitData"));
@@ -317,14 +529,14 @@ public class AlarmEditor implements AttributeEditor {
         Label standbyLabel = new Label(I18n.getInstance().getString("plugin.object.attribute.alarmeditor.label.standbyTime"));
         Label toleranceLabel = new Label(I18n.getInstance().getString("plugin.object.attribute.alarmeditor.label.tolerance"));
 
-        JFXTextField nameField = new JFXTextField();
+        TextField nameField = new TextField();
 
         HBox limitDataBox = new HBox();
-        JFXButton treeButton = new JFXButton(I18n
+        Button treeButton = new Button(I18n
                 .getInstance().getString("plugin.object.attribute.target.button"),
                 JEConfig.getSVGImage(Icon.FOLDER_OPEN, 18, 18));
 
-        JFXButton gotoButton = new JFXButton(I18n.getInstance().getString("plugin.object.attribute.target.goto"),
+        Button gotoButton = new Button(I18n.getInstance().getString("plugin.object.attribute.target.goto"),
                 JEConfig.getSVGImage(Icon.GO_TO_SOURCE, 18, 18));//icon
         gotoButton.setTooltip(new Tooltip(I18n.getInstance().getString("plugin.object.attribute.target.goto.tooltip")));
 
@@ -426,10 +638,10 @@ public class AlarmEditor implements AttributeEditor {
             }
         });
 
-        JFXTextField limitField = new JFXTextField();
+        TextField limitField = new TextField();
         Label unitField = new Label(unitString);
 
-        JFXComboBox<AlarmConstants.Operator> operator = new JFXComboBox<>(this.operator);
+        ComboBox<AlarmConstants.Operator> operator = new ComboBox<>(this.operator);
         Callback<ListView<AlarmConstants.Operator>, ListCell<AlarmConstants.Operator>> cellFactory = new Callback<ListView<AlarmConstants.Operator>, ListCell<AlarmConstants.Operator>>() {
             @Override
             public ListCell<AlarmConstants.Operator> call(ListView<AlarmConstants.Operator> param) {
@@ -450,7 +662,7 @@ public class AlarmEditor implements AttributeEditor {
         operator.setCellFactory(cellFactory);
         operator.setButtonCell(cellFactory.call(null));
 
-        JFXTextField toleranceField = new JFXTextField();
+        TextField toleranceField = new TextField();
         Label toleranceUnitLabel = new Label("%");
 
         ScheduleEditor silentTime;
@@ -523,10 +735,42 @@ public class AlarmEditor implements AttributeEditor {
          * Create layout
          */
         int row = 0;
-        if (id == 1) {
+        if ("NO_DATA".equals(kind)) {
+            /* data outage: minutes without a new raw value, no operator, tolerance, mean or validity time */
+            Label noDataLabel = new Label(org.jevis.jeconfig.application.navigation.PluginSidebar.text("plugin.alarmeditor.nodata", "Keine neuen Werte seit (Minuten)", "No new values for (minutes)"));
+            TextField noDataField = new TextField(config.getNoData());
+            noDataField.textProperty().addListener((o, a, b) -> config.setNoData(b == null || b.trim().isEmpty() ? null : b.trim()));
+            gridPane.add(noDataLabel, 0, row);
+            gridPane.add(noDataField, 1, row);
+            row++;
+            Label hint = new Label(org.jevis.jeconfig.application.navigation.PluginSidebar.text("plugin.alarmeditor.nodata.hint",
+                    "Geprüft wird der Eingang der Rohdaten bei jedem Lauf von JEAlarm. Eine E-Mail beim Beginn, das Ende steht in der Tageszusammenfassung.",
+                    "The arrival of raw data is checked in every JEAlarm run. One e-mail at the start; the end is listed in the daily summary."));
+            hint.setWrapText(true);
+            hint.setMaxWidth(560);
+            gridPane.add(hint, 0, row, 3, 1);
+            row++;
+            gridPane.add(silentTimeLabel, 0, row);
+            gridPane.add(silentTime.getEditor(), 1, row);
+            row++;
+            gridPane.add(standbyLabel, 0, row);
+            gridPane.add(standbyTime.getEditor(), 1, row);
+            tab.setContent(fitted(gridPane));
+            return;
+        }
+        /* the kind of the rule, the tab only shows its name */
+        Label kindLabel = new Label(org.jevis.jeconfig.application.navigation.PluginSidebar.text("plugin.alarmeditor.kind", "Art", "Kind"));
+        Label kindValue = new Label("DYNAMIC".equals(kind)
+                ? I18n.getInstance().getString("newobject.alarmconfig2") + " – " + org.jevis.jeconfig.application.navigation.PluginSidebar.text("plugin.alarmeditor.kind.dynamic", "Grenze aus einer Vergleichsreihe", "limit from a comparison row")
+                : I18n.getInstance().getString("newobject.alarmconfig1") + " – " + org.jevis.jeconfig.application.navigation.PluginSidebar.text("plugin.alarmeditor.kind.static", "fester Grenzwert", "fixed limit"));
+        kindValue.setStyle("-fx-font-weight: bold;");
+        gridPane.add(kindLabel, 0, row);
+        gridPane.add(kindValue, 1, row, 2, 1);
+        row++;
+        if ("DYNAMIC".equals(kind)) {
             gridPane.add(limitDataLabel, 0, row);
             gridPane.add(limitDataBox, 1, row);
-        } else if (id == 0) {
+        } else {
             gridPane.add(limitLabel, 0, row);
             gridPane.add(limitField, 1, row);
             gridPane.add(unitField, 2, row);
@@ -565,8 +809,30 @@ public class AlarmEditor implements AttributeEditor {
         gridPane.add(toleranceLabel, 0, row);
         gridPane.add(toleranceField, 1, row);
         gridPane.add(toleranceUnitLabel, 2, row);
+        row++;
 
-        tab.setContent(new ScrollPane(gridPane));
+        /* moving mean and validity time (docs/ALARMS-OUTAGE.md); empty = not written (older clients reject the keys) */
+        Label averageLabel = new Label(org.jevis.jeconfig.application.navigation.PluginSidebar.text("plugin.alarmeditor.average", "Mittelwert über (Minuten)", "Mean over (minutes)"));
+        TextField averageField = new TextField(config.getAverage() != null ? config.getAverage() : "");
+        averageField.setPromptText(org.jevis.jeconfig.application.navigation.PluginSidebar.text("plugin.alarmeditor.average.none", "Einzelwerte", "Single values"));
+        averageField.textProperty().addListener((o, a, b) -> config.setAverage(b == null || b.trim().isEmpty() ? null : b.trim()));
+        gridPane.add(averageLabel, 0, row);
+        gridPane.add(averageField, 1, row);
+        row++;
+        Separator separator4 = new Separator();
+        separator4.setPadding(new Insets(4, 4, 4, 4));
+        gridPane.add(separator4, 0, row, 2, 1);
+        row++;
+        Label validLabel = new Label(org.jevis.jeconfig.application.navigation.PluginSidebar.text("plugin.alarmeditor.valid", "Gilt nur zu", "Applies only at"));
+        ScheduleEditor validTime = config.getValidTime() != null ? new ScheduleEditor(config.getValidTime()) : new ScheduleEditor();
+        validTime.getValueChangedProperty().addListener((o, a, b) -> {
+            JsonScheduler value = validTime.getInputValue();
+            config.setValidTime(value != null && value.getRules() != null && !value.getRules().isEmpty() ? value : null);
+        });
+        gridPane.add(validLabel, 0, row);
+        gridPane.add(validTime.getEditor(), 1, row);
+
+        tab.setContent(fitted(gridPane));
     }
 
     @Override

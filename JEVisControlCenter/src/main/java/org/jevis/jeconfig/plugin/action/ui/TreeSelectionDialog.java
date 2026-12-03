@@ -19,8 +19,8 @@
  */
 package org.jevis.jeconfig.plugin.action.ui;
 
-import com.jfoenix.controls.JFXButton;
-import com.jfoenix.controls.JFXTextField;
+import javafx.scene.control.Button;
+import javafx.scene.control.TextField;
 import javafx.beans.binding.Bindings;
 import javafx.geometry.Insets;
 import javafx.geometry.Pos;
@@ -52,7 +52,7 @@ import java.util.Arrays;
 import java.util.Collections;
 import java.util.List;
 
-public class TreeSelectionDialog extends Dialog {
+public class TreeSelectionDialog extends org.jevis.jeconfig.application.ui.SucDialog<ButtonType> {
     private static final Logger logger = LogManager.getLogger(TreeSelectionDialog.class);
     public static List<String> allData = new ArrayList<>(Arrays.asList("Data", "Base Data"));
     public static List<String> allCleanData = new ArrayList<>(Arrays.asList("Data", "Clean Data", "Base Data", "Math Data", "Forecast Data"));
@@ -77,14 +77,13 @@ public class TreeSelectionDialog extends Dialog {
     private final List<JEVisClass> allReportClasses = new ArrayList<>();
 
     private final JEVisTreeView treeView;
-    private final JFXTextField filterTextField = new JFXTextField();
+    private final TextField filterTextField = new TextField();
     public ButtonType buttonOK = new ButtonType(I18n.getInstance().getString("plugin.action.form.save"), ButtonBar.ButtonData.APPLY);
     public ButtonType buttonCancel = new ButtonType(I18n.getInstance().getString("plugin.action.form.cancel"), ButtonBar.ButtonData.CANCEL_CLOSE);
     private final Response response = Response.CANCEL;
 
     public TreeSelectionDialog(JEVisDataSource ds, List<JEVisClass> classFilter, SelectionMode selectionMode, List<UserSelection> selection, boolean showAttributes) {
-        super();
-        initOwner(JEConfig.getStage());
+        super(org.jevis.jeconfig.application.navigation.PluginSidebar.text("plugin.graph.treeselection.title", "Objekte auswählen", "Select objects"), null, Size.L);
         setResizable(true);
         buildClasses(ds);
         setOnCloseRequest(event -> {
@@ -156,7 +155,7 @@ public class TreeSelectionDialog extends Dialog {
 
         updateFilter(classFilter);
 
-        JFXButton ok = new JFXButton(I18n.getInstance().getString("graph.dialog.ok"));
+        Button ok = new Button(I18n.getInstance().getString("graph.dialog.ok"));
         ok.setOnAction(event -> {
             try {
 
@@ -178,8 +177,7 @@ public class TreeSelectionDialog extends Dialog {
                     for (JEVisObject object : incorrectObjects) {
                         stringBuilder.append("\n").append(object.getName());
                     }
-                    Alert selectionShow = new Alert(Alert.AlertType.ERROR, "Error: " + stringBuilder);
-                    selectionShow.show();
+                    org.jevis.jeconfig.application.ui.Notify.error(org.jevis.commons.i18n.I18n.getInstance().getString("plugin.graph.treeselectiondialog.wrongclass") + stringBuilder);
                     setResult(buttonCancel);
                 }
 
@@ -189,7 +187,7 @@ public class TreeSelectionDialog extends Dialog {
             }
         });
 
-        JFXButton cancel = new JFXButton(I18n.getInstance().getString("graph.dialog.cancel"));
+        Button cancel = new Button(I18n.getInstance().getString("graph.dialog.cancel"));
         cancel.setOnAction(event ->
         {
             this.setResult(buttonCancel);

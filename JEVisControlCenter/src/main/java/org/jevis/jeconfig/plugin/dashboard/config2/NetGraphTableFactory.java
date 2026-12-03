@@ -19,7 +19,7 @@
  */
 package org.jevis.jeconfig.plugin.dashboard.config2;
 
-import com.jfoenix.controls.JFXTextField;
+import javafx.scene.control.TextField;
 import javafx.beans.property.BooleanProperty;
 import javafx.beans.property.SimpleBooleanProperty;
 import javafx.beans.property.SimpleObjectProperty;
@@ -74,8 +74,9 @@ public class NetGraphTableFactory {
                 TableCell<NetGraphDataRow, Double> cell = new TableCell<NetGraphDataRow, Double>() {
                     @Override
                     protected void updateItem(Double item, boolean empty) {
+                        super.updateItem(item, empty);
                         if (item != null && !empty) {
-                            JFXTextField textField = buildTextField(item.toString());
+                            TextField textField = buildTextField(item.toString());
                             textField.setDisable(disable.getValue());
                             disable.addListener((observable, oldValue, newValue) -> {
                                 textField.setDisable(newValue);
@@ -161,8 +162,9 @@ public class NetGraphTableFactory {
                 TableCell<NetGraphDataRow, Double> cell = new TableCell<NetGraphDataRow, Double>() {
                     @Override
                     protected void updateItem(Double item, boolean empty) {
+                        super.updateItem(item, empty);
                         if (item != null && !empty) {
-                            JFXTextField textField = buildTextField(item.toString());
+                            TextField textField = buildTextField(item.toString());
                             textField.setDisable(disable.getValue());
                             disable.addListener((observable, oldValue, newValue) -> {
                                 textField.setDisable(newValue);
@@ -223,8 +225,8 @@ public class NetGraphTableFactory {
     }
 
 
-    private JFXTextField buildTextField(String text) {
-        JFXTextField textField = new JFXTextField(text);
+    private TextField buildTextField(String text) {
+        TextField textField = new TextField(text);
         textField.focusedProperty().addListener(NetGraphTableFactory.this.focusListener);
         //textField.setMaxWidth(this.numberColumDefaultSize);
         return textField;

@@ -19,10 +19,12 @@
  */
 package org.jevis.jeconfig.plugin.charts;
 
+import org.jevis.jeconfig.application.Chart.ChartPluginElements.Boxes.AnalysesComboBox;
+
+import javafx.scene.control.Button;
+import javafx.scene.control.ComboBox;
+import javafx.scene.control.TextArea;
 import com.google.common.util.concurrent.AtomicDouble;
-import com.jfoenix.controls.JFXButton;
-import com.jfoenix.controls.JFXComboBox;
-import com.jfoenix.controls.JFXTextArea;
 import de.gsi.chart.axes.AxisMode;
 import javafx.animation.PauseTransition;
 import javafx.application.Platform;
@@ -135,6 +137,7 @@ public class ChartPlugin implements Plugin {
     private final String tooltip = I18n.getInstance().getString("pluginmanager.graph.tooltip");
     private final ScrollPane sp = new ScrollPane();
     private final VBox vBox = new VBox();
+    private org.jevis.jeconfig.application.navigation.OverviewPane overview;
     private final BorderPane border = new BorderPane(sp);
 
     private final HashMap<Integer, Chart> allCharts = new HashMap<>();
@@ -191,6 +194,8 @@ public class ChartPlugin implements Plugin {
         getToolbar();
 
         this.vBox.setStyle("-fx-faint-focus-color: transparent; -fx-focus-color: transparent;");
+        /* charts as panels on the page background (J25.5) */
+        this.vBox.getStyleClass().add("suc-analysis-charts");
         this.sp.setStyle("-fx-faint-focus-color: transparent; -fx-focus-color: transparent;");
         this.sp.setFitToWidth(true);
         this.sp.setHbarPolicy(ScrollPane.ScrollBarPolicy.NEVER);
@@ -248,42 +253,52 @@ public class ChartPlugin implements Plugin {
         if (firstStart) {
             firstStart = false;
 
-            VBox vBox = new VBox();
-            vBox.setAlignment(Pos.CENTER);
-            vBox.setSpacing(10);
-
-            String style =
-//                    "-fx-background-color: linear-gradient(#e2e2e2,#eeeeee);" +
-                    "    -fx-background-insets: 0,1,4,5;\n" +
-                            "    -fx-background-radius: 9,8,5,4;\n" +
-                            "    -fx-padding: 15 30 15 30;\n" +
-                            "    -fx-font-family: \"Cambria\";\n" +
-                            "    -fx-font-size: 32px;\n" +
-                            "    -fx-text-alignment: left;\n";
-//                    "    -fx-text-fill: #0076a3;\n";
-
-            JFXButton newAnalysis = new JFXButton(I18n.getInstance().getString("plugin.graph.analysis.new"), JEConfig.getSVGImage(Icon.ADD_CHART, 32, 32));
-            newAnalysis.setStyle(style);
-            newAnalysis.setAlignment(Pos.CENTER);
-
-            JFXButton loadAnalysis = new JFXButton(I18n.getInstance().getString("plugin.graph.analysis.load"), JEConfig.getSVGImage(Icon.FOLDER_OPEN, 32, 32));
-            loadAnalysis.setStyle(style);
-            loadAnalysis.setAlignment(Pos.CENTER);
-
             Platform.runLater(() -> toolBarView.getAnalysesComboBox().updateListAnalyses());
-
-            newAnalysis.setOnAction(event -> handleRequest(Constants.Plugin.Command.NEW));
-
-            loadAnalysis.setOnAction(event -> openDialog());
-
-            Region top = new Region();
-
-            vBox.getChildren().setAll(top, loadAnalysis, newAnalysis);
-
-            this.sp.setContent(vBox);
-
-            Platform.runLater(() -> top.setPrefHeight(border.getHeight() / 3));
+            showOverview();
         }
+    }
+
+    /**
+     * Shows the overview page of the analyses (J25.5 stage 4): search, site, favourites, recently opened, all
+     * analyses by site; "Neue Analyse" and the load dialog with time frame as actions.
+     */
+    public void showOverview() {
+        if (overview == null) {
+            Button newAnalysis = new Button(I18n.getInstance().getString("plugin.graph.analysis.new"));
+            newAnalysis.setOnAction(event -> handleRequest(Constants.Plugin.Command.NEW));
+            Button loadDialog = new Button(org.jevis.jeconfig.application.navigation.PluginSidebar.text(
+                    "plugin.graph.analysis.loadwithperiod", "Mit Zeitraum laden …", "Load with period …"));
+            loadDialog.setOnAction(event -> openDialog());
+            overview = new org.jevis.jeconfig.application.navigation.OverviewPane(ds, ANALYSIS_CLASS,
+                    I18n.getInstance().getString("plugin.graph.title"), this::selectAnalysis, newAnalysis, loadDialog);
+        }
+        this.sp.setContent(overview);
+        overview.refresh();
+        overview.focusSearch();
+    }
+
+    /** opens the analysis with the current time frame and aggregation, as a selection in the analysis list */
+    private void selectAnalysis(JEVisObject analysis) {
+        AnalysesComboBox box = toolBarView.getAnalysesComboBox();
+        Thread waiter = new Thread(() -> {
+            for (int i = 0; i < 50 && !box.getItems().contains(analysis); i++) {
+                try {
+                    Thread.sleep(200);
+                } catch (InterruptedException e) {
+                    return;
+                }
+            }
+            Platform.runLater(() -> {
+                if (analysis.equals(box.getSelectionModel().getSelectedItem())) {
+                    /* the same analysis again: show it again instead of the overview */
+                    handleRequest(Constants.Plugin.Command.RELOAD);
+                } else {
+                    box.getSelectionModel().select(analysis);
+                }
+            });
+        }, "open-analysis");
+        waiter.setDaemon(true);
+        waiter.start();
     }
 
     /**
@@ -325,6 +340,8 @@ public class ChartPlugin implements Plugin {
                 return new AreaChart(ds, chartModel);
             case STACKED_AREA:
                 return new StackedAreaChart(ds, chartModel);
+            case REGRESSION:
+                return new RegressionChart(ds, chartModel);
         }
     }
 
@@ -642,11 +659,10 @@ public class ChartPlugin implements Plugin {
         alignChartAxes();
 
         if (toolBarView.getToolBarSettings().isCalculateRegression()) {
-            Alert infoBox = new Alert(Alert.AlertType.INFORMATION);
-            infoBox.setResizable(true);
-            infoBox.setTitle(I18n.getInstance().getString("dialog.regression.title"));
-            infoBox.setHeaderText(I18n.getInstance().getString("dialog.regression.headertext"));
-            JFXTextArea textArea = new JFXTextArea(allFormulas.toString());
+            org.jevis.jeconfig.application.ui.SucDialog<ButtonType> infoBox = org.jevis.jeconfig.application.ui.SucDialog.result(
+                    I18n.getInstance().getString("dialog.regression.title"), I18n.getInstance().getString("dialog.regression.headertext"),
+                    org.jevis.jeconfig.application.ui.SucDialog.Size.M);
+            TextArea textArea = new TextArea(allFormulas.toString());
             textArea.setWrapText(true);
             textArea.setPrefWidth(450);
             textArea.setPrefHeight(200);
@@ -784,9 +800,8 @@ public class ChartPlugin implements Plugin {
                 }
 
                 BorderPane bp = new BorderPane();
-//                bp.setStyle("-fx-faint-focus-color: transparent; -fx-focus-color: transparent;");
-                bp.setBorder(new Border(new BorderStroke(Color.TRANSPARENT,
-                        BorderStrokeStyle.SOLID, CornerRadii.EMPTY, new BorderWidths(2))));
+                /* card with border and radius from Styles.css (J25.5) */
+                bp.getStyleClass().add("suc-chart-panel");
 
 //                    bp.setMinHeight(autoMinSize.get());
 
@@ -844,7 +859,10 @@ public class ChartPlugin implements Plugin {
 
                     if (chartModel.getChartType() != ChartType.TABLE && chartModel.getChartType() != ChartType.TABLE_V
                             && chartModel.getChartType() != ChartType.TABLE_H) {
-                        bp.setTop(tableHeader);
+                        /* Grafana-like panel (J25.5): header with title and period, legend table under the chart */
+                        bp.setTop(createPanelHeader(chart));
+                        tableHeader.getStyleClass().add("suc-legend-table");
+                        bp.setBottom(tableHeader);
                         registerPeriodInfo(tableHeader);
                     } else if (chartModel.getChartType() == ChartType.TABLE) {
                         TableChart tableChart = (TableChart) chart;
@@ -886,9 +904,8 @@ public class ChartPlugin implements Plugin {
                     }
                 } else if (chartModel.getChartType() != ChartType.LOGICAL) {
                     bp.setTop(null);
+                    bp.setBottom(null);
                 }
-
-                bp.setBottom(null);
 
                 DragResizerXY.makeResizable(bp);
 
@@ -903,6 +920,8 @@ public class ChartPlugin implements Plugin {
 
                 Separator sep = new Separator();
                 sep.setOrientation(Orientation.HORIZONTAL);
+                /* invisible gap between the panels; autoSize still counts one separator per chart */
+                sep.getStyleClass().add("suc-chart-gap");
                 if (chartModel.getChartType() == ChartType.PIE) {
 
                     if (pieFrames.isEmpty()) {
@@ -1052,8 +1071,11 @@ public class ChartPlugin implements Plugin {
                         }
 
                         if (!isLogical && !isTableV) {
-                            TableHeader top = (TableHeader) borderPane.getTop();
-                            double heightTop = top.getHeight();
+                            /* XY panels: header on top, legend table at the bottom (J25.5); logical charts: table on top */
+                            TableHeader top = borderPane.getBottom() instanceof TableHeader
+                                    ? (TableHeader) borderPane.getBottom() : (TableHeader) borderPane.getTop();
+                            double headerHeight = borderPane.getTop() instanceof HBox ? ((HBox) borderPane.getTop()).getHeight() : 0;
+                            double heightTop = top.getHeight() + headerHeight + borderPane.getInsets().getTop() + borderPane.getInsets().getBottom();
 
                             if (top.getItems().size() == 0) {
                                 Chart chart = allCharts.get(top.getChartId());
@@ -1191,7 +1213,7 @@ public class ChartPlugin implements Plugin {
                 case TABLE:
                     TableChart chart = (TableChart) cv;
                     TableTopDatePicker tableTopDatePicker = chart.getTableTopDatePicker();
-                    JFXComboBox<DateTime> datePicker = tableTopDatePicker.getDatePicker();
+                    ComboBox<DateTime> datePicker = tableTopDatePicker.getDatePicker();
                     ChartDataRow singleRow = chart.getSingleRow();
                     datePicker.getSelectionModel().selectedItemProperty().addListener((observable, oldValue, newValue) -> {
                         if (datePicker.getSelectionModel().selectedIndexProperty().get() < singleRow.getSamples().size()
@@ -1376,6 +1398,31 @@ public class ChartPlugin implements Plugin {
      * Registers the info tooltip of the period column only for the first visible table header
      * of a chart update, instead of once for every (re)built table header.
      */
+    /**
+     * Panel header of an XY chart (J25.5): the chart title left, the shown period small and muted next to it. The
+     * chartfx title above the plot is hidden, its text is shown here.
+     */
+    private HBox createPanelHeader(Chart chart) {
+        Label title = new Label();
+        title.getStyleClass().add("suc-chart-title");
+        Label period = new Label();
+        period.getStyleClass().add("suc-chart-period");
+
+        if (chart.getChart() != null) {
+            title.textProperty().bind(chart.getChart().titleProperty());
+            Pane chartTitlePane = chart.getChart().getTitleLegendPane(de.gsi.chart.ui.geometry.Side.TOP);
+            chartTitlePane.setVisible(false);
+            chartTitlePane.setManaged(false);
+        }
+        if (chart instanceof XYChart) {
+            period.textProperty().bind(((XYChart) chart).periodTextProperty());
+        }
+
+        HBox header = new HBox(title, period);
+        header.getStyleClass().add("suc-chart-header");
+        return header;
+    }
+
     private void registerPeriodInfo(TableHeader tableHeader) {
         if (periodInfoRegistered || tableHeader.getPeriodLabel() == null) return;
 
@@ -1553,9 +1600,8 @@ public class ChartPlugin implements Plugin {
             }
             if (seconds == null) seconds = 60L;
 
-            Alert warning = new Alert(Alert.AlertType.INFORMATION, I18n.getInstance().getString("plugin.graph.toolbar.timer.settimer")
-                    + " " + seconds + " " + I18n.getInstance().getString("plugin.graph.toolbar.timer.settimer2"), ButtonType.OK);
-            warning.showAndWait();
+            org.jevis.jeconfig.application.ui.Notify.info(I18n.getInstance().getString("plugin.graph.toolbar.timer.settimer")
+                    + " " + seconds + " " + I18n.getInstance().getString("plugin.graph.toolbar.timer.settimer2"));
 
             finalSeconds = seconds;
         }

@@ -303,7 +303,8 @@ public class JEVisDataSourceWS implements JEVisDataSource {
         for (JEVisRelationship rel : jeVisRelationships) {
             try {
                 //group to root
-                if (rel.isType(JEVisConstants.ObjectRelationship.ROOT) && groupIds.contains(rel.getStartID())) {
+                if (rel.isType(JEVisConstants.ObjectRelationship.ROOT) && groupIds.contains(rel.getStartID())
+                        && objs.stream().noneMatch(o -> o.getID().equals(rel.getEndID()))) {
                     objs.add(rel.getEndObject());
                 }
             } catch (Exception ex) {
@@ -312,6 +313,7 @@ public class JEVisDataSourceWS implements JEVisDataSource {
         }
 
 
+        /* each root once: a user in several groups with a root relationship to the same object would get it more than once */
         return objs.stream().filter(jeVisObject -> !parentIsInList(objs, jeVisObject)).collect(Collectors.toList());
 
         //return objs;
@@ -2940,6 +2942,8 @@ public class JEVisDataSourceWS implements JEVisDataSource {
         return null;
     }
 
+    private static volatile boolean classIconsFetched = false;
+
     public Map<String, BufferedImage> getClassIcon() {
         logger.debug("TMP dir: {}", System.getProperty("java.io.tmpdir"));
         Map<String, BufferedImage> icons = new HashMap<>();
@@ -2953,7 +2957,15 @@ public class JEVisDataSourceWS implements JEVisDataSource {
                 zipDir.mkdirs();
             }
             ClassIconHandler cih = new ClassIconHandler(zipDir);
+            /* the icons were only fetched while the cache folder was empty, so changed icons on the server never
+               reached a client; they are fetched again once per session (J25.5 new class icons) */
+            if (!classIconsFetched) {
+                for (File old : Objects.requireNonNull(zipDir.listFiles())) {
+                    if (old.getName().endsWith(".png")) old.delete();
+                }
+            }
             if (Objects.requireNonNull(zipDir.listFiles()).length == 0) {
+                classIconsFetched = true;
                 InputStream inputStream = this.con.getInputStreamRequest(resource);
                 cih.readStream(inputStream);
                 inputStream.close();

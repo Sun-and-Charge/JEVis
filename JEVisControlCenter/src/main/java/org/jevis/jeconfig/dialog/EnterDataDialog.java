@@ -20,10 +20,10 @@
  */
 package org.jevis.jeconfig.dialog;
 
-import com.jfoenix.controls.JFXButton;
-import com.jfoenix.controls.JFXDatePicker;
-import com.jfoenix.controls.JFXTextField;
-import com.jfoenix.controls.JFXTimePicker;
+import javafx.scene.control.Button;
+import javafx.scene.control.DatePicker;
+import javafx.scene.control.TextField;
+import org.jevis.jeconfig.application.control.TimePicker;
 import javafx.application.Platform;
 import javafx.beans.property.ObjectProperty;
 import javafx.beans.property.SimpleBooleanProperty;
@@ -79,12 +79,12 @@ import java.util.List;
 import java.util.Map;
 import java.util.stream.Collectors;
 
-public class EnterDataDialog extends Dialog implements EventTarget {
+public class EnterDataDialog extends org.jevis.jeconfig.application.ui.SucDialog<ButtonType> implements EventTarget  {
     public static final String CONVERSION_TO_DIFFERENTIAL_ATTRIBUTE_NAME = "Conversion to Differential";
     private static final Logger logger = LogManager.getLogger(EnterDataDialog.class);
     private final JEVisDataSource ds;
     private final ObjectRelations objectRelations;
-    private final JFXTextField doubleField = new JFXTextField();
+    private final TextField doubleField = new TextField();
     private final NumberFormat numberFormat = NumberFormat.getNumberInstance(I18n.getInstance().getLocale());
     private final Label messageLabel = new Label(I18n.getInstance().getString("plugin.object.dialog.data.message.notdiffquantity"));
     private final ObjectProperty<JEVisSample> newSampleProperty = new SimpleObjectProperty<>();
@@ -99,8 +99,8 @@ public class EnterDataDialog extends Dialog implements EventTarget {
     private final Label valueLabel = new Label(I18n.getInstance().getString("plugin.dashboard.tablewidget.column.value"));
     private final Label lastRawValueLabel = new Label(I18n.getInstance().getString("status.table.captions.lastrawvalue"));
     private final Label dateTypeLabel = new Label(I18n.getInstance().getString("plugin.object.dialog.data.datetype.label"));
-    private final JFXTextField searchIdField = new JFXTextField();
-    private final JFXButton treeButton = new JFXButton(I18n
+    private final TextField searchIdField = new TextField();
+    private final Button treeButton = new Button(I18n
             .getInstance().getString("plugin.object.attribute.target.button"),
             JEConfig.getSVGImage(Icon.FOLDER_OPEN, 18, 18));
     private final Label targetLabel = new Label();
@@ -108,8 +108,8 @@ public class EnterDataDialog extends Dialog implements EventTarget {
     private final DayBox dayBox = new DayBox();
     private final MonthBox monthBox = new MonthBox();
     private final Label dateLabel = new Label(I18n.getInstance().getString("graph.dialog.column.timestamp"));
-    private final JFXDatePicker datePicker = new JFXDatePicker(LocalDate.now());
-    private final JFXTimePicker timePicker = new JFXTimePicker(LocalTime.of(0, 0, 0));
+    private final DatePicker datePicker = new DatePicker(LocalDate.now());
+    private final TimePicker timePicker = new TimePicker(LocalTime.of(0, 0, 0));
     private final SimpleObjectProperty<DateTime> lastTS = new SimpleObjectProperty<>(new DateTime(1990, 1, 1, 0, 0, 0, 0));
     private final GridPane gridPane = new GridPane();
     private JEVisObject selectedObject;
@@ -126,12 +126,8 @@ public class EnterDataDialog extends Dialog implements EventTarget {
     private WorkDays workDays;
 
     public EnterDataDialog(JEVisDataSource dataSource) {
-        super();
-        setTitle(I18n.getInstance().getString("plugin.object.dialog.data.title"));
-        setHeaderText(I18n.getInstance().getString("plugin.object.dialog.data.header"));
+        super(I18n.getInstance().getString("plugin.object.dialog.data.title"), I18n.getInstance().getString("plugin.object.dialog.data.header"), Size.M);
         setResizable(true);
-        initOwner(JEConfig.getStage());
-        initModality(Modality.APPLICATION_MODAL);
         Stage stage = (Stage) getDialogPane().getScene().getWindow();
         TopMenu.applyActiveTheme(stage.getScene());
         stage.setAlwaysOnTop(true);
@@ -212,6 +208,14 @@ public class EnterDataDialog extends Dialog implements EventTarget {
         VBox vBox = new VBox(6, gridPane, separator);
         getDialogPane().setContent(vBox);
         getDialogPane().setMinWidth(450);
+        /* the target, period and value rows are filled in after the dialog is shown; grow the window with them */
+        getDialogPane().setMinHeight(javafx.scene.layout.Region.USE_PREF_SIZE);
+        gridPane.getChildren().addListener((javafx.collections.ListChangeListener<javafx.scene.Node>) change -> Platform.runLater(() -> {
+            javafx.stage.Window window = getDialogPane().getScene().getWindow();
+            if (window != null && window.isShowing() && window.getHeight() < getDialogPane().prefHeight(window.getWidth()) + 40) {
+                window.sizeToScene();
+            }
+        }));
 
         okButton.setOnAction(event -> {
 //            event.consume();
@@ -350,12 +354,12 @@ public class EnterDataDialog extends Dialog implements EventTarget {
 
                                     if (isDiff) {
                                         if (lastValue != null && lastValue > newVal) {
-                                            Alert warning = new Alert(Alert.AlertType.CONFIRMATION, I18n.getInstance().getString("plugin.object.dialog.data.differror"));
-                                            warning.setResizable(true);
                                             JEVisAttribute finalValueAttribute = valueAttribute;
                                             DateTime finalTs = ts;
-                                            warning.showAndWait().ifPresent(response -> {
-                                                if (response.getButtonData().getTypeCode().equals(ButtonType.OK.getButtonData().getTypeCode())) {
+                                            java.util.Optional.of(org.jevis.jeconfig.application.ui.Confirm.ask(org.jevis.jeconfig.application.navigation.PluginSidebar.text("plugin.object.dialog.data.implausible.question", "Wert trotzdem speichern?", "Save the value anyway?"),
+                                                    I18n.getInstance().getString("plugin.object.dialog.data.differror"),
+                                                    org.jevis.jeconfig.application.navigation.PluginSidebar.text("plugin.object.dialog.data.implausible.action", "Trotzdem speichern", "Save anyway"), false)).ifPresent(response -> {
+                                                if (response) {
                                                     buildSample(finalValueAttribute, finalTs, newVal);
                                                     close();
                                                 } else {
@@ -379,13 +383,13 @@ public class EnterDataDialog extends Dialog implements EventTarget {
                                                 if (newDiff < Double.parseDouble(c.getKey().getMin())) {
                                                     hasError = true;
 
-                                                    Alert warning = new Alert(Alert.AlertType.CONFIRMATION, I18n.getInstance().getString("plugin.object.dialog.data.diff.smaller") + " " +
-                                                            newDiff + " < " + Double.parseDouble(c.getKey().getMin()));
-                                                    warning.setResizable(true);
                                                     JEVisAttribute finalValueAttribute = valueAttribute;
                                                     DateTime finalTs1 = ts;
-                                                    warning.showAndWait().ifPresent(response -> {
-                                                        if (response.getButtonData().getTypeCode().equals(ButtonType.OK.getButtonData().getTypeCode())) {
+                                                    java.util.Optional.of(org.jevis.jeconfig.application.ui.Confirm.ask(org.jevis.jeconfig.application.navigation.PluginSidebar.text("plugin.object.dialog.data.implausible.question", "Wert trotzdem speichern?", "Save the value anyway?"),
+                                                            I18n.getInstance().getString("plugin.object.dialog.data.diff.smaller") + " " +
+                                                            newDiff + " < " + Double.parseDouble(c.getKey().getMin()),
+                                                            org.jevis.jeconfig.application.navigation.PluginSidebar.text("plugin.object.dialog.data.implausible.action", "Trotzdem speichern", "Save anyway"), false)).ifPresent(response -> {
+                                                        if (response) {
                                                             buildSample(finalValueAttribute, finalTs1, newVal);
                                                         } else {
 
@@ -394,13 +398,13 @@ public class EnterDataDialog extends Dialog implements EventTarget {
                                                 } else if (newDiff > Double.parseDouble(c.getKey().getMax())) {
                                                     hasError = true;
 
-                                                    Alert warning = new Alert(Alert.AlertType.CONFIRMATION, I18n.getInstance().getString("plugin.object.dialog.data.diff.bigger") + " " +
-                                                            newDiff + " > " + Double.parseDouble(c.getKey().getMax()));
-                                                    warning.setResizable(true);
                                                     JEVisAttribute finalValueAttribute = valueAttribute;
                                                     DateTime finalTs2 = ts;
-                                                    warning.showAndWait().ifPresent(response -> {
-                                                        if (response.getButtonData().getTypeCode().equals(ButtonType.OK.getButtonData().getTypeCode())) {
+                                                    java.util.Optional.of(org.jevis.jeconfig.application.ui.Confirm.ask(org.jevis.jeconfig.application.navigation.PluginSidebar.text("plugin.object.dialog.data.implausible.question", "Wert trotzdem speichern?", "Save the value anyway?"),
+                                                            I18n.getInstance().getString("plugin.object.dialog.data.diff.bigger") + " " +
+                                                            newDiff + " > " + Double.parseDouble(c.getKey().getMax()),
+                                                            org.jevis.jeconfig.application.navigation.PluginSidebar.text("plugin.object.dialog.data.implausible.action", "Trotzdem speichern", "Save anyway"), false)).ifPresent(response -> {
+                                                        if (response) {
                                                             buildSample(finalValueAttribute, finalTs2, newVal);
                                                         } else {
 
@@ -420,13 +424,13 @@ public class EnterDataDialog extends Dialog implements EventTarget {
                                             if (newVal < Double.parseDouble(c.getKey().getMin())) {
                                                 hasError = true;
 
-                                                Alert warning = new Alert(Alert.AlertType.CONFIRMATION, I18n.getInstance().getString("plugin.object.dialog.data.nodiff.smaller") + " " +
-                                                        newVal + " < " + Double.parseDouble(c.getKey().getMin()));
-                                                warning.setResizable(true);
                                                 JEVisAttribute finalValueAttribute = valueAttribute;
                                                 DateTime finalTs3 = ts;
-                                                warning.showAndWait().ifPresent(response -> {
-                                                    if (response.getButtonData().getTypeCode().equals(ButtonType.OK.getButtonData().getTypeCode())) {
+                                                java.util.Optional.of(org.jevis.jeconfig.application.ui.Confirm.ask(org.jevis.jeconfig.application.navigation.PluginSidebar.text("plugin.object.dialog.data.implausible.question", "Wert trotzdem speichern?", "Save the value anyway?"),
+                                                        I18n.getInstance().getString("plugin.object.dialog.data.nodiff.smaller") + " " +
+                                                        newVal + " < " + Double.parseDouble(c.getKey().getMin()),
+                                                        org.jevis.jeconfig.application.navigation.PluginSidebar.text("plugin.object.dialog.data.implausible.action", "Trotzdem speichern", "Save anyway"), false)).ifPresent(response -> {
+                                                    if (response) {
                                                         buildSample(finalValueAttribute, finalTs3, newVal);
                                                     } else {
 
@@ -435,13 +439,13 @@ public class EnterDataDialog extends Dialog implements EventTarget {
                                             } else if (newVal > Double.parseDouble(c.getKey().getMax())) {
                                                 hasError = true;
 
-                                                Alert warning = new Alert(Alert.AlertType.CONFIRMATION, I18n.getInstance().getString("plugin.object.dialog.data.nodiff.bigger") + " " +
-                                                        newVal + " > " + Double.parseDouble(c.getKey().getMax()));
-                                                warning.setResizable(true);
                                                 JEVisAttribute finalValueAttribute = valueAttribute;
                                                 DateTime finalTs4 = ts;
-                                                warning.showAndWait().ifPresent(response -> {
-                                                    if (response.getButtonData().getTypeCode().equals(ButtonType.OK.getButtonData().getTypeCode())) {
+                                                java.util.Optional.of(org.jevis.jeconfig.application.ui.Confirm.ask(org.jevis.jeconfig.application.navigation.PluginSidebar.text("plugin.object.dialog.data.implausible.question", "Wert trotzdem speichern?", "Save the value anyway?"),
+                                                        I18n.getInstance().getString("plugin.object.dialog.data.nodiff.bigger") + " " +
+                                                        newVal + " > " + Double.parseDouble(c.getKey().getMax()),
+                                                        org.jevis.jeconfig.application.navigation.PluginSidebar.text("plugin.object.dialog.data.implausible.action", "Trotzdem speichern", "Save anyway"), false)).ifPresent(response -> {
+                                                    if (response) {
                                                         buildSample(finalValueAttribute, finalTs4, newVal);
                                                     } else {
 
@@ -463,14 +467,12 @@ public class EnterDataDialog extends Dialog implements EventTarget {
 
 
                         } else {
-                            Alert warning = new Alert(Alert.AlertType.WARNING, I18n.getInstance().getString("plugin.object.dialog.data.error.number"));
-                            warning.setResizable(true);
-                            warning.showAndWait();
+                            org.jevis.jeconfig.application.ui.Notify.error(org.jevis.jeconfig.application.navigation.PluginSidebar.text("dialog.ui.error.number", "Bitte eine Zahl eingeben, z. B. 12,5.", "Please enter a number, e.g. 12.5."));
                         }
                     } else {
-                        Alert warning = new Alert(Alert.AlertType.WARNING, I18n.getInstance().getString("dialog.warning.notallowed"));
-                        warning.setResizable(true);
-                        warning.showAndWait();
+                        org.jevis.jeconfig.application.ui.Notify.error(org.jevis.jeconfig.application.navigation.PluginSidebar.text("jevistree.notallowed",
+                                "Dafür fehlt die Berechtigung. Eine Administratorin oder einen Administrator um Schreibrechte bitten.",
+                                "You do not have permission for this. Ask an administrator for write access."));
                     }
                 } catch (Exception e) {
                     logger.error("Could not get current User", e);
@@ -750,7 +752,7 @@ public class EnterDataDialog extends Dialog implements EventTarget {
         return nextTS;
     }
 
-    private void filterGridPane(GridPane gridPane, YearBox yearBox, DayBox dayBox, MonthBox monthBox, Label dateLabel, JFXDatePicker datePicker, JFXTimePicker timePicker, EnterDataTypes newValue) {
+    private void filterGridPane(GridPane gridPane, YearBox yearBox, DayBox dayBox, MonthBox monthBox, Label dateLabel, DatePicker datePicker, TimePicker timePicker, EnterDataTypes newValue) {
         switch (newValue) {
             case YEAR:
                 Platform.runLater(() -> gridPane.getChildren().removeAll(dateLabel, datePicker, timePicker, yearBox, monthBox, dayBox));
@@ -785,19 +787,18 @@ public class EnterDataDialog extends Dialog implements EventTarget {
             try {
                 sample.commit();
                 String message = sample.getTimestamp() + " : " + sample.getValueAsDouble() + " " + I18n.getInstance().getString("plugin.object.dialog.data.import");
-                Alert ok = new Alert(Alert.AlertType.INFORMATION, message);
-                ok.setResizable(true);
-                Platform.runLater(ok::showAndWait);
-                Alert confirm = new Alert(Alert.AlertType.CONFIRMATION, I18n.getInstance().getString("plugin.object.dialog.data.resetdependencies"));
-                confirm.setOnCloseRequest(dialogEvent -> {
-                    if (confirm.getResult() == ButtonType.OK) {
+                /* J25.5: success as a notification, then the question with its consequence */
+                org.jevis.jeconfig.application.ui.Notify.success(message);
+                Platform.runLater(() -> {
+                    if (org.jevis.jeconfig.application.ui.Confirm.ask(org.jevis.jeconfig.application.navigation.PluginSidebar.text("plugin.object.dialog.data.dependencies.question", "Abhängige Datenreihen neu berechnen?", "Recalculate the dependent rows?"),
+                            org.jevis.jeconfig.application.navigation.PluginSidebar.text("plugin.object.dialog.data.dependencies.consequence",
+                                    "Bereinigte Daten und Berechnungen, die auf dieser Datenreihe aufbauen, werden ab dem Zeitpunkt des Werts zurückgesetzt und neu berechnet.",
+                                    "Clean data and calculations based on this row are reset from the time of the value and calculated again."),
+                            org.jevis.jeconfig.application.navigation.PluginSidebar.text("plugin.object.calc.recalc.dialog.action", "Neu berechnen", "Recalculate"), false)) {
                         List<JEVisObject> parentObject = new ArrayList<>();
                         parentObject.add(valueAttribute.getObject());
                         CommonMethods.cleanDependentObjects(parentObject, ts);
                     }
-                });
-                ok.setOnCloseRequest(dialogEvent -> {
-                    confirm.show();
                 });
 
                 Platform.runLater(() -> doubleField.setText(""));

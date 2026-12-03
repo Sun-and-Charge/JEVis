@@ -21,8 +21,8 @@ package org.jevis.commons.ws.json;
 
 import org.jevis.api.JEVisConstants;
 
-import javax.xml.bind.annotation.XmlElement;
-import javax.xml.bind.annotation.XmlRootElement;
+import jakarta.xml.bind.annotation.XmlElement;
+import jakarta.xml.bind.annotation.XmlRootElement;
 
 /**
  * This Class is used to represents an JEVisRelationship in JSON by the

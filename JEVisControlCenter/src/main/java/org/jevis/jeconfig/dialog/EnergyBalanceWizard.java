@@ -19,10 +19,10 @@
  */
 package org.jevis.jeconfig.dialog;
 
-import com.jfoenix.controls.JFXButton;
-import com.jfoenix.controls.JFXCheckBox;
-import com.jfoenix.controls.JFXComboBox;
-import com.jfoenix.controls.JFXTextField;
+import javafx.scene.control.Button;
+import javafx.scene.control.CheckBox;
+import javafx.scene.control.ComboBox;
+import javafx.scene.control.TextField;
 import javafx.application.Platform;
 import javafx.event.ActionEvent;
 import javafx.geometry.Insets;
@@ -67,7 +67,7 @@ import java.util.function.Consumer;
  * Energy balance wizard (OpenJEVis #2368): creates a normal Calculation "main meter minus sub-meters"
  * with an output data object (and optionally a second calculation for the difference in percent).
  */
-public class EnergyBalanceWizard extends Dialog<ButtonType> {
+public class EnergyBalanceWizard extends org.jevis.jeconfig.application.ui.SucDialog<ButtonType> {
     private static final Logger logger = LogManager.getLogger(EnergyBalanceWizard.class);
     private static final String BUILDING_CLASS = "Building";
     private static final String CALCULATION_DIRECTORY_CLASS = "Calculation Directory";
@@ -78,12 +78,12 @@ public class EnergyBalanceWizard extends Dialog<ButtonType> {
     private final JEVisObject object;
     private final JEVisTree tree;
     private final JEVisDataSource ds;
-    private final JFXTextField nameField = new JFXTextField();
+    private final TextField nameField = new TextField();
     private final MeterRow mainRow;
     private final List<MeterRow> subRows = new ArrayList<>();
     private final VBox subRowBox = new VBox(6);
-    private final JFXButton directoryButton = new JFXButton();
-    private final JFXCheckBox percentBox = new JFXCheckBox(I18n.getInstance().getString("plugin.energybalance.percent"));
+    private final Button directoryButton = new Button();
+    private final CheckBox percentBox = new CheckBox(I18n.getInstance().getString("plugin.energybalance.percent"));
     private final Label previewLabel = new Label();
     private JEVisObject calculationDirectory;
     private JEVisObject dataDirectory;
@@ -93,16 +93,12 @@ public class EnergyBalanceWizard extends Dialog<ButtonType> {
      * @param tree   tree in which the new calculation is selected afterwards, may be null
      */
     public EnergyBalanceWizard(JEVisObject object, JEVisTree tree) {
-        super();
+        super(I18n.getInstance().getString("plugin.energybalance.title"), I18n.getInstance().getString("plugin.energybalance.header"), Size.L);
         this.object = object;
         this.tree = tree;
         this.ds = dataSourceOf(object);
 
-        setTitle(I18n.getInstance().getString("plugin.energybalance.title"));
-        setHeaderText(I18n.getInstance().getString("plugin.energybalance.header"));
         setResizable(true);
-        initOwner(JEConfig.getStage());
-        initModality(Modality.APPLICATION_MODAL);
         Stage stage = (Stage) getDialogPane().getScene().getWindow();
         TopMenu.applyActiveTheme(stage.getScene());
         stage.setAlwaysOnTop(true);
@@ -114,7 +110,7 @@ public class EnergyBalanceWizard extends Dialog<ButtonType> {
 
         mainRow = new MeterRow(false);
 
-        JFXButton addButton = new JFXButton(I18n.getInstance().getString("plugin.energybalance.addsubmeter"),
+        Button addButton = new Button(I18n.getInstance().getString("plugin.energybalance.addsubmeter"),
                 JEConfig.getSVGImage(Icon.PLUS, 15, 15));
         addButton.setOnAction(event -> addSubRow());
         addSubRow();
@@ -332,9 +328,7 @@ public class EnergyBalanceWizard extends Dialog<ButtonType> {
     }
 
     private void showWarning(String text) {
-        Alert alert = new Alert(Alert.AlertType.WARNING, text);
-        alert.initOwner(getDialogPane().getScene().getWindow());
-        alert.showAndWait();
+        org.jevis.jeconfig.application.ui.Notify.error(text);
     }
 
     /**
@@ -484,9 +478,9 @@ public class EnergyBalanceWizard extends Dialog<ButtonType> {
      * One meter of the balance: selection button, input data type and, for sub-meters, sign and remove button.
      */
     private class MeterRow extends HBox {
-        private final JFXComboBox<Sign> signBox = new JFXComboBox<>();
-        private final JFXComboBox<CalcInputType> typeBox = new JFXComboBox<>();
-        private final JFXButton selectButton = new JFXButton(I18n.getInstance().getString("plugin.energybalance.select"));
+        private final ComboBox<Sign> signBox = new ComboBox<>();
+        private final ComboBox<CalcInputType> typeBox = new ComboBox<>();
+        private final Button selectButton = new Button(I18n.getInstance().getString("plugin.energybalance.select"));
         private JEVisObject target;
 
         MeterRow(boolean subMeter) {
@@ -521,7 +515,7 @@ public class EnergyBalanceWizard extends Dialog<ButtonType> {
                 signBox.getSelectionModel().select(Sign.MINUS);
                 signBox.setTooltip(new Tooltip(I18n.getInstance().getString("plugin.energybalance.sign")));
                 signBox.valueProperty().addListener((observable, oldValue, newValue) -> updatePreview());
-                JFXButton removeButton = new JFXButton("", JEConfig.getSVGImage(Icon.DELETE, 15, 15));
+                Button removeButton = new Button("", JEConfig.getSVGImage(Icon.DELETE, 15, 15));
                 removeButton.setTooltip(new Tooltip(I18n.getInstance().getString("plugin.energybalance.removesubmeter")));
                 removeButton.setOnAction(event -> removeSubRow(this));
                 getChildren().addAll(signBox, selectButton, typeBox, removeButton);

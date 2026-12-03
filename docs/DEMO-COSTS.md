@@ -101,7 +101,7 @@ each raw row from its own previous year (P52W), so the new history is continued 
 ```bash
 cd /home/jevis/jevis
 git pull
-mvn -t <toolchains.xml> package -pl JEDemo -am           # never -P jevisserver
+mvn package -pl JEDemo -am           # never -P jevisserver
 sudo systemctl stop jedemo.service
 source /etc/jevis/jevis.env; export JEVIS_API_KEY="$JEDEMO_API_KEY"
 JEDEMO="java -Dlog4j.configurationFile=etc/log4j2_service.xml -DserviceLogFile=var/log/jedemo-single.log -jar JEDemo/target/JEDemo-1.0-jar-with-dependencies.jar -c etc/jevis.xml -sm single -jid 23048"
@@ -239,7 +239,7 @@ problem the apply writes nothing.
 ### Setup on live (step 3)
 
 As user `jevis` in `/home/jevis/jevis`, after updating the code and building the jar as in docs/DEMO.md
-(`mvn -t <toolchains.xml> package -pl JEDemo -am`, never `-P jevisserver`) and deploying the web service:
+(`mvn package -pl JEDemo -am`, never `-P jevisserver`) and deploying the web service:
 
 ```bash
 cd /home/jevis/jevis
@@ -301,7 +301,7 @@ Period (and the other settings) started on 2026-11-13, before that its period wa
 ```bash
 cd /home/jevis/jevis
 git pull
-mvn -t <toolchains.xml> package -pl JEDemo -am           # never -P jevisserver
+mvn package -pl JEDemo -am           # never -P jevisserver
 sudo systemctl stop jedemo.service
 source /etc/jevis/jevis.env; export JEVIS_API_KEY="$JEDEMO_API_KEY"
 JEDEMO="java -Dlog4j.configurationFile=etc/log4j2_service.xml -DserviceLogFile=var/log/jedemo-single.log -jar JEDemo/target/JEDemo-1.0-jar-with-dependencies.jar -c etc/jevis.xml -sm single -jid <organisation id>"
@@ -332,7 +332,7 @@ dry run lists only the new objects ("nothing to do" for the rest):
 ```bash
 cd /home/jevis/jevis
 git pull
-mvn -t <toolchains.xml> package -pl JEDemo -am           # never -P jevisserver
+mvn package -pl JEDemo -am           # never -P jevisserver
 sudo systemctl stop jedemo.service
 source /etc/jevis/jevis.env; export JEVIS_API_KEY="$JEDEMO_API_KEY"
 JEDEMO="java -Dlog4j.configurationFile=etc/log4j2_service.xml -DserviceLogFile=var/log/jedemo-single.log -jar JEDemo/target/JEDemo-1.0-jar-with-dependencies.jar -c etc/jevis.xml -sm single -jid 23048"

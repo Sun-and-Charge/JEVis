@@ -20,9 +20,9 @@
  */
 package org.jevis.jeconfig.plugin.dashboard.widget;
 
+import javafx.scene.control.TextField;
 import com.fasterxml.jackson.databind.node.ObjectNode;
 import com.google.common.util.concurrent.AtomicDouble;
-import com.jfoenix.controls.JFXTextField;
 import eu.hansolo.medusa.Gauge;
 import eu.hansolo.medusa.GaugeBuilder;
 import javafx.application.Platform;
@@ -271,8 +271,10 @@ public class BatteryWidget extends Widget implements DataModelWidget {
             if (batteryGaugePojo != null) {
                 logger.debug("update Skin");
                 battery.setBarColor(batteryGaugePojo.getColorValueIndicator());
-                battery.setMinValue(batteryGaugePojo.getMinimum());
-                battery.setMaxValue(batteryGaugePojo.getMaximum());
+                /* the widget passes the value already as percent of minimum..maximum (Helper.convertToPercent),
+                   so the gauge scale is 0..100; with the configured range it showed 0 % (or NaN for 0..0) */
+                battery.setMinValue(0);
+                battery.setMaxValue(100);
             }
         }
 
@@ -325,14 +327,16 @@ public class BatteryWidget extends Widget implements DataModelWidget {
                     && event.getClickCount() == 1 && !event.isShiftDown()) {
                 int row = 0;
 
-                Alert alert = new Alert(Alert.AlertType.INFORMATION);
+                org.jevis.jeconfig.application.ui.SucDialog<ButtonType> alert = org.jevis.jeconfig.application.ui.SucDialog.result(
+                        org.jevis.jeconfig.application.navigation.PluginSidebar.text("plugin.dashboard.calc.title", "Werte der Berechnung", "Calculation inputs"),
+                        null, org.jevis.jeconfig.application.ui.SucDialog.Size.M);
                 GridPane gp = new GridPane();
                 gp.setHgap(4);
                 gp.setVgap(8);
                 for (ChartDataRow chartDataRow : sampleHandler.getChartDataRows()) {
                     if (chartDataRow.isCalculation()) {
                         try {
-                            alert.setHeaderText(CalcMethods.getTranslatedFormula(chartDataRow.getCalculationObject()));
+                            alert.setDescription(CalcMethods.getTranslatedFormula(chartDataRow.getCalculationObject()));
 
                             CalcJobFactory calcJobCreator = new CalcJobFactory();
 
@@ -351,7 +355,7 @@ public class BatteryWidget extends Widget implements DataModelWidget {
                                     objectName.setText(calcInputObject.getValueAttribute().getObject().getName());
                                 }
 
-                                JFXTextField field = new JFXTextField();
+                                TextField field = new TextField();
                                 field.setMinWidth(240);
                                 Double value = Double.NaN;
                                 DateTime date = new DateTime();
@@ -381,7 +385,6 @@ public class BatteryWidget extends Widget implements DataModelWidget {
                 }
                 if (!gp.getChildren().isEmpty()) {
                     alert.getDialogPane().setContent(gp);
-                    TopMenu.applyActiveTheme(alert.getDialogPane().getScene());
                     alert.showAndWait();
                 }
 

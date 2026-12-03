@@ -45,6 +45,7 @@ import org.jevis.commons.i18n.I18n;
 import org.jevis.commons.unit.ChartUnits.ChartUnits;
 import org.jevis.commons.unit.ChartUnits.QuantityUnits;
 import org.jevis.jeconfig.JEConfig;
+import org.jevis.jeconfig.application.Chart.ChartType;
 import org.jevis.jeconfig.application.Chart.Charts.XYChart;
 import org.jevis.jeconfig.application.Chart.data.ChartDataRow;
 import org.jevis.jeconfig.application.Chart.data.ChartModel;
@@ -103,6 +104,33 @@ public class XYChartSerie {
         generateSeriesFromSamples();
     }
 
+    /** chart type of the row, the chart's type when the row has none of its own */
+    private ChartType effectiveType() {
+        ChartType type = singleRow.getChartType();
+        if ((type == null || type == ChartType.DEFAULT) && chartModel != null) type = chartModel.getChartType();
+        return type;
+    }
+
+    /**
+     * Fill of the row after the Grafana guidelines (J25.5): columns slightly translucent, everything else (lines,
+     * markers) in the row colour.
+     */
+    private Color fillColor(Color rowColor) {
+        ChartType type = effectiveType();
+        if (type == ChartType.COLUMN || type == ChartType.STACKED_COLUMN) return rowColor.deriveColor(0, 1, 1, 0.85);
+        return rowColor.deriveColor(0, 1, 1, 0.9);
+    }
+
+    /**
+     * Stroke of the row. chartfx 11.2 fills areas with the stroke colour (fillColor is ignored), so plain areas get a
+     * translucent stroke (J25.5) and the grid and other rows stay visible; stacked areas stay nearly opaque because
+     * their layers lie on top of each other.
+     */
+    private Color strokeColor(Color rowColor) {
+        if (effectiveType() == ChartType.AREA) return rowColor.deriveColor(0, 1, 1, 0.4);
+        return rowColor.deriveColor(0, 1, 1, 0.9);
+    }
+
     public void generateSeriesFromSamples() throws JEVisException {
         minValue = new ValueWithDateTime(Double.MAX_VALUE, nf);
         maxValue = new ValueWithDateTime(-Double.MAX_VALUE, nf);
@@ -127,7 +155,7 @@ public class XYChartSerie {
             this.tableEntry = new TableEntry(getTableEntryName());
             this.valueDataSet.setName(getTableEntryName());
             this.tableEntry.setColor(color);
-            this.valueDataSet.setStyle("strokeColor=" + color + "; fillColor=" + color);
+            this.valueDataSet.setStyle("strokeColor=" + strokeColor(singleRow.getColor()) + "; fillColor=" + fillColor(singleRow.getColor()));
 
             samples = singleRow.getSamples();
         } else {
@@ -474,11 +502,14 @@ public class XYChartSerie {
     }
 
     public String getTableEntryName() {
-        if (singleRow.getName() == null || singleRow.getName().equals("")) {
-            return singleRow.getObject().getName();
-        } else {
-            return singleRow.getName();
+        String name = singleRow.getName() == null || singleRow.getName().equals("") ? singleRow.getObject().getName() : singleRow.getName();
+        /* tender point 03: a shifted row is marked, e.g. "Strom (-1 Jahre)", so it is not mistaken for current values */
+        if (singleRow.getTimeOffsetAmount() != 0 && !singleRow.isIntervalEnabled()) {
+            int amount = singleRow.getTimeOffsetAmount();
+            String unit = I18n.getInstance().getString("graph.table.timeoffset." + singleRow.getTimeOffsetUnit().toLowerCase(java.util.Locale.ROOT));
+            name = name + " (" + (amount > 0 ? "+" : "") + amount + " " + unit + ")";
         }
+        return name;
     }
 
     public String getUnit() {

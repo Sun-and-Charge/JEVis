@@ -20,13 +20,13 @@
  */
 package org.jevis.jeconfig.plugin.dashboard.common;
 
-import com.lowagie.text.*;
-import com.lowagie.text.Font;
-import com.lowagie.text.Image;
-import com.lowagie.text.Rectangle;
-import com.lowagie.text.pdf.PdfPCell;
-import com.lowagie.text.pdf.PdfPTable;
-import com.lowagie.text.pdf.PdfWriter;
+import org.openpdf.text.*;
+import org.openpdf.text.Font;
+import org.openpdf.text.Image;
+import org.openpdf.text.Rectangle;
+import org.openpdf.text.pdf.PdfPCell;
+import org.openpdf.text.pdf.PdfPTable;
+import org.openpdf.text.pdf.PdfWriter;
 import javafx.embed.swing.SwingFXUtils;
 import javafx.scene.Node;
 import javafx.scene.SnapshotParameters;
@@ -195,7 +195,7 @@ public class DashboardExport {
 //                ByteArrayOutputStream byteOutput = new ByteArrayOutputStream();
 //                ImageIO.write(SwingFXUtils.fromFXImage(wImage, null), "png", byteOutput);
 //                logger.info("Convert 1 Done");
-////                com.lowagie.text.Image graph = com.lowagie.text.Image.getInstance(byteOutput.toByteArray());
+////                org.openpdf.text.Image graph = org.openpdf.text.Image.getInstance(byteOutput.toByteArray());
 //                logger.info("Convert 2 Done");
 ////                Document document = new Document();
 ////                logger.info("Document start");

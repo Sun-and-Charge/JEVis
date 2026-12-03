@@ -21,10 +21,10 @@
 package org.jevis.jeconfig.plugin.object.extension.OPC;
 
 
-import com.jfoenix.controls.JFXButton;
-import com.jfoenix.controls.JFXCheckBox;
-import com.jfoenix.controls.JFXComboBox;
-import com.jfoenix.controls.JFXTextField;
+import javafx.scene.control.Button;
+import javafx.scene.control.CheckBox;
+import javafx.scene.control.ComboBox;
+import javafx.scene.control.TextField;
 import javafx.beans.property.SimpleBooleanProperty;
 import javafx.beans.property.SimpleStringProperty;
 import javafx.collections.FXCollections;
@@ -93,8 +93,8 @@ public class NodeTreeTable {
     private final VBox view = new VBox();
     private final TreeTableView<Node> opcUATreeTableView = new TreeTableView<>();
     private final OPCClient opcClient;
-    private final JFXButton importDataStructureJFXButton;
-    private final JFXButton selectTargetJFXButton;
+    private final Button importDataStructureJFXButton;
+    private final Button selectTargetJFXButton;
     private final ObservableList<Node> nodeObservableList = FXCollections.observableArrayList();
     private final Image taskIcon = JEConfig.getImage(Icon.PNG_DASHBOARD);
     private final JEVisObject trendRoot;
@@ -285,7 +285,7 @@ public class NodeTreeTable {
                                 try {
 
                                     if (getTreeTableRow().getTreeItem().getValue().getDescriptionProperty().isObject()) {
-                                        JFXCheckBox box = new JFXCheckBox();
+                                        CheckBox box = new CheckBox();
                                         box.setSelected(item);
                                         box.selectedProperty().addListener((observableValue, aBoolean, t1) -> {
 
@@ -340,13 +340,8 @@ public class NodeTreeTable {
             String dataType = opcClient.getDataType(nodeId);
 
 
-            setValueDialog = new Dialog<>();
-            setValueDialog.setResizable(true);
-            setValueDialog.initOwner(JEConfig.getStage());
-            setValueDialog.initModality(Modality.APPLICATION_MODAL);
+            setValueDialog = new org.jevis.jeconfig.application.ui.SucDialog<>(org.jevis.jeconfig.application.navigation.PluginSidebar.text("plugin.object.opcua.setvalue.title", "Wert setzen", "Set value"), null, org.jevis.jeconfig.application.ui.SucDialog.Size.S);
             Stage stage = (Stage) setValueDialog.getDialogPane().getScene().getWindow();
-            TopMenu.applyActiveTheme(stage.getScene());
-            stage.setAlwaysOnTop(true);
 
             GridPane gridPane = new GridPane();
             gridPane.setPadding(new Insets(10));
@@ -359,9 +354,9 @@ public class NodeTreeTable {
             Label valueLabel = new Label(I18n.getInstance().getString("plugin.graph.table.value"));
 
             HBox hbox = new HBox(6);
-            JFXTextField valueField = new JFXTextField();
+            TextField valueField = new TextField();
 
-            JFXComboBox<Boolean> valueComboBox = new JFXComboBox();
+            ComboBox<Boolean> valueComboBox = new ComboBox();
             valueComboBox.getItems().addAll(true, false);
 
 
@@ -398,10 +393,7 @@ public class NodeTreeTable {
                         opcClient.writeValue(Long.valueOf(valueField.getText().trim()), nodeId, dataType);
                     } else {
                         logger.info("Datatype Mismatch");
-                        Alert alert = new Alert(Alert.AlertType.ERROR);
-                        alert.setTitle(I18n.getInstance().getString("plugin.object.opcua.error.datatype.title"));
-                        alert.setHeaderText(I18n.getInstance().getString("plugin.object.opcua.error.datatype.message"));
-                        alert.showAndWait();
+                        org.jevis.jeconfig.application.ui.Notify.error(I18n.getInstance().getString("plugin.object.opcua.error.datatype.message"));
                     }
 
                     opcUATreeTableView.getSelectionModel().getSelectedItem().getValue().setDataValue(opcClient.readValue(nodeId));
@@ -409,11 +401,7 @@ public class NodeTreeTable {
                 } catch (OpcException | NumberFormatException e) {
                     e.printStackTrace();
                     logger.info("Datatype Mismatch");
-                    Alert alert = new Alert(Alert.AlertType.ERROR);
-                    alert.setTitle(I18n.getInstance().getString("plugin.object.opcua.error.datatype.title"));
-                    alert.setHeaderText(I18n.getInstance().getString("plugin.object.opcua.error.datatype.message"));
-                    alert.setContentText(e.getMessage());
-                    alert.showAndWait();
+                    org.jevis.jeconfig.application.ui.Notify.error(I18n.getInstance().getString("plugin.object.opcua.error.datatype.message") + " (" + e.getMessage() + ")");
                 } finally {
                     setValueDialog.close();
                 }
@@ -715,8 +703,8 @@ public class NodeTreeTable {
     }
 
 
-    private JFXButton buildTargetButton() {
-        final JFXButton button = new JFXButton(I18n.getInstance().getString("plugin.object.attribute.target.button"), JEConfig.getSVGImage(Icon.FOLDER_OPEN, 18, 18));
+    private Button buildTargetButton() {
+        final Button button = new Button(I18n.getInstance().getString("plugin.object.attribute.target.button"), JEConfig.getSVGImage(Icon.FOLDER_OPEN, 18, 18));
         button.wrapTextProperty().setValue(true);
         button.setOnAction(new EventHandler<ActionEvent>() {
 
@@ -749,12 +737,7 @@ public class NodeTreeTable {
 
                             } catch (Exception ex) {
                                 logger.catching(ex);
-                                Alert alert = new Alert(Alert.AlertType.ERROR);
-                                alert.setTitle(I18n.getInstance().getString("csv.target.error.title"));
-                                alert.setHeaderText(I18n.getInstance().getString("csv.target.error.message"));
-                                alert.setContentText(ex.getMessage());
-
-                                alert.showAndWait();
+                                org.jevis.jeconfig.application.ui.Notify.error(I18n.getInstance().getString("csv.target.error.message") + " (" + ex.getMessage() + ")");
                             }
                         }
                     }
@@ -766,8 +749,8 @@ public class NodeTreeTable {
         return button;
     }
 
-    private JFXButton buildImportDataStructureButton() {
-        JFXButton jfxButton = new JFXButton();
+    private Button buildImportDataStructureButton() {
+        Button jfxButton = new Button();
         jfxButton.setText(I18n.getInstance().getString("plugin.object.opcua.button.import"));
         /* enabled once a target is selected */
         jfxButton.setDisable(targetDataObject == null);
@@ -818,21 +801,13 @@ public class NodeTreeTable {
             JEConfig.getStatusBar().addTask(DashBordPlugIn.class.getName(), task, taskIcon, true);
 
             task.setOnFailed(workerStateEvent -> {
-                Alert alert = new Alert(Alert.AlertType.ERROR);
-                alert.setTitle(I18n.getInstance().getString("plugin.object.attribute.target.error"));
-                alert.setHeaderText("");
-                alert.setContentText(I18n.getInstance().getString("plugin.object.attribute.target.error.message"));
                 jevisObjectcount = 0;
-                alert.showAndWait();
+                org.jevis.jeconfig.application.ui.Notify.error(I18n.getInstance().getString("plugin.object.attribute.target.error.message"));
             });
 
             task.setOnSucceeded(event1 -> {
-                Alert alert = new Alert(Alert.AlertType.INFORMATION);
-                alert.setTitle(I18n.getInstance().getString("plugin.object.opcua.import.finish.title"));
-                alert.setHeaderText("");
-                alert.setContentText(I18n.getInstance().getString("plugin.object.opcua.import.finish.message") + jevisObjectcount);
+                org.jevis.jeconfig.application.ui.Notify.success(I18n.getInstance().getString("plugin.object.opcua.import.finish.message") + jevisObjectcount);
                 jevisObjectcount = 0;
-                alert.showAndWait();
             });
 
 

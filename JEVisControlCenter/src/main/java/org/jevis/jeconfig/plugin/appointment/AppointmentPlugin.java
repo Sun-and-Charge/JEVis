@@ -337,19 +337,20 @@ public class AppointmentPlugin extends AbstractEntryPlugin {
         appointment.setCreated(EntryFormat.formatTimestamp(new LocalDateTime()));
         appointment.setCreatedBy(EntryStore.currentUserName(ds));
         AppointmentDialog dialog = new AppointmentDialog(ds, appointment, null, true);
-        Optional<ButtonType> result = dialog.showAndWait();
-        if (!result.isPresent() || result.get().getButtonData() != ButtonBar.ButtonData.OK_DONE) {
-            return;
-        }
-        LocalDateTime next = dialog.apply(appointment);
-        try {
-            JEVisObject object = EntryStore.create(directory, Appointment.CLASS_NAME, appointment.getTitle());
-            EntryStore.write(object, EntryFormat.ATTRIBUTE_DATA, EntryFormat.toJson(appointment));
-            showNextDue(next);
-            reload();
-        } catch (Exception e) {
-            EntryStore.showError(I18n.getInstance().getString("plugin.scheduledentries.error.save"), e);
-        }
+        /* J25.5: the editor opens in the side panel */
+        showInPanel(I18n.getInstance().getString("plugin.appointments.new"), dialog, appointment, () -> {
+            LocalDateTime next = dialog.apply(appointment);
+            try {
+                JEVisObject object = EntryStore.create(directory, Appointment.CLASS_NAME, appointment.getTitle());
+                EntryStore.write(object, EntryFormat.ATTRIBUTE_DATA, EntryFormat.toJson(appointment));
+                showNextDue(next);
+                reload();
+                return true;
+            } catch (Exception e) {
+                EntryStore.showError(I18n.getInstance().getString("plugin.scheduledentries.error.save"), e);
+                return false;
+            }
+        });
     }
 
     private void editSelected() {
@@ -357,12 +358,37 @@ public class AppointmentPlugin extends AbstractEntryPlugin {
         if (row == null) return;
         Appointment appointment = EntryFormat.fromJson(EntryFormat.toJson(row.appointment), Appointment.class);
         AppointmentDialog dialog = new AppointmentDialog(ds, appointment, row.state, false);
-        Optional<ButtonType> result = dialog.showAndWait();
-        if (!result.isPresent() || result.get().getButtonData() != ButtonBar.ButtonData.OK_DONE) {
-            return;
+        showInPanel(row.appointment.getTitle(), dialog, appointment, () -> {
+            LocalDateTime next = dialog.apply(appointment);
+            save(row, appointment, next);
+            return true;
+        });
+    }
+
+    private void showInPanel(String title, AppointmentDialog dialog, Appointment appointment, java.util.function.BooleanSupplier onSave) {
+        org.jevis.jeconfig.application.ui.SidePanel panel = org.jevis.jeconfig.application.ui.SidePanel.get();
+        boolean shown = panel.show(title, I18n.getInstance().getString("plugin.appointments.edit"), dialog.getForm(), () -> {
+            String error = dialog.validate();
+            if (error != null) {
+                org.jevis.jeconfig.application.ui.Notify.error(error);
+                return false;
+            }
+            return onSave.getAsBoolean();
+        });
+        if (!shown) return;
+        /* unsaved changes: the form applied to a copy differs from the copy applied when the panel opened */
+        String snapshot = formState(dialog, appointment);
+        panel.setDirtyCheck(() -> !formState(dialog, appointment).equals(snapshot));
+    }
+
+    private static String formState(AppointmentDialog dialog, Appointment appointment) {
+        try {
+            Appointment copy = EntryFormat.fromJson(EntryFormat.toJson(appointment), Appointment.class);
+            dialog.apply(copy);
+            return EntryFormat.toJson(copy);
+        } catch (Exception e) {
+            return "";
         }
-        LocalDateTime next = dialog.apply(appointment);
-        save(row, appointment, next);
     }
 
     private void markSelectedDone() {
@@ -386,24 +412,15 @@ public class AppointmentPlugin extends AbstractEntryPlugin {
 
     private void showNextDue(LocalDateTime next) {
         if (next == null) return;
-        Alert alert = new Alert(Alert.AlertType.INFORMATION);
-        alert.initOwner(JEConfig.getStage());
-        TopMenu.applyActiveTheme(alert.getDialogPane().getScene());
-        alert.setHeaderText(null);
-        alert.setContentText(String.format(I18n.getInstance().getString("plugin.appointments.nextdue"), EntryFormat.display(next)));
-        alert.showAndWait();
+        org.jevis.jeconfig.application.ui.Notify.info(String.format(I18n.getInstance().getString("plugin.appointments.nextdue"), EntryFormat.display(next)));
     }
 
     private void deleteSelected() {
         Row row = table.getSelectionModel().getSelectedItem();
         if (row == null) return;
-        Alert alert = new Alert(Alert.AlertType.CONFIRMATION);
-        alert.initOwner(JEConfig.getStage());
-        TopMenu.applyActiveTheme(alert.getDialogPane().getScene());
-        alert.setHeaderText(I18n.getInstance().getString("plugin.appointments.delete"));
-        alert.setContentText(row.appointment.getTitle());
-        Optional<ButtonType> result = alert.showAndWait();
-        if (result.isPresent() && result.get() == ButtonType.OK) {
+        if (org.jevis.jeconfig.application.ui.Confirm.ask(String.format(org.jevis.jeconfig.application.navigation.PluginSidebar.text("plugin.appointments.delete.question", "Termin „%s“ löschen?", "Delete appointment “%s”?"), row.appointment.getTitle()),
+                org.jevis.jeconfig.application.navigation.PluginSidebar.text("plugin.appointments.delete.consequence", "Der Termin kommt in den Papierkorb und lässt sich von dort wiederherstellen.",
+                        "The appointment moves to the recycle bin and can be restored from there."), org.jevis.jeconfig.application.navigation.PluginSidebar.text("dialog.ui.delete", "Löschen", "Delete"), true)) {
             try {
                 ds.deleteObject(row.object.getID(), false);
                 reload();

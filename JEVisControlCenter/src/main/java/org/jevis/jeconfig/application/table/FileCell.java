@@ -20,7 +20,7 @@
 package org.jevis.jeconfig.application.table;
 
 
-import com.jfoenix.controls.JFXButton;
+import javafx.scene.control.Button;
 import io.jenetics.jpx.GPX;
 import javafx.application.Platform;
 import javafx.scene.control.TableCell;
@@ -52,15 +52,16 @@ public class FileCell<T> implements Callback<TableColumn<T, Optional<JEVisSample
     @Override
     public TableCell<T, Optional<JEVisSample>> call(TableColumn<T, Optional<JEVisSample>> param) {
         return new TableCell<T, Optional<JEVisSample>>() {
-            final JFXButton previewButton = new JFXButton("", JEConfig.getSVGImage(Icon.PREVIEW, 20, 20));
-            final JFXButton mapButton = new JFXButton("", JEConfig.getSVGImage(Icon.MAP, 20, 20));
+            final Button previewButton = new Button("", JEConfig.getSVGImage(Icon.PREVIEW, 20, 20));
+            final Button mapButton = new Button("", JEConfig.getSVGImage(Icon.MAP, 20, 20));
 
             @Override
             protected void updateItem(Optional<JEVisSample> item, boolean empty) {
                 super.updateItem(item, empty);
 
                 previewButton.setDisable(true);
-                if (item == null || empty) {
+                /* a meter without this file has an empty Optional */
+                if (item == null || empty || !item.isPresent()) {
                     setText(null);
                     setGraphic(null);
                 } else {
@@ -76,7 +77,7 @@ public class FileCell<T> implements Callback<TableColumn<T, Optional<JEVisSample
                             AtomicReference<Double> lat = new AtomicReference<>();
                             AtomicReference<Double> lon = new AtomicReference<>();
                             InputStream inputStream = Files.newInputStream(tmpFile.toPath());
-                            GPX.read(inputStream).tracks()
+                            GPX.Reader.DEFAULT.read(inputStream).tracks()
                                     .forEach(trackSegments -> {
                                         trackSegments.getSegments().forEach(wayPoints -> wayPoints.forEach(wayPoint -> {
                                             lat.set(wayPoint.getLatitude().doubleValue());

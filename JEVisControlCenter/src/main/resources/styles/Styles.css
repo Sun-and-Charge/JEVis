@@ -31,7 +31,6 @@
     -toolbarSVG-background-color: -suc-icon;
     -pluginSVG-background-color: -suc-on-primary;
     -ToolBarDatePicker-default-color: -suc-date-accent;
-    -jfx-default-color: -suc-date-accent;
 }
 
 /*---------------------------------------------------------------------------------------------------------------
@@ -104,10 +103,6 @@
     -fx-background-color: #d32f2f;
 }
 
-.ToolBarDatePicker.jfx-date-picker {
-    -jfx-default-color: -ToolBarDatePicker-default-color;
-}
-
 /* plugin tabs on the left side of the main window */
 .tab-pane.plugin-tab-pane > .tab-header-area > .tab-header-background {
     -fx-background-color: -suc-primary;
@@ -174,8 +169,7 @@
     -fx-text-fill: -tab-text-color;
 }
 
-.tab-pane > .tab-header-area > .tab-header-background,
-.jfx-tab-pane .tab-header-background {
+.tab-pane > .tab-header-area > .tab-header-background {
     -fx-background-color: -suc-surface-alt;
 }
 
@@ -196,74 +190,44 @@
 /*---------------------------------------------------------------------------------------------------------------
                                          Dialogs
 ---------------------------------------------------------------------------------------------------------------*/
+/* J25.5: light header as in the SucDialog windows (docs/DESIGN-CC.md), also for the older windows that still use
+   DialogHeader or a dialog header text; before: a dark Blueberry band with a yellow line */
 .dialog-pane > .header-panel,
 .dialog-header {
-    -fx-background-color: -suc-accent, -suc-primary;
-    -fx-background-insets: 0, 0 0 3 0;
+    -fx-background-color: -suc-surface;
 }
 
 .dialog-pane > .header-panel {
-    -fx-padding: 0.9em 1em 1.1em 1em;
+    -fx-padding: 18 20 8 20;
+}
+
+.dialog-header {
+    -fx-padding: 18 20 8 20;
 }
 
 .dialog-pane > .header-panel .label {
-    -fx-text-fill: -suc-on-primary;
-    -fx-font-size: 15px;
+    -fx-text-fill: -suc-text;
+    -fx-font-size: 17px;
+    -fx-font-weight: bold;
 }
 
 .dialog-header-title {
-    -fx-text-fill: -suc-on-primary;
-    -fx-font-size: 22px;
+    -fx-text-fill: -suc-text;
+    -fx-font-size: 17px;
     -fx-font-weight: bold;
 }
 
 .dialog-header .label {
-    -fx-text-fill: -suc-on-primary;
-}
-
-.jfx-dialog {
-    -fx-text-color: -fx-text-color;
-}
-
-.jfx-dialog-overlay-pane > StackPane {
-    -fx-effect: null;
+    -fx-text-fill: -suc-text;
 }
 
 /*---------------------------------------------------------------------------------------------------------------
                                          Buttons and inputs
 ---------------------------------------------------------------------------------------------------------------*/
-.button:default {
-    -fx-background-color: -fx-default-button-background;
-    -fx-text-fill: -fx-default-button-text-fill;
-}
-
-.button:default:hover {
-    -fx-background-color: derive(-fx-default-button-background, -8%);
-}
-
-/* JFoenix buttons are flat by default; the removed themes gave every button a background (Standard.css), so
-   without this rule calculator keys, icon buttons etc. had no frame. No text colour here: it would override colours
-   set in code (e.g. the green "check" button of the formula editor). Buttons in tool bars stay flat. */
-.jfx-button {
-    -fx-background-color: -suc-surface-alt;
-    -fx-background-radius: 3;
-    -fx-border-color: -suc-border;
-    -fx-border-radius: 3;
-}
-
-.jfx-button:hover {
-    -fx-background-color: -suc-hover;
-}
-
-.jfx-button:pressed {
-    -fx-background-color: derive(-suc-surface-alt, -10%);
-}
-
-.jfx-button:disabled {
-    -fx-opacity: 0.5;
-}
-
-.tool-bar .jfx-button {
+/* Buttons: AtlantaFX draws them from its -color-button-* tokens (theme stylesheets and the J25.5 block at the end);
+   no -fx-text-fill here, it would override colours set in code (e.g. the green "check" button of the formula editor).
+   Buttons in tool bars stay flat. */
+.tool-bar .button {
     -fx-background-color: transparent;
     -fx-border-color: transparent;
 }
@@ -272,10 +236,6 @@
     -fx-border-color: -suc-accent;
     -fx-border-width: 2;
     -fx-border-radius: 3;
-}
-
-.jfx-check-box {
-    -fx-effect: null;
 }
 
 .hyperlink {
@@ -387,7 +347,8 @@
     -fx-background-color: -suc-surface;
     -fx-border-color: -suc-border;
     -fx-border-width: 1 0 1 0;
-    -fx-padding: 0;
+    /* content starts below the arrow of the title (title padding 0.833em at 14px), not at the edge */
+    -fx-padding: 8px 12px 8px 12px;
 }
 
 /*---------------------------------------------------------------------------------------------------------------
@@ -599,15 +560,155 @@
     -fx-background-color: transparent;
 }
 
-/*---------------------------------------------------------------------------------------------------------------
-                                         Calendar (JFoenix date picker)
-   JFoenix draws the day numbers in a fixed dark grey, so the calendar popup stays light in every theme.
-   Header, selected day and picker icon use -suc-date-accent instead of JFoenix's default teal.
----------------------------------------------------------------------------------------------------------------*/
-.jfx-date-picker {
-    -jfx-default-color: -suc-date-accent;
+/* Grafana-like plot (J25.5): muted axis labels; the grid is styled in XYChart (its style lines are not in the scene) */
+.chart .axis {
+    -fx-tick-label-fill: #6b768a;
 }
 
+.chart .axis-label {
+    -fx-fill: #6b768a;
+    -fx-font-size: 11px;
+}
+
+.chart-title {
+    -fx-font-size: 14px;
+    -fx-font-weight: bold;
+    -fx-text-fill: #1f2a3c;
+}
+
+/* one chart of an analysis as a panel: card with header (title, period) and the legend table below */
+.suc-analysis-charts {
+    -fx-background-color: -suc-background;
+    -fx-padding: 12;
+    -fx-spacing: 0;
+}
+
+.suc-chart-panel {
+    -fx-background-color: #ffffff;
+    -fx-background-radius: 6;
+    -fx-border-color: #d3d9e3;
+    -fx-border-radius: 6;
+    -fx-border-width: 1;
+    -fx-padding: 8 12 8 12;
+}
+
+.suc-chart-gap {
+    -fx-opacity: 0;
+    -fx-padding: 5 0 5 0;
+}
+
+.suc-chart-header {
+    -fx-padding: 0 0 4 0;
+    -fx-spacing: 8;
+    -fx-alignment: baseline-left;
+}
+
+.suc-chart-header .suc-chart-title {
+    -fx-font-size: 14px;
+    -fx-font-weight: bold;
+    -fx-text-fill: #1f2a3c;
+}
+
+.suc-chart-header .suc-chart-period {
+    -fx-font-size: 11px;
+    -fx-text-fill: #6b768a;
+}
+
+/* legend table under the chart: no grid, small muted header, plain rows */
+.suc-legend-table,
+.suc-legend-table:focused {
+    -fx-background-color: transparent;
+    -fx-background-insets: 0;
+    -fx-padding: 4 0 0 0;
+    -fx-border-width: 0;
+    -fx-font-size: 12px;
+}
+
+.suc-legend-table .column-header-background,
+.suc-legend-table .column-header-background .filler {
+    -fx-background-color: transparent;
+    -fx-border-width: 0 0 1 0;
+    -fx-border-color: #d5dae3;
+}
+
+.suc-legend-table .column-header,
+.suc-legend-table .column-header .label {
+    -fx-background-color: transparent;
+    -fx-border-width: 0;
+    -fx-text-fill: #6b768a;
+    -fx-font-size: 11px;
+    -fx-font-weight: normal;
+}
+
+.suc-legend-table .table-row-cell,
+.suc-legend-table .table-row-cell:odd {
+    -fx-background-color: transparent;
+    -fx-border-width: 0;
+}
+
+.suc-legend-table .table-row-cell:hover {
+    -fx-background-color: #f4f6f9;
+}
+
+.suc-legend-table .table-row-cell .table-cell {
+    -fx-border-width: 0;
+    -fx-text-fill: #1f2a3c;
+}
+
+.suc-legend-table .suc-legend-marker {
+    -fx-cursor: hand;
+}
+
+.suc-legend-table .suc-legend-marker.hidden-series {
+    -fx-opacity: 0.25;
+}
+
+.suc-legend-table .table-row-cell.hidden-series .table-cell {
+    -fx-text-fill: #9aa3b2;
+}
+
+/* shared crosshair over all charts of an analysis, with the values of all rows next to the mouse */
+.suc-crosshair {
+    -fx-stroke: #8a94a6;
+    -fx-stroke-width: 1;
+    -fx-stroke-dash-array: 4 3;
+}
+
+.suc-crosshair-tip {
+    -fx-background-color: #ffffff;
+    -fx-background-radius: 4;
+    -fx-border-color: #d3d9e3;
+    -fx-border-radius: 4;
+    -fx-padding: 6 8 6 8;
+    -fx-spacing: 2;
+    -fx-effect: dropshadow(gaussian, rgba(16, 24, 40, 0.16), 8, 0, 0, 2);
+}
+
+.suc-crosshair-tip .label {
+    -fx-font-size: 11px;
+    -fx-text-fill: #1f2a3c;
+}
+
+.suc-crosshair-tip .suc-crosshair-time {
+    -fx-text-fill: #6b768a;
+}
+
+.suc-crosshair-tip .suc-crosshair-value {
+    -fx-font-weight: bold;
+}
+
+/* user limit lines: dashed with a small label */
+.suc-limit-label {
+    -fx-background-color: rgba(255, 255, 255, 0.85);
+    -fx-background-radius: 3;
+    -fx-padding: 0 4 0 4;
+    -fx-font-size: 11px;
+}
+
+/*---------------------------------------------------------------------------------------------------------------
+                                         Calendar (date picker)
+   The calendar popup stays light in every theme.
+---------------------------------------------------------------------------------------------------------------*/
 .date-picker-popup {
     -fx-background-color: #ffffff;
 }
@@ -622,7 +723,453 @@
 }
 
 .date-picker-popup > * > .spinner > .button > .left-arrow,
-.date-picker-popup > * > .spinner > .button > .right-arrow,
-.date-picker-popup .jfx-svg-glyph {
+.date-picker-popup > * > .spinner > .button > .right-arrow {
     -fx-background-color: #313131;
+}
+
+/*---------------------------------------------------------------------------------------------------------------
+                                         AtlantaFX (J25.5)
+   Exactly one primary button per dialog in Sun (docs/DESIGN-CC.md); AtlantaFX colours it with the accent tokens.
+---------------------------------------------------------------------------------------------------------------*/
+/* .primary: same look without Enter, for long forms where Enter in a text field must not save */
+.button:default,
+.button.primary {
+    -color-button-bg: -suc-accent;
+    -color-button-fg: -suc-on-accent;
+    -color-button-border: -suc-accent;
+    -color-button-bg-hover: #f5d000;
+    -color-button-fg-hover: -suc-on-accent;
+    -color-button-border-hover: #f5d000;
+    -color-button-bg-focused: -suc-accent;
+    -color-button-fg-focused: -suc-on-accent;
+    -color-button-bg-pressed: #e6c400;
+    -color-button-fg-pressed: -suc-on-accent;
+}
+
+/* density as before J25 (AtlantaFX sizes rows at 3em, its "dense" variant at 2em): many rows stay visible in the
+   editors */
+.table-view .table-row-cell,
+.tree-table-view .tree-table-row-cell,
+.list-view .list-cell {
+    -fx-cell-size: 2em;
+}
+
+.table-view .table-cell,
+.tree-table-view .tree-table-cell {
+    -fx-padding: 0 8px 0 8px;
+}
+
+.table-view .column-header .label,
+.tree-table-view .column-header .label {
+    -fx-padding: 4px 8px 4px 8px;
+}
+
+/*---------------------------------------------------------------------------------------------------------------
+                                         Module navigation (J25.5 stage 2)
+   Grouped sidebar instead of the vertical module tabs; the tab pane only switches the content.
+---------------------------------------------------------------------------------------------------------------*/
+.tab-pane.plugin-tab-pane.nav-sidebar > .tab-header-area {
+    visibility: hidden;
+    -fx-pref-width: 0;
+    -fx-max-width: 0;
+    -fx-pref-height: 0;
+    -fx-max-height: 0;
+    -fx-padding: 0;
+}
+
+.plugin-sidebar {
+    -fx-background-color: -suc-primary;
+    -fx-padding: 6 0 0 0;
+}
+
+.plugin-sidebar-scroll,
+.plugin-sidebar-scroll > .viewport,
+.plugin-sidebar-items {
+    -fx-background-color: transparent;
+    -fx-background-insets: 0;
+    -fx-padding: 0;
+    -fx-border-width: 0;
+}
+
+.plugin-sidebar-group {
+    -fx-text-fill: derive(-suc-on-primary, -35%);
+    -fx-font-size: 11px;
+    -fx-font-weight: bold;
+    -fx-padding: 12 12 4 12;
+    -fx-cursor: hand;
+}
+
+.plugin-sidebar-item {
+    -fx-background-color: transparent;
+    -fx-background-radius: 0;
+    -fx-border-width: 0 0 0 3;
+    -fx-border-color: transparent;
+    -fx-text-fill: -suc-on-primary;
+    -fx-padding: 7 12 7 9;
+    -fx-graphic-text-gap: 10;
+    -pluginSVG-background-color: -suc-on-primary;
+    -color-button-bg: transparent;
+    -color-button-border: transparent;
+}
+
+.plugin-sidebar-item:hover {
+    -fx-background-color: derive(-suc-primary, 15%);
+}
+
+.plugin-sidebar-item:selected {
+    -fx-background-color: -suc-accent;
+    -fx-border-color: -suc-accent;
+    -fx-text-fill: -suc-on-accent;
+    -pluginSVG-background-color: -suc-on-accent;
+}
+
+.plugin-sidebar-item:attention {
+    -fx-border-color: -suc-error;
+    -fx-text-fill: -suc-error;
+    -pluginSVG-background-color: -suc-error;
+}
+
+.plugin-sidebar:compact .plugin-sidebar-item {
+    -fx-alignment: center;
+    -fx-padding: 9 0 9 0;
+}
+
+.plugin-sidebar-toggle {
+    -fx-background-color: transparent;
+    -fx-background-radius: 0;
+    -fx-border-width: 1 0 0 0;
+    -fx-border-color: derive(-suc-primary, 20%);
+    -fx-text-fill: derive(-suc-on-primary, -30%);
+    -fx-padding: 8;
+    -color-button-bg: transparent;
+}
+
+/* ControlsFX ToggleSwitch in the brand colour (its Modena lookups are defined in the theme stylesheets) */
+.toggle-switch:selected .thumb-area {
+    -fx-background-color: -suc-primary;
+    -fx-background-insets: 0;
+}
+
+/*---------------------------------------------------------------------------------------------------------------
+                                         Top bar and search (J25.5 stage 3)
+---------------------------------------------------------------------------------------------------------------*/
+.navigation-bar {
+    -fx-background-color: -suc-primary;
+    -fx-spacing: 8;
+    -fx-padding: 0 8 0 0;
+}
+
+.navigation-site,
+.navigation-search {
+    -fx-background-color: derive(-suc-primary, 18%);
+    -fx-background-radius: 4;
+    -fx-border-width: 0;
+    -fx-text-fill: -suc-on-primary;
+    -fx-padding: 2 10 2 10;
+    -color-button-bg: derive(-suc-primary, 18%);
+    -color-button-fg: -suc-on-primary;
+}
+
+.navigation-site > .list-cell {
+    -fx-text-fill: -suc-on-primary;
+    -fx-background-color: transparent;
+}
+
+.navigation-site > .arrow-button > .arrow {
+    -fx-background-color: -suc-on-primary;
+}
+
+.navigation-search {
+    -fx-min-width: 180;
+    -fx-alignment: center-left;
+    -fx-text-fill: derive(-suc-on-primary, -25%);
+}
+
+.navigation-site:hover,
+.navigation-search:hover {
+    -fx-background-color: derive(-suc-primary, 30%);
+}
+
+.quick-search {
+    -fx-background-color: -suc-surface;
+    -fx-border-color: -suc-border;
+    -fx-border-width: 1;
+    -fx-effect: dropshadow(gaussian, rgba(0, 0, 0, 0.25), 18, 0, 0, 4);
+}
+
+.quick-search-field {
+    -fx-font-size: 15px;
+    -fx-padding: 8 10 8 10;
+}
+
+.quick-search-list .list-cell {
+    -fx-cell-size: 2.4em;
+}
+
+.quick-search-detail,
+.quick-search-hint {
+    -fx-text-fill: -suc-text-muted;
+    -fx-font-size: 11px;
+}
+
+.quick-search-list .list-cell:selected .quick-search-detail {
+    -fx-text-fill: -suc-selection-text;
+}
+
+.quick-search-star {
+    -fx-padding: 0 4 0 4;
+    -fx-text-fill: #d4a800;
+    -fx-font-size: 15px;
+}
+
+/*---------------------------------------------------------------------------------------------------------------
+                                         Overview pages (J25.5 stage 4)
+---------------------------------------------------------------------------------------------------------------*/
+.overview-pane,
+.overview-scroll,
+.overview-scroll > .viewport {
+    -fx-background-color: -suc-background;
+}
+
+.overview-title {
+    -fx-font-size: 22px;
+    -fx-font-weight: bold;
+    -fx-text-fill: -suc-text;
+}
+
+.overview-section {
+    -fx-font-size: 12px;
+    -fx-font-weight: bold;
+    -fx-text-fill: -suc-text-muted;
+}
+
+.overview-card {
+    -fx-background-color: -suc-surface;
+    -fx-background-radius: 6;
+    -fx-border-color: -suc-border;
+    -fx-border-radius: 6;
+    -fx-padding: 10 12 10 12;
+    -fx-cursor: hand;
+}
+
+.overview-card:hover {
+    -fx-border-color: -suc-accent;
+    -fx-background-color: -suc-hover;
+}
+
+.overview-card-name {
+    -fx-font-weight: bold;
+    -fx-text-fill: -suc-text;
+}
+
+.overview-card-site,
+.overview-empty {
+    -fx-text-fill: -suc-text-muted;
+    -fx-font-size: 11px;
+}
+
+/*---------------------------------------------------------------------------------------------------------------
+                                         Dialogs and notifications (J25.5 stage 5)
+---------------------------------------------------------------------------------------------------------------*/
+/* AtlantaFX caps every dialog at 600px; our dialogs set their own width (SucDialog sizes, wide tables) */
+.dialog-pane {
+    -fx-max-width: 100000;
+}
+
+.dialog-pane.suc-dialog > .suc-dialog-header {
+    -fx-background-color: -suc-surface;
+    -fx-padding: 18 20 8 20;
+}
+
+.suc-dialog-title {
+    -fx-font-size: 17px;
+    -fx-font-weight: bold;
+    -fx-text-fill: -suc-text;
+}
+
+.suc-dialog-description,
+.suc-dialog-text {
+    -fx-text-fill: -suc-text-muted;
+}
+
+.dialog-pane.suc-dialog > .content {
+    -fx-padding: 8 20 12 20;
+}
+
+.dialog-pane.suc-dialog > .button-bar > .container {
+    -fx-padding: 10 20 16 20;
+}
+
+/* forms: label above the field, a hint below it */
+.suc-form > .label {
+    -fx-font-weight: bold;
+}
+
+.suc-form > .label.suc-field-hint {
+    -fx-font-weight: normal;
+    -fx-text-fill: -color-warning-fg;
+    -fx-font-size: 12px;
+}
+
+.suc-dialog-body,
+.suc-dialog-body > .viewport {
+    -fx-background-color: transparent;
+    -fx-background-insets: 0;
+    -fx-padding: 0;
+}
+
+.button.danger {
+    -color-button-bg: -color-danger-emphasis;
+    -color-button-fg: -color-fg-emphasis;
+    -color-button-border: -color-danger-emphasis;
+    -color-button-bg-hover: -color-danger-6;
+    -color-button-fg-hover: -color-fg-emphasis;
+}
+
+.suc-toast {
+    -fx-background-color: -suc-primary;
+    -fx-background-radius: 6;
+    -fx-border-width: 0 0 0 4;
+    -fx-border-color: -suc-accent;
+    -fx-padding: 10 14 10 12;
+    -fx-effect: dropshadow(gaussian, rgba(0, 0, 0, 0.3), 14, 0, 0, 3);
+    -fx-cursor: hand;
+}
+
+.suc-toast .label {
+    -fx-text-fill: -suc-on-primary;
+}
+
+/* an error inside a window or form, e.g. a connection that failed */
+.label.suc-inline-error {
+    -fx-text-fill: -color-danger-fg;
+    -fx-background-color: -color-danger-subtle;
+    -fx-background-radius: 6;
+    -fx-padding: 8 12 8 12;
+}
+
+.suc-toast .hyperlink.suc-toast-action {
+    -fx-text-fill: -suc-accent;
+    -fx-font-weight: bold;
+    -fx-padding: 0;
+    -fx-border-width: 0;
+}
+
+.suc-toast-success {
+    -fx-border-color: #2da44e;
+}
+
+.suc-toast-error {
+    -fx-border-color: -suc-error;
+}
+
+.button.danger:default {
+    -color-button-bg: -color-danger-emphasis;
+    -color-button-fg: -color-fg-emphasis;
+    -color-button-border: -color-danger-emphasis;
+    -color-button-bg-focused: -color-danger-emphasis;
+    -color-button-fg-focused: -color-fg-emphasis;
+}
+
+/*---------------------------------------------------------------------------------------------------------------
+                                         Side panel and form layout (editors, docs/DESIGN-CC.md)
+---------------------------------------------------------------------------------------------------------------*/
+.suc-side-panel {
+    -fx-background-color: -suc-surface;
+    -fx-border-color: transparent transparent transparent -suc-border;
+    -fx-border-width: 0 0 0 1;
+    -fx-effect: dropshadow(gaussian, rgba(0, 0, 0, 0.12), 16, 0, -4, 0);
+}
+
+.suc-side-panel-header {
+    -fx-padding: 18 12 10 20;
+}
+
+.suc-side-panel-title {
+    -fx-font-size: 17px;
+    -fx-font-weight: bold;
+    -fx-text-fill: -suc-text;
+}
+
+.suc-side-panel-subtitle {
+    -fx-text-fill: -suc-text-muted;
+}
+
+.suc-side-panel-close {
+    -fx-font-size: 14px;
+    -fx-text-fill: -suc-text-muted;
+}
+
+.suc-side-panel-body,
+.suc-side-panel-body > .viewport {
+    -fx-background-color: transparent;
+    -fx-background-insets: 0;
+    -fx-padding: 0;
+}
+
+.suc-side-panel-footer {
+    -fx-border-color: -suc-border transparent transparent transparent;
+    -fx-border-width: 1 0 0 0;
+}
+
+.suc-form-section {
+    -fx-font-size: 11px;
+    -fx-font-weight: bold;
+    -fx-text-fill: -suc-text-muted;
+    -fx-padding: 0 0 4 0;
+    -fx-border-color: transparent transparent -suc-border transparent;
+    -fx-border-width: 0 0 1 0;
+    -fx-max-width: Infinity;
+}
+
+.suc-form-label {
+    -fx-text-fill: -suc-text;
+    -fx-font-size: 12px;
+}
+
+.suc-form-empty {
+    -fx-text-fill: -suc-text-muted;
+    -fx-font-style: italic;
+}
+
+.suc-form-collapsed > .title > .text {
+    -fx-font-family: "Montserrat";
+    -fx-font-size: 11px;
+    -fx-font-weight: bold;
+    -fx-fill: -suc-text-muted;
+}
+
+.suc-form-collapsed > .title {
+    -fx-padding: 4 0 4 0;
+    -fx-background-color: transparent;
+}
+
+.suc-file-row {
+    -fx-min-height: 30px;
+}
+
+/* editable fields inside table cells (e.g. the note dialog of the analysis): keep a visible frame */
+.suc-cell-input,
+.suc-cell-input .content {
+    -fx-background-color: #c9d1dc, -fx-control-inner-background;
+    -fx-background-insets: 0, 1;
+    -fx-background-radius: 3, 2;
+}
+.text-area.suc-cell-input {
+    -fx-background-color: -fx-control-inner-background;
+    -fx-border-color: #c9d1dc;
+    -fx-border-radius: 3;
+}
+.text-area.suc-cell-input .scroll-pane,
+.text-area.suc-cell-input .scroll-pane > .viewport,
+.text-area.suc-cell-input .content {
+    -fx-background-color: -fx-control-inner-background;
+}
+
+/* energy certificates: expired and expiring rows (CertificatePlugin) */
+.table-view .table-row-cell:certificate-expired .table-cell {
+    -fx-text-fill: #e53935;
+}
+.table-view .table-row-cell:certificate-expiring .table-cell {
+    -fx-text-fill: #c77700;
 }

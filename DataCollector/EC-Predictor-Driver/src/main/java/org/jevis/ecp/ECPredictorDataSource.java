@@ -21,7 +21,6 @@ package org.jevis.ecp;
 
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
-import okhttp3.*;
 import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
 import org.jevis.api.*;
@@ -35,8 +34,13 @@ import org.joda.time.format.DateTimeFormat;
 import org.joda.time.format.DateTimeFormatter;
 
 import java.io.*;
+import java.net.URI;
+import java.net.http.HttpClient;
+import java.net.http.HttpRequest;
+import java.net.http.HttpResponse;
 import java.nio.file.Files;
 import java.text.NumberFormat;
+import java.time.Duration;
 import java.util.*;
 
 /**
@@ -76,24 +80,24 @@ public class ECPredictorDataSource implements DataSource {
 
             /* TLS with the default certificate and host name checks; a server with its own certificate must be
                trusted through the Java trust store of the service (it was accepted blindly before) */
-            OkHttpClient.Builder builder = new OkHttpClient.Builder();
-            OkHttpClient client = builder.build();
-            RequestBody authBody = new FormBody.Builder()
-                    .add("username", userName)
-                    .add("password", password)
-                    .build();
-            Request authRequest = new Request.Builder()
-                    .url(AUTH_URL)
-                    .post(authBody)
+            HttpClient client = HttpClient.newBuilder().connectTimeout(Duration.ofSeconds(10)).build();
+            Map<String, String> authFields = new LinkedHashMap<>();
+            authFields.put("username", userName);
+            authFields.put("password", password);
+            HttpRequest authRequest = HttpRequest.newBuilder(URI.create(AUTH_URL))
+                    .timeout(Duration.ofSeconds(60))
+                    .header("Content-Type", "application/x-www-form-urlencoded")
+                    .POST(HttpRequest.BodyPublishers.ofString(HttpForms.urlEncoded(authFields)))
                     .build();
 
-            try (Response authResponse = client.newCall(authRequest).execute()) {
-                if (!authResponse.isSuccessful()) {
-                    logger.error("Authentication failed. Code: {}", authResponse.code());
+            {
+                HttpResponse<String> authResponse = client.send(authRequest, HttpResponse.BodyHandlers.ofString());
+                if (authResponse.statusCode() / 100 != 2) {
+                    logger.error("Authentication failed. Code: {}", authResponse.statusCode());
                     return;
                 }
 
-                String authJson = authResponse.body().string();
+                String authJson = authResponse.body();
                 ObjectMapper mapper = new ObjectMapper();
                 JsonNode json = mapper.readTree(authJson);
                 String token = json.path("access_token").asText();
@@ -156,21 +160,23 @@ public class ECPredictorDataSource implements DataSource {
                             }
                             logger.debug("tmp file: {} ", file);
 
-                            RequestBody fileBody = new MultipartBody.Builder().setType(MultipartBody.FORM)
-                                    .addFormDataPart("file", file.getName(),
-                                            RequestBody.create(file, MediaType.parse("text/csv")))
+                            String boundary = HttpForms.newBoundary();
+                            byte[] fileBody = HttpForms.multipartFile(boundary, "file", file.getName(), "text/csv",
+                                    Files.readAllBytes(file.toPath()));
+
+                            HttpRequest predictRequest = HttpRequest.newBuilder(URI.create(PREDICT_URL))
+                                    .timeout(Duration.ofSeconds(60))
+                                    .header("Authorization", "Bearer " + token)
+                                    .header("Content-Type", "multipart/form-data; boundary=" + boundary)
+                                    .POST(HttpForms.bytes(fileBody))
                                     .build();
 
-                            Request predictRequest = new Request.Builder()
-                                    .url(PREDICT_URL)
-                                    .addHeader("Authorization", "Bearer " + token)
-                                    .post(fileBody)
-                                    .build();
-
-                            try (Response predictResponse = client.newCall(predictRequest).execute()) {
-                                int status = predictResponse.code();
+                            {
+                                HttpResponse<String> predictResponse = client.send(predictRequest,
+                                        HttpResponse.BodyHandlers.ofString());
+                                int status = predictResponse.statusCode();
                                 logger.debug("Status Code: {}", status);
-                                String response = predictResponse.body().string();
+                                String response = predictResponse.body();
                                 logger.debug("Response Content: {}", response);
 
                                 DateTime lastTSinRequest = sample.get(sample.size() - 1).getTimestamp();

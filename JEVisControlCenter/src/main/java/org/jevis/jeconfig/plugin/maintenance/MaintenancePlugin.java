@@ -314,19 +314,20 @@ public class MaintenancePlugin extends AbstractEntryPlugin {
         entry.setCreated(EntryFormat.formatTimestamp(new LocalDateTime()));
         entry.setCreatedBy(EntryStore.currentUserName(ds));
         MaintenanceDialog dialog = new MaintenanceDialog(ds, entry, null, true);
-        Optional<ButtonType> result = dialog.showAndWait();
-        if (!result.isPresent() || result.get().getButtonData() != ButtonBar.ButtonData.OK_DONE) {
-            return;
-        }
-        boolean inform = dialog.apply(entry);
-        try {
-            JEVisObject object = EntryStore.create(directory, MaintenanceEntry.CLASS_NAME, entry.getTitle());
-            EntryStore.write(object, EntryFormat.ATTRIBUTE_DATA, EntryFormat.toJson(entry));
-            if (inform) showInformQueued();
-            reload();
-        } catch (Exception e) {
-            EntryStore.showError(I18n.getInstance().getString("plugin.scheduledentries.error.save"), e);
-        }
+        /* J25.5: the editor opens in the side panel */
+        showInPanel(I18n.getInstance().getString("plugin.maintenance.new"), dialog, entry, () -> {
+            boolean inform = dialog.apply(entry);
+            try {
+                JEVisObject object = EntryStore.create(directory, MaintenanceEntry.CLASS_NAME, entry.getTitle());
+                EntryStore.write(object, EntryFormat.ATTRIBUTE_DATA, EntryFormat.toJson(entry));
+                if (inform) showInformQueued();
+                reload();
+                return true;
+            } catch (Exception e) {
+                EntryStore.showError(I18n.getInstance().getString("plugin.scheduledentries.error.save"), e);
+                return false;
+            }
+        });
     }
 
     private void editSelected() {
@@ -334,15 +335,41 @@ public class MaintenancePlugin extends AbstractEntryPlugin {
         if (row == null) return;
         MaintenanceEntry entry = EntryFormat.fromJson(EntryFormat.toJson(row.entry), MaintenanceEntry.class);
         MaintenanceDialog dialog = new MaintenanceDialog(ds, entry, row.state, false);
-        Optional<ButtonType> result = dialog.showAndWait();
-        if (!result.isPresent() || result.get().getButtonData() != ButtonBar.ButtonData.OK_DONE) {
-            return;
-        }
-        boolean inform = dialog.apply(entry);
-        boolean doneMail = MaintenanceLogic.pendingMail(entry, row.state) == MaintenanceLogic.MailKind.DONE
-                && MaintenanceLogic.pendingMail(row.entry, row.state) != MaintenanceLogic.MailKind.DONE;
-        if (save(row, entry) && (inform || doneMail)) {
-            showInformQueued();
+        showInPanel(row.entry.getTitle(), dialog, entry, () -> {
+            boolean inform = dialog.apply(entry);
+            boolean doneMail = MaintenanceLogic.pendingMail(entry, row.state) == MaintenanceLogic.MailKind.DONE
+                    && MaintenanceLogic.pendingMail(row.entry, row.state) != MaintenanceLogic.MailKind.DONE;
+            boolean saved = save(row, entry);
+            if (saved && (inform || doneMail)) {
+                showInformQueued();
+            }
+            return saved;
+        });
+    }
+
+    private void showInPanel(String title, MaintenanceDialog dialog, MaintenanceEntry entry, java.util.function.BooleanSupplier onSave) {
+        org.jevis.jeconfig.application.ui.SidePanel panel = org.jevis.jeconfig.application.ui.SidePanel.get();
+        boolean shown = panel.show(title, I18n.getInstance().getString("plugin.maintenance.edit"), dialog.getForm(), () -> {
+            String error = dialog.validate();
+            if (error != null) {
+                org.jevis.jeconfig.application.ui.Notify.error(error);
+                return false;
+            }
+            return onSave.getAsBoolean();
+        });
+        if (!shown) return;
+        /* unsaved changes: the form applied to a copy differs from the copy applied when the panel opened */
+        String snapshot = formState(dialog, entry);
+        panel.setDirtyCheck(() -> !formState(dialog, entry).equals(snapshot));
+    }
+
+    private static String formState(MaintenanceDialog dialog, MaintenanceEntry entry) {
+        try {
+            MaintenanceEntry copy = EntryFormat.fromJson(EntryFormat.toJson(entry), MaintenanceEntry.class);
+            dialog.apply(copy);
+            return EntryFormat.toJson(copy);
+        } catch (Exception e) {
+            return "";
         }
     }
 
@@ -350,21 +377,13 @@ public class MaintenancePlugin extends AbstractEntryPlugin {
         Row row = table.getSelectionModel().getSelectedItem();
         if (row == null) return;
         if (row.entry.getRecipients().isEmpty()) {
-            Alert alert = new Alert(Alert.AlertType.WARNING, I18n.getInstance().getString("plugin.maintenance.norecipients"));
-            alert.initOwner(JEConfig.getStage());
-            TopMenu.applyActiveTheme(alert.getDialogPane().getScene());
-            alert.setHeaderText(null);
-            alert.showAndWait();
+            org.jevis.jeconfig.application.ui.Notify.error(I18n.getInstance().getString("plugin.maintenance.norecipients"));
             return;
         }
-        Alert confirm = new Alert(Alert.AlertType.CONFIRMATION);
-        confirm.initOwner(JEConfig.getStage());
-        TopMenu.applyActiveTheme(confirm.getDialogPane().getScene());
-        confirm.setHeaderText(String.format(I18n.getInstance().getString("plugin.maintenance.inform.confirm"),
-                row.entry.getTitle(), names.names(row.entry.getRecipients())));
-        confirm.setContentText(I18n.getInstance().getString("plugin.maintenance.hint"));
-        Optional<ButtonType> result = confirm.showAndWait();
-        if (!result.isPresent() || result.get() != ButtonType.OK) {
+        if (!org.jevis.jeconfig.application.ui.Confirm.ask(String.format(I18n.getInstance().getString("plugin.maintenance.inform.confirm"),
+                        row.entry.getTitle(), names.names(row.entry.getRecipients())),
+                I18n.getInstance().getString("plugin.maintenance.hint"),
+                org.jevis.jeconfig.application.navigation.PluginSidebar.text("plugin.maintenance.inform.action", "Benachrichtigen", "Notify"), false)) {
             return;
         }
         MaintenanceEntry entry = EntryFormat.fromJson(EntryFormat.toJson(row.entry), MaintenanceEntry.class);
@@ -387,24 +406,15 @@ public class MaintenancePlugin extends AbstractEntryPlugin {
     }
 
     private void showInformQueued() {
-        Alert alert = new Alert(Alert.AlertType.INFORMATION);
-        alert.initOwner(JEConfig.getStage());
-        TopMenu.applyActiveTheme(alert.getDialogPane().getScene());
-        alert.setHeaderText(null);
-        alert.setContentText(I18n.getInstance().getString("plugin.maintenance.inform.queued"));
-        alert.showAndWait();
+        org.jevis.jeconfig.application.ui.Notify.info(I18n.getInstance().getString("plugin.maintenance.inform.queued"));
     }
 
     private void deleteSelected() {
         Row row = table.getSelectionModel().getSelectedItem();
         if (row == null) return;
-        Alert alert = new Alert(Alert.AlertType.CONFIRMATION);
-        alert.initOwner(JEConfig.getStage());
-        TopMenu.applyActiveTheme(alert.getDialogPane().getScene());
-        alert.setHeaderText(I18n.getInstance().getString("plugin.maintenance.delete"));
-        alert.setContentText(row.entry.getTitle());
-        Optional<ButtonType> result = alert.showAndWait();
-        if (result.isPresent() && result.get() == ButtonType.OK) {
+        if (org.jevis.jeconfig.application.ui.Confirm.ask(String.format(org.jevis.jeconfig.application.navigation.PluginSidebar.text("plugin.maintenance.delete.question", "Wartungseintrag „%s“ löschen?", "Delete maintenance entry “%s”?"), row.entry.getTitle()),
+                org.jevis.jeconfig.application.navigation.PluginSidebar.text("plugin.maintenance.delete.consequence", "Der Eintrag kommt in den Papierkorb und lässt sich von dort wiederherstellen.",
+                        "The entry moves to the recycle bin and can be restored from there."), org.jevis.jeconfig.application.navigation.PluginSidebar.text("dialog.ui.delete", "Löschen", "Delete"), true)) {
             try {
                 ds.deleteObject(row.object.getID(), false);
                 reload();
