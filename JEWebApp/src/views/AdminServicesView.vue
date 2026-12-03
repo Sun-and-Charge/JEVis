@@ -177,7 +177,7 @@ const more = (shown: number, total: number) => (total > shown ? t('services.more
       <li>
         <button type="button" class="svc-tile" data-tile="services" :class="{ 'is-alert': counts.services.problems > 0 }" @click="jump('svc-services')">
           <span class="svc-tile-label">{{ t('services.tile.services') }}</span>
-          <span class="svc-tile-value">{{ counts.services.problems ? t('services.tile.withProblem', { n: counts.services.problems }, counts.services.problems) : t('services.tile.allOk') }}</span>
+          <span class="svc-tile-value">{{ !counts.services.total ? t('services.tile.noneVisible') : counts.services.problems ? t('services.tile.withProblem', { n: counts.services.problems }, counts.services.problems) : t('services.tile.allOk') }}</span>
         </button>
       </li>
       <li>
@@ -216,7 +216,7 @@ const more = (shown: number, total: number) => (total > shown ? t('services.more
         <button type="button" class="btn-link" @click="fetchServices">{{ t('modules.retry') }}</button>
       </div>
       <template v-else>
-        <p v-if="!services.length" class="muted">{{ t('services.empty') }}</p>
+        <p v-if="!services.length" class="muted">{{ canWrite ? t('services.empty') : t('services.emptyReadOnly') }}</p>
         <div v-else class="mod-table-wrap">
           <table class="mod-table svc-table">
             <caption class="visually-hidden">{{ t('services.section.services') }}</caption>

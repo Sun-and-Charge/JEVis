@@ -126,6 +126,13 @@ describe('services page', () => {
     expect(wrapper.find('.svc-disk').exists()).toBe(false)
   })
 
+  it('tells site managers without readable services that none are visible', async () => {
+    const get = getMock({ '/web/admin/services': { services: [], canWrite: false }, '/web/admin/health': HEALTH })
+    const wrapper = await mountView({ get })
+    expect(wrapper.find('[data-tile="services"]').text()).toContain('keine sichtbar')
+    expect(wrapper.text()).toContain('Keine Dienste, die Sie sehen dürfen.')
+  })
+
   it('disables a service with the version of "Enable"', async () => {
     const get = getMock({ '/web/admin/services': { services: [service()], canWrite: true }, '/web/admin/health': HEALTH })
     const put = vi.fn(async () => service({ enabled: false }))
