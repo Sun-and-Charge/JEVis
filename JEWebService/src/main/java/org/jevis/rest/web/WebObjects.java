@@ -39,6 +39,7 @@ import org.jevis.commons.utils.JEVisDates;
 import org.jevis.commons.ws.json.*;
 import org.jevis.commons.ws.sql.SQLDataSource;
 import org.jevis.commons.ws.sql.auth.PasswordResetPolicy;
+import org.jevis.commons.ws.sql.tables.SampleTable;
 import org.joda.time.DateTime;
 import org.joda.time.DateTimeZone;
 import org.joda.time.Period;
@@ -202,6 +203,35 @@ final class WebObjects {
         void addRelationship(long from, long to, int type) throws Exception;
 
         void log(SQLDataSource.LOG_EVENT event, String details);
+
+        /** E10.3: number, first and last time stamp and min/max value of the samples in the frame (null = open) */
+        default SampleTable.Stats stats(long id, String attribute, DateTime from, DateTime until) throws Exception {
+            List<JsonSample> list = samples(id, attribute, from, until, Long.MAX_VALUE);
+            if (list == null || list.isEmpty()) return new SampleTable.Stats(0, null, null, null, null);
+            Double min = null, max = null;
+            for (JsonSample sample : list) {
+                double value;
+                try {
+                    value = Double.parseDouble(sample.getValue().trim());
+                } catch (Exception e) {
+                    value = 0;
+                }
+                if (min == null || value < min) min = value;
+                if (max == null || value > max) max = value;
+            }
+            return new SampleTable.Stats(list.size(), JsonFactory.sampleDTF.parseDateTime(list.get(0).getTs()),
+                    JsonFactory.sampleDTF.parseDateTime(list.get(list.size() - 1).getTs()), min, max);
+        }
+
+        /** E10.3: the latest value of the attribute per object (missing = none) */
+        default Map<Long, String> latestValues(Collection<Long> ids, String attribute) throws Exception {
+            Map<Long, String> result = new HashMap<>();
+            for (Long id : ids) {
+                List<JsonSample> latest = latestSamples(id, attribute, 1);
+                if (latest != null && !latest.isEmpty() && latest.get(0).getValue() != null) result.put(id, latest.get(0).getValue());
+            }
+            return result;
+        }
 
         /** releases the data source of a job */
         default void close() {
@@ -381,7 +411,7 @@ final class WebObjects {
 
     // ---------------------------------------------------------------- small helpers
 
-    private static void requireInteractive(Env env) throws WebEdit.Stop {
+    static void requireInteractive(Env env) throws WebEdit.Stop {
         if (!env.interactive()) throw new WebEdit.Stop(WebEdit.Reply.forbidden("Not allowed for API keys"));
     }
 
@@ -395,7 +425,7 @@ final class WebObjects {
         return deleted(object) || !env.canRead(object) ? null : object;
     }
 
-    private static JsonObject require(Env env, long id) throws WebEdit.Stop {
+    static JsonObject require(Env env, long id) throws WebEdit.Stop {
         JsonObject object = readable(env, id);
         if (object == null) throw WebEdit.Stop.notFound("Object not found");
         return object;
@@ -440,7 +470,7 @@ final class WebObjects {
         return latest == null ? WebAdmin.version("-") : WebAdmin.version(latest.getTs(), latest.getValue(), latest.getNote());
     }
 
-    private static String text(JsonNode node) {
+    static String text(JsonNode node) {
         return node == null || node.isNull() ? null : node.isTextual() ? node.asText() : node.toString();
     }
 
@@ -451,7 +481,7 @@ final class WebObjects {
         return node.asInt();
     }
 
-    private static Long id(JsonNode node) {
+    static Long id(JsonNode node) {
         if (node == null || node.isNull()) return null;
         if (node.isObject()) node = node.get("id");
         if (node == null) return null;
@@ -707,6 +737,8 @@ final class WebObjects {
         result.put("canWrite", env.canWrite(object));
         result.put("canDelete", env.canDelete(object));
         result.put("canCreate", env.canCreate(object, null));
+        /* E10.3: calculation output and progress of data rows */
+        WebDataSettings.addBlocks(ctx, form, result);
         return result;
     }
 
@@ -806,7 +838,8 @@ final class WebObjects {
         json.put("primitiveType", type.getPrimitiveType());
         json.put("guiType", type.getGuiType());
         json.put("editor", editor);
-        json.put("validity", type.getValidity() == JEVisConstants.Validity.AT_DATE ? "AT_DATE" : "LAST");
+        json.put("validity", type.getValidity() == JEVisConstants.Validity.AT_DATE || validFrom(object.getJevisClass(), type.getName())
+                ? "AT_DATE" : "LAST");
         json.put("schema", "json".equals(editor) ? schema(type) : null);
         boolean password = "password".equals(editor) || "passwordHash".equals(editor);
         if (password) {
@@ -827,6 +860,14 @@ final class WebObjects {
         json.put("readOnly", readOnly);
         json.put("version", sampleVersion(latest));
         return json;
+    }
+
+    /** E10.3: Clean Data attributes edited with a valid-from date in the CC ({@code CleanDataExtension}) */
+    static final List<String> CLEAN_DATA_VALID_FROM = Collections.unmodifiableList(Arrays.asList(
+            ATTRIBUTE_PERIOD, "Conversion to Differential", "Value Multiplier"));
+
+    static boolean validFrom(String jevisClass, String attribute) {
+        return CLASS_CLEAN_DATA.equals(jevisClass) && CLEAN_DATA_VALID_FROM.contains(attribute);
     }
 
     static String isoTs(String sampleTs, DateTimeZone zone) {
@@ -984,7 +1025,7 @@ final class WebObjects {
         return entries;
     }
 
-    private static String latestValue(Env env, long id, String attribute) throws Exception {
+    static String latestValue(Env env, long id, String attribute) throws Exception {
         List<JsonSample> latest = env.latestSamples(id, attribute, 1);
         return latest != null && !latest.isEmpty() ? latest.get(0).getValue() : null;
     }
@@ -1103,7 +1144,7 @@ final class WebObjects {
     // ---------------------------------------------------------------- writing values
 
     /** the object whose attributes the form shows: the target of a link, else the object */
-    private static JsonObject formObject(Env env, long id) throws WebEdit.Stop {
+    static JsonObject formObject(Env env, long id) throws WebEdit.Stop {
         JsonObject object = require(env, id);
         if (CLASS_LINK.equals(object.getJevisClass())) {
             JsonObject target = linkTarget(env, object);
@@ -1113,7 +1154,7 @@ final class WebObjects {
         return object;
     }
 
-    private static JsonAttribute attribute(Env env, long id, String name) {
+    static JsonAttribute attribute(Env env, long id, String name) {
         for (JsonAttribute attribute : env.attributes(id)) {
             if (name.equals(attribute.getType())) return attribute;
         }
@@ -1126,7 +1167,7 @@ final class WebObjects {
         return type;
     }
 
-    private static Map<String, Object> currentField(Ctx ctx, JsonObject object, JsonType type) throws Exception {
+    static Map<String, Object> currentField(Ctx ctx, JsonObject object, JsonType type) throws Exception {
         JsonAttribute attribute = attribute(ctx.env, object.getId(), type.getName());
         if (attribute == null) attribute = new JsonAttribute();
         return field(ctx, object, type, attribute, !ctx.env.canWrite(object));
@@ -1188,10 +1229,98 @@ final class WebObjects {
         }
         String stored = validate(ctx, object, type, editor, value);
         writeValue(env, object, type, from, stored, note);
+        if ("boolean".equals(editor) && "true".equals(stored)) writeDefaultConfig(ctx, object, name, from);
         return WebEdit.Reply.ok(currentField(ctx, object, type));
     }
 
-    private static Double number(JsonNode node) {
+    /** E10.3: the configuration attribute switched on by an "… Enabled" attribute of Clean Data */
+    static final Map<String, String> ENABLED_CONFIGS;
+
+    static {
+        Map<String, String> map = new LinkedHashMap<>();
+        map.put("Limits Enabled", "Limits Configuration");
+        map.put("Delta Enabled", "Delta Config");
+        map.put("GapFilling Enabled", "Gap Filling Config");
+        ENABLED_CONFIGS = Collections.unmodifiableMap(map);
+    }
+
+    /**
+     * Switching Limits/Delta/GapFilling on while the configuration has no sample writes the default configuration
+     * of the CC editors ({@code createDefaultConfig}).
+     */
+    private static void writeDefaultConfig(Ctx ctx, JsonObject object, String enabledAttribute, DateTime from) throws Exception {
+        String configName = ENABLED_CONFIGS.get(enabledAttribute);
+        if (configName == null) return;
+        JsonType configType = ctx.type(object.getJevisClass(), configName);
+        if (configType == null) return;
+        List<JsonSample> latest = ctx.env.latestSamples(object.getId(), configName, 1);
+        if (latest != null && !latest.isEmpty() && latest.get(0).getValue() != null && !latest.get(0).getValue().trim().isEmpty()) return;
+        String config = defaultConfig(schema(configType), ctx.lang);
+        if (config != null) writeValue(ctx.env, object, configType, from, config, null);
+    }
+
+    /** the name of a configuration step ({@code newobject.title1}, {@code newobject.title2}) in the language */
+    static String stepName(int step, String lang) {
+        String fallback = "Level " + step;
+        try {
+            Map<String, String> names = I18n.getInstance().getTranslationMap("newobject.title" + step);
+            String name = names.get(lang);
+            if (name == null || name.startsWith("*")) name = names.get("en");
+            return name != null && !name.startsWith("*") ? name : fallback;
+        } catch (Exception e) {
+            return fallback;
+        }
+    }
+
+    /** {@code JsonGapFillingConfig} of the CC defaults: interpolation up to one hour, else average of the weekday */
+    static JsonGapFillingConfig gapEntry(int step, String lang) {
+        JsonGapFillingConfig config = new JsonGapFillingConfig();
+        config.setName(stepName(step, lang));
+        if (step == 1) {
+            config.setType("INTERPOLATION");
+            config.setBoundary("3600000");
+        } else {
+            config.setType("AVERAGE");
+            config.setBoundary("2592000000");
+            config.setBindtospecific("WEEKDAY");
+            config.setReferenceperiodcount("1");
+            config.setReferenceperiod("MONTH");
+        }
+        return config;
+    }
+
+    /** the CC default configuration of a schema ({@code LimitEditor}, {@code DeltaEditor}, {@code GapFillingEditor}) */
+    static String defaultConfig(String schema, String lang) {
+        try {
+            switch (schema == null ? "" : schema) {
+                case "limits": {
+                    List<JsonLimitsConfig> list = new ArrayList<>();
+                    for (int step = 1; step <= 2; step++) {
+                        JsonLimitsConfig config = new JsonLimitsConfig();
+                        config.setName(stepName(step, lang));
+                        list.add(config);
+                    }
+                    return PRETTY.writeValueAsString(list);
+                }
+                case "gapFilling":
+                    return PRETTY.writeValueAsString(Arrays.asList(gapEntry(1, lang), gapEntry(2, lang)));
+                case "delta": {
+                    JsonDeltaConfig config = new JsonDeltaConfig();
+                    config.setName("Delta Configuration");
+                    config.setMin("0");
+                    config.setMax("0");
+                    config.setMaxConfig(gapEntry(2, lang));
+                    return PRETTY.writeValueAsString(config);
+                }
+                default:
+                    return null;
+            }
+        } catch (Exception e) {
+            return null;
+        }
+    }
+
+    static Double number(JsonNode node) {
         if (node == null || node.isNull()) return null;
         if (node.isNumber()) return node.asDouble();
         try {
@@ -1201,7 +1330,7 @@ final class WebObjects {
         }
     }
 
-    private static void writeValue(Env env, JsonObject object, JsonType type, DateTime from, String value, String note) throws Exception {
+    static void writeValue(Env env, JsonObject object, JsonType type, DateTime from, String value, String note) throws Exception {
         int count = env.writeSamples(object.getId(), type.getName(), type.getPrimitiveType(),
                 new ArrayList<>(Collections.singletonList(WebEdit.sample(from, value, note))));
         env.log(SQLDataSource.LOG_EVENT.CREATE_SAMPLE, WebEdit.sampleLog(object.getId(), type.getName(), count, WEB_LOG + "-value"));
@@ -1346,8 +1475,10 @@ final class WebObjects {
 
     /** parses the JSON with its model class and returns it formatted */
     static String validateJson(String schema, JsonNode value) throws WebEdit.Stop {
+        JsonNode node;
+        String formatted;
         try {
-            JsonNode node = value.isTextual() ? (value.asText().trim().isEmpty() ? null : LENIENT.readTree(value.asText())) : value;
+            node = value.isTextual() ? (value.asText().trim().isEmpty() ? null : LENIENT.readTree(value.asText())) : value;
             if (node == null) return "";
             Class<?> model;
             switch (schema == null ? "" : schema) {
@@ -1355,7 +1486,8 @@ final class WebObjects {
                     model = JsonGapFillingConfig[].class;
                     break;
                 case "limits":
-                    model = JsonLimitsConfig[].class;
+                    /* a single object is read as step 1 */
+                    model = node.isArray() ? JsonLimitsConfig[].class : JsonLimitsConfig.class;
                     break;
                 case "delta":
                     model = JsonDeltaConfig.class;
@@ -1373,13 +1505,99 @@ final class WebObjects {
                     model = null;
             }
             if (model != null) LENIENT.treeToValue(node, model);
-            return PRETTY.writeValueAsString(node);
+            formatted = PRETTY.writeValueAsString(node);
         } catch (Exception e) {
             if (value.isTextual() && ("webView".equals(schema) || "opcProtocol".equals(schema))) {
                 /* plain text (e.g. a URL) */
                 return value.asText();
             }
-            throw invalid("Invalid JSON for " + schema + ": " + e.getMessage().split("\n")[0]);
+            throw invalid("Invalid JSON for " + schema + ": " + String.valueOf(e.getMessage()).split("\n")[0]);
+        }
+        checkConfig(schema, node);
+        return formatted;
+    }
+
+    /** E10.3: the gap filling types the processor handles (REGRESSION is forecast only) */
+    static final List<String> GAP_TYPES = Collections.unmodifiableList(Arrays.asList(
+            "NONE", "STATIC", "INTERPOLATION", "DEFAULT_VALUE", "MINIMUM", "MAXIMUM", "MEDIAN", "AVERAGE", "DELETE"));
+    static final List<String> GAP_REFERENCE_PERIODS = Collections.unmodifiableList(Arrays.asList("DAY", "WEEK", "MONTH", "YEAR", "ALL", "NONE"));
+    static final List<String> GAP_BIND_TO = Collections.unmodifiableList(Arrays.asList("NONE", "WEEKDAY", "WEEKOFYEAR", "MONTHOFYEAR"));
+
+    /** E10.3: value checks of the clean data configurations (numbers, gap filling options) */
+    static void checkConfig(String schema, JsonNode node) throws WebEdit.Stop {
+        if (schema == null || node == null) return;
+        switch (schema) {
+            case "limits": {
+                List<JsonNode> entries = new ArrayList<>();
+                if (node.isArray()) node.forEach(entries::add);
+                else entries.add(node);
+                for (int i = 0; i < entries.size(); i++) {
+                    String where = "Limits step " + (i + 1);
+                    checkNumber(entries.get(i), "min", where);
+                    checkNumber(entries.get(i), "max", where);
+                }
+                break;
+            }
+            case "gapFilling":
+                for (int i = 0; i < node.size(); i++) checkGapEntry(node.get(i), "Gap filling entry " + (i + 1));
+                break;
+            case "delta":
+                checkNumber(node, "min", "Delta");
+                checkNumber(node, "max", "Delta");
+                JsonNode maxConfig = node.get("maxConfig");
+                if (maxConfig != null && !maxConfig.isNull()) checkGapEntry(maxConfig, "Delta substitution");
+                break;
+            default:
+        }
+    }
+
+    private static boolean blank(JsonNode node) {
+        return node == null || node.isNull() || (node.isTextual() && node.asText().trim().isEmpty());
+    }
+
+    private static void checkNumber(JsonNode entry, String field, String where) throws WebEdit.Stop {
+        if (entry == null || !entry.isObject()) throw invalid(where + " is not an object");
+        JsonNode value = entry.get(field);
+        if (blank(value)) return;
+        Double number = value.isNumber() ? Double.valueOf(value.asDouble()) : null;
+        if (value.isTextual()) {
+            try {
+                number = Double.parseDouble(value.asText().trim());
+            } catch (NumberFormatException e) {
+                number = null;
+            }
+        }
+        if (number == null || number.isNaN() || number.isInfinite()) throw invalid(where + ": " + field + " is not a number");
+    }
+
+    private static Long integer(JsonNode value) {
+        if (value.isIntegralNumber()) return value.asLong();
+        if (value.isTextual() && value.asText().trim().matches("-?\\d{1,18}")) return Long.parseLong(value.asText().trim());
+        return null;
+    }
+
+    private static void checkOption(JsonNode entry, String field, List<String> allowed, String where) throws WebEdit.Stop {
+        JsonNode value = entry.get(field);
+        if (blank(value)) return;
+        String text = value.asText().trim().toUpperCase(Locale.ROOT).replace(' ', '_');
+        if (!allowed.contains(text)) throw invalid(where + ": " + field + " must be one of " + String.join(", ", allowed));
+    }
+
+    static void checkGapEntry(JsonNode entry, String where) throws WebEdit.Stop {
+        if (entry == null || !entry.isObject()) throw invalid(where + " is not an object");
+        checkOption(entry, "type", GAP_TYPES, where);
+        JsonNode boundary = entry.get("boundary");
+        if (!blank(boundary)) {
+            Long ms = integer(boundary);
+            if (ms == null || ms < 0) throw invalid(where + ": boundary must be an integer >= 0 (milliseconds)");
+        }
+        checkNumber(entry, "defaultvalue", where);
+        checkOption(entry, "referenceperiod", GAP_REFERENCE_PERIODS, where);
+        checkOption(entry, "bindtospecific", GAP_BIND_TO, where);
+        JsonNode count = entry.get("referenceperiodcount");
+        if (!blank(count)) {
+            Long n = integer(count);
+            if (n == null || n < 1 || n > 6) throw invalid(where + ": referenceperiodcount must be 1 to 6");
         }
     }
 
@@ -1738,6 +1956,15 @@ final class WebObjects {
 
     /** {@code DELETE objects/{id}/attributes/{name}/samples?ts=} or {@code ?from=&until=}: delete right */
     static WebEdit.Reply deleteSamples(Ctx ctx, long id, String name, String ts, String fromText, String untilText) throws Exception {
+        return deleteSamples(ctx, id, name, ts, fromText, untilText, false);
+    }
+
+    /**
+     * Like {@link #deleteSamples(Ctx, long, String, String, String, String)}; E10.3 {@code dependents=true} also resets
+     * the derived dependents from {@code from} on (write right on each) and answers {@code dependents: {rows, samples}}.
+     */
+    static WebEdit.Reply deleteSamples(Ctx ctx, long id, String name, String ts, String fromText, String untilText,
+                                       boolean dependents) throws Exception {
         Env env = ctx.env;
         requireInteractive(env);
         JsonObject object = formObject(env, id);
@@ -1755,7 +1982,9 @@ final class WebObjects {
         }
         env.deleteSamples(object.getId(), name, from, until);
         env.log(SQLDataSource.LOG_EVENT.DELETE_SAMPLE, WebEdit.deleteLog(object.getId(), name, from, until, WEB_LOG + "-samples"));
-        return WebEdit.Reply.ok(currentField(ctx, object, type));
+        Map<String, Object> field = currentField(ctx, object, type);
+        if (dependents) field.put("dependents", WebDataSettings.resetDependents(ctx, object, from));
+        return WebEdit.Reply.ok(field);
     }
 
     // ---------------------------------------------------------------- classes, templates, create
@@ -1973,7 +2202,7 @@ final class WebObjects {
         return new DateTime(1990, 1, 1, 0, 0, 0, 0, ctx.zone);
     }
 
-    private static void set(Ctx ctx, JsonObject object, String attribute, DateTime ts, String value) throws Exception {
+    static void set(Ctx ctx, JsonObject object, String attribute, DateTime ts, String value) throws Exception {
         JsonType type = ctx.type(object.getJevisClass(), attribute);
         if (type == null) return;
         int count = ctx.env.writeSamples(object.getId(), attribute, type.getPrimitiveType(),
@@ -1981,7 +2210,7 @@ final class WebObjects {
         ctx.env.log(SQLDataSource.LOG_EVENT.CREATE_SAMPLE, WebEdit.sampleLog(object.getId(), attribute, count, WEB_LOG + "-create"));
     }
 
-    private static void rates(Ctx ctx, JsonObject object, String period, JsonUnit unit) throws Exception {
+    static void rates(Ctx ctx, JsonObject object, String period, JsonUnit unit) throws Exception {
         JsonType type = ctx.type(object.getJevisClass(), ATTRIBUTE_VALUE);
         if (type == null) return;
         JsonAttribute current = attribute(ctx.env, object.getId(), ATTRIBUTE_VALUE);
@@ -1998,16 +2227,21 @@ final class WebObjects {
 
     /** {@code NewObject.createDefaultValues}: Data/Clean Data period and rates, Data with clean data, Calculation zeros */
     static void applyDefaults(Ctx ctx, JsonObject object, boolean withCleanData) throws Exception {
+        applyDefaults(ctx, object, withCleanData, DEFAULT_PERIOD);
+    }
+
+    /** like {@link #applyDefaults(Ctx, JsonObject, boolean)} with another period of Data and Clean Data */
+    static void applyDefaults(Ctx ctx, JsonObject object, boolean withCleanData, String period) throws Exception {
         String cls = object.getJevisClass();
         if (CLASS_DATA.equals(cls) || CLASS_CLEAN_DATA.equals(cls)) {
-            rates(ctx, object, DEFAULT_PERIOD, null);
-            set(ctx, object, ATTRIBUTE_PERIOD, defaultStart(ctx), DEFAULT_PERIOD);
+            rates(ctx, object, period, null);
+            set(ctx, object, ATTRIBUTE_PERIOD, defaultStart(ctx), period);
             if (CLASS_DATA.equals(cls) && withCleanData && ctx.env.canCreate(object, CLASS_CLEAN_DATA)) {
                 Map<String, String> names = cleanDataNames();
                 String name = names.getOrDefault(ctx.lang, names.getOrDefault("en", CLASS_CLEAN_DATA));
                 JsonObject clean = ctx.env.create(object.getId(), CLASS_CLEAN_DATA, name, names);
                 ctx.env.log(SQLDataSource.LOG_EVENT.CREATE_OBJECT, WebEdit.objectLog(clean.getId(), clean.getName(), WEB_LOG + "-create"));
-                applyDefaults(ctx, clean, false);
+                applyDefaults(ctx, clean, false, period);
             }
         } else if (CLASS_CALCULATION.equals(cls)) {
             set(ctx, object, "Static Value", defaultStart(ctx), "0");
@@ -2054,7 +2288,7 @@ final class WebObjects {
 
     // ---------------------------------------------------------------- rename, move, delete, link
 
-    private static void checkVersion(Env env, JsonObject object, String version, Ctx ctx) throws Exception {
+    static void checkVersion(Env env, JsonObject object, String version, Ctx ctx) throws Exception {
         if (version == null || version.trim().isEmpty()) throw WebEdit.Stop.badRequest("version missing");
         if (!version.trim().equals(objectVersion(env, object))) throw new WebEdit.Stop(WebEdit.Reply.conflict(object(ctx, object.getId())));
     }

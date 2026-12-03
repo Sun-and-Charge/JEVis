@@ -45,7 +45,7 @@ public class ResourceWebEditValuesTest {
 
     /* folder 3 > counter row 20 (P1D) > clean data 25 (counter, limits) > dependent 26;
        folder 3 > monthly row 30 > clean data 35 (limits 0..10); folder 3 > base data 60 (counter);
-       dependents 70 (no delete right) and 80 (hidden) */
+       dependents 70 (no write right) and 80 (hidden) */
     private static FakeEditStore store() {
         FakeEditStore store = new FakeEditStore();
         store.add(obj(1, "Organisation", ResourceWebNavigation.CLASS_ORGANIZATION, 0),
@@ -178,8 +178,10 @@ public class ResourceWebEditValuesTest {
     public void enterWritesAndResetsDependents() throws Exception {
         FakeEditStore store = store();
         store.write.add(20L);
-        store.delete.add(26L);
-        store.delete.add(80L);
+        /* E10.3: derived dependents need the write right (not the delete right) */
+        store.write.add(26L);
+        store.delete.add(70L);
+        store.write.add(80L);
         store.dependents.addAll(Arrays.asList(26L, 70L, 80L));
         store.sample(26, "Value", D10, "1", null);
         store.sample(26, "Value", D11, "2", null);
@@ -199,7 +201,7 @@ public class ResourceWebEditValuesTest {
         assertTrue(written.getNote().startsWith("Manuelle Dateneingabe "));
         assertEquals("CREATE_SAMPLE 20:Value|1|web:manual-value", store.logs.get(0));
 
-        /* 26 reset from the time on, 70 not allowed, 80 not readable */
+        /* 26 reset from the time on, 70 not allowed (delete right only), 80 not readable */
         assertEquals(1, store.count(26, "Value"));
         assertNotNull(store.at(26, "Value", D10));
         assertEquals(1, store.count(70, "Value"));
@@ -299,7 +301,7 @@ public class ResourceWebEditValuesTest {
         store.write.add(20L);
         assertEquals("write right is not enough", 403, WebEdit.call(store, s -> ResourceWebEditValues.deleteValue(s, 20, ts)).status);
         store.delete.add(20L);
-        store.delete.add(26L);
+        store.write.add(26L);
         store.dependents.add(26L);
         store.sample(26, "Value", D11, "2", null);
 

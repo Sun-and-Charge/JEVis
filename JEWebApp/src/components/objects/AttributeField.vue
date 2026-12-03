@@ -26,7 +26,9 @@ import {
   type FileDraft,
   type GpsDraft,
 } from '../../admin/objects'
+import { configForm, STRUCTURED_SCHEMAS } from '../../admin/cleanData'
 import { useAuthStore } from '../../stores/auth'
+import CleanConfigEditor from './CleanConfigEditor.vue'
 import ObjectPickerDialog from './ObjectPickerDialog.vue'
 
 /*
@@ -43,6 +45,8 @@ const props = defineProps<{
   disabled: boolean
   dirty: boolean
   error?: string | null
+  /** the unit of "Value" of the row (limits are entered in it) */
+  valueUnit?: string | null
 }>()
 
 const emit = defineEmits<{
@@ -86,6 +90,11 @@ const gps = computed(() => props.draft as GpsDraft)
 
 /* ---------- json ---------- */
 const jsonError = computed(() => (f.value.editor === 'json' ? jsonProblem(text.value) : null))
+/* limits, gap filling, delta: a form unless the text cannot be shown as one or the user chose "JSON" */
+const structurable = computed(() => f.value.editor === 'json' && STRUCTURED_SCHEMAS.includes(f.value.schema ?? ''))
+const canStructure = computed(() => structurable.value && configForm(f.value.schema, text.value, locale.value, { step: (n) => String(n) }) != null)
+const rawJson = ref(false)
+const showForm = computed(() => structurable.value && !rawJson.value && canStructure.value)
 function formatJson() {
   if (!jsonError.value) set(prettyJson(text.value))
 }
@@ -359,12 +368,36 @@ function removeInput(index: number) {
       </span>
     </div>
 
-    <!-- JSON configuration -->
+    <!-- JSON configuration: limits, gap filling and delta as form (E10.3), "JSON" shows the raw text -->
     <div v-else-if="f.editor === 'json'" class="obj-json">
-      <textarea :id="id()" rows="10" spellcheck="false" class="obj-code" :value="text" :readonly="ro" :aria-describedby="describedBy" @input="setText" />
+      <CleanConfigEditor
+        v-if="showForm"
+        :schema="f.schema!"
+        :text="text"
+        :disabled="ro"
+        :unit="f.schema === 'limits' ? valueUnit : null"
+        :input-id="id()"
+        :labelled-by="id('l')"
+        :described-by="describedBy"
+        @update:text="set"
+      />
+      <template v-else>
+        <textarea :id="id()" rows="10" spellcheck="false" class="obj-code" :value="text" :readonly="ro" :aria-describedby="describedBy" @input="setText" />
+        <p v-if="structurable && !canStructure" class="edit-hint">{{ t('objects.clean.noForm') }}</p>
+      </template>
       <p class="obj-inline">
-        <span v-if="f.schema" class="muted">{{ t('objects.schema', { name: f.schema }) }}</span>
-        <button v-if="!ro" type="button" class="edit-btn is-small" :disabled="!!jsonError" @click="formatJson">{{ t('objects.formatJson') }}</button>
+        <span v-if="f.schema && !showForm" class="muted">{{ t('objects.schema', { name: f.schema }) }}</span>
+        <button v-if="!ro && !showForm" type="button" class="edit-btn is-small" :disabled="!!jsonError" @click="formatJson">{{ t('objects.formatJson') }}</button>
+        <button
+          v-if="structurable"
+          type="button"
+          class="edit-btn is-small"
+          :aria-pressed="showForm ? 'false' : 'true'"
+          :disabled="!canStructure"
+          @click="rawJson = !rawJson"
+        >
+          {{ t('objects.clean.jsonToggle') }}
+        </button>
       </p>
       <p v-if="jsonError" class="iso-field-error" role="alert">{{ t('objects.problem.json', { reason: jsonError }) }}</p>
     </div>

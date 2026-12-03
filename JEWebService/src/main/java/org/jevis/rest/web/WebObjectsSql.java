@@ -27,6 +27,7 @@ import org.jevis.commons.ws.sql.CachedAccessControl;
 import org.jevis.commons.ws.sql.Config;
 import org.jevis.commons.ws.sql.SQLDataSource;
 import org.jevis.commons.ws.sql.UserRightManagerForWS;
+import org.jevis.commons.ws.sql.tables.SampleTable;
 import org.jevis.rest.ResourceI18n;
 import org.joda.time.DateTime;
 
@@ -203,6 +204,22 @@ final class WebObjectsSql implements WebObjects.Env {
     @Override
     public void deleteSamples(long id, String attribute, DateTime from, DateTime until) {
         ds.deleteSamplesBetween(id, attribute, from, until);
+    }
+
+    @Override
+    public SampleTable.Stats stats(long id, String attribute, DateTime from, DateTime until) throws Exception {
+        return ds.getSampleTable().getStats(id, attribute, from, until);
+    }
+
+    @Override
+    public Map<Long, String> latestValues(Collection<Long> ids, String attribute) throws Exception {
+        Map<Long, String> result = new HashMap<>();
+        if (ids.isEmpty()) return result;
+        for (Map.Entry<Long, Map<String, JsonSample>> e : ds.getLastSamples(ids, Collections.singletonList(attribute)).entrySet()) {
+            JsonSample sample = e.getValue().get(attribute);
+            if (sample != null && sample.getValue() != null) result.put(e.getKey(), sample.getValue());
+        }
+        return result;
     }
 
     private static File stored(long id, String attribute, JsonSample sample) throws IOException {

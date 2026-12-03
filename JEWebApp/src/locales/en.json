@@ -3418,7 +3418,9 @@
       "NAME": "The name is not allowed.",
       "INVALID_VALUE": "The value was not accepted.",
       "TARGET": "The target does not exist or is not readable.",
-      "TOO_LARGE": "The file is too large (20 MB at most)."
+      "TOO_LARGE": "The file is too large (20 MB at most).",
+      "TOO_MANY": "Too many objects (at most 5,000). Please choose a smaller subtree.",
+      "NOT_RECALCULABLE": "This object cannot be recalculated. For folders use “Bulk change …”."
     },
     "historyTitle": "History: {name}",
     "noSamples": "No values yet.",
@@ -3504,6 +3506,200 @@
     "copied": "No objects copied. | One object copied. | {n} objects copied.",
     "deleteQuestion": "Move “{name}” with everything below it to the recycle bin?",
     "deleted": "“{name}” is now in the recycle bin.",
-    "toRecycle": "Go to recycle bin"
+    "toRecycle": "Go to recycle bin",
+    "rangeDeletedDependents": "The values of the period were deleted; no dependent data rows affected. | The values of the period were deleted; one dependent data row ({samples} values) is recalculated. | The values of the period were deleted; {rows} dependent data rows ({samples} values) are recalculated.",
+    "dependents": "Recalculate dependent data rows",
+    "dependentsHint": "Clean data and calculation results from “From” are deleted and recalculated by the services.",
+    "progressLast": "Last value",
+    "progressRaw": "Raw data until",
+    "section": {
+      "general": "General",
+      "limits": "Limits",
+      "delta": "Delta check",
+      "gapFilling": "Gap filling",
+      "alarm": "Alarm",
+      "more": "Further properties",
+      "calcOutput": "Output"
+    },
+    "clean": {
+      "jsonToggle": "JSON",
+      "noForm": "This configuration cannot be shown as a form; please edit it as JSON.",
+      "stepName": "Level {n}",
+      "limitsHint": "Level 1 only marks values outside the limits, level 2 replaces them via gap filling. Empty = no limit.",
+      "limitStep1": "Level 1 (mark only)",
+      "limitStep2": "Level 2 (replace)",
+      "min": "Minimum",
+      "max": "Maximum",
+      "gapHint": "Gaps are filled in order: entry 1 for gaps up to its boundary, then entry 2 and so on.",
+      "deltaHint": "Checks the change to the previous value in percent; values with a larger change are replaced.",
+      "deltaMin": "Minimum (%)",
+      "deltaMax": "Maximum (%)",
+      "deltaSubstitute": "Substitute",
+      "type": "Type",
+      "unsupportedType": "{type} (not supported)",
+      "boundary": "Boundary (seconds)",
+      "boundaryHint": "Longest gap filled this way (3600 = 1 hour).",
+      "defaultValue": "Default value",
+      "referencePeriod": "Reference period",
+      "referenceCount": "Number of periods",
+      "bindTo": "Bound to",
+      "addEntry": "Add entry",
+      "removeEntry": "Remove",
+      "removeEntryNamed": "Remove “{name}”",
+      "noEntries": "No entries – gaps are not filled.",
+      "maxEntries": "At most {max} entries.",
+      "alarmSettings": "Alarm settings …",
+      "alarmHint": "Limits and alarm rules of the data row.",
+      "gapType": {
+        "NONE": "No filling",
+        "STATIC": "Last value (static)",
+        "INTERPOLATION": "Interpolation",
+        "DEFAULT_VALUE": "Default value",
+        "MINIMUM": "Minimum",
+        "MAXIMUM": "Maximum",
+        "MEDIAN": "Median",
+        "AVERAGE": "Average",
+        "DELETE": "Delete value"
+      },
+      "period": {
+        "DAY": "Day",
+        "WEEK": "Week",
+        "MONTH": "Month",
+        "YEAR": "Year",
+        "ALL": "All values"
+      },
+      "bind": {
+        "NONE": "None",
+        "WEEKDAY": "Weekday",
+        "WEEKOFYEAR": "Week of year",
+        "MONTHOFYEAR": "Month of year"
+      },
+      "problem": {
+        "shape": "The configuration does not have the expected structure.",
+        "number": "Please enter a number ({field}).",
+        "minMax": "Level {n}: the minimum must not be above the maximum.",
+        "type": "Entry {n}: the type “{type}” is not supported.",
+        "boundary": "Entry {n}: the boundary must be a number from 0.",
+        "defaultValue": "Entry {n}: please enter a default value.",
+        "referencePeriod": "Entry {n}: please choose a reference period.",
+        "count": "Entry {n}: the number of periods must be between 1 and 6.",
+        "bind": "Entry {n}: please choose a binding.",
+        "tooMany": "At most {max} entries."
+      }
+    },
+    "calc": {
+      "noOutput": "No output set.",
+      "moreOutputs": "This calculation has {n} outputs; only the first one is edited here.",
+      "createRow": "Create new data row …",
+      "pickOutput": "Choose output",
+      "pickDirectory": "Folder for the new data row",
+      "createHint": "The new data row gets the calculation's name, clean data and the period of the inputs.",
+      "outputSet": "The output was set.",
+      "created": "The data row was created and set as output."
+    },
+    "recalc": {
+      "button": "Recalculate …",
+      "title": "Recalculate “{name}”",
+      "hint": "Derived values (clean data, calculation results) are deleted from the chosen time; the services calculate them again in their next run. Raw data stays unchanged.",
+      "range": "Period",
+      "fromLabel": "From",
+      "all": "All values",
+      "preview": "Show preview",
+      "previewTitle": "Affected data rows",
+      "noRows": "No derived data rows affected.",
+      "summary": "{rows} data rows, {samples} values are deleted and recalculated.",
+      "skippedCount": "none skipped | one skipped | {n} skipped",
+      "col": {
+        "row": "Data row",
+        "role": "Role",
+        "samples": "Values",
+        "first": "First value",
+        "last": "Last value",
+        "range": "Period",
+        "state": "Status"
+      },
+      "role": {
+        "CLEAN": "Clean data",
+        "MATH": "Math data",
+        "FORECAST": "Forecast",
+        "CALC_OUTPUT": "Calculation result"
+      },
+      "reason": {
+        "NO_RIGHT": "Skipped: no write right",
+        "NO_VALUES": "Skipped: no values in the chosen period"
+      },
+      "skipped": "Skipped",
+      "willReset": "Recalculated",
+      "calculations": "Calculations involved",
+      "calcDisabled": "disabled",
+      "until": "to",
+      "execute": "Run",
+      "running": "Running …",
+      "resultTitle": "Result",
+      "result": "{rows} data rows reset, {samples} values deleted.",
+      "resultHint": "The services calculate the values again in their next run; see the progress under “Last value”.",
+      "failed": "Not reset",
+      "problem": {
+        "from": "Please enter “From” or choose “All values”."
+      }
+    },
+    "bulk": {
+      "button": "Bulk change …",
+      "title": "Bulk change: {name}",
+      "hint": "The change applies to this object and everything below it. You see beforehand what changes.",
+      "action": "Change",
+      "choice": {
+        "limitsManual": "Limits (manual)",
+        "limitsAuto": "Limits (automatic)",
+        "gapFilling": "Gap filling",
+        "multiplier": "Multiplier / differential",
+        "unitPeriod": "Unit / period",
+        "enabled": "Enable / disable"
+      },
+      "field": {
+        "step1Min": "Level 1 minimum",
+        "step1Max": "Level 1 maximum",
+        "step2Min": "Level 2 minimum",
+        "step2Max": "Level 2 maximum",
+        "toleranceMin": "Tolerance minimum (%)",
+        "toleranceMax": "Tolerance maximum (%)",
+        "minZero": "Minimum not below 0",
+        "multiplier": "Multiplier",
+        "differential": "Convert to differential",
+        "unit": "Unit",
+        "period": "Period",
+        "enabled": "State",
+        "className": "Only class"
+      },
+      "autoHint": "The limits are calculated per data row from the smallest and largest value of the period, widened by the tolerance.",
+      "unitHint": "The unit becomes input and display unit of “Value”; the period also sets the sample rates.",
+      "periodValidFrom": "Required when the period changes.",
+      "emptyUnchanged": "Empty = unchanged",
+      "unchanged": "Unchanged",
+      "enable": "Enable",
+      "disable": "Disable",
+      "allClasses": "All classes",
+      "preview": "Show preview",
+      "previewTitle": "Affected objects",
+      "noObjects": "No matching objects found.",
+      "summary": "{n} of {total} objects are changed.",
+      "col": {
+        "object": "Object",
+        "before": "Before",
+        "after": "After"
+      },
+      "willChange": "Changed",
+      "apply": "Apply",
+      "resultTitle": "Result",
+      "result": "Nothing changed. | One object changed. | {n} objects changed.",
+      "failed": "Not changed",
+      "noRecalc": "Existing values are not recalculated.",
+      "problem": {
+        "limits": "Please enter at least one limit.",
+        "tolerance": "The tolerances must be numbers from 0.",
+        "gapFilling": "Please add at least one entry.",
+        "nothing": "Please enter at least one value."
+      }
+    }
   }
 }

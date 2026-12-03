@@ -18,6 +18,7 @@ import type {
   UnitValue,
 } from '../api/objects'
 import { fromDateTimeInput, isoWithOffset, parseUserNumber, toDateTimeInput, writeErrorText } from '../edit/edit'
+import { configProblem } from './cleanData'
 
 /*
  * Pure helpers of "Verwaltung → Objekte" (E10.2): the visible rows of the lazily loaded tree, the answers of the
@@ -176,7 +177,7 @@ export function validCount(count: unknown): boolean {
 
 /* ---------- errors ---------- */
 
-const KNOWN = ['CLASS_NOT_ALLOWED', 'INTO_ITSELF', 'JOB_RUNNING', 'NAME', 'INVALID_VALUE', 'TARGET', 'TOO_LARGE']
+const KNOWN = ['CLASS_NOT_ALLOWED', 'INTO_ITSELF', 'JOB_RUNNING', 'NAME', 'INVALID_VALUE', 'TARGET', 'TOO_LARGE', 'TOO_MANY', 'NOT_RECALCULABLE']
 
 /** Message of a failed object write: known code, else the server's message, else the general write error. */
 export function objectErrorText(e: unknown, t: T): string {
@@ -548,6 +549,9 @@ export function draftValue(f: AttributeField, draft: Draft, locale: string): Con
       const problem = jsonProblem(text)
       if (problem) return { problem: 'objects.problem.json', values: { reason: problem } }
       const parsed = JSON.parse(text)
+      /* limits, gap filling and delta: the checks of the server (E10.3) */
+      const invalid = configProblem(f.schema, parsed)
+      if (invalid) return invalid
       return { value: f.value != null && typeof f.value === 'object' ? parsed : JSON.stringify(parsed) }
     }
     case 'expression': {
