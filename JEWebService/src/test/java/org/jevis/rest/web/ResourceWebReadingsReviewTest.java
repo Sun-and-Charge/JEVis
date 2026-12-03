@@ -390,7 +390,7 @@ public class ResourceWebReadingsReviewTest {
         store.execute.add(201L);
         store.delete.add(201L);
         store.dependents.add(202L);
-        store.delete.add(202L);
+        store.write.add(202L);
         store.sample(202, "Value", NOV, "0", null);
         store.sample(202, "Value", NOV.minusMonths(1), "100", null);
 
@@ -431,7 +431,7 @@ public class ResourceWebReadingsReviewTest {
         store.execute.add(201L);
         store.delete.add(201L);
         store.dependents.add(202L);
-        store.delete.add(202L);
+        store.write.add(202L);
         store.sample(202, "Value", NOV, "0", null);
         store.failWritesOf.add("9000/User");
         try {

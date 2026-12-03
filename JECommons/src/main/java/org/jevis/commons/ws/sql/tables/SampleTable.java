@@ -433,6 +433,98 @@ public class SampleTable {
     }
 
     /**
+     * Number, first and last time stamp and the smallest and largest numeric value of the samples of an attribute.
+     */
+    public static final class Stats {
+        public final long count;
+        public final DateTime first;
+        public final DateTime last;
+        public final Double min;
+        public final Double max;
+
+        public Stats(long count, DateTime first, DateTime last, Double min, Double max) {
+            this.count = count;
+            this.first = first;
+            this.last = last;
+            this.min = min;
+            this.max = max;
+        }
+    }
+
+    /**
+     * Counts the samples of the given object/attribute in an optional time window with one query (values that are
+     * not numbers count as 0 for min/max).
+     *
+     * @param from  the inclusive start, or {@code null}
+     * @param until the inclusive end, or {@code null}
+     * @throws JEVisException if the query fails
+     */
+    public Stats getStats(long object, String att, DateTime from, DateTime until) throws JEVisException {
+        String sql = String.format("select count(*) as n, min(%1$s) as firstts, max(%1$s) as lastts,"
+                        + " min(%2$s + 0E0) as vmin, max(%2$s + 0E0) as vmax from %3$s where %4$s=? and %5$s=?",
+                COLUMN_TIMESTAMP, COLUMN_VALUE, TABLE, COLUMN_OBJECT, COLUMN_ATTRIBUTE);
+        if (from != null) sql += " and " + COLUMN_TIMESTAMP + ">=?";
+        if (until != null) sql += " and " + COLUMN_TIMESTAMP + "<=?";
+        try (PreparedStatement ps = _connection.getConnection().prepareStatement(sql)) {
+            int pos = 1;
+            ps.setLong(pos++, object);
+            ps.setString(pos++, att);
+            if (from != null) ps.setTimestamp(pos++, new Timestamp(from.getMillis()));
+            if (until != null) ps.setTimestamp(pos, new Timestamp(until.getMillis()));
+            logger.trace("SQL: {}", ps);
+            try (ResultSet rs = ps.executeQuery()) {
+                if (!rs.next() || rs.getLong("n") == 0) return new Stats(0, null, null, null, null);
+                Timestamp first = rs.getTimestamp("firstts");
+                Timestamp last = rs.getTimestamp("lastts");
+                double min = rs.getDouble("vmin");
+                boolean noMin = rs.wasNull();
+                double max = rs.getDouble("vmax");
+                boolean noMax = rs.wasNull();
+                return new Stats(rs.getLong("n"), first != null ? new DateTime(first) : null,
+                        last != null ? new DateTime(last) : null, noMin ? null : min, noMax ? null : max);
+            }
+        } catch (SQLException ex) {
+            logger.error(ex);
+            throw new JEVisException("Error while counting samples", 234237, ex);
+        }
+    }
+
+    /**
+     * The time stamps (milliseconds) of the samples of an attribute in an optional time window, oldest first, without
+     * reading the values (E10.4 CSV import: which values already exist).
+     *
+     * @param from  the inclusive start, or {@code null}
+     * @param until the inclusive end, or {@code null}
+     * @throws JEVisException if the query fails
+     */
+    public List<Long> getTimestamps(long object, String att, DateTime from, DateTime until) throws JEVisException {
+        String sql = String.format("select %s from %s where %s=? and %s=?", COLUMN_TIMESTAMP, TABLE, COLUMN_OBJECT, COLUMN_ATTRIBUTE);
+        if (from != null) sql += " and " + COLUMN_TIMESTAMP + ">=?";
+        if (until != null) sql += " and " + COLUMN_TIMESTAMP + "<=?";
+        sql += " order by " + COLUMN_TIMESTAMP;
+        List<Long> result = new ArrayList<>();
+        try (PreparedStatement ps = _connection.getConnection().prepareStatement(sql, ResultSet.TYPE_FORWARD_ONLY,
+                ResultSet.CONCUR_READ_ONLY)) {
+            int pos = 1;
+            ps.setLong(pos++, object);
+            ps.setString(pos++, att);
+            if (from != null) ps.setTimestamp(pos++, new Timestamp(from.getMillis()));
+            if (until != null) ps.setTimestamp(pos, new Timestamp(until.getMillis()));
+            logger.trace("SQL: {}", ps);
+            try (ResultSet rs = ps.executeQuery()) {
+                while (rs.next()) {
+                    Timestamp ts = rs.getTimestamp(1);
+                    if (ts != null) result.add(ts.getTime());
+                }
+            }
+        } catch (SQLException ex) {
+            logger.error(ex);
+            throw new JEVisException("Error while reading time stamps", 234238, ex);
+        }
+        return result;
+    }
+
+    /**
      * Deletes all samples for the given object/attribute combination.
      *
      * @param object the owning object ID
@@ -631,6 +723,90 @@ public class SampleTable {
             logger.error(ex);
             throw new JEVisException("Error while reading samples", 234235, ex);
         }
+    }
+
+    /**
+     * Returns the most recent sample of each given attribute of each given object with a few queries instead of one
+     * per object and attribute ({@link #getLatest(long, String)}).
+     *
+     * @param objects    the owning object IDs
+     * @param attributes the attribute names
+     * @return object ID -> attribute name -> latest sample; pairs without samples are missing
+     * @throws JEVisException if a query fails
+     */
+    public java.util.Map<Long, java.util.Map<String, JsonSample>> getLatest(java.util.Collection<Long> objects,
+                                                                          java.util.Collection<String> attributes) throws JEVisException {
+        java.util.Map<Long, java.util.Map<String, JsonSample>> result = new java.util.HashMap<>();
+        List<Long> ids = new ArrayList<>(new java.util.LinkedHashSet<>(objects));
+        List<String> names = new ArrayList<>(new java.util.LinkedHashSet<>(attributes));
+        if (ids.isEmpty() || names.isEmpty()) return result;
+        String namePlaceholders = String.join(",", java.util.Collections.nCopies(names.size(), "?"));
+        int chunkSize = 500;
+        for (int start = 0; start < ids.size(); start += chunkSize) {
+            List<Long> chunk = ids.subList(start, Math.min(ids.size(), start + chunkSize));
+            String idPlaceholders = String.join(",", java.util.Collections.nCopies(chunk.size(), "?"));
+            String sql = String.format("select s.* from %1$s s join (select %2$s, %3$s, max(%4$s) as maxts from %1$s"
+                            + " where %2$s in (%5$s) and %3$s in (%6$s) group by %2$s, %3$s) m"
+                            + " on s.%2$s = m.%2$s and s.%3$s = m.%3$s and s.%4$s = m.maxts",
+                    TABLE, COLUMN_OBJECT, COLUMN_ATTRIBUTE, COLUMN_TIMESTAMP, idPlaceholders, namePlaceholders);
+            try (PreparedStatement ps = _connection.getConnection().prepareStatement(sql)) {
+                int i = 1;
+                for (Long id : chunk) ps.setLong(i++, id);
+                for (String name : names) ps.setString(i++, name);
+                logger.trace("SQL: {}", ps);
+                ResultSet rs = ps.executeQuery();
+                while (rs.next()) {
+                    long object = rs.getLong(COLUMN_OBJECT);
+                    String attribute = rs.getString(COLUMN_ATTRIBUTE);
+                    result.computeIfAbsent(object, k -> new java.util.HashMap<>()).put(attribute, SQLtoJsonFactory.buildSample(rs));
+                }
+            } catch (SQLException ex) {
+                logger.error(ex);
+                throw new JEVisException("Error while reading samples", 234236, ex);
+            }
+        }
+        return result;
+    }
+
+    /**
+     * Returns the first and the last time stamp (milliseconds) of the samples of one attribute for many objects with
+     * one grouped query per 500 objects, without reading values (E10.5 health of the data pipeline).
+     *
+     * @param objects   the owning object IDs
+     * @param attribute the attribute name
+     * @return object ID -> {first, last}; objects without samples are missing
+     * @throws JEVisException if a query fails
+     */
+    public java.util.Map<Long, long[]> getTimeRanges(java.util.Collection<Long> objects, String attribute) throws JEVisException {
+        java.util.Map<Long, long[]> result = new java.util.HashMap<>();
+        List<Long> ids = new ArrayList<>(new java.util.LinkedHashSet<>(objects));
+        if (ids.isEmpty() || attribute == null) return result;
+        int chunkSize = 500;
+        for (int start = 0; start < ids.size(); start += chunkSize) {
+            List<Long> chunk = ids.subList(start, Math.min(ids.size(), start + chunkSize));
+            String idPlaceholders = String.join(",", java.util.Collections.nCopies(chunk.size(), "?"));
+            String sql = String.format("select %1$s, min(%2$s) as firstts, max(%2$s) as lastts from %3$s"
+                            + " where %4$s=? and %1$s in (%5$s) group by %1$s",
+                    COLUMN_OBJECT, COLUMN_TIMESTAMP, TABLE, COLUMN_ATTRIBUTE, idPlaceholders);
+            try (PreparedStatement ps = _connection.getConnection().prepareStatement(sql)) {
+                int i = 1;
+                ps.setString(i++, attribute);
+                for (Long id : chunk) ps.setLong(i++, id);
+                logger.trace("SQL: {}", ps);
+                try (ResultSet rs = ps.executeQuery()) {
+                    while (rs.next()) {
+                        Timestamp first = rs.getTimestamp("firstts");
+                        Timestamp last = rs.getTimestamp("lastts");
+                        if (first == null || last == null) continue;
+                        result.put(rs.getLong(COLUMN_OBJECT), new long[]{first.getTime(), last.getTime()});
+                    }
+                }
+            } catch (SQLException ex) {
+                logger.error(ex);
+                throw new JEVisException("Error while reading time ranges", 234239, ex);
+            }
+        }
+        return result;
     }
 
     /**

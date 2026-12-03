@@ -246,7 +246,8 @@ public class ResourceWebReadings {
      * (calculation outputs); server-internal, over all objects
      */
     static Set<Long> writtenAutomatically(WebEdit.Store store) throws Exception {
-        Set<Long> ids = new HashSet<>();
+        Map<Long, List<String>> wanted = new LinkedHashMap<>();
+        Set<String> allNames = new LinkedHashSet<>();
         for (JsonObject o : store.lookup().all()) {
             String cls = o.getJevisClass();
             List<String> names;
@@ -257,16 +258,33 @@ public class ResourceWebReadings {
             } else {
                 continue;
             }
-            for (String name : names) {
+            wanted.put(o.getId(), names);
+            allNames.addAll(names);
+        }
+        /* one batch instead of one query per object of the whole database */
+        Map<Long, Map<String, JsonSample>> latest = store.latest(wanted.keySet(), allNames);
+        Set<Long> ids = new HashSet<>();
+        for (Map.Entry<Long, List<String>> entry : wanted.entrySet()) {
+            Map<String, JsonSample> samples = latest.get(entry.getKey());
+            if (samples == null) continue;
+            for (Map.Entry<String, JsonSample> sample : samples.entrySet()) {
+                /* attribute names compare case-insensitively in the database */
+                if (!containsIgnoreCase(entry.getValue(), sample.getKey()) || sample.getValue() == null) continue;
                 try {
-                    JsonSample sample = store.latest(o.getId(), name);
-                    if (sample != null) ids.addAll(targetIds(sample.getValue()));
+                    ids.addAll(targetIds(sample.getValue().getValue()));
                 } catch (Exception e) {
                     /* no readable target value: not counted */
                 }
             }
         }
         return ids;
+    }
+
+    private static boolean containsIgnoreCase(List<String> names, String name) {
+        for (String candidate : names) {
+            if (candidate.equalsIgnoreCase(name)) return true;
+        }
+        return false;
     }
 
     /**

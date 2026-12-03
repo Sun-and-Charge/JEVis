@@ -39,7 +39,7 @@ import java.util.*;
 /**
  * The recycle bin of the web app for analyses and dashboards (see docs/WEB-API.md, "Recycle bin"): the deleted
  * analyses or dashboards the user may read, restoring them (to the original place or to a chosen directory) and
- * deleting them for good.
+ * deleting them for good. {@code kind=objects} is the bin of all objects (E10.2, {@link WebRecycleObjects}).
  * <p>
  * The rules are those of {@code ResourceObject}: restoring and deleting for good need the delete right on the object,
  * restoring to another directory also the create right there; restoring is {@link SQLDataSource#restoreObject} with
@@ -50,6 +50,7 @@ public class ResourceWebRecycleBin {
 
     static final String KIND_ANALYSES = "analyses";
     static final String KIND_DASHBOARDS = "dashboards";
+    static final String KIND_OBJECTS = "objects";
     static final String ACTION_RESTORE = "recycle-restore";
     static final String ACTION_DELETE = "recycle-delete";
 
@@ -60,7 +61,12 @@ public class ResourceWebRecycleBin {
     @GET
     @Path("recycle")
     @Produces(MediaType.APPLICATION_JSON)
-    public Response list(@Context HttpHeaders httpHeaders, @QueryParam("kind") String kind, @QueryParam("lang") String lang) {
+    public Response list(@Context HttpHeaders httpHeaders, @QueryParam("kind") String kind, @QueryParam("lang") String lang,
+                         @QueryParam("q") String q, @QueryParam("limit") Integer limit, @QueryParam("offset") Integer offset) {
+        if (KIND_OBJECTS.equals(kind)) {
+            return ResourceWebObjects.run(httpHeaders, lang, "read the recycle bin of objects",
+                    (ctx, ds) -> WebRecycleObjects.list(ctx, q, limit, offset));
+        }
         String language = WebEdit.language(lang, httpHeaders);
         return WebEdit.runSql(httpHeaders, "read the recycle bin", (sql, store) -> list(store, sqlBin(sql), kind, language));
     }
@@ -69,7 +75,11 @@ public class ResourceWebRecycleBin {
     @Path("recycle/{id}/restore")
     @Produces(MediaType.APPLICATION_JSON)
     public Response restore(@Context HttpHeaders httpHeaders, @PathParam("id") long id, @QueryParam("lang") String lang,
-                            String body) {
+                            @QueryParam("kind") String kind, String body) {
+        if (KIND_OBJECTS.equals(kind)) {
+            return ResourceWebObjects.run(httpHeaders, lang, "restore " + id,
+                    (ctx, ds) -> WebRecycleObjects.restore(ctx, id, body));
+        }
         String language = WebEdit.language(lang, httpHeaders);
         return WebEdit.runSql(httpHeaders, "restore " + id,
                 (sql, store) -> restore(store, sqlBin(sql), id, body, language));
@@ -78,7 +88,11 @@ public class ResourceWebRecycleBin {
     @DELETE
     @Path("recycle/{id}")
     @Produces(MediaType.APPLICATION_JSON)
-    public Response delete(@Context HttpHeaders httpHeaders, @PathParam("id") long id) {
+    public Response delete(@Context HttpHeaders httpHeaders, @PathParam("id") long id, @QueryParam("kind") String kind) {
+        if (KIND_OBJECTS.equals(kind)) {
+            return ResourceWebObjects.run(httpHeaders, null, "delete " + id + " for good",
+                    (ctx, ds) -> WebRecycleObjects.delete(ctx, id));
+        }
         return WebEdit.runSql(httpHeaders, "delete " + id + " for good", (sql, store) -> delete(store, sqlBin(sql), id));
     }
 
@@ -176,7 +190,7 @@ public class ResourceWebRecycleBin {
      */
     static WebEdit.Reply list(WebEdit.Store store, Bin bin, String kind, String language) throws Exception {
         String itemClass = itemClass(kind);
-        if (itemClass == null) return WebEdit.Reply.badRequest("kind must be analyses or dashboards");
+        if (itemClass == null) return WebEdit.Reply.badRequest("kind must be analyses, dashboards or objects");
         ResourceWebModules.Lookup lookup = store.lookup();
         List<JsonObject> deleted = new ArrayList<>();
         for (JsonObject object : lookup.readable()) {

@@ -169,9 +169,11 @@ public class LoginTable {
                 "    SELECT s1.*\n" +
                 "    FROM sample s1\n" +
                 "    JOIN (\n" +
-                "        SELECT object, attribute, MAX(timestamp) AS max_timestamp\n" +
-                "        FROM sample\n" +
-                "        GROUP BY object, attribute\n" +
+                /* only the samples of users; a GROUP BY over the whole sample table takes seconds on large databases */
+                "        SELECT ls.object, ls.attribute, MAX(ls.timestamp) AS max_timestamp\n" +
+                "        FROM sample ls\n" +
+                "        JOIN object lo ON lo.id = ls.object AND lo.type = \"User\"\n" +
+                "        GROUP BY ls.object, ls.attribute\n" +
                 "    ) latest\n" +
                 "    ON s1.object = latest.object\n" +
                 "       AND s1.attribute = latest.attribute\n" +

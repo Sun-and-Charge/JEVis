@@ -33,6 +33,12 @@ import static org.jevis.api.JEVisConstants.ObjectRelationship.*;
  * preset, with the rights of the preset; his memberships in the other two wizard groups are removed. Rights that a
  * role of the user grants on these groups are kept. Nothing else is changed: no other group, membership or role.
  * <p>
+ * Site managers ("Verwalten") also edit the contents of their site, without the delete right (user 2026-12-02): every
+ * user with {@link Preset#MANAGE} is additionally a member of the "Bearbeiten" group with its rights
+ * ({@link RightsPlan.Category#MANAGER_EDIT}); the "Verwalten" group itself owns only the location and its administration,
+ * not the contents. The membership is added for current managers too (completeness) and removed when the user leaves
+ * "Verwalten", unless the new preset is "Bearbeiten" itself.
+ * <p>
  * The result is a {@link RightsPlan}; nothing is changed here. Running the plan twice plans nothing the second time.
  */
 public class SiteSharing {
@@ -212,15 +218,26 @@ public class SiteSharing {
         RightsPlan.Ref locationRef = plan.existing(location);
         refs.put(location.id, locationRef);
 
+        /* the current presets: "Verwalten" implies the rights of "Bearbeiten", also for current managers not in the request */
+        Map<Long, Preset> current = currentPresets();
+        Map<Long, Preset> effective = new LinkedHashMap<>(assignments);
+        for (Map.Entry<Long, Preset> entry : current.entrySet()) {
+            if (entry.getValue() == Preset.MANAGE) effective.putIfAbsent(entry.getKey(), null);
+        }
         Set<Preset> needed = EnumSet.noneOf(Preset.class);
         for (Preset preset : Preset.GROUP_PRESETS) {
             if (groups.containsKey(preset) || assignments.containsValue(preset)) needed.add(preset);
+        }
+        for (Long userId : effective.keySet()) {
+            Preset preset = assignments.containsKey(userId) ? assignments.get(userId) : Preset.MANAGE;
+            if (preset == Preset.MANAGE) needed.add(Preset.EDIT);
         }
         if (needed.isEmpty()) return plan;
 
         BuildingRightsTemplate.Structure structure = new BuildingRightsTemplate(model, location.id, name)
                 .resolve(new BuildingRightsTemplate.Options());
         RightsPlan.Ref groupDir = null;
+        RightsPlan.Ref administration = null;
         Map<Preset, RightsPlan.Ref> groupRefs = new EnumMap<>(Preset.class);
         for (Preset preset : Preset.GROUP_PRESETS) {
             if (!needed.contains(preset)) continue;
@@ -230,7 +247,8 @@ public class SiteSharing {
                 continue;
             }
             if (groupDir == null) {
-                RightsPlan.Ref administration = structure.administration != null ? plan.existing(structure.administration)
+                administration = structure.administration != null
+                        ? refs.computeIfAbsent(structure.administration.id, id -> plan.existing(structure.administration))
                         : plan.create(locationRef, BuildingRightsTemplate.ADMINISTRATION[0], RightsModel.CLASS_ADMINISTRATION_DIRECTORY,
                         BuildingRightsTemplate.localNames(BuildingRightsTemplate.ADMINISTRATION), RightsPlan.Category.DIRECTORY);
                 groupDir = structure.groupDir != null ? plan.existing(structure.groupDir)
@@ -243,19 +261,53 @@ public class SiteSharing {
 
         /* owner and entry point */
         List<RightsModel.Node> subtree = includeSubtree ? sharedSubtree() : Collections.emptyList();
-        for (RightsPlan.Ref group : groupRefs.values()) {
+        for (Map.Entry<Preset, RightsPlan.Ref> entry : groupRefs.entrySet()) {
+            RightsPlan.Ref group = entry.getValue();
             ensureRel(plan, locationRef, group, OWNER, RightsPlan.Category.OWNER);
             ensureRel(plan, group, locationRef, ROOT, RightsPlan.Category.ENTRY_POINT);
+            /* the existing contents get "Ansehen" and "Bearbeiten" only (user 2026-12-02): managers edit them through
+               their membership in "Bearbeiten" and would otherwise get the delete right on every data row */
+            if (entry.getKey() == Preset.MANAGE) continue;
             for (RightsModel.Node node : subtree) {
                 RightsPlan.Ref ref = refs.computeIfAbsent(node.id, id -> plan.existing(node));
                 ensureRel(plan, ref, group, OWNER, RightsPlan.Category.OWNER);
             }
         }
 
+        /* "Verwalten" administers the location (E10.1, 2026-11-27): its group owns the group and user directories of the
+           location, the wizard groups and the users in the user directory, so that site managers can manage the
+           users and groups of their site (new groups and users get the owners of their directory); it also owns the
+           administration directory above them, otherwise the managers cannot read the way from the site to their
+           groups and users (2026-11-30: the sharing page showed the existing groups as "to be created") */
+        RightsPlan.Ref manage = groupRefs.get(Preset.MANAGE);
+        if (manage != null) {
+            RightsPlan.Ref administrationRef = administration != null ? administration
+                    : structure.administration != null
+                    ? refs.computeIfAbsent(structure.administration.id, id -> plan.existing(structure.administration)) : null;
+            if (administrationRef != null) ensureRel(plan, administrationRef, manage, OWNER, RightsPlan.Category.OWNER);
+            RightsPlan.Ref groupDirRef = groupDir != null ? groupDir
+                    : structure.groupDir != null ? refs.computeIfAbsent(structure.groupDir.id, id -> plan.existing(structure.groupDir)) : null;
+            if (groupDirRef != null) ensureRel(plan, groupDirRef, manage, OWNER, RightsPlan.Category.OWNER);
+            for (RightsPlan.Ref group : groupRefs.values()) {
+                ensureRel(plan, group, manage, OWNER, RightsPlan.Category.OWNER);
+            }
+            if (structure.userDir != null) {
+                RightsPlan.Ref userDirRef = refs.computeIfAbsent(structure.userDir.id, id -> plan.existing(structure.userDir));
+                ensureRel(plan, userDirRef, manage, OWNER, RightsPlan.Category.OWNER);
+                for (RightsModel.Node user : model.getChildren(structure.userDir.id, RightsModel.CLASS_USER)) {
+                    if (user.isDeleted()) continue;
+                    RightsPlan.Ref userRef = refs.computeIfAbsent(user.id, id -> plan.existing(user));
+                    ensureRel(plan, userRef, manage, OWNER, RightsPlan.Category.OWNER);
+                }
+            }
+        }
+
         /* memberships */
-        for (Map.Entry<Long, Preset> assignment : assignments.entrySet()) {
+        for (Map.Entry<Long, Preset> assignment : effective.entrySet()) {
             RightsModel.Node user = model.get(assignment.getKey());
-            Preset chosen = assignment.getValue() == null ? Preset.NONE : assignment.getValue();
+            /* a current manager not in the request only gets the rights in "Bearbeiten" that "Verwalten" implies */
+            boolean completeOnly = !assignments.containsKey(assignment.getKey());
+            Preset chosen = completeOnly ? Preset.MANAGE : assignment.getValue() == null ? Preset.NONE : assignment.getValue();
             if (user == null || user.isDeleted() || !RightsModel.CLASS_USER.equals(user.className)) {
                 plan.addWarning("unknown user: " + assignment.getKey());
                 continue;
@@ -263,17 +315,30 @@ public class SiteSharing {
             RightsPlan.Ref userRef = refs.computeIfAbsent(user.id, id -> plan.existing(user));
             Map<Long, Integer> memberships = Rights.membershipsOf(model, user.id);
             Map<Long, Integer> roleGrants = roleGrants(user.id);
+            boolean wasManager = current.get(user.id) == Preset.MANAGE;
             for (Map.Entry<Preset, RightsPlan.Ref> entry : groupRefs.entrySet()) {
                 RightsPlan.Ref group = entry.getValue();
                 Long groupId = group.isPlanned() ? null : group.getId();
-                int desired = (entry.getKey() == chosen ? chosen.mask : 0)
-                        | (groupId == null ? 0 : roleGrants.getOrDefault(groupId, 0));
+                boolean editGroup = entry.getKey() == Preset.EDIT;
+                int implied = editGroup && chosen == Preset.MANAGE ? Preset.EDIT.mask : 0;
                 int has = groupId == null ? 0 : memberships.getOrDefault(groupId, 0);
-                for (Integer type : Rights.memberTypes(desired & ~has)) {
-                    plan.addRelationship(userRef, group, type, RightsPlan.Category.MEMBERSHIP);
+                if (completeOnly) {
+                    for (Integer type : Rights.memberTypes(implied & ~has)) {
+                        plan.addRelationship(userRef, group, type, RightsPlan.Category.MANAGER_EDIT);
+                    }
+                    continue;
                 }
+                int desired = (entry.getKey() == chosen ? chosen.mask : 0) | implied
+                        | (groupId == null ? 0 : roleGrants.getOrDefault(groupId, 0));
+                for (Integer type : Rights.memberTypes(desired & ~has)) {
+                    plan.addRelationship(userRef, group, type,
+                            (Rights.bitOfMemberType(type) & implied) != 0 ? RightsPlan.Category.MANAGER_EDIT : RightsPlan.Category.MEMBERSHIP);
+                }
+                /* the rights in "Bearbeiten" that a leaving manager had through "Verwalten" */
+                int leavingImplied = editGroup && wasManager ? Preset.EDIT.mask : 0;
                 for (Integer type : Rights.memberTypes(has & ~desired)) {
-                    plan.removeRelationship(userRef, group, type, RightsPlan.Category.MEMBERSHIP);
+                    plan.removeRelationship(userRef, group, type,
+                            (Rights.bitOfMemberType(type) & leavingImplied) != 0 ? RightsPlan.Category.MANAGER_EDIT : RightsPlan.Category.MEMBERSHIP);
                 }
             }
         }

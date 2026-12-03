@@ -20,6 +20,7 @@
  */
 package org.jevis.jedatacollector;
 
+import org.jevis.commons.cli.ServiceObjects;
 import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
 import org.jevis.api.*;
@@ -109,22 +110,19 @@ public class Launcher extends AbstractCliApp {
 
                         if (dueForRun) {
                             logger.info("DataSource {}:{} is ready.", object.getName(), id);
-                            runDataSource(object, dataSource, true);
+                            Boolean manualTrigger = sampleHandler.getLastSample(object, DataCollectorTypes.DataSource.MANUAL_TRIGGER, false);
+                            runDataSource(object, dataSource, true, false);
+                            /* a trigger set while the source was due anyway is used up by this run */
+                            if (Boolean.TRUE.equals(manualTrigger)) resetManualTrigger(object);
                         } else {
                             logger.info("DataSource {}:{} is not ready. Next run at: {}", object.getName(), id, nextRun);
                             if (plannedJobs.containsKey(id)) {
                                 Boolean manualTrigger = sampleHandler.getLastSample(object, DataCollectorTypes.DataSource.MANUAL_TRIGGER, false);
                                 if (manualTrigger) {
                                     logger.info("DataSource {}:{} has active manual trigger.", object.getName(), id);
-                                    runDataSource(object, dataSource, true);
-                                    try {
-                                        JEVisAttribute attribute = object.getAttribute(DataCollectorTypes.DataSource.MANUAL_TRIGGER);
-                                        JEVisSample sample = attribute.buildSample(DateTime.now(), false);
-                                        sample.commit();
-                                    } catch (Exception e) {
-                                        logger.error("Could not disable manual trigger for datasource {}:{}", object.getName(), id);
-                                        removeJob(object);
-                                    }
+                                    /* an extra run: the regular cycle keeps its time (lastRunTimes stays) */
+                                    runDataSource(object, dataSource, true, true);
+                                    resetManualTrigger(object);
                                 } else {
                                     removeJob(object);
                                 }
@@ -150,7 +148,25 @@ public class Launcher extends AbstractCliApp {
 
     }
 
-    private void runDataSource(JEVisObject object, DataSource dataSource, boolean finish) {
+    /**
+     * Writes "Manual Trigger" = false after a run, so the trigger does not start the source again in the next cycle.
+     */
+    private void resetManualTrigger(JEVisObject object) {
+        try {
+            JEVisAttribute attribute = object.getAttribute(DataCollectorTypes.DataSource.MANUAL_TRIGGER);
+            JEVisSample sample = attribute.buildSample(DateTime.now(), false);
+            sample.commit();
+        } catch (Exception e) {
+            logger.error("Could not disable manual trigger for datasource {}:{}", object.getName(), object.getID());
+            removeJob(object);
+        }
+    }
+
+    /**
+     * @param manual true for a run started by "Manual Trigger" before the source was due: it does not move the
+     *               regular schedule, the next regular run stays last regular run + cycle time
+     */
+    private void runDataSource(JEVisObject object, DataSource dataSource, boolean finish, boolean manual) {
         boolean success = false;
         String errorMessage = "";
         VpnSessionManager.Lease vpnLease = VpnSessionManager.Lease.NONE;
@@ -187,10 +203,19 @@ public class Launcher extends AbstractCliApp {
                 logger.warn("Could not update task status for data source {}:{}", object.getName(), object.getID(), e);
             }
 
+            DateTime regularBase = manual ? lastRunTimes.get(object.getID()) : null;
             if (finish) {
-                dataSource.finishCurrentRun(object, success, errorMessage);
+                DateTime nextRun = null;
+                if (regularBase != null) {
+                    try {
+                        nextRun = regularBase.plusMillis(dataSource.getCycleTime(object).intValue());
+                    } catch (Exception e) {
+                        logger.warn("Could not compute the next regular run of {}:{}", object.getName(), object.getID(), e);
+                    }
+                }
+                dataSource.finishCurrentRun(object, success, errorMessage, nextRun);
             }
-            lastRunTimes.put(object.getID(), DateTime.now());
+            if (regularBase == null) lastRunTimes.put(object.getID(), DateTime.now());
 
             StringBuilder finished = new StringBuilder();
             finished.append(object.getID()).append(" in ");
@@ -226,8 +251,7 @@ public class Launcher extends AbstractCliApp {
     private void initializeVpn() {
         JEVisObject serviceObject = null;
         try {
-            List<JEVisObject> services = ds.getObjects(ds.getJEVisClass(APP_SERVICE_CLASS_NAME), false);
-            if (!services.isEmpty()) serviceObject = services.get(0);
+            serviceObject = ServiceObjects.resolve(ds, APP_SERVICE_CLASS_NAME);
         } catch (Exception e) {
             logger.error("Could not load service object for VPN settings", e);
         }

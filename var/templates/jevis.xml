@@ -9,6 +9,13 @@
             <class>org.jevis.jeapi.ws.JEVisDataSourceWS</class>
             <host>http://localhost:8000</host>
         </datasource>
+        <!--
+          Only needed when several services of one class share the server (e.g. a JEDataCollector here and one at a
+          customer site): the ID of the service object of the services started with this file. Several IDs, one per
+          service class, separated by blanks (not commas), e.g. 8624 8630. Without it a service uses the object of its class with
+          the lowest ID.
+        -->
+        <!-- <serviceid>8624</serviceid> -->
     </jevis>
 
     <authentication>

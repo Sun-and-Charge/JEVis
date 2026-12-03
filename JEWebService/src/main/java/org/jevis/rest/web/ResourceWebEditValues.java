@@ -529,9 +529,10 @@ public class ResourceWebEditValues {
     }
 
     /**
-     * Like {@code CommonMethods.cleanDependentObjects}: deletes the "Value" samples of the dependent rows from the
-     * time on, so that they are processed and calculated again. Only rows the user may delete samples of; the others
-     * are left (and logged), like the Control Center whose delete is refused by the server.
+     * Like {@code CommonMethods.cleanDependentObjects}: deletes the "Value" samples of the derived dependent rows
+     * ({@link WebEdit.Store#dependents}, end of the chain first) from the time on, so that they are processed and
+     * calculated again. Stage E10.3: rows the user may write (they only hold values the services produce again);
+     * plain Data rows are never reset. The others are left (and logged).
      */
     static void resetDependents(WebEdit.Store store, JsonObject row, DateTime from) {
         List<Long> dependents;
@@ -545,7 +546,7 @@ public class ResourceWebEditValues {
             try {
                 JsonObject dependent = WebEdit.readable(store, id);
                 if (dependent == null) continue;
-                if (!WebEdit.canDeleteSamples(store.rights(), dependent)) {
+                if (!store.rights().canWrite(dependent)) {
                     logger.info("Not allowed to reset the dependent row {} of {}", id, row.getId());
                     continue;
                 }

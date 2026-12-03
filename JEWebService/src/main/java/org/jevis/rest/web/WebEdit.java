@@ -26,9 +26,7 @@ import jakarta.ws.rs.core.Response;
 import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
 import org.jevis.api.JEVisConstants;
-import org.jevis.api.JEVisObject;
 import org.jevis.commons.datetime.WorkDays;
-import org.jevis.commons.utils.CommonMethods;
 import org.jevis.commons.ws.json.JsonFactory;
 import org.jevis.commons.ws.json.JsonObject;
 import org.jevis.commons.ws.json.JsonRelationship;
@@ -38,7 +36,6 @@ import org.jevis.commons.ws.sql.Config;
 import org.jevis.commons.ws.sql.JEVisUserSQL;
 import org.jevis.commons.ws.sql.SQLDataSource;
 import org.jevis.commons.ws.sql.UserRightManagerForWS;
-import org.jevis.commons.ws.sql.local.LocalDataSource;
 import org.joda.time.DateTime;
 import org.joda.time.DateTimeZone;
 import org.joda.time.format.DateTimeFormat;
@@ -255,6 +252,27 @@ final class WebEdit {
         JsonSample latest(long id, String attribute) throws Exception;
 
         /**
+         * The latest samples of several objects and attributes (production: one query per 500 objects instead of one
+         * per object and attribute).
+         *
+         * @return object id -> attribute name -> latest sample; missing if there is none or it could not be read
+         */
+        default Map<Long, Map<String, JsonSample>> latest(Collection<Long> ids, Collection<String> attributes) throws Exception {
+            Map<Long, Map<String, JsonSample>> result = new HashMap<>();
+            for (Long id : ids) {
+                for (String attribute : attributes) {
+                    try {
+                        JsonSample sample = latest(id, attribute);
+                        if (sample != null) result.computeIfAbsent(id, k -> new HashMap<>()).put(attribute, sample);
+                    } catch (Exception e) {
+                        /* like a missing sample */
+                    }
+                }
+            }
+            return result;
+        }
+
+        /**
          * Stage E8.1: the latest samples of the attribute, newest first (production: {@code getLatestSamples}; this
          * default reads all samples and is meant for tests).
          */
@@ -302,8 +320,9 @@ final class WebEdit {
         WorkDay workDay(JsonObject object);
 
         /**
-         * Like {@code CommonMethods.cleanDependentObjects}: the objects whose values depend on the row (its data rows
-         * below and the outputs of calculations using them), as far as the user may read them.
+         * Stage E10.3: the derived rows whose values depend on the row ({@link WebDerived}: Clean/Math/Forecast Data
+         * and calculation outputs below it or fed by it, transitively), readable or not, in delete order (end of the
+         * chain first). Plain Data rows are never included.
          */
         List<Long> dependents(JsonObject row) throws Exception;
 
@@ -405,6 +424,16 @@ final class WebEdit {
             }
 
             @Override
+            public Map<Long, Map<String, JsonSample>> latest(Collection<Long> ids, Collection<String> attributes) throws Exception {
+                try {
+                    return ds.getLastSamples(ids, attributes);
+                } catch (Exception e) {
+                    logger.warn("Could not read the latest samples in one batch, reading them one by one", e);
+                    return Store.super.latest(ids, attributes);
+                }
+            }
+
+            @Override
             public List<JsonSample> latestSamples(long id, String attribute, int limit) throws Exception {
                 return ds.getLatestSamples(id, attribute, limit);
             }
@@ -460,15 +489,8 @@ final class WebEdit {
 
             @Override
             public List<Long> dependents(JsonObject row) throws Exception {
-                LocalDataSource local = new LocalDataSource(ds);
-                JEVisObject object = local.getObject(row.getId());
-                if (object == null) return Collections.emptyList();
-                List<JEVisObject> objects = new ArrayList<>(Collections.singletonList(object));
-                List<Long> ids = new ArrayList<>();
-                for (JEVisObject dependent : CommonMethods.getAllDependentObjects(CommonMethods.createCalculationMap(local), objects)) {
-                    if (dependent != null && !ids.contains(dependent.getID())) ids.add(dependent.getID());
-                }
-                return ids;
+                WebDerived.Model model = WebDerived.model(WebDerived.graph(this));
+                return model.deleteOrder(model.derivedDependents(Collections.singletonList(row.getId())));
             }
 
             @Override

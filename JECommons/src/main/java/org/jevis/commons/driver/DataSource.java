@@ -155,6 +155,16 @@ public interface DataSource {
     }
 
     default void finishCurrentRun(JEVisObject object, boolean success, String message) {
+        finishCurrentRun(object, success, message, null);
+    }
+
+    /**
+     * Writes the "Last Run" sample of this run.
+     *
+     * @param nextRun the next regular run; null = now plus the cycle time. A manual run between two regular runs
+     *                passes the regular time, so the schedule shown stays the one the collector keeps.
+     */
+    default void finishCurrentRun(JEVisObject object, boolean success, String message, DateTime nextRun) {
         DateTime lastRun = getLastRun(object);
         try {
             JEVisAttribute lastRunAttribute = object.getAttribute("Last Run");
@@ -162,7 +172,7 @@ public interface DataSource {
                 lastRunAttribute.deleteSamplesBetween(new DateTime(1990, 1, 1, 0, 0, 0, 0), lastRun.minusMonths(1));
 
                 DateTime now = DateTime.now();
-                DateTime nextRun = now.plusMillis(getCycleTime(object).intValue());
+                if (nextRun == null) nextRun = now.plusMillis(getCycleTime(object).intValue());
                 JEVisSample newSample = lastRunAttribute.buildSample(now, now);
                 if (success) {
                     newSample.setNote("OK | next: " + nextRun.toString());

@@ -73,19 +73,27 @@ public class SiteSharingTest {
         RightsModel.Node manage = group(SiteSharing.Preset.MANAGE);
         assertNotNull(view);
         assertNotNull(manage);
-        assertNull("no group for an unused preset", group(SiteSharing.Preset.EDIT));
+        RightsModel.Node edit = group(SiteSharing.Preset.EDIT);
+        assertNotNull("the manager edits through the EDIT group", edit);
         assertEquals("Site A – Ansehen", view.name);
         assertEquals(groupDir.id, (long) view.getParentId());
-        for (RightsModel.Node group : new RightsModel.Node[]{view, manage}) {
+        for (RightsModel.Node group : new RightsModel.Node[]{view, edit, manage}) {
             assertTrue(model.has(20, group.id, OWNER));
             assertTrue(model.has(group.id, 20, ROOT));
-            assertTrue(model.has(21, group.id, OWNER));
-            assertTrue(model.has(22, group.id, OWNER));
-            assertFalse("administration stays private", model.has(admin.id, group.id, OWNER));
         }
+        assertTrue(model.has(21, view.id, OWNER));
+        assertTrue(model.has(22, view.id, OWNER));
+        assertTrue(model.has(22, edit.id, OWNER));
+        /* managers edit the contents through "Bearbeiten" and get no delete right on them (2026-12-02) */
+        assertFalse(model.has(21, manage.id, OWNER));
+        assertFalse(model.has(22, manage.id, OWNER));
+        assertFalse("administration stays private for viewers", model.has(admin.id, view.id, OWNER));
+        assertTrue("site managers read the way to their groups and users", model.has(admin.id, manage.id, OWNER));
         assertEquals(Integer.valueOf(Rights.READ), Rights.membershipsOf(model, 40).get(view.id));
         assertNull(Rights.membershipsOf(model, 40).get(manage.id));
         assertEquals(Integer.valueOf(Rights.ALL), Rights.membershipsOf(model, 41).get(manage.id));
+        assertEquals(Integer.valueOf(SiteSharing.Preset.EDIT.mask), Rights.membershipsOf(model, 41).get(edit.id));
+        assertNull(Rights.membershipsOf(model, 41).get(view.id));
         assertEquals("other memberships untouched", Integer.valueOf(Rights.READ | Rights.WRITE), Rights.membershipsOf(model, 40).get(30L));
         assertTrue(Rights.membershipsOf(model, 42).isEmpty());
     }
@@ -140,6 +148,28 @@ public class SiteSharingTest {
     }
 
     @Test
+    public void manageGroupOwnsTheAdministrationOfTheSite() {
+        /* E10.1: site managers manage the users and groups of their site */
+        add(model, 50, "Administration", "Administration Directory", 20L);
+        add(model, 51, "Groups", "Group Directory", 50L);
+        add(model, 54, "Users", "User Directory", 50L);
+        add(model, 55, "Dora", "User", 54L);
+        PlanSimulator.apply(model, new SiteSharing(model, 20, null).plan(assign(41, SiteSharing.Preset.MANAGE, 40, SiteSharing.Preset.VIEW), false));
+        RightsModel.Node manage = group(SiteSharing.Preset.MANAGE);
+        RightsModel.Node view = group(SiteSharing.Preset.VIEW);
+        assertTrue(model.has(50, manage.id, OWNER));
+        assertTrue(model.has(51, manage.id, OWNER));
+        assertTrue(model.has(54, manage.id, OWNER));
+        assertTrue(model.has(55, manage.id, OWNER));
+        assertTrue(model.has(view.id, manage.id, OWNER));
+        assertTrue(model.has(manage.id, manage.id, OWNER));
+        /* only "Verwalten" administers */
+        assertFalse(model.has(50, view.id, OWNER));
+        assertFalse(model.has(51, view.id, OWNER));
+        assertEquals(0, new SiteSharing(model, 20, null).plan(assign(41, SiteSharing.Preset.MANAGE, 40, SiteSharing.Preset.VIEW), false).getActions().size());
+    }
+
+    @Test
     public void keepsRightsGrantedByRole() {
         PlanSimulator.apply(model, new SiteSharing(model, 20, null).plan(assign(40, SiteSharing.Preset.MANAGE), false));
         RightsModel.Node manage = group(SiteSharing.Preset.MANAGE);
@@ -149,6 +179,110 @@ public class SiteSharingTest {
         model.addRelationship(60, 40, ROLE_MEMBER);
         PlanSimulator.apply(model, new SiteSharing(model, 20, null).plan(assign(40, SiteSharing.Preset.VIEW), false));
         assertEquals(Integer.valueOf(Rights.READ | Rights.DELETE), Rights.membershipsOf(model, 40).get(manage.id));
+    }
+
+    // ---------------------------------------------------------------- site managers edit the contents (2026-12-02)
+
+    private static int count(RightsPlan plan, RightsPlan.ActionType type, RightsPlan.Category category) {
+        return plan.count(type, category);
+    }
+
+    private static final int EDIT_MASK = SiteSharing.Preset.EDIT.mask;
+
+    @Test
+    public void managerEditsTheSiteThroughTheEditGroup() {
+        /* no EDIT group yet: it is created for the manager, like any preset group */
+        RightsPlan plan = new SiteSharing(model, 20, null).plan(assign(41, SiteSharing.Preset.MANAGE), false);
+        assertEquals("read, write, execute, create", 4, count(plan, RightsPlan.ActionType.ADD_RELATIONSHIP, RightsPlan.Category.MANAGER_EDIT));
+        PlanSimulator.apply(model, plan);
+        RightsModel.Node edit = group(SiteSharing.Preset.EDIT);
+        RightsModel.Node manage = group(SiteSharing.Preset.MANAGE);
+        assertNotNull("EDIT group created for the manager", edit);
+        assertNull("no VIEW group needed", group(SiteSharing.Preset.VIEW));
+        assertTrue(model.has(20, edit.id, OWNER));
+        assertTrue(model.has(edit.id, 20, ROOT));
+        assertTrue("the manager administers the EDIT group", model.has(edit.id, manage.id, OWNER));
+        assertFalse("contents stay unshared without subtree", model.has(21, edit.id, OWNER));
+        assertEquals(Integer.valueOf(Rights.ALL), Rights.membershipsOf(model, 41).get(manage.id));
+        assertEquals("EDIT rights without delete", Integer.valueOf(EDIT_MASK), Rights.membershipsOf(model, 41).get(edit.id));
+        /* still a manager, not an editor */
+        assertEquals(SiteSharing.Preset.MANAGE, new SiteSharing(model, 20, null).currentPresets().get(41L));
+        /* unchanged request and completeness check plan nothing */
+        RightsPlan again = new SiteSharing(model, 20, null).plan(assign(41, SiteSharing.Preset.MANAGE), false);
+        assertTrue(again.getActions().toString(), again.isEmpty());
+        RightsPlan check = new SiteSharing(model, 20, null).plan(assign(), false);
+        assertTrue(check.getActions().toString(), check.isEmpty());
+    }
+
+    @Test
+    public void managerEditsContentsOwnedByTheEditGroup() {
+        PlanSimulator.apply(model, new SiteSharing(model, 20, null).plan(assign(41, SiteSharing.Preset.MANAGE), true));
+        RightsModel.Node edit = group(SiteSharing.Preset.EDIT);
+        assertTrue(model.has(22, edit.id, OWNER));
+        assertFalse("the manager group does not own the contents", model.has(22, group(SiteSharing.Preset.MANAGE).id, OWNER));
+        assertEquals(Integer.valueOf(EDIT_MASK), Rights.membershipsOf(model, 41).get(edit.id));
+    }
+
+    @Test
+    public void completenessAddsTheMissingEditRightsForCurrentManagers() {
+        /* a manager set up before this change has READ in VIEW only */
+        PlanSimulator.apply(model, new SiteSharing(model, 20, null).plan(assign(40, SiteSharing.Preset.VIEW), false));
+        RightsModel.Node view = group(SiteSharing.Preset.VIEW);
+        add(model, 70, "Site A – Verwalten", "Group", view.getParentId());
+        model.addRelationship(20, 70, OWNER);
+        for (int type = MEMBER_READ; type <= MEMBER_DELETE; type++) model.addRelationship(41, 70, type);
+        model.addRelationship(41, view.id, MEMBER_READ);
+        RightsPlan check = new SiteSharing(model, 20, null).plan(assign(), false);
+        assertEquals(4, count(check, RightsPlan.ActionType.ADD_RELATIONSHIP, RightsPlan.Category.MANAGER_EDIT));
+        assertEquals(0, count(check, RightsPlan.ActionType.ADD_RELATIONSHIP, RightsPlan.Category.MEMBERSHIP));
+        assertEquals("a completeness check removes nothing", 0, check.count(RightsPlan.ActionType.REMOVE_RELATIONSHIP, null));
+        PlanSimulator.apply(model, check);
+        RightsModel.Node edit = group(SiteSharing.Preset.EDIT);
+        assertNotNull(edit);
+        assertEquals(Integer.valueOf(EDIT_MASK), Rights.membershipsOf(model, 41).get(edit.id));
+        assertEquals("the manager mask is not touched", Integer.valueOf(Rights.ALL), Rights.membershipsOf(model, 41).get(70L));
+        assertTrue(new SiteSharing(model, 20, null).plan(assign(), false).isEmpty());
+        /* the viewer is unaffected */
+        assertEquals(Integer.valueOf(Rights.READ), Rights.membershipsOf(model, 40).get(view.id));
+        assertEquals(SiteSharing.Preset.VIEW, new SiteSharing(model, 20, null).currentPresets().get(40L));
+        /* naming the manager in a request drops the old READ in VIEW, it is no longer needed */
+        RightsPlan again = new SiteSharing(model, 20, null).plan(assign(41, SiteSharing.Preset.MANAGE), false);
+        assertEquals(1, count(again, RightsPlan.ActionType.REMOVE_RELATIONSHIP, RightsPlan.Category.MEMBERSHIP));
+        PlanSimulator.apply(model, again);
+        assertNull(Rights.membershipsOf(model, 41).get(view.id));
+    }
+
+    @Test
+    public void leavingManagerLosesTheImpliedEditRights() {
+        PlanSimulator.apply(model, new SiteSharing(model, 20, null).plan(assign(41, SiteSharing.Preset.MANAGE, 40, SiteSharing.Preset.VIEW), false));
+        RightsModel.Node view = group(SiteSharing.Preset.VIEW);
+        RightsModel.Node edit = group(SiteSharing.Preset.EDIT);
+        /* MANAGE -> EDIT keeps the rights in EDIT (now as editor) */
+        RightsPlan toEdit = new SiteSharing(model, 20, null).plan(assign(41, SiteSharing.Preset.EDIT), false);
+        assertEquals(0, count(toEdit, RightsPlan.ActionType.REMOVE_RELATIONSHIP, RightsPlan.Category.MANAGER_EDIT));
+        assertEquals(0, count(toEdit, RightsPlan.ActionType.ADD_RELATIONSHIP, RightsPlan.Category.MANAGER_EDIT));
+        PlanSimulator.apply(model, toEdit);
+        assertNull(Rights.membershipsOf(model, 41).get(group(SiteSharing.Preset.MANAGE).id));
+        assertEquals(Integer.valueOf(EDIT_MASK), Rights.membershipsOf(model, 41).get(edit.id));
+        assertEquals(SiteSharing.Preset.EDIT, new SiteSharing(model, 20, null).currentPresets().get(41L));
+        assertEquals("viewer unaffected", Integer.valueOf(Rights.READ), Rights.membershipsOf(model, 40).get(view.id));
+        assertTrue(new SiteSharing(model, 20, null).plan(assign(), false).isEmpty());
+
+        /* back to MANAGE adds nothing in EDIT; MANAGE -> VIEW and NONE remove the implied rights */
+        PlanSimulator.apply(model, new SiteSharing(model, 20, null).plan(assign(41, SiteSharing.Preset.MANAGE), false));
+        assertEquals(Integer.valueOf(EDIT_MASK), Rights.membershipsOf(model, 41).get(edit.id));
+        RightsPlan toView = new SiteSharing(model, 20, null).plan(assign(41, SiteSharing.Preset.VIEW), false);
+        assertEquals(4, count(toView, RightsPlan.ActionType.REMOVE_RELATIONSHIP, RightsPlan.Category.MANAGER_EDIT));
+        PlanSimulator.apply(model, toView);
+        assertNull(Rights.membershipsOf(model, 41).get(edit.id));
+        assertEquals(Integer.valueOf(Rights.READ), Rights.membershipsOf(model, 41).get(view.id));
+        assertEquals(SiteSharing.Preset.VIEW, new SiteSharing(model, 20, null).currentPresets().get(41L));
+        PlanSimulator.apply(model, new SiteSharing(model, 20, null).plan(assign(41, SiteSharing.Preset.MANAGE), false));
+        RightsPlan toNone = new SiteSharing(model, 20, null).plan(assign(41, SiteSharing.Preset.NONE), false);
+        assertEquals(4, count(toNone, RightsPlan.ActionType.REMOVE_RELATIONSHIP, RightsPlan.Category.MANAGER_EDIT));
+        PlanSimulator.apply(model, toNone);
+        assertNull(Rights.membershipsOf(model, 41).get(edit.id));
+        assertNull(new SiteSharing(model, 20, null).currentPresets().get(41L));
     }
 
     @Test
