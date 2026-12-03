@@ -24,8 +24,8 @@ import org.apache.logging.log4j.Logger;
 import org.jevis.api.JEVisClassRelationship;
 import org.jevis.api.JEVisException;
 
-import javax.xml.bind.annotation.XmlElement;
-import javax.xml.bind.annotation.XmlRootElement;
+import jakarta.xml.bind.annotation.XmlElement;
+import jakarta.xml.bind.annotation.XmlRootElement;
 
 /**
  * @author Florian Simon <florian.simon@envidatec.com>

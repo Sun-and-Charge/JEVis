@@ -378,6 +378,11 @@ public class FXLogin extends AnchorPane {
                     this.authGrid.setDisable(false);
                     this.progress.setVisible(false);
                     this.progress.setVisible(false);
+
+                    /* certificate of the chosen server not trusted: offer it for import, then sign in again */
+                    if (hasCause(ex, javax.net.ssl.SSLException.class)) {
+                        offerCertificate();
+                    }
                 });
 
             }
@@ -395,6 +400,33 @@ public class FXLogin extends AnchorPane {
     /**
      * @return {@code true} if the exception or one of its causes is of the given type
      */
+    private boolean certificateOffered = false;
+
+    /**
+     * Shows the certificate of the selected server for import (once per program start) and signs in again if the
+     * user accepted it.
+     */
+    private void offerCertificate() {
+        if (certificateOffered) return;
+        certificateOffered = true;
+        try {
+            String host = null;
+            for (JEVisOption opt : configuration) {
+                if (opt.getKey().equals(CommonOptions.DataSource.DataSource.getKey())) {
+                    host = opt.getOption(CommonOptions.DataSource.HOST.getKey()).getValue();
+                }
+            }
+            if (host == null || !host.startsWith("https")) return;
+            boolean accepted = new org.jevis.jeconfig.ws.CertificateImporter()
+                    .checkAndImport(new java.net.URL(host), null, "changeit", true, false);
+            if (accepted) {
+                doLogin();
+            }
+        } catch (Exception e) {
+            logger.error("Could not offer the server certificate", e);
+        }
+    }
+
     private static boolean hasCause(Throwable ex, Class<? extends Throwable> type) {
         Throwable current = ex;
         while (current != null) {

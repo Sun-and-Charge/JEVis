@@ -23,8 +23,8 @@ package org.jevis.commons.ws.sql;
 import com.fasterxml.jackson.annotation.JsonIgnore;
 import org.jevis.commons.ws.json.JsonObject;
 
-import javax.xml.bind.annotation.XmlElement;
-import javax.xml.bind.annotation.XmlRootElement;
+import jakarta.xml.bind.annotation.XmlElement;
+import jakarta.xml.bind.annotation.XmlRootElement;
 import java.util.UUID;
 
 @XmlRootElement(name = "Session")

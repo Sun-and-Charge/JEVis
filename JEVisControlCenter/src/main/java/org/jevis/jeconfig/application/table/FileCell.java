@@ -77,7 +77,7 @@ public class FileCell<T> implements Callback<TableColumn<T, Optional<JEVisSample
                             AtomicReference<Double> lat = new AtomicReference<>();
                             AtomicReference<Double> lon = new AtomicReference<>();
                             InputStream inputStream = Files.newInputStream(tmpFile.toPath());
-                            GPX.read(inputStream).tracks()
+                            GPX.Reader.DEFAULT.read(inputStream).tracks()
                                     .forEach(trackSegments -> {
                                         trackSegments.getSegments().forEach(wayPoints -> wayPoints.forEach(wayPoint -> {
                                             lat.set(wayPoint.getLatitude().doubleValue());

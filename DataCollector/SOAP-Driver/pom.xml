@@ -7,17 +7,17 @@
     <version>1.0</version>
     <packaging>jar</packaging>
     <dependencies>
-        <!-- SAAJ is no longer bundled with JDK 11+. Keep the javax.xml.soap
-     namespace used by this driver (Jakarta SOAP 2.x+ uses jakarta.*). -->
+        <!-- SAAJ (Jakarta SOAP with Attachments 3, package jakarta.xml.soap); API EDL 1.0 (BSD),
+             implementation EDL 1.0 (BSD) -->
         <dependency>
             <groupId>jakarta.xml.soap</groupId>
             <artifactId>jakarta.xml.soap-api</artifactId>
-            <version>1.4.2</version>
+            <version>3.0.2</version>
         </dependency>
         <dependency>
             <groupId>com.sun.xml.messaging.saaj</groupId>
             <artifactId>saaj-impl</artifactId>
-            <version>1.5.3</version>
+            <version>3.0.6</version>
             <scope>runtime</scope>
         </dependency>
         <dependency>

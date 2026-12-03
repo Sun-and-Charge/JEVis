@@ -33,16 +33,22 @@ public class CertificateImporter {
 
     private static final Logger logger = LogManager.getLogger(CertificateImporter.class);
 
-    public void checkAndImport(URL destinationURL, String keystore, String keystorepw, boolean isUI, boolean autoAccept) throws Exception {
+    /**
+     * Offers the certificate of the server for import if it is not trusted yet.
+     *
+     * @return true if a certificate was accepted (a new connection attempt can succeed now)
+     */
+    public boolean checkAndImport(URL destinationURL, String keystore, String keystorepw, boolean isUI, boolean autoAccept) throws Exception {
         boolean needSSL = needSSLDownload(destinationURL);
         if (needSSL) {
             try {
                 LoadCerts loadCerts = new LoadCerts();
-                loadCerts.importCertificate(destinationURL, keystore, keystorepw, isUI, autoAccept);
+                return loadCerts.importCertificate(destinationURL, keystore, keystorepw, isUI, autoAccept);
             } catch (Exception ex) {
-                ex.printStackTrace();
+                logger.error("Could not import the certificate of {}", destinationURL, ex);
             }
         }
+        return false;
     }
 
 

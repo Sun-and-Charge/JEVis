@@ -527,13 +527,10 @@ public class Config {
             }
 
             if (folderContent != null) {
-                Arrays.sort(folderContent, Comparator.comparingLong(File::lastModified).reversed());
-                for (File file : folderContent) {
-                    if (file.getName().contains("jre8")) {
-                        latestJavaVersion = file.getName().replace(".zip", "");
-                        latestJavaPath = file.getAbsolutePath();
-                        break;
-                    }
+                File latest = latestRuntime(folderContent);
+                if (latest != null) {
+                    latestJavaVersion = latest.getName().replace(".zip", "");
+                    latestJavaPath = latest.getAbsolutePath();
                 }
 
                 for (final File fileEntry : folderContent) {
@@ -546,6 +543,36 @@ public class Config {
             logger.error(e);
         }
         return latestJavaVersion;
+    }
+
+    private static final java.util.regex.Pattern JRE_MAJOR = java.util.regex.Pattern.compile("jre(\\d+)");
+
+    /**
+     * Picks the Java runtime archive the old desktop launcher should download: the file with the highest Java major
+     * version in its name ("...-jre25.0.1-..." before "...-jre8.0.452-..."), the newest one among equal versions.
+     * Files without "jre&lt;version&gt;" in their name are ignored.
+     *
+     * @return the runtime archive, or {@code null} if there is none
+     */
+    static File latestRuntime(File[] files) {
+        File best = null;
+        int bestMajor = -1;
+        for (File file : files) {
+            if (file.isDirectory()) continue;
+            java.util.regex.Matcher m = JRE_MAJOR.matcher(file.getName());
+            if (!m.find()) continue;
+            int major;
+            try {
+                major = Integer.parseInt(m.group(1));
+            } catch (NumberFormatException e) {
+                continue;
+            }
+            if (major > bestMajor || (major == bestMajor && file.lastModified() > best.lastModified())) {
+                best = file;
+                bestMajor = major;
+            }
+        }
+        return best;
     }
 
     /** @return the API key required for self-registration requests. */

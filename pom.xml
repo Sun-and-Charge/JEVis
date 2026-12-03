@@ -68,16 +68,14 @@
     <properties>
         <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
         <project.reporting.outputEncoding>UTF-8</project.reporting.outputEncoding>
-        <!-- Maven runs on JDK 25. The modules shared with the Control Center stay on Java 8 bytecode (they also
-             run on the Java 25 server), the web service overrides this with 25. The Control Center itself is
-             compiled by a JDK 8 toolchain (JavaFX 8), see docs/toolchains-example.xml. -->
-        <maven.compiler.release>8</maven.compiler.release>
+        <!-- All modules, the Control Center included, are built with and for Java 25 (docs/BUILD-JAVA-25.md) -->
+        <maven.compiler.release>25</maven.compiler.release>
 
-        <log4j.version>2.24.1</log4j.version>
-        <jackson.version>2.17.2</jackson.version>
-        <poi.version>5.3.0</poi.version>
-        <bouncycastle.version>1.78.1</bouncycastle.version>
-        <junixsocket.version>2.6.2</junixsocket.version>
+        <log4j.version>2.26.1</log4j.version>
+        <jackson.version>2.23.0</jackson.version>
+        <poi.version>5.5.1</poi.version>
+        <bouncycastle.version>1.87</bouncycastle.version>
+        <junixsocket.version>2.11.1</junixsocket.version>
     </properties>
 
     <build>
@@ -107,58 +105,37 @@
                 <plugin>
                     <groupId>org.apache.maven.plugins</groupId>
                     <artifactId>maven-compiler-plugin</artifactId>
-                    <version>3.13.0</version>
+                    <version>3.16.0</version>
                 </plugin>
                 <plugin>
                     <groupId>org.apache.maven.plugins</groupId>
                     <artifactId>maven-assembly-plugin</artifactId>
-                    <version>3.7.1</version>
+                    <version>3.8.0</version>
                 </plugin>
                 <plugin>
                     <groupId>org.apache.maven.plugins</groupId>
                     <artifactId>maven-jar-plugin</artifactId>
-                    <version>3.4.2</version>
-                </plugin>
-                <plugin>
-                    <groupId>org.apache.maven.plugins</groupId>
-                    <artifactId>maven-dependency-plugin</artifactId>
-                    <version>3.7.1</version>
-                </plugin>
-                <plugin>
-                    <groupId>org.apache.maven.plugins</groupId>
-                    <artifactId>maven-surefire-plugin</artifactId>
                     <version>3.5.1</version>
                 </plugin>
                 <plugin>
                     <groupId>org.apache.maven.plugins</groupId>
+                    <artifactId>maven-dependency-plugin</artifactId>
+                    <version>3.11.0</version>
+                </plugin>
+                <plugin>
+                    <groupId>org.apache.maven.plugins</groupId>
+                    <artifactId>maven-surefire-plugin</artifactId>
+                    <version>3.6.1</version>
+                </plugin>
+                <plugin>
+                    <groupId>org.apache.maven.plugins</groupId>
                     <artifactId>maven-enforcer-plugin</artifactId>
-                    <version>3.5.0</version>
+                    <version>3.7.0</version>
                 </plugin>
                 <plugin>
                     <groupId>org.codehaus.mojo</groupId>
                     <artifactId>exec-maven-plugin</artifactId>
-                    <version>3.4.1</version>
-                </plugin>
-                <plugin>
-                    <groupId>org.codehaus.mojo</groupId>
-                    <artifactId>animal-sniffer-maven-plugin</artifactId>
-                    <version>1.24</version>
-                    <configuration>
-                        <signature>
-                            <groupId>org.codehaus.mojo.signature</groupId>
-                            <artifactId>java18</artifactId>
-                            <version>1.0</version>
-                        </signature>
-                    </configuration>
-                    <executions>
-                        <execution>
-                            <id>check-java8</id>
-                            <phase>verify</phase>
-                            <goals>
-                                <goal>check</goal>
-                            </goals>
-                        </execution>
-                    </executions>
+                    <version>3.8.0</version>
                 </plugin>
             </plugins>
         </pluginManagement>
@@ -350,7 +327,7 @@
             <dependency>
                 <groupId>joda-time</groupId>
                 <artifactId>joda-time</artifactId>
-                <version>2.10.13</version>
+                <version>2.15.1</version>
             </dependency>
             <dependency>
                 <groupId>org.controlsfx</groupId>
@@ -360,12 +337,12 @@
             <dependency>
                 <groupId>com.google.guava</groupId>
                 <artifactId>guava</artifactId>
-                <version>32.1.3-jre</version>
+                <version>33.8.0-jre</version>
             </dependency>
             <dependency>
                 <groupId>com.google.code.gson</groupId>
                 <artifactId>gson</artifactId>
-                <version>2.10.1</version>
+                <version>2.15.0</version>
             </dependency>
             <dependency>
                 <groupId>com.udojava</groupId>
@@ -375,12 +352,12 @@
             <dependency>
                 <groupId>commons-io</groupId>
                 <artifactId>commons-io</artifactId>
-                <version>2.16.1</version>
+                <version>2.22.0</version>
             </dependency>
             <dependency>
                 <groupId>commons-cli</groupId>
                 <artifactId>commons-cli</artifactId>
-                <version>1.8.0</version>
+                <version>1.11.0</version>
             </dependency>
             <dependency>
                 <groupId>commons-collections</groupId>
@@ -395,12 +372,12 @@
             <dependency>
                 <groupId>commons-validator</groupId>
                 <artifactId>commons-validator</artifactId>
-                <version>1.9.0</version>
+                <version>1.11.0</version>
             </dependency>
             <dependency>
                 <groupId>org.apache.commons</groupId>
                 <artifactId>commons-lang3</artifactId>
-                <version>3.15.0</version>
+                <version>3.22.0</version>
             </dependency>
             <dependency>
                 <groupId>org.apache.commons</groupId>
@@ -415,7 +392,7 @@
             <dependency>
                 <groupId>org.jsoup</groupId>
                 <artifactId>jsoup</artifactId>
-                <version>1.15.3</version>
+                <version>1.24.1</version>
             </dependency>
             <dependency>
                 <groupId>org.apache.poi</groupId>
@@ -430,39 +407,41 @@
             <dependency>
                 <groupId>com.github.librepdf</groupId>
                 <artifactId>openpdf</artifactId>
-                <!-- 1.3.x is the last line for Java 8 (1.4 needs Java 11); LGPL 2.1 / MPL 2.0 -->
-                <version>1.3.43</version>
+                <!-- LGPL 2.1 / MPL 2.0; package org.openpdf since 3.0 -->
+                <version>4.0.0</version>
             </dependency>
-            <!-- javax.mail 1.6.2 is the last Java-8-compatible release.
-                 jakarta.mail-api 2.x requires Java 11 (Jakarta EE 9 namespace). -->
+            <!-- Jakarta Mail 2 (package jakarta.mail): API (EPL 2.0 / GPL 2 + CE) and the Eclipse Angus
+                 implementation, which brings jakarta.activation-api (EDL 1.0) and angus-activation -->
             <dependency>
-                <groupId>com.sun.mail</groupId>
-                <artifactId>javax.mail</artifactId>
-                <version>1.6.2</version>
-                <exclusions>
-                    <!-- CDDL 1.0, not GPL compatible; replaced by com.sun.activation:jakarta.activation -->
-                    <exclusion>
-                        <groupId>javax.activation</groupId>
-                        <artifactId>activation</artifactId>
-                    </exclusion>
-                </exclusions>
+                <groupId>jakarta.mail</groupId>
+                <artifactId>jakarta.mail-api</artifactId>
+                <version>2.1.5</version>
             </dependency>
-            <!-- JavaBeans Activation (javax.activation) for javax.mail, EDL 1.0 (BSD), Java 8 -->
             <dependency>
-                <groupId>com.sun.activation</groupId>
-                <artifactId>jakarta.activation</artifactId>
-                <version>1.2.2</version>
+                <groupId>org.eclipse.angus</groupId>
+                <artifactId>angus-mail</artifactId>
+                <version>2.0.5</version>
             </dependency>
-            <!-- Apache MINA sshd dropped Java 8 support in 2.10.0; 2.9.3 is the last Java-8-compatible release. -->
+            <dependency>
+                <groupId>jakarta.activation</groupId>
+                <artifactId>jakarta.activation-api</artifactId>
+                <version>2.1.4</version>
+            </dependency>
+            <dependency>
+                <groupId>org.eclipse.angus</groupId>
+                <artifactId>angus-activation</artifactId>
+                <version>2.0.3</version>
+            </dependency>
+            <!-- Apache MINA sshd, Apache 2.0 -->
             <dependency>
                 <groupId>org.apache.sshd</groupId>
                 <artifactId>sshd-sftp</artifactId>
-                <version>2.9.3</version>
+                <version>2.20.1</version>
             </dependency>
             <dependency>
                 <groupId>org.apache.sshd</groupId>
                 <artifactId>sshd-core</artifactId>
-                <version>2.9.3</version>
+                <version>2.20.1</version>
             </dependency>
             <dependency>
                 <groupId>org.bouncycastle</groupId>
@@ -477,7 +456,7 @@
             <dependency>
                 <groupId>com.microsoft.sqlserver</groupId>
                 <artifactId>mssql-jdbc</artifactId>
-                <version>8.2.2.jre8</version>
+                <version>13.6.3.jre11</version>
             </dependency>
             <dependency>
                 <groupId>com.intelligt.modbus</groupId>
@@ -498,19 +477,19 @@
             <dependency>
                 <groupId>org.jetbrains</groupId>
                 <artifactId>annotations</artifactId>
-                <version>24.1.0</version>
+                <version>26.1.0</version>
             </dependency>
 
             <!-- Transitive dependencies that arrive in several versions; pinned to the newest one in use -->
             <dependency>
                 <groupId>commons-codec</groupId>
                 <artifactId>commons-codec</artifactId>
-                <version>1.17.0</version>
+                <version>1.23.0</version>
             </dependency>
             <dependency>
                 <groupId>commons-logging</groupId>
                 <artifactId>commons-logging</artifactId>
-                <version>1.3.2</version>
+                <version>1.4.0</version>
             </dependency>
             <dependency>
                 <groupId>commons-lang</groupId>
@@ -520,12 +499,12 @@
             <dependency>
                 <groupId>commons-beanutils</groupId>
                 <artifactId>commons-beanutils</artifactId>
-                <version>1.9.4</version>
+                <version>1.11.0</version>
             </dependency>
             <dependency>
                 <groupId>org.apache.commons</groupId>
                 <artifactId>commons-compress</artifactId>
-                <version>1.26.2</version>
+                <version>1.28.0</version>
             </dependency>
             <dependency>
                 <groupId>tech.units</groupId>
@@ -535,17 +514,12 @@
             <dependency>
                 <groupId>com.ibm.icu</groupId>
                 <artifactId>icu4j</artifactId>
-                <version>74.2</version>
+                <version>79.1</version>
             </dependency>
             <dependency>
                 <groupId>org.slf4j</groupId>
                 <artifactId>slf4j-api</artifactId>
-                <version>1.7.36</version>
-            </dependency>
-            <dependency>
-                <groupId>org.jetbrains.kotlin</groupId>
-                <artifactId>kotlin-stdlib-jdk8</artifactId>
-                <version>1.9.10</version>
+                <version>2.0.20</version>
             </dependency>
             <dependency>
                 <groupId>xml-apis</groupId>
@@ -563,32 +537,14 @@
             <dependency>
                 <groupId>org.junit.jupiter</groupId>
                 <artifactId>junit-jupiter-engine</artifactId>
-                <version>5.9.2</version>
+                <version>6.1.3</version>
                 <scope>test</scope>
             </dependency>
+            <!-- Mockito 5 mocks final classes itself (mockito-inline is part of mockito-core) -->
             <dependency>
                 <groupId>org.mockito</groupId>
                 <artifactId>mockito-core</artifactId>
-                <version>4.11.0</version>
-                <scope>test</scope>
-            </dependency>
-            <dependency>
-                <groupId>org.mockito</groupId>
-                <artifactId>mockito-inline</artifactId>
-                <version>4.11.0</version>
-                <scope>test</scope>
-            </dependency>
-            <!-- Mockito 4.11 is the last version for Java 8; its Byte Buddy 1.12 can not mock on Java 25 -->
-            <dependency>
-                <groupId>net.bytebuddy</groupId>
-                <artifactId>byte-buddy</artifactId>
-                <version>1.17.7</version>
-                <scope>test</scope>
-            </dependency>
-            <dependency>
-                <groupId>net.bytebuddy</groupId>
-                <artifactId>byte-buddy-agent</artifactId>
-                <version>1.17.7</version>
+                <version>5.25.0</version>
                 <scope>test</scope>
             </dependency>
         </dependencies>

@@ -29,9 +29,9 @@ import org.jevis.commons.mail.MailRecipients;
 import org.jevis.jenotifier.notifier.Notification;
 import org.joda.time.DateTime;
 
-import javax.mail.Address;
-import javax.mail.internet.AddressException;
-import javax.mail.internet.InternetAddress;
+import jakarta.mail.Address;
+import jakarta.mail.internet.AddressException;
+import jakarta.mail.internet.InternetAddress;
 import java.io.File;
 import java.io.FileNotFoundException;
 import java.io.FileOutputStream;

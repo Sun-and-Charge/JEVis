@@ -33,7 +33,7 @@ import org.xml.sax.SAXException;
 import javax.xml.parsers.DocumentBuilder;
 import javax.xml.parsers.DocumentBuilderFactory;
 import javax.xml.parsers.ParserConfigurationException;
-import javax.xml.soap.*;
+import jakarta.xml.soap.*;
 import javax.xml.transform.dom.DOMSource;
 import java.io.*;
 import java.net.URL;
@@ -69,7 +69,7 @@ public class SOAPDataSource {
     public List<InputStream> sendSampleRequest(Channel channel) throws Exception {
         String uri = "";
         List<InputStream> answer = new ArrayList<InputStream>();
-        javax.xml.soap.SOAPConnection conn = null;
+        jakarta.xml.soap.SOAPConnection conn = null;
         try {
             String path = channel.getPath();
             DateTime lastReadout = channel.getLastReadout();
