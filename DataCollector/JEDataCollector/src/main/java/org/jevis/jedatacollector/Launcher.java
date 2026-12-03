@@ -20,6 +20,7 @@
  */
 package org.jevis.jedatacollector;
 
+import org.jevis.commons.cli.ServiceObjects;
 import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
 import org.jevis.api.*;
@@ -250,8 +251,7 @@ public class Launcher extends AbstractCliApp {
     private void initializeVpn() {
         JEVisObject serviceObject = null;
         try {
-            List<JEVisObject> services = ds.getObjects(ds.getJEVisClass(APP_SERVICE_CLASS_NAME), false);
-            if (!services.isEmpty()) serviceObject = services.get(0);
+            serviceObject = ServiceObjects.resolve(ds, APP_SERVICE_CLASS_NAME);
         } catch (Exception e) {
             logger.error("Could not load service object for VPN settings", e);
         }

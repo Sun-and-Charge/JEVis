@@ -10,7 +10,7 @@ import { adminQuery } from './objects'
 
 const BASE = '/web/admin'
 
-export type ServiceState = 'RUNNING' | 'IDLE' | 'STOPPED' | 'SILENT'
+export type ServiceState = 'RUNNING' | 'IDLE' | 'STOPPED' | 'SILENT' | 'UNUSED'
 
 /** One service of GET services. */
 export interface Service {

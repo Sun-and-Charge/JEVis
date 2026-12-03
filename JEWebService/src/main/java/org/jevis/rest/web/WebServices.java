@@ -40,8 +40,8 @@ import java.util.*;
  * and changing the cycle time, and the disk space of the web service host. The health of the data pipeline is in
  * {@link WebHealth}.
  * <p>
- * Site managers see the services read-only: the service objects are read as the system (whether the user may read
- * them or not), without versions and without the disk space.
+ * Site managers see the services read-only and only the service objects they may read (a service at a customer site
+ * belongs to that customer), without versions and without the disk space.
  */
 final class WebServices {
 
@@ -61,6 +61,9 @@ final class WebServices {
     static final String STATE_IDLE = "IDLE";
     static final String STATE_STOPPED = "STOPPED";
     static final String STATE_SILENT = "SILENT";
+    static final String STATE_UNUSED = "UNUSED";
+    /** a silent service is unused after this long without a report while another object of its class reports */
+    static final long UNUSED_AFTER_MS = 7L * 24 * 3600 * 1000;
 
     static final long MIN_CYCLE_MS = 10_000L;
     static final long MAX_CYCLE_MS = 7L * 24 * 3600 * 1000;
@@ -215,6 +218,31 @@ final class WebServices {
         return now - lastReport > silentAfter(cycleMs);
     }
 
+    /**
+     * A silent service whose last report is older than {@link #UNUSED_AFTER_MS} (or that never reported) while another
+     * object of the same class is running or waiting is not used by any process (e.g. a second service object left
+     * over after a move): {@code UNUSED} instead of {@code SILENT}, no problem. A short outage stays {@code SILENT}.
+     */
+    static boolean unused(String state, Long lastReport, boolean siblingAlive, long now) {
+        if (!STATE_SILENT.equals(state) || !siblingAlive) return false;
+        return lastReport == null || now - lastReport > UNUSED_AFTER_MS;
+    }
+
+    /** marks the silent services of the list as unused where {@link #unused} applies */
+    static void markUnused(List<Map<String, Object>> services, Map<Long, Long> lastReports, long now) {
+        Set<String> alive = new HashSet<>();
+        for (Map<String, Object> s : services) {
+            Object state = s.get("state");
+            if (STATE_RUNNING.equals(state) || STATE_IDLE.equals(state)) alive.add(String.valueOf(s.get("className")));
+        }
+        for (Map<String, Object> s : services) {
+            Long id = (Long) s.get("id");
+            if (unused((String) s.get("state"), lastReports.get(id), alive.contains(String.valueOf(s.get("className"))), now)) {
+                s.put("state", STATE_UNUSED);
+            }
+        }
+    }
+
     /** a cycle in ms from 10 s to 7 days, else 400 {@code BAD_CYCLE} */
     static long validCycle(JsonNode node) throws WebEdit.Stop {
         if (node == null || node.isNull() || !(node.isNumber() || node.isTextual())) {
@@ -238,12 +266,13 @@ final class WebServices {
         return cls != null && !CLASS_SERVICE.equals(cls) && ctx.isA(cls, CLASS_SERVICE);
     }
 
-    /** all service objects outside the recycle bin, read as the system */
-    static List<JsonObject> serviceObjects(WebObjects.Ctx ctx) {
+    /** the service objects outside the recycle bin: all for a Sys Admin, else the readable ones */
+    static List<JsonObject> serviceObjects(WebObjects.Ctx ctx, boolean sysAdmin) {
         List<JsonObject> result = new ArrayList<>();
         Map<String, Boolean> classes = new HashMap<>();
         for (JsonObject object : ctx.env.objects()) {
             if (WebObjects.deleted(object) || object.getJevisClass() == null) continue;
+            if (!sysAdmin && !ctx.env.canRead(object)) continue;
             if (classes.computeIfAbsent(object.getJevisClass(), c -> isService(ctx, c))) result.add(object);
         }
         return result;
@@ -272,7 +301,8 @@ final class WebServices {
         return range != null ? WebEdit.iso(range[1], DateTimeZone.getDefault()) : null;
     }
 
-    private static Map<String, Object> service(WebObjects.Ctx ctx, JsonObject service, Values v, boolean admin, long now) throws Exception {
+    private static Map<String, Object> service(WebObjects.Ctx ctx, JsonObject service, Values v, boolean admin, long now,
+                                               Map<Long, Long> lastReports) throws Exception {
         long id = service.getId();
         Map<String, Object> json = new LinkedHashMap<>();
         json.put("id", id);
@@ -287,6 +317,7 @@ final class WebServices {
         StatusRun run = statusRun(ctx.env.latestSamples(id, ATTRIBUTE_STATUS, STATUS_SAMPLES),
                 now - STATUS_DAYS * 24L * 3600 * 1000);
         boolean perRun = PER_RUN_CLASSES.contains(service.getJevisClass());
+        lastReports.put(id, run.lastReport);
         String state = stateOf(run.value);
         if (silent(perRun, enabled, state, run.lastReport, cycleMs, now)) state = STATE_SILENT;
         json.put("state", state);
@@ -305,13 +336,15 @@ final class WebServices {
     /** {@code GET services}: {@code {services, canWrite, disk?}} */
     static Map<String, Object> list(WebObjects.Ctx ctx) throws Exception {
         Access access = requireAccess(ctx.env);
-        List<JsonObject> services = serviceObjects(ctx);
+        List<JsonObject> services = serviceObjects(ctx, access.sysAdmin);
         List<Long> ids = new ArrayList<>();
         for (JsonObject s : services) ids.add(s.getId());
         Values v = values(ctx.env, ids);
         long now = DateTime.now().getMillis();
         List<Map<String, Object>> list = new ArrayList<>();
-        for (JsonObject s : services) list.add(service(ctx, s, v, access.sysAdmin, now));
+        Map<Long, Long> lastReports = new HashMap<>();
+        for (JsonObject s : services) list.add(service(ctx, s, v, access.sysAdmin, now, lastReports));
+        markUnused(list, lastReports, now);
         list.sort(Comparator.comparing((Map<String, Object> s) -> String.valueOf(s.get("name")).toLowerCase(Locale.ROOT))
                 .thenComparing(s -> (Long) s.get("id")));
         Map<String, Object> result = new LinkedHashMap<>();
@@ -353,14 +386,31 @@ final class WebServices {
         if (setEnabled) same = sameVersion(versions, ATTRIBUTE_ENABLE, v.enableRange.get(id));
         if (setCycle) same &= sameVersion(versions, ATTRIBUTE_CYCLE_TIME, v.cycleRange.get(id));
         long now = DateTime.now().getMillis();
-        if (!same) return WebEdit.Reply.conflict(service(ctx, service, v, true, now));
+        if (!same) return WebEdit.Reply.conflict(withSiblings(ctx, service, now));
 
         DateTime ts = new DateTime(now, ctx.zone);
         if (setEnabled) {
             write(ctx, service, ATTRIBUTE_ENABLE, ts, v.enable.get(id), String.valueOf(enabledNode.asBoolean()));
         }
         if (setCycle) write(ctx, service, ATTRIBUTE_CYCLE_TIME, ts, v.cycle.get(id), String.valueOf(cycle));
-        return WebEdit.Reply.ok(service(ctx, service, values(env, ids), true, DateTime.now().getMillis()));
+        return WebEdit.Reply.ok(withSiblings(ctx, service, DateTime.now().getMillis()));
+    }
+
+    /** the service as in the list of a Sys Admin, its state compared with the other objects of its class */
+    private static Map<String, Object> withSiblings(WebObjects.Ctx ctx, JsonObject service, long now) throws Exception {
+        List<JsonObject> same = new ArrayList<>();
+        for (JsonObject s : serviceObjects(ctx, true)) {
+            if (Objects.equals(s.getJevisClass(), service.getJevisClass()) && s.getId() != service.getId()) same.add(s);
+        }
+        same.add(service);
+        List<Long> ids = new ArrayList<>();
+        for (JsonObject s : same) ids.add(s.getId());
+        Values v = values(ctx.env, ids);
+        Map<Long, Long> lastReports = new HashMap<>();
+        List<Map<String, Object>> list = new ArrayList<>();
+        for (JsonObject s : same) list.add(service(ctx, s, v, true, now, lastReports));
+        markUnused(list, lastReports, now);
+        return list.get(list.size() - 1);
     }
 
     /**

@@ -19,7 +19,7 @@ const DAY = 24 * HOUR
 
 /* ---------- state ---------- */
 
-export type ServiceBadgeKey = 'running' | 'idle' | 'stopped' | 'silent' | 'none'
+export type ServiceBadgeKey = 'running' | 'idle' | 'stopped' | 'silent' | 'unused' | 'none'
 
 export interface ServiceBadge {
   key: ServiceBadgeKey
@@ -30,8 +30,9 @@ export interface ServiceBadge {
 }
 
 /**
- * The badge of a service: läuft / wartet / gestoppt / keine Meldung / –. A problem is an enabled service that is
- * stopped or silent; a disabled service is never a problem.
+ * The badge of a service: läuft / wartet / gestoppt / keine Meldung / nicht verwendet / –. A problem is an enabled
+ * service that is stopped or silent; a disabled or unused service (a left-over object that no process uses while
+ * another object of its class reports) is never a problem.
  */
 export function serviceBadge(s: Pick<Service, 'state' | 'enabled'>): ServiceBadge {
   const enabled = s.enabled !== false
@@ -44,6 +45,8 @@ export function serviceBadge(s: Pick<Service, 'state' | 'enabled'>): ServiceBadg
       return { key: 'stopped', cls: enabled ? 'is-overdue' : 'is-unknown', problem: enabled }
     case 'SILENT':
       return { key: 'silent', cls: enabled ? 'is-overdue' : 'is-unknown', problem: enabled }
+    case 'UNUSED':
+      return { key: 'unused', cls: 'is-unknown', problem: false }
     default:
       return { key: 'none', cls: 'is-unknown', problem: false }
   }

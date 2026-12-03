@@ -42,11 +42,13 @@ describe('service state', () => {
   it('never counts a disabled service as a problem', () => {
     expect(serviceBadge(service({ state: 'STOPPED', enabled: false }))).toEqual({ key: 'stopped', cls: 'is-unknown', problem: false })
     expect(serviceBadge(service({ state: 'SILENT', enabled: false })).problem).toBe(false)
+    expect(serviceBadge(service({ state: 'UNUSED' }))).toEqual({ key: 'unused', cls: 'is-unknown', problem: false })
   })
 
   it('has German and English labels', () => {
     i18n.global.locale.value = 'de'
     expect(t('services.state.silent')).toBe('keine Meldung')
+    expect(t('services.state.unused')).toBe('nicht verwendet')
     expect(t('services.state.idle')).toBe('wartet')
     i18n.global.locale.value = 'en'
     expect(t('services.state.running')).toBe('running')
