@@ -3088,6 +3088,11 @@ Enabling and disabling a source uses the generic `PUT objects/{id}/attributes/En
 DataCollector fix (same stage): when a source is due anyway **and** `Manual Trigger` is true, the trigger is now
 reset after the run as well. Today it stays true, and the source runs again on the next cycle.
 
+A triggered run before the source is due is an extra run (user 2026-12-03): it does not move the regular schedule.
+The collector keeps the time of the last regular run for the cycle, and the "Last Run" note of the extra run gives the
+next regular run (`OK | next: <last regular run + cycle>`), so `nextRun` in the web stays the same. After a collector
+restart the first run of each source counts as regular, as before.
+
 #### 2. Channel ↔ data row mapping
 
 **Target editing.** Use the generic `PUT objects/{id}/attributes/<Target|Target ID|Target Id>` (E10.2, target editor).

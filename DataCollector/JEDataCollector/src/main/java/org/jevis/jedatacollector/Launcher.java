@@ -110,7 +110,7 @@ public class Launcher extends AbstractCliApp {
                         if (dueForRun) {
                             logger.info("DataSource {}:{} is ready.", object.getName(), id);
                             Boolean manualTrigger = sampleHandler.getLastSample(object, DataCollectorTypes.DataSource.MANUAL_TRIGGER, false);
-                            runDataSource(object, dataSource, true);
+                            runDataSource(object, dataSource, true, false);
                             /* a trigger set while the source was due anyway is used up by this run */
                             if (Boolean.TRUE.equals(manualTrigger)) resetManualTrigger(object);
                         } else {
@@ -119,7 +119,8 @@ public class Launcher extends AbstractCliApp {
                                 Boolean manualTrigger = sampleHandler.getLastSample(object, DataCollectorTypes.DataSource.MANUAL_TRIGGER, false);
                                 if (manualTrigger) {
                                     logger.info("DataSource {}:{} has active manual trigger.", object.getName(), id);
-                                    runDataSource(object, dataSource, true);
+                                    /* an extra run: the regular cycle keeps its time (lastRunTimes stays) */
+                                    runDataSource(object, dataSource, true, true);
                                     resetManualTrigger(object);
                                 } else {
                                     removeJob(object);
@@ -160,7 +161,11 @@ public class Launcher extends AbstractCliApp {
         }
     }
 
-    private void runDataSource(JEVisObject object, DataSource dataSource, boolean finish) {
+    /**
+     * @param manual true for a run started by "Manual Trigger" before the source was due: it does not move the
+     *               regular schedule, the next regular run stays last regular run + cycle time
+     */
+    private void runDataSource(JEVisObject object, DataSource dataSource, boolean finish, boolean manual) {
         boolean success = false;
         String errorMessage = "";
         VpnSessionManager.Lease vpnLease = VpnSessionManager.Lease.NONE;
@@ -197,10 +202,19 @@ public class Launcher extends AbstractCliApp {
                 logger.warn("Could not update task status for data source {}:{}", object.getName(), object.getID(), e);
             }
 
+            DateTime regularBase = manual ? lastRunTimes.get(object.getID()) : null;
             if (finish) {
-                dataSource.finishCurrentRun(object, success, errorMessage);
+                DateTime nextRun = null;
+                if (regularBase != null) {
+                    try {
+                        nextRun = regularBase.plusMillis(dataSource.getCycleTime(object).intValue());
+                    } catch (Exception e) {
+                        logger.warn("Could not compute the next regular run of {}:{}", object.getName(), object.getID(), e);
+                    }
+                }
+                dataSource.finishCurrentRun(object, success, errorMessage, nextRun);
             }
-            lastRunTimes.put(object.getID(), DateTime.now());
+            if (regularBase == null) lastRunTimes.put(object.getID(), DateTime.now());
 
             StringBuilder finished = new StringBuilder();
             finished.append(object.getID()).append(" in ");
