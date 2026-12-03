@@ -2,7 +2,7 @@
 
 Decisions (2026-11-11): invoice objects + time series per medium; medium detected and confirmed in a dialog;
 duplicates (same supplier + invoice number) skipped and reported; parsing with Mustangproject (Apache 2.0) in the
-web service (Java 25) because Mustang 2.x needs Java 11+; the Control Center (Java 8) only shows the dialog and
+web service because Mustang 2.x needs Java 11+ (the Control Center was still on Java 8 then); the Control Center only shows the dialog and
 uploads. The web app can use the same endpoints later.
 
 ## Classes (var/classes/AccountingPlugin, translations in var/i18n/AccountingPlugin)

@@ -25,6 +25,23 @@
                 <type>pom</type>
                 <scope>import</scope>
             </dependency>
+            <!-- Grizzly 5 under Jersey 3.1: Grizzly 4 can be used for HTTP request smuggling (CVE-2026-12606,
+                 fixed in 5.0.2); EPL 2.0 / GPL 2 + CE -->
+            <dependency>
+                <groupId>org.glassfish.grizzly</groupId>
+                <artifactId>grizzly-http-server</artifactId>
+                <version>${grizzly.version}</version>
+            </dependency>
+            <dependency>
+                <groupId>org.glassfish.grizzly</groupId>
+                <artifactId>grizzly-http</artifactId>
+                <version>${grizzly.version}</version>
+            </dependency>
+            <dependency>
+                <groupId>org.glassfish.grizzly</groupId>
+                <artifactId>grizzly-framework</artifactId>
+                <version>${grizzly.version}</version>
+            </dependency>
         </dependencies>
     </dependencyManagement>
 
@@ -86,7 +103,7 @@
         <dependency>
             <groupId>com.mysql</groupId>
             <artifactId>mysql-connector-j</artifactId>
-            <version>8.4.0</version>
+            <version>26.10.0</version>
             <scope>runtime</scope>
         </dependency>
         <dependency>
@@ -120,7 +137,7 @@
         <dependency>
             <groupId>com.google.zxing</groupId>
             <artifactId>core</artifactId>
-            <version>3.5.3</version>
+            <version>3.5.4</version>
         </dependency>
         <!-- reading ZUGFeRD / Factur-X and XRechnung energy invoices (Apache 2.0, Java 11+, see docs/ENERGY-INVOICES.md).
              Only the importer is used: PDF rendering (FOP/Batik) and the CII to UBL converter (ph-*) are not needed
@@ -229,8 +246,8 @@
     </build>
 
     <properties>
-        <!-- Jersey 3 (jakarta.ws.rs) on Grizzly 4; the web service runs on Java 25 -->
+        <!-- Jersey 3 (jakarta.ws.rs) on Grizzly 5 -->
         <jersey.version>3.1.12</jersey.version>
-        <maven.compiler.release>25</maven.compiler.release>
+        <grizzly.version>5.0.3</grizzly.version>
     </properties>
 </project>

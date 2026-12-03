@@ -695,7 +695,8 @@ public class JEConfig extends Application {
 
         try {
             String hostname = "";
-            String keyStore = System.getProperty("java.home") + "\\lib\\security";
+            /* checked against the Java certificates plus the ones the user accepted (UserTrustStore) */
+            String keyStore = null;
             for (JEVisOption opt : login.getDataSource().getConfiguration()) {
                 if (opt.getKey().equals(CommonOptions.DataSource.DataSource.getKey())) {
                     for (JEVisOption dsOption : opt.getOptions()) {

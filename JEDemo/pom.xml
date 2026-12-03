@@ -84,12 +84,10 @@
                 </exclusion>
             </exclusions>
         </dependency>
-        <!-- jakarta.activation for Mustang's PDF export (EDL 1.0 / BSD), same version the web service gets from
-             Jackson; the managed com.sun.activation 1.2.2 of JECommons only has the javax namespace -->
+        <!-- jakarta.activation for Mustang's PDF export (EDL 1.0 / BSD) -->
         <dependency>
             <groupId>jakarta.activation</groupId>
             <artifactId>jakarta.activation-api</artifactId>
-            <version>2.1.0</version>
         </dependency>
         <dependency>
             <groupId>junit</groupId>
@@ -98,8 +96,4 @@
         </dependency>
     </dependencies>
 
-    <properties>
-        <!-- Mustang needs Java 11+; the job runs on Java 25 like the web service -->
-        <maven.compiler.release>25</maven.compiler.release>
-    </properties>
 </project>

@@ -22,17 +22,17 @@ package org.jevis.commons.mail;
 import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
 
-import javax.activation.DataHandler;
-import javax.mail.*;
-import javax.mail.internet.*;
-import javax.mail.util.ByteArrayDataSource;
+import jakarta.activation.DataHandler;
+import jakarta.mail.*;
+import jakarta.mail.internet.*;
+import jakarta.mail.util.ByteArrayDataSource;
 import java.nio.charset.StandardCharsets;
 import java.util.Date;
 import java.util.Properties;
 import java.util.Set;
 
 /**
- * Sends a {@link MailMessage} with the given {@link MailSettings} (javax.mail).
+ * Sends a {@link MailMessage} with the given {@link MailSettings} (jakarta.mail).
  */
 public class MailSender {
 

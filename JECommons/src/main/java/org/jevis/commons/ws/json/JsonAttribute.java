@@ -19,8 +19,8 @@
  */
 package org.jevis.commons.ws.json;
 
-import javax.xml.bind.annotation.XmlElement;
-import javax.xml.bind.annotation.XmlRootElement;
+import jakarta.xml.bind.annotation.XmlElement;
+import jakarta.xml.bind.annotation.XmlRootElement;
 
 /**
  * This Class is used to represents an JEVisAttribue in JSON by the WebService

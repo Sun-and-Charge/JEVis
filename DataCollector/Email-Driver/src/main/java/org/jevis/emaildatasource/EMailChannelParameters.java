@@ -25,9 +25,9 @@ import org.jevis.api.JEVisObject;
 import org.joda.time.DateTime;
 import org.joda.time.DateTimeZone;
 
-import javax.mail.internet.AddressException;
-import javax.mail.internet.InternetAddress;
-import javax.mail.search.*;
+import jakarta.mail.internet.AddressException;
+import jakarta.mail.internet.InternetAddress;
+import jakarta.mail.search.*;
 
 
 /**

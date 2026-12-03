@@ -60,10 +60,10 @@ This document lists what was checked and the issues that still need a decision o
   white on a coloured tile or inside a coloured folder silhouette. These are modified works of the symbols;
   the Apache 2.0 licence is compatible with GPLv3, and the source and the changes are named in
   `tools/class-icons/README.md`.
-- **iText 5 (AGPLv3):** replaced by OpenPDF 1.3.43 (LGPL 2.1 / MPL 2.0, last version for Java 8) in the
+- **iText 5 (AGPLv3):** replaced by OpenPDF (LGPL 2.1 / MPL 2.0; 4.0.0 since the Java 25 update) in the
   Control Center (chart and dashboard PDF export, meter labels) and JEReport (PDF splitting). The QR codes of
   the meter labels are drawn from a ZXing matrix, since OpenPDF has no QR code support. JEWebService uses the same
-  ZXing `core` 3.5.3 (Apache 2.0, compatible with GPLv3) for the meter QR codes of the web app (SVG).
+  ZXing `core` 3.5.4 (Apache 2.0, compatible with GPLv3) for the meter QR codes of the web app (SVG).
 - **Energy invoices (JEWebService, see `ENERGY-INVOICES.md`):** Mustangproject `org.mustangproject:library`
   2.26.0 (Apache 2.0, needs Java 11+) reads ZUGFeRD / Factur-X and XRechnung. Its jar bundles fonts under the
   OFL 1.1 (Source Sans Pro, Source Serif Pro) and GNU FreeFont `FreeSans.ttf` (GPLv3 with font exception).
@@ -73,13 +73,37 @@ This document lists what was checked and the issues that still need a decision o
   rendering) and the ph-* CII to UBL converter. Saxon cannot be left out (Mustang's `XMLTools` refers to it);
   it registers itself as the default JAXP `TransformerFactory` of the web service.
 - **Demo invoices (JEDemo, see `DEMO.md`):** the same Mustangproject 2.26.0 with the same exclusions writes the
-  monthly demo invoices, plus `jakarta.activation:jakarta.activation-api` 2.1.0 (EDL 1.0, as in the web service),
+  monthly demo invoices, plus `jakarta.activation:jakarta.activation-api` 2.1.4 (EDL 1.0, as in the web service),
   which Mustang's PDF export needs. Compatible with GPLv3.
 - **`org.json:json`:** updated from 20210307 (JSON License, "shall be used for Good, not Evil") to 20260814
   (public domain).
-- **`javax.activation:activation` 1.1 (CDDL 1.0 only):** excluded from `com.sun.mail:javax.mail`, replaced by
-  `com.sun.activation:jakarta.activation` 1.2.2 (EDL 1.0). The JAXB annotation API of JECommons is
-  `jakarta.xml.bind:jakarta.xml.bind-api` 2.3.3 (EDL 1.0).
+- **`javax.activation:activation` 1.1 (CDDL 1.0 only):** no longer used. Mail is Jakarta Mail 2 since the Java 25
+  update (see below), which brings `jakarta.activation-api` (EDL 1.0). The JAXB annotation API of JECommons is
+  `jakarta.xml.bind:jakarta.xml.bind-api` 4.0.5 (EDL 1.0).
+- **Java 25 dependency update (J25.6, 2026-12):** all modules build for Java 25, so the Java 8 pins were lifted and
+  the dependencies updated. New or changed libraries and their licences, all compatible with GPLv3:
+  - Jakarta Mail 2: `jakarta.mail-api` 2.1.5 and Eclipse Angus `angus-mail` 2.0.5 (EPL 2.0 / GPL 2.0 with
+    Classpath Exception / EDL 1.0), `jakarta.activation-api` 2.1.4 and `angus-activation` 2.0.3 (EDL 1.0); they
+    replace `com.sun.mail:javax.mail` 1.6.2 and `com.sun.activation:jakarta.activation` 1.2.2.
+  - SOAP: `jakarta.xml.soap-api` 3.0.2 and `saaj-impl` 3.0.6 (EDL 1.0).
+  - Web service: Grizzly 5.0.3 under Jersey 3.1.12 (EPL 2.0 / GPL 2.0 with Classpath Exception);
+    `mysql-connector-j` 26.10.0 (GPL 2.0 with the Universal FOSS Exception, as before; runtime only).
+  - JEReport: JODConverter `jodconverter-local-lo` 5.1.1 (Apache 2.0) with the LibreOffice UNO libraries
+    `org.libreoffice:libreoffice` 26.2.2 (MPL 2.0) instead of the OpenOffice 4.1 ones.
+  - Control Center: PDFBox 3.0.8 (Apache 2.0), JPX 4.0.2 (Apache 2.0); OpenPDF 4.0.0 (LGPL 2.1 / MPL 2.0).
+  - Apache MINA sshd 2.20.1 (Apache 2.0), junixsocket 2.11.1 (Apache 2.0), `mssql-jdbc` 13.6.3 (MIT),
+    SLF4J 2.0.20 (MIT), Log4j 2.26.1, Jackson 2.23.0, POI 5.5.1, Bouncy Castle 1.87, Guava, Commons and the other
+    minor updates (licences unchanged).
+  - Removed: OkHttp, Okio and the Kotlin standard library (EC-Predictor driver uses the JDK HTTP client now).
+  - Tests only: JUnit Jupiter 6.1.3 (EPL 2.0), Mockito 5.25.0 (MIT).
+- **Vulnerability check (OWASP dependency-check 13.0.0, NVD data of 2026-12-03, test scope excluded):** before the
+  Java 25 update (master 75b36b751) 77 known vulnerabilities (2 critical, 47 high, 26 medium, 2 low); after it 1
+  (medium): CVE-2025-46392 in `commons-configuration` 1.10, which only matters for untrusted configuration files
+  (JEVis reads its own `jevis.xml`); moving to `commons-configuration2` is open. False positives (own modules with
+  names of other products) are listed in `docs/dependency-check-suppressions.xml`. Run:
+  `mvn org.owasp:dependency-check-maven:aggregate -DnvdApiKeyEnvironmentVariable=NVD_API_KEY
+  -DsuppressionFile=docs/dependency-check-suppressions.xml -DskipTestScope=true -DossindexAnalyzerEnabled=false`
+  (NVD API key from https://nvd.nist.gov/developers/request-an-api-key in the environment variable).
 - **Code taken from the web:** `tool/DragResizeMod.java` (from a GitHub repository without any license) and
   `plugin/charts/TableViewContextMenuHelper.java` (StackOverflow answer under CC BY-SA 3.0, not compatible
   with GPLv3) were removed. Their functions were rewritten independently from a behaviour description,
@@ -100,13 +124,13 @@ This document lists what was checked and the issues that still need a decision o
 
 The generated license list (Help > Licenses) also contains these licenses, which are compatible:
 
-- **CDDL / GPL 2.0 with Classpath Exception** (dual license), e.g. `com.sun.mail:javax.mail`, JAXB
-  (`jaxb-api`, `jaxb-runtime`, `txw2`, `istack-commons-runtime`, `stax-ex`, pulled in by jollyday),
-  `javax.activation-api`: used under the GPL 2.0 + Classpath Exception, which allows linking with
-  independent modules under any license.
+- **CDDL / GPL 2.0 with Classpath Exception** (dual license), e.g. JAXB (`jaxb-api`, `jaxb-runtime`, `txw2`,
+  `istack-commons-runtime`, `stax-ex`, pulled in by jollyday), `javax.activation-api`: used under the
+  GPL 2.0 + Classpath Exception, which allows linking with independent modules under any license.
 - **EPL 2.0 / GPL 2.0 with Classpath Exception** (dual license): `jakarta.annotation-api`,
-  `jakarta.transaction-api`, same reasoning.
-- **LGPL** (`openpdf` 2.1, `j-text-utils` 2.0) and **MPL 2.0**: compatible with GPLv3.
+  `jakarta.transaction-api`, `jakarta.mail-api`, `angus-mail`, Grizzly, same reasoning.
+- **LGPL** (`openpdf` 4.0, `j-text-utils` 2.0) and **MPL 2.0** (LibreOffice UNO libraries, Saxon-HE): compatible
+  with GPLv3.
 
 ## Third-party code in the source tree
 

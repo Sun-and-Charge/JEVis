@@ -56,7 +56,10 @@ public class LoadCerts extends Application {
         return sb.toString();
     }
 
-    public void importCertificate(URL destinationURL, String keystore, String pw, boolean isUI, boolean autoAccept) throws Exception {
+    /**
+     * @return true if the server certificate was accepted and stored
+     */
+    public boolean importCertificate(URL destinationURL, String keystore, String pw, boolean isUI, boolean autoAccept) throws Exception {
         String host = destinationURL.getHost();
         char[] passphrase = pw.toCharArray();
         boolean isQuiet = autoAccept;
@@ -103,21 +106,16 @@ public class LoadCerts extends Application {
         X509Certificate[] chain = tm.chain;
         if (chain == null) {
             logger.error("Could not obtain server certificate chain");
-            return;
+            return false;
         }
 
         BufferedReader reader = new BufferedReader(new InputStreamReader(System.in));
 
         logger.debug("Server sent {} certificate", chain.length);
 
-        MessageDigest sha1 = MessageDigest.getInstance("SHA1");
-        MessageDigest md5 = MessageDigest.getInstance("MD5");
-        for (int i = 0; i < chain.length; i++) {
-            X509Certificate cert = chain[i];
-            sha1.update(cert.getEncoded());
-            md5.update(cert.getEncoded());
-            System.out.println();
-            logger.debug("Subject: {}\nIssuer: {}\nsha1: {}", cert.getSubjectDN(), cert.getIssuerDN(), toHexString(sha1.digest()));
+        for (X509Certificate cert : chain) {
+            logger.debug("Subject: {}\nIssuer: {}\nSHA-256: {}", cert.getSubjectX500Principal(), cert.getIssuerX500Principal(),
+                    toHexString(MessageDigest.getInstance("SHA-256").digest(cert.getEncoded())));
         }
 
         boolean userSasYes = false;
@@ -129,10 +127,11 @@ public class LoadCerts extends Application {
                 org.jevis.jeconfig.application.ui.SucDialog<ButtonType> dialog = new org.jevis.jeconfig.application.ui.SucDialog<>(I18n.getInstance().getString("app.login.certificate.import.title"), null, org.jevis.jeconfig.application.ui.SucDialog.Size.M);
                 ButtonType trustType = dialog.addFormPrimary(org.jevis.jeconfig.application.navigation.PluginSidebar.text("app.login.certificate.trust", "Vertrauen", "Trust"));
                 dialog.addCancel();
-                String message = cert.getSubjectDN().getName() + "\n" +
-                        cert.getIssuerDN().getName() + "\n" +
-                        "SHA1: " + toHexString(sha1.digest()) + "\n" +
-                        "MD5:  " + toHexString(md5.digest());
+                /* fingerprints of the server certificate itself, to compare with the one the administrator names */
+                String message = cert.getSubjectX500Principal().getName() + "\n" +
+                        cert.getIssuerX500Principal().getName() + "\n" +
+                        "SHA-256: " + toHexString(MessageDigest.getInstance("SHA-256").digest(cert.getEncoded())) + "\n" +
+                        "SHA-1:   " + toHexString(MessageDigest.getInstance("SHA-1").digest(cert.getEncoded()));
                 dialog.setDescription(I18n.getInstance().getString("app.login.certificate.import.header")
                         + "\n" +
                         I18n.getInstance().getString("app.login.certificate.import.header2")
@@ -159,7 +158,9 @@ public class LoadCerts extends Application {
             /* stored for the current user and used right away, no restart needed */
             UserTrustStore.addCertificate(alias, cert);
             logger.info("cert: {}", cert);
+            return true;
         }
+        return false;
 
 
     }

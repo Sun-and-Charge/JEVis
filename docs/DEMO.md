@@ -164,7 +164,7 @@ cost setup also writes its own report file (see docs/DEMO-COSTS.md).
 
 ```bash
 cd /home/jevis/jevis
-mvn -t <toolchains.xml> package -pl JEDemo -am        # never -P jevisserver
+mvn package -pl JEDemo -am        # never -P jevisserver
 sudo cp var/templates/jedemo.service /etc/systemd/system/
 sudo systemctl daemon-reload
 sudo systemctl enable --now jedemo.service

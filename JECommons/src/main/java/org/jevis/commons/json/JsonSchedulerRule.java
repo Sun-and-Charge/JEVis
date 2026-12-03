@@ -23,8 +23,8 @@ package org.jevis.commons.json;
 
 import com.fasterxml.jackson.core.JsonProcessingException;
 
-import javax.xml.bind.annotation.XmlElement;
-import javax.xml.bind.annotation.XmlRootElement;
+import jakarta.xml.bind.annotation.XmlElement;
+import jakarta.xml.bind.annotation.XmlRootElement;
 
 @XmlRootElement(name = "JsonSchedulerRule")
 public class JsonSchedulerRule {

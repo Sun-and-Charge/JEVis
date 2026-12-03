@@ -158,7 +158,7 @@
             <groupId>com.microsoft.sqlserver</groupId>
             <artifactId>mssql-jdbc</artifactId>
         </dependency>
-        <!-- VPN on demand: alert mails and OpenVPN management socket (unix sockets on Java 8) -->
+        <!-- VPN on demand: alert mails and OpenVPN management socket (OpenVPN management unix socket) -->
         <dependency>
             <groupId>org.jevis.jenotifier.notifier</groupId>
             <artifactId>Notifier-EP</artifactId>
