@@ -20,6 +20,7 @@
  */
 package org.jevis.jenotifier;
 
+import org.jevis.commons.cli.ServiceObjects;
 import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
 import org.jevis.api.JEVisAttribute;
@@ -202,9 +203,8 @@ public class ExporterLauncher extends AbstractCliApp {
                     try {
                         ds.reloadObjects();
 
-                        JEVisClass jenotifierClass = ds.getJEVisClass(APP_SERVICE_CLASS_NAME);
                         JEVisClass emailDriver = ds.getJEVisClass(EmailNotificationDriver._type);
-                        JEVisObject jenotifierObjct = ds.getObjects(jenotifierClass, true).get(0);
+                        JEVisObject jenotifierObjct = ServiceObjects.resolve(ds, APP_SERVICE_CLASS_NAME);
 
                         for (JEVisObject eDriverObject : jenotifierObjct.getChildren(emailDriver, true)) {
                             JEVisAttribute defaultAttribute = eDriverObject.getAttribute("Default");
@@ -321,10 +321,7 @@ public class ExporterLauncher extends AbstractCliApp {
      */
     private String webAppUrl() {
         try {
-            JEVisClass serviceClass = ds.getJEVisClass(APP_SERVICE_CLASS_NAME);
-            List<JEVisObject> services = serviceClass != null ? ds.getObjects(serviceClass, false) : null;
-            if (services == null || services.isEmpty()) return null;
-            JEVisAttribute attribute = services.get(0).getAttribute(ATTRIBUTE_WEB_APP_URL);
+            JEVisAttribute attribute = ServiceObjects.resolve(ds, APP_SERVICE_CLASS_NAME).getAttribute(ATTRIBUTE_WEB_APP_URL);
             if (attribute == null) return null;
             ds.reloadAttribute(attribute);
             JEVisSample sample = attribute.getLatestSample();

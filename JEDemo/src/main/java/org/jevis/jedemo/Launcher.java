@@ -18,6 +18,7 @@
  */
 package org.jevis.jedemo;
 
+import org.jevis.commons.cli.ServiceObjects;
 import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
 import org.jevis.api.JEVisClass;
@@ -146,12 +147,7 @@ public class Launcher extends AbstractCliApp {
     }
 
     private JEVisObject serviceObject() throws JEVisException {
-        JEVisClass serviceClass = ds.getJEVisClass(APP_SERVICE_CLASS_NAME);
-        if (serviceClass == null) throw new JEVisException("Class " + APP_SERVICE_CLASS_NAME + " missing", 404);
-        List<JEVisObject> services = ds.getObjects(serviceClass, false);
-        if (services.isEmpty()) throw new JEVisException("No " + APP_SERVICE_CLASS_NAME + " service object", 404);
-        if (services.size() > 1) logger.warn("{} service objects found, using {}", services.size(), services.get(0).getID());
-        return services.get(0);
+        return ServiceObjects.resolve(ds, APP_SERVICE_CLASS_NAME);
     }
 
     private void cycle(List<Long> organisations) {

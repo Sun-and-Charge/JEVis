@@ -258,6 +258,12 @@ public abstract class AbstractCliApp {
                 optMap.putAll(ConfHelper.ParseJEVisConfiguration(settings.options, optMap));
             }
 
+            JEVisOption serviceId = optMap.get(ServiceObjects.OPTION);
+            if (serviceId != null) {
+                ServiceObjects.setConfiguredIds(ServiceObjects.parseIds(serviceId.getValue()));
+                logger.info("Service objects from configuration: {}", ServiceObjects.getConfiguredIds());
+            }
+
             if (optMap.get(DS) == null) {
                 logger.fatal("No <datasource> section found under <jevis> in configuration file: {}", settings.config.getAbsolutePath());
                 System.exit(1);
@@ -375,9 +381,7 @@ public abstract class AbstractCliApp {
 
         threadCount = 4;
         try {
-            JEVisClass serviceClass = ds.getJEVisClass(serviceClassName);
-            List<JEVisObject> listServices = ds.getObjects(serviceClass, false);
-            JEVisAttribute threadCountAttribute = listServices.get(0).getAttribute(SERVICE_THREAD_COUNT);
+            JEVisAttribute threadCountAttribute = ServiceObjects.resolve(ds, serviceClassName).getAttribute(SERVICE_THREAD_COUNT);
             ds.reloadAttribute(threadCountAttribute);
             threadCount = threadCountAttribute.getLatestSample().getValueAsLong().intValue();
             logger.debug("Set Thread count to: {}", threadCount);
@@ -396,9 +400,7 @@ public abstract class AbstractCliApp {
     protected Boolean checkServiceStatus(String serviceClassName) {
         Boolean enabled = true;
         try {
-            JEVisClass serviceClass = ds.getJEVisClass(serviceClassName);
-            List<JEVisObject> listServiceObjects = ds.getObjects(serviceClass, false);
-            JEVisAttribute enabledAttribute = listServiceObjects.get(0).getAttribute("Enable");
+            JEVisAttribute enabledAttribute = ServiceObjects.resolve(ds, serviceClassName).getAttribute("Enable");
             ds.reloadAttribute(enabledAttribute);
             enabled = enabledAttribute.getLatestSample().getValueAsBoolean();
         } catch (Exception e) {
@@ -433,9 +435,7 @@ public abstract class AbstractCliApp {
      */
     protected void getCycleTimeFromService(String serviceClassName) {
         try {
-            JEVisClass serviceClass = ds.getJEVisClass(serviceClassName);
-            List<JEVisObject> listServices = ds.getObjects(serviceClass, false);
-            JEVisAttribute cycleTimeAttribute = listServices.get(0).getAttribute("Cycle Time");
+            JEVisAttribute cycleTimeAttribute = ServiceObjects.resolve(ds, serviceClassName).getAttribute("Cycle Time");
             ds.reloadAttribute(cycleTimeAttribute);
             cycleTime = cycleTimeAttribute.getLatestSample().getValueAsLong().intValue();
             logger.info("Service cycle time from service: " + cycleTime);
@@ -472,9 +472,7 @@ public abstract class AbstractCliApp {
      */
     protected void setServiceStatus(String serviceClassName, Long status) {
         try {
-            JEVisClass serviceClass = ds.getJEVisClass(serviceClassName);
-            List<JEVisObject> listServices = ds.getObjects(serviceClass, false);
-            JEVisAttribute statusAttribute = listServices.get(0).getAttribute("Status");
+            JEVisAttribute statusAttribute = ServiceObjects.resolve(ds, serviceClassName).getAttribute("Status");
 
             if (status == 1L) {
                 logger.info("Clearing old stati of {}", serviceClassName);

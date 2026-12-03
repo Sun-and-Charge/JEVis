@@ -3983,8 +3983,10 @@
       "idle": "waiting",
       "stopped": "stopped",
       "silent": "no report",
+      "unused": "not used",
       "none": "–"
     },
+    "unusedHint": "No service has reported into this object for more than 7 days while another object of the same kind is active. Probably a left-over service object.",
     "since": "since {time}",
     "yes": "yes",
     "no": "no",

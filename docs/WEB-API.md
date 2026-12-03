@@ -3322,8 +3322,8 @@ the same access check as the E10.4 pages (Sys Admin or site manager; others 403)
 
 - Services are the objects whose class inherits from `Service` (`JEAlarm`, `JECalc`, `JEDataCollector`,
   `JEDataProcessor`, `JEReport`, `JENotifier`, `JEStatus`, `JEDemo`, `JEOPCUAWriter`, …), sorted by name. Site managers
-  get the list even without read right on the service objects (the server reads them as the system); they get no
-  versions and `canWrite: false`.
+  get only the service objects they may read (changed 2026-12-03: a service running at a customer site belongs to that
+  customer); they get no versions and `canWrite: false`.
 - `cycleMs` is `Cycle Time` (milliseconds, as `AbstractCliApp`), `maxThreads` is `Max Number Threads` (null if none).
 - `state` from the latest `Status` sample (`AbstractCliApp.setServiceStatus`): `2` → `RUNNING`, `1` → `IDLE`,
   `0` → `STOPPED`; no sample → `null`. `lastReport` is the time of that sample; `stateSince` the time of the first
@@ -3397,6 +3397,15 @@ an overload with an object filter (site managers' sites).
   then id. Additional field `perRun` is always present. `enabled` false when unset; `cycleMs`, `maxThreads` null when
   unset. `stateSince`/`lastReport` ISO in the server zone. `versions` (Sys Admin only; the key is missing for site
   managers) holds the time of the latest `Enable`/`Cycle Time` sample, null without sample.
+- Site managers: only service objects with read right (`WebServices.serviceObjects`); Sys Admins all.
+- `UNUSED` (2026-12-03) replaces `SILENT` when the service has not reported for more than 7 days (or never) while
+  another object of the same class is `RUNNING` or `IDLE`: a left-over service object no process uses. It is no
+  problem in the web app ("nicht verwendet"); a shorter silence stays `SILENT`. The PUT reply compares with the other
+  objects of the class the same way. Web app cycle texts show minutes with up to two decimals ("alle 7,5 Minuten").
+- Each service process writes its `Status` to its own object (`org.jevis.commons.cli.ServiceObjects`): the object set
+  as `<jevis><serviceid>ID[ ID…]</serviceid></jevis>` (IDs separated by blanks) in its configuration (or `-o serviceid=…`), else the object
+  of its class with the lowest ID. Before 2026-12-03 every process used the first object of an unordered list, so two
+  JEDataCollectors (server and customer site) could write into the same object and the other one showed `SILENT`.
 - `SILENT` only replaces `RUNNING` or `IDLE`: a service whose last status is `STOPPED` (written by the shutdown hook)
   stays `STOPPED`; no status stays `null`. Threshold `max(3 × cycleMs, 2 h)`, 2 h without cycle.
 - `disk`: Sys Admin only, sorted by mount. `mount` = the mount point (Unix, from `FileStore.toString()`) or `C:\`

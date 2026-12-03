@@ -145,7 +145,7 @@ function onRowKey(e: KeyboardEvent, s: DataSource) {
 }
 
 const badge = (s: DataSource) => stateBadge(s.lastRunState)
-const cycle = (s: DataSource) => cycleText(s.cycleMs, t)
+const cycle = (s: DataSource) => cycleText(s.cycleMs, t, locale.value)
 </script>
 
 <template>

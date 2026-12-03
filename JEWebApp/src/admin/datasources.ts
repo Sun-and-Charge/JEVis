@@ -36,12 +36,28 @@ const MINUTE = 60 * SECOND
 const HOUR = 60 * MINUTE
 const DAY = 24 * HOUR
 
-/** The read cycle as text ("alle 15 Minuten", "stündlich", "täglich"); '–' without a cycle. */
-export function cycleText(ms: number | null | undefined, t: T): string {
+/** ms in the unit if that gives at most two decimals, else null */
+function inUnit(ms: number, unit: number): number | null {
+  const v = ms / unit
+  const r = Math.round(v * 100) / 100
+  return Math.abs(v - r) < 1e-9 ? r : null
+}
+
+/**
+ * The read cycle as text ("alle 15 Minuten", "alle 7,5 Minuten", "stündlich", "täglich"); '–' without a cycle.
+ * Whole days, hours or minutes first; then minutes with up to two decimals (450 s → "alle 7,5 Minuten"); else
+ * seconds or ms.
+ */
+export function cycleText(ms: number | null | undefined, t: T, locale = 'de-DE'): string {
   if (typeof ms !== 'number' || !Number.isFinite(ms) || ms <= 0) return '–'
   if (ms % DAY === 0) return t('datasources.cycle.days', { n: ms / DAY }, ms / DAY)
   if (ms % HOUR === 0) return t('datasources.cycle.hours', { n: ms / HOUR }, ms / HOUR)
   if (ms % MINUTE === 0) return t('datasources.cycle.minutes', { n: ms / MINUTE }, ms / MINUTE)
+  const fraction = (key: string, n: number) => t(key, { n: n.toLocaleString(locale, { maximumFractionDigits: 2 }) }, 2)
+  if (ms > MINUTE && ms < DAY) {
+    const m = inUnit(ms, MINUTE)
+    if (m !== null) return fraction('datasources.cycle.minutes', m)
+  }
   if (ms % SECOND === 0) return t('datasources.cycle.seconds', { n: ms / SECOND }, ms / SECOND)
   return t('datasources.cycle.ms', { n: ms }, ms)
 }

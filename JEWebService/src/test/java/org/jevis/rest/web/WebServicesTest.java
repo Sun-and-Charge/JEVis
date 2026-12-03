@@ -361,12 +361,50 @@ public class WebServicesTest {
     }
 
     @Test
-    public void siteManagerSeesServicesReadOnly() throws Exception {
+    public void leftOverServiceObjectIsUnused() throws Exception {
+        env.sysAdmin = true;
+        /* a second JECalc that reports, and a third one silent for 10 days */
+        env.add(170, "JECalc B", "JECalc", SERVICE_DIR);
+        env.sample(170, "Enable", now.minusDays(40), "true");
+        env.sample(170, "Cycle Time", now.minusDays(40), "900000");
+        env.sample(170, "Status", now.minusMinutes(3), "2");
+        env.add(171, "JECalc C", "JECalc", SERVICE_DIR);
+        env.sample(171, "Enable", now.minusDays(40), "true");
+        env.sample(171, "Cycle Time", now.minusDays(40), "900000");
+        env.sample(171, "Status", now.minusDays(10), "1");
+        Map<Long, Object> states = new HashMap<>();
+        for (Map<String, Object> service : list(WebServices.list(ctx).get("services"))) {
+            states.put(((Number) service.get("id")).longValue(), service.get("state"));
+        }
+        assertEquals("RUNNING", states.get(170L));
+        assertEquals("UNUSED", states.get(171L));
+        /* silent for 5 hours only: a real outage, stays SILENT */
+        assertEquals("SILENT", states.get(CALC_SERVICE));
+    }
+
+    @Test
+    public void unusedRule() {
+        long t = now.getMillis(), day = 24 * 3600 * 1000L;
+        assertTrue(WebServices.unused("SILENT", t - 8 * day, true, t));
+        assertTrue(WebServices.unused("SILENT", null, true, t));
+        assertFalse(WebServices.unused("SILENT", t - 6 * day, true, t));
+        assertFalse(WebServices.unused("SILENT", t - 8 * day, false, t));
+        assertFalse(WebServices.unused("STOPPED", t - 8 * day, true, t));
+    }
+
+    @Test
+    public void siteManagerSeesOnlyReadableServicesReadOnly() throws Exception {
+        /* no read right on the service objects: none listed */
         Map<String, Object> result = WebServices.list(ctx);
         assertEquals(false, result.get("canWrite"));
         assertFalse(result.containsKey("disk"));
-        List<Map<String, Object>> services = list(result.get("services"));
-        assertEquals(2, services.size());
+        assertTrue(list(result.get("services")).isEmpty());
+
+        /* read right on one of them (e.g. the collector at the own site): only that one */
+        env.unreadable.remove(CALC_SERVICE);
+        List<Map<String, Object>> services = list(WebServices.list(ctx).get("services"));
+        assertEquals(1, services.size());
+        assertEquals(CALC_SERVICE, ((Number) services.get(0).get("id")).longValue());
         assertFalse(services.get(0).containsKey("versions"));
     }
 

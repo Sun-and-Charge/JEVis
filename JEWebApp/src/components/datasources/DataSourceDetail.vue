@@ -130,7 +130,7 @@ const firstTarget = (x: TargetObject) => x.targets?.find((r) => !r.missing)?.id 
         <dt>{{ t('datasources.col.nextRun') }}</dt>
         <dd>{{ tsText(detail.nextRun, locale) }}</dd>
         <dt>{{ t('datasources.col.cycle') }}</dt>
-        <dd>{{ cycleText(detail.cycleMs, t) }}</dd>
+        <dd>{{ cycleText(detail.cycleMs, t, locale) }}</dd>
         <template v-if="detail.timezone">
           <dt>{{ t('datasources.timezone') }}</dt>
           <dd>{{ detail.timezone }}</dd>

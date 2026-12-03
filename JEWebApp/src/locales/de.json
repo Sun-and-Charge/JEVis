@@ -3983,8 +3983,10 @@
       "idle": "wartet",
       "stopped": "gestoppt",
       "silent": "keine Meldung",
+      "unused": "nicht verwendet",
       "none": "–"
     },
+    "unusedHint": "In dieses Objekt meldet sich seit über 7 Tagen kein Dienst, ein anderes Objekt derselben Art ist aktiv. Vermutlich ein übrig gebliebenes Dienstobjekt.",
     "since": "seit {time}",
     "yes": "ja",
     "no": "nein",

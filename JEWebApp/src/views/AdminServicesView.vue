@@ -135,7 +135,7 @@ async function toggleEnabled(s: Service) {
 function onCycleSaved(s: Service) {
   cycleOf.value = null
   replaceService(s)
-  setNote(s.id, true, t('services.cycleSaved', { name: s.name, cycle: cycleText(s.cycleMs, t) }))
+  setNote(s.id, true, t('services.cycleSaved', { name: s.name, cycle: cycleText(s.cycleMs, t, locale.value) }))
 }
 
 function jump(id: string) {
@@ -145,7 +145,7 @@ function jump(id: string) {
 }
 
 const badge = (s: Service) => serviceBadge(s)
-const cycle = (ms: number | null | undefined) => cycleText(ms, t)
+const cycle = (ms: number | null | undefined) => cycleText(ms, t, locale.value)
 const ts = (v: string | null | undefined) => tsText(v, locale.value)
 const lag = (ms: number | null | undefined) => durationText(ms, t)
 const pctText = (p: number) => p.toLocaleString(locale.value, { maximumFractionDigits: 1 }) + ' %'
@@ -238,7 +238,7 @@ const more = (shown: number, total: number) => (total > shown ? t('services.more
                   <span v-if="s.classLabel || s.className" class="muted obj-recalc-path">{{ s.classLabel || s.className }}</span>
                 </th>
                 <td>
-                  <span class="mod-badge svc-state" :class="badge(s).cls" :data-state="badge(s).key">{{ t('services.state.' + badge(s).key) }}</span>
+                  <span class="mod-badge svc-state" :class="badge(s).cls" :data-state="badge(s).key" :title="badge(s).key === 'unused' ? t('services.unusedHint') : undefined">{{ t('services.state.' + badge(s).key) }}</span>
                   <span v-if="s.stateSince && badge(s).key !== 'none'" class="muted adm-reason-line">{{ t('services.since', { time: ts(s.stateSince) }) }}</span>
                 </td>
                 <td class="nowrap">{{ ts(s.lastReport) }}</td>
