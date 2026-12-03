@@ -433,6 +433,63 @@ public class SampleTable {
     }
 
     /**
+     * Number, first and last time stamp and the smallest and largest numeric value of the samples of an attribute.
+     */
+    public static final class Stats {
+        public final long count;
+        public final DateTime first;
+        public final DateTime last;
+        public final Double min;
+        public final Double max;
+
+        public Stats(long count, DateTime first, DateTime last, Double min, Double max) {
+            this.count = count;
+            this.first = first;
+            this.last = last;
+            this.min = min;
+            this.max = max;
+        }
+    }
+
+    /**
+     * Counts the samples of the given object/attribute in an optional time window with one query (values that are
+     * not numbers count as 0 for min/max).
+     *
+     * @param from  the inclusive start, or {@code null}
+     * @param until the inclusive end, or {@code null}
+     * @throws JEVisException if the query fails
+     */
+    public Stats getStats(long object, String att, DateTime from, DateTime until) throws JEVisException {
+        String sql = String.format("select count(*) as n, min(%1$s) as firstts, max(%1$s) as lastts,"
+                        + " min(%2$s + 0E0) as vmin, max(%2$s + 0E0) as vmax from %3$s where %4$s=? and %5$s=?",
+                COLUMN_TIMESTAMP, COLUMN_VALUE, TABLE, COLUMN_OBJECT, COLUMN_ATTRIBUTE);
+        if (from != null) sql += " and " + COLUMN_TIMESTAMP + ">=?";
+        if (until != null) sql += " and " + COLUMN_TIMESTAMP + "<=?";
+        try (PreparedStatement ps = _connection.getConnection().prepareStatement(sql)) {
+            int pos = 1;
+            ps.setLong(pos++, object);
+            ps.setString(pos++, att);
+            if (from != null) ps.setTimestamp(pos++, new Timestamp(from.getMillis()));
+            if (until != null) ps.setTimestamp(pos, new Timestamp(until.getMillis()));
+            logger.trace("SQL: {}", ps);
+            try (ResultSet rs = ps.executeQuery()) {
+                if (!rs.next() || rs.getLong("n") == 0) return new Stats(0, null, null, null, null);
+                Timestamp first = rs.getTimestamp("firstts");
+                Timestamp last = rs.getTimestamp("lastts");
+                double min = rs.getDouble("vmin");
+                boolean noMin = rs.wasNull();
+                double max = rs.getDouble("vmax");
+                boolean noMax = rs.wasNull();
+                return new Stats(rs.getLong("n"), first != null ? new DateTime(first) : null,
+                        last != null ? new DateTime(last) : null, noMin ? null : min, noMax ? null : max);
+            }
+        } catch (SQLException ex) {
+            logger.error(ex);
+            throw new JEVisException("Error while counting samples", 234237, ex);
+        }
+    }
+
+    /**
      * Deletes all samples for the given object/attribute combination.
      *
      * @param object the owning object ID

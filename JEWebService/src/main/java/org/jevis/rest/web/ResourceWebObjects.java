@@ -191,9 +191,53 @@ public class ResourceWebObjects {
     @Produces(MediaType.APPLICATION_JSON)
     public Response deleteSamples(@Context HttpHeaders headers, @PathParam("id") long id, @PathParam("name") String name,
                                   @QueryParam("ts") String ts, @QueryParam("from") String from, @QueryParam("until") String until,
-                                  @QueryParam("lang") String lang) {
+                                  @QueryParam("dependents") String dependents, @QueryParam("lang") String lang) {
         return run(headers, lang, "delete samples of " + name + " of " + id,
-                (ctx, ds) -> WebObjects.deleteSamples(ctx, id, name, ts, from, until));
+                (ctx, ds) -> WebObjects.deleteSamples(ctx, id, name, ts, from, until, "true".equalsIgnoreCase(dependents)));
+    }
+
+    // ---------------------------------------------------------------- E10.3 calculation output, recalculation, bulk changes
+
+    @PUT
+    @Path("objects/{id}/calculation/output")
+    @Consumes(MediaType.APPLICATION_JSON)
+    @Produces(MediaType.APPLICATION_JSON)
+    public Response setOutput(@Context HttpHeaders headers, @PathParam("id") long id, @QueryParam("lang") String lang, String body) {
+        return run(headers, lang, "set the output of " + id, (ctx, ds) -> WebDataSettings.setOutput(ctx, id, body));
+    }
+
+    @POST
+    @Path("objects/{id}/recalculate/preview")
+    @Consumes(MediaType.APPLICATION_JSON)
+    @Produces(MediaType.APPLICATION_JSON)
+    public Response recalculatePreview(@Context HttpHeaders headers, @PathParam("id") long id, @QueryParam("lang") String lang, String body) {
+        return run(headers, lang, "preview the recalculation of " + id,
+                (ctx, ds) -> WebEdit.Reply.ok(WebDataSettings.recalculatePreview(ctx, id, body)));
+    }
+
+    @POST
+    @Path("objects/{id}/recalculate")
+    @Consumes(MediaType.APPLICATION_JSON)
+    @Produces(MediaType.APPLICATION_JSON)
+    public Response recalculate(@Context HttpHeaders headers, @PathParam("id") long id, @QueryParam("lang") String lang, String body) {
+        return run(headers, lang, "recalculate " + id, (ctx, ds) -> WebDataSettings.recalculate(ctx, id, body));
+    }
+
+    @POST
+    @Path("objects/{id}/bulk/preview")
+    @Consumes(MediaType.APPLICATION_JSON)
+    @Produces(MediaType.APPLICATION_JSON)
+    public Response bulkPreview(@Context HttpHeaders headers, @PathParam("id") long id, @QueryParam("lang") String lang, String body) {
+        return run(headers, lang, "preview a bulk change below " + id,
+                (ctx, ds) -> WebEdit.Reply.ok(WebDataSettings.bulkPreview(ctx, id, body)));
+    }
+
+    @POST
+    @Path("objects/{id}/bulk")
+    @Consumes(MediaType.APPLICATION_JSON)
+    @Produces(MediaType.APPLICATION_JSON)
+    public Response bulk(@Context HttpHeaders headers, @PathParam("id") long id, @QueryParam("lang") String lang, String body) {
+        return run(headers, lang, "apply a bulk change below " + id, (ctx, ds) -> WebDataSettings.bulkApply(ctx, id, body));
     }
 
     @GET

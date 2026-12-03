@@ -2,7 +2,7 @@
 <script setup lang="ts">
 import { computed, onMounted, ref, shallowRef } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { deleteSample, deleteSampleRange, loadSamples, writeAttribute, type AttributeField, type Sample } from '../../api/objects'
+import { deleteSample, deleteSampleRange, loadSamples, writeAttribute, type AttributeField, type DependentsReset, type Sample } from '../../api/objects'
 import type { Version } from '../../api/admin'
 import { draftValue, initialDraft, objectErrorText, samplesOf, SIMPLE_EDITORS, tsText, unitText, valueText, versionOf, type Draft } from '../../admin/objects'
 import { fromDateTimeInput, isoWithOffset, useBusy } from '../../edit/edit'
@@ -49,6 +49,18 @@ const rangeUntil = ref('')
 const rangeProblem = ref<string | null>(null)
 const confirmRange = ref(false)
 const confirmError = ref<string | null>(null)
+/* E10.3: deleting a range of "Value" also resets the derived rows (clean data, calculations) from its start */
+const offerDependents = computed(() => props.field.name === 'Value')
+const withDependents = ref(offerDependents.value)
+
+/** `dependents: {rows, samples}` of the answer of a range delete, null without. */
+function dependentsOf(answer: unknown): DependentsReset | null {
+  const d = answer && typeof answer === 'object' ? (answer as { dependents?: unknown }).dependents : null
+  if (!d || typeof d !== 'object') return null
+  const rows = Number((d as DependentsReset).rows)
+  const count = Number((d as DependentsReset).samples)
+  return Number.isFinite(rows) ? { rows, samples: Number.isFinite(count) ? count : 0 } : null
+}
 
 const title = computed(() => t('objects.historyTitle', { name: props.field.label || props.field.name }))
 /* numbers are shown in the display unit (as the Control Center's sample table) */
@@ -126,9 +138,12 @@ async function doDeleteRange() {
   const until = isoWithOffset(fromDateTimeInput(rangeUntil.value)!)
   await run(async () => {
     try {
-      await deleteSampleRange(auth.http, props.objectId, props.field.name, from, until)
+      const answer = await deleteSampleRange(auth.http, props.objectId, props.field.name, from, until, withDependents.value)
       confirmRange.value = false
-      message.value = t('objects.rangeDeleted')
+      const dep = dependentsOf(answer)
+      message.value = dep
+        ? t('objects.rangeDeletedDependents', { rows: dep.rows, samples: dep.samples.toLocaleString(locale.value) }, dep.rows)
+        : t('objects.rangeDeleted')
       emit('changed')
       await load()
     } catch (e) {
@@ -207,6 +222,10 @@ async function doDeleteRange() {
           </span>
           <button type="button" class="edit-btn is-danger" :disabled="busy" @click="askRange">{{ t('objects.deleteRangeButton') }}</button>
         </div>
+        <label v-if="offerDependents" class="adm-check obj-dependents">
+          <input v-model="withDependents" type="checkbox" :disabled="busy" :aria-describedby="uid + '-deph'" /> {{ t('objects.dependents') }}
+        </label>
+        <p v-if="offerDependents" :id="uid + '-deph'" class="edit-hint">{{ t('objects.dependentsHint') }}</p>
         <p v-if="rangeProblem" class="iso-field-error" role="alert">{{ rangeProblem }}</p>
       </fieldset>
     </template>

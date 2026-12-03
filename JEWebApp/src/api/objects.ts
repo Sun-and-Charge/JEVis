@@ -153,6 +153,29 @@ export interface ObjectInfo extends TreeNode {
   parent?: ObjectRef | null
 }
 
+/** The output of a calculation (E10.3): the target of its first `Output` child. */
+export interface CalculationOutput {
+  id: number
+  attribute?: string | null
+  name: string
+  /** names from the root (list) or text */
+  path?: string[] | string | null
+  className?: string | null
+}
+
+export interface CalculationInfo {
+  output: CalculationOutput | null
+  /** number of Output children (the web edits only the first) */
+  outputs: number
+  canWrite: boolean
+}
+
+/** "Stand" of a data row (E10.3): last "Value" sample, for Clean Data the last raw sample of the parent Data. */
+export interface ProgressInfo {
+  last: string | null
+  raw?: string | null
+}
+
 export interface ObjectDetail {
   object: ObjectInfo
   attributes: AttributeField[]
@@ -163,6 +186,78 @@ export interface ObjectDetail {
   canWrite: boolean
   canDelete: boolean
   canCreate: boolean
+  /** class Calculation (E10.3) */
+  calculation?: CalculationInfo | null
+  /** Data, Clean Data, Math Data, Forecast Data, Calculation (E10.3) */
+  progress?: ProgressInfo | null
+}
+
+/* ---------- E10.3 recalculation and bulk changes ---------- */
+
+export type RecalcRole = 'CLEAN' | 'MATH' | 'FORECAST' | 'CALC_OUTPUT'
+
+export interface RecalcRow {
+  id: number
+  name: string
+  path?: string[] | string | null
+  className?: string | null
+  role: RecalcRole | string
+  /** "Value" samples from `from` (or all) */
+  samples: number
+  first?: string | null
+  last?: string | null
+  /** write right on the row; else `reason` (NO_RIGHT) and the row is skipped */
+  allowed: boolean
+  reason?: string | null
+}
+
+export interface RecalcPreview {
+  from: string | null
+  rows: RecalcRow[]
+  calculations?: { id: number; name: string; enabled?: boolean | null }[]
+}
+
+export interface FailedRow {
+  id: number
+  name: string
+  error?: string | null
+}
+
+export interface RecalcResult {
+  rows: number
+  samples: number
+  failed?: FailedRow[]
+}
+
+export type BulkAction = 'limits' | 'gapFilling' | 'multiplier' | 'unitPeriod' | 'enabled'
+
+export interface BulkRow {
+  id: number
+  name: string
+  path?: string[] | string | null
+  className?: string | null
+  before?: unknown
+  after?: unknown
+  allowed: boolean
+  reason?: string | null
+}
+
+export interface BulkPreview {
+  action: BulkAction | string
+  objects: BulkRow[]
+  count: number
+  allowedCount: number
+}
+
+export interface BulkResult {
+  changed: number
+  failed?: FailedRow[]
+}
+
+/** The dependents reset by "Zeitraum löschen" with `dependents=true`. */
+export interface DependentsReset {
+  rows: number
+  samples: number
 }
 
 export interface Sample {
@@ -355,8 +450,39 @@ export function deleteSample(http: Pick<HttpClient, 'delete'>, id: number, name:
   return http.delete<unknown>(attr(id, name) + '/samples' + query({ ts }))
 }
 
-export function deleteSampleRange(http: Pick<HttpClient, 'delete'>, id: number, name: string, from: string, until: string): Promise<unknown> {
-  return http.delete<unknown>(attr(id, name) + '/samples' + query({ from, until }))
+/** Deletes a time range; `dependents` (attribute "Value") also resets the derived rows from `from` (E10.3). */
+export function deleteSampleRange(http: Pick<HttpClient, 'delete'>, id: number, name: string, from: string, until: string, dependents = false): Promise<unknown> {
+  return http.delete<unknown>(attr(id, name) + '/samples' + query({ from, until, dependents: dependents ? 'true' : null }))
+}
+
+/* ---------- E10.3 calculation output, recalculation, bulk changes ---------- */
+
+/**
+ * Sets the target of the calculation's first Output (`target` "<id>[:<attribute>]") or creates a Data row in the
+ * directory `createIn` and uses it; answers the new GET objects/{id}.
+ */
+export function setCalculationOutput(
+  http: Pick<HttpClient, 'put'>,
+  id: number,
+  body: { target: string; version: Version } | { createIn: number; version: Version },
+): Promise<ObjectDetail> {
+  return http.put<ObjectDetail>(`${BASE}/objects/${id}/calculation/output` + query({}), body)
+}
+
+export function previewRecalculation(http: Pick<HttpClient, 'post'>, id: number, from: string | null): Promise<RecalcPreview> {
+  return http.post<RecalcPreview>(`${BASE}/objects/${id}/recalculate/preview` + query({}), { from })
+}
+
+export function recalculate(http: Pick<HttpClient, 'post'>, id: number, from: string | null): Promise<RecalcResult> {
+  return http.post<RecalcResult>(`${BASE}/objects/${id}/recalculate` + query({}), { from })
+}
+
+export function previewBulk(http: Pick<HttpClient, 'post'>, id: number, action: BulkAction, options: Record<string, unknown>): Promise<BulkPreview> {
+  return http.post<BulkPreview>(`${BASE}/objects/${id}/bulk/preview` + query({}), { action, options })
+}
+
+export function applyBulk(http: Pick<HttpClient, 'post'>, id: number, action: BulkAction, options: Record<string, unknown>): Promise<BulkResult> {
+  return http.post<BulkResult>(`${BASE}/objects/${id}/bulk` + query({}), { action, options })
 }
 
 /* ---------- create, move, delete, link ---------- */

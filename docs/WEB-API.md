@@ -2859,3 +2859,163 @@ and are not listed separately.
   `canCreate`, opened at `openAt`), "Endgültig löschen" after a confirmation naming the number of contained objects.
   After a restore the message links "Im Objektbaum öffnen" → `/app/admin/objects/<id>`; "Zum Papierkorb" of the
   object page opens this tab.
+
+### E10.3 clean data and calculation settings, recalculation, bulk changes (contract, decided 2026-12-02)
+
+User decisions 2026-12-02: dedicated forms instead of JSON text, recalculation with a preview, recalculation needs
+only the **write** right (it deletes only derived values that the services produce again), bulk changes for a subtree
+with a preview. All endpoints below `/web/admin/`, `?lang=` as in E10.2, every write in `user_log`. The Control
+Center keeps its own behaviour.
+
+**Derived rows.** A row is *derived* if it is of class Clean Data, Math Data or Forecast Data, or if it is the output
+target of a calculation (`Output` child of a Calculation, target `"<id>:<attribute>"`, `TargetHelper`). Plain Data
+rows that are not a calculation output (data source channels, manual entry, imports) are never derived; no
+recalculation or dependent reset deletes their values.
+
+#### 1. Clean data form (no API change except validation)
+
+`GET objects/{id}` for class "Clean Data" is unchanged; the web app groups the fields of this class into sections:
+- **Allgemein**: Enabled, Period, Period Alignment, Period Offset, Value is a Quantity, Conversion to Differential,
+  Value Multiplier, Value Offset, Counter Overflow, Reset By Period, Reset Period.
+- **Grenzwerte**: Limits Enabled + Limits Configuration (`schema: limits`).
+- **Delta-Prüfung**: Delta Enabled + Delta Config (`schema: delta`).
+- **Lückenfüllung**: GapFilling Enabled + Gap Filling Config (`schema: gapFilling`).
+- **Alarm**: Alarm Enabled with a link to the alarm settings of the row (E7); Alarm Config / Alarm Log stay there.
+- Everything else under "Weitere Eigenschaften".
+
+The server marks **Period, Conversion to Differential and Value Multiplier** of Clean Data as `validity: AT_DATE`
+(valid-from field, as the CC `TimeStampEditor`); all other attributes are written at now.
+
+Structured editors (web app, used wherever a field has the schema; the JSON value stays the CC format):
+- `limits`: array of two `JsonLimitsConfig` (step 1 = note only, step 2 = substitute via gap filling); the form edits
+  `min`/`max` of both steps as numbers in the unit of "Value" and keeps all other keys unchanged. A single object is
+  read as step 1.
+- `gapFilling`: array of `JsonGapFillingConfig` (usually 2 entries, add/remove allowed, at most 6): `type`
+  (`GapFillingType` without REGRESSION, which the processor does not handle), `boundary` shown in seconds and stored in
+  ms (string), `defaultvalue` (DEFAULT_VALUE only), `referenceperiod` (DAY, WEEK, MONTH, YEAR, ALL),
+  `referenceperiodcount` (1–6) and `bindtospecific` (NONE, WEEKDAY, WEEKOFYEAR, MONTHOFYEAR) for MINIMUM, MAXIMUM,
+  MEDIAN, AVERAGE, DELETE.
+- `delta`: one `JsonDeltaConfig`: `min`/`max` in percent and `maxConfig` as one gap filling entry.
+- A "JSON" toggle shows the raw text (the E10.2 editor) for experts.
+
+Server validation (`validateJson`, 400 `INVALID_VALUE` with the reason) additionally checks: numbers in
+`min`/`max`/`defaultvalue`, `boundary` an integer >= 0, `type`/`referenceperiod`/`bindtospecific` from the lists
+above, `referenceperiodcount` 1–6. Turning Limits/Delta/GapFilling Enabled on while the config has no sample writes
+the CC default config (`createDefaultConfig`) in the same request.
+
+#### 2. Calculation form
+
+`GET objects/{id}` of class "Calculation" additionally has
+`calculation: {output: {id, attribute, name, path, className}|null, outputs: n, canWrite}` (the first `Output` child;
+`outputs` > 1 is shown as a hint, the web edits only the first, as the CC).
+- `PUT objects/{id}/calculation/output` `{target: "<id>[:<attribute>]", version}` sets the target of the first
+  Output child (creates it, named `NameFormatter.createVariableName(target)`, when missing; attribute default "Value";
+  the target must be a Data row the caller can write). `{createIn: <dir id>}` instead of `target` creates a Data row
+  named after the calculation (with Clean Data, period of the inputs) below that directory and uses it (CC
+  `FormulaBox`). Needs write on the calculation and create below the Output's parent; answers the new `GET objects/{id}`.
+- The form shows Enabled, Expression with inputs (E10.2), Output (with "Auswählen"), Static Value, All Zero Value
+  and the remaining attributes.
+
+#### 3. Progress ("Stand")
+
+`GET objects/{id}` for Data, Clean Data, Math Data, Forecast Data and Calculation additionally has
+`progress: {last: <ts of the last "Value" sample; for a calculation of its output target>|null, raw: <ts of the last
+raw sample of the parent Data; Clean Data only>|null}`. The form shows "Letzter Wert: …" and, for Clean Data,
+"Rohdaten bis: …", so a user sees whether a recalculation has finished.
+
+#### 4. Recalculation
+
+- `POST objects/{id}/recalculate/preview` `{from: <ISO date-time>|null}` (`null` = all values) answers
+  `{from, rows: [{id, name, path, className, role: CLEAN|MATH|FORECAST|CALC_OUTPUT, samples, first, last, allowed,
+  reason}], calculations: [{id, name, enabled}]}`.
+  - Start object Data: its derived dependents; Clean/Math/Forecast Data: itself and its dependents; Calculation: its
+    output target(s) and their dependents; a directory is not allowed (400, use bulk changes).
+  - Dependents as `resetDependents` (`CommonMethods.getAllDependentObjects` with the calculation map, chains
+    included), filtered to derived rows, readable and not in the recycle bin.
+  - `samples` = values of "Value" from `from` (or all); rows without values in the range are listed with 0.
+  - `allowed` = write right on the row; else `reason: NO_RIGHT` (the row is skipped on apply).
+- `POST objects/{id}/recalculate` `{from}` answers `{rows: n, samples: n, failed: [{id, name, error}]}`. Deletes the
+  "Value" samples of the allowed rows from `from` (all when null) and, for Math/Forecast Data, trims the "Last Run"
+  samples after `from` (as `CommonMethods.deleteAllSamples`). JEDataProcessor and JECalc continue from the last
+  remaining value in their next cycle (`CleanDataObject.getFirstDate`, `CalcJobFactory.getStartTimeFromOutputs`).
+  Rows are deleted from the end of the chain to the start (outputs of later calculations first) so a service run at
+  the same moment does not keep stale values; `user_log` action `web:admin-recalculate` per row with from and count.
+- The same rule now applies to the automatic dependent reset after manual values, value deletes, the reading review
+  and meter exchanges (`ResourceWebEditValues.resetDependents`): derived rows with **write** right (before: delete
+  right), plain Data rows never.
+- `DELETE objects/{id}/attributes/Value/samples?from=&until=&dependents=true` (history "Zeitraum löschen") also resets
+  the derived dependents from `from` after the delete; the answer gets `dependents: {rows, samples}`.
+
+#### 5. Bulk changes for a subtree
+
+- `POST objects/{id}/bulk/preview` and `POST objects/{id}/bulk` with `{action, options}`; the preview answers
+  `{action, objects: [{id, name, path, className, before, after, allowed, reason}], count, allowedCount}`, the apply
+  `{changed, failed: [{id, name, error}]}`. Affected = the object itself and all descendants (not in the recycle bin)
+  of the classes of the action, at most 5,000 (else 400 `TOO_MANY`); `allowed` = write right. `user_log` per object.
+- Actions (as the CC expert menu "Rekursiv", `TreeHelper`/`DataMethods`):
+  - `limits` (Clean Data): `{mode: "manual", step1Min, step1Max, step2Min, step2Max}` or `{mode: "auto", from, until,
+    minZero (default true), toleranceMin (% default 0), toleranceMax (% default 15)}` (auto: per row from MIN/MAX of
+    "Value" in the range, as `setAutoLimits`); writes Limits Enabled = true and Limits Configuration at now.
+  - `gapFilling` (Clean Data): `{config: [JsonGapFillingConfig]}`; writes GapFilling Enabled = true and the config.
+  - `multiplier` (Clean Data): `{multiplier?, differential?, validFrom}`; writes Value Multiplier / Conversion to
+    Differential at `validFrom` (a sample at exactly that time is replaced).
+  - `unitPeriod` (Data, Clean Data, Base Data, Math Data, String Data): `{unit?, period?, validFrom}`; unit = input and
+    display unit of "Value"; period = the "Period" attribute at `validFrom` (replacing a sample at that time) and the
+    sample rates of "Value".
+  - `enabled` (all classes with an "Enabled" attribute, optionally one class `className`): `{enabled, className?}`;
+    writes Enabled at now.
+- A bulk change does not recalculate; the result hint offers "Neu berechnen" for the start object where it applies.
+
+#### Web app
+
+Form head of Data, Clean Data, Math Data, Forecast Data and Calculation: **Neu berechnen …** (dialog: "Ab" date/time
+or "Alle Werte", preview table with rows, values and skipped rows, "Ausführen"). Directories and other objects with
+children: **Massenänderung …** (choose the action, its form, preview with before → after, "Übernehmen"). History
+"Zeitraum löschen" gets the checkbox "Abhängige Datenreihen neu berechnen" (on by default for "Value").
+
+#### As built (E10.3 server)
+
+Server `WebDataSettings` (calculation block and output, progress, recalculation, bulk changes), `WebDerived` (derived
+rows, dependents, delete order; shared by the object administration and `ResourceWebEditValues.resetDependents`),
+`WebObjects` (validation, default configs, valid-from, `dependents=true`), endpoints in `ResourceWebObjects`; tests
+`WebDataSettingsTest`. JECommons: `SampleTable.getStats` (count, first/last time stamp, min/max in one query).
+
+- Validity: Period, Conversion to Differential and Value Multiplier of class "Clean Data" are `AT_DATE`.
+- Validation: `type`, `referenceperiod`, `bindtospecific` are compared case-insensitively ("Interpolation", "DEFAULT
+  VALUE" are accepted, as stored by older configs); empty values and `NONE` are allowed. The number of gap filling
+  entries is not limited on the server. A single limits object is accepted (step 1).
+- Enabling: the default config is written at the same `from` as the "… Enabled" sample; step names are
+  `newobject.title1/2` in the request language ("Stufe 1", "Level 1").
+- `calculation.output` of an unreadable target: `{id, attribute, name: null, path: [], className: null}`. `path` here
+  and in the recalculation and bulk rows is the list of the readable ancestors' local names (root first, without the
+  object), as in `tree/search`.
+- `PUT …/calculation/output`: `version` is optional (checked when sent, 409 answers `GET objects/{id}`). Errors:
+  `INVALID_VALUE` (not a calculation, target not readable, not a data row, unknown attribute), `RIGHTS` (write on the
+  calculation, the existing Output or the target; create for a new Output or the new Data row), `CLASS_NOT_ALLOWED`
+  (`createIn` not a "Data Directory" or heir), plain 400 if neither `target` nor `createIn`. The Output is renamed to
+  the variable name of the target (`NameFormatter.formatVariableText`, Clean Data → its data row). `createIn`: Data
+  named like the calculation (with its local names), Clean Data child, period = the "Period" of the first input
+  target that has one, else PT15M.
+- Recalculation: a Data row that is itself a calculation output is recalculated with itself (it is derived); Base
+  Data and String Data are treated like Data; every other non-data class answers 400 `NOT_RECALCULABLE` (also
+  directories). The preview lists the rows from the start of the chain to its end (`samples` a number, `first`/`last`
+  ISO or null); `calculations` are those whose outputs are among the rows. The apply skips rows without write right
+  (they are not in `failed`); `rows` = reset rows. `user_log`: `DELETE_SAMPLE <id>:Value|<from or "all"> -> <last
+  ts>|<count>|web:admin-recalculate` per row, the "Last Run" trim separately with the same action. Calculations with
+  several outputs: all outputs count as derived and as dependents.
+- `DELETE …/samples?dependents=true` works for any attribute (the web app uses it for "Value"); the derived dependents
+  with write right are reset from `from` (or `ts`) on like a recalculation (incl. "Last Run"), log action
+  `web:admin-object-samples-reset`.
+- `resetDependents` of E1/E8: `WebEdit.Store.dependents` now returns the derived dependents in delete order
+  (`WebDerived` on the objects of the request, no more `LocalDataSource`); write right per row.
+- Bulk: `before`/`after` are display texts: limits `[off] 1: <min> … <max> | 2: <min> … <max>` (`-` = empty), gap
+  filling `[off] TYPE ≤ <seconds> s; …`, `multiplier <x>, differential <true|false>`, `unit <label>, period <ISO>`,
+  enabled `true`/`false`/`-`. `reason` is `NO_RIGHT` or `NO_VALUES` (auto limits without values in the range).
+  - `limits` manual: a step field that is left out keeps its current value, `null`/`""` clears it; the other keys of
+    existing entries are kept. Auto: step 2 as the CC defaults (factor 2 on min/max, then the tolerances).
+  - `multiplier`: `validFrom` required, at least one of `multiplier`/`differential`. `unitPeriod`: `unit` like `PUT
+    …/settings` (entry of `GET units` or text); `validFrom` required with `period`; `period` also sets both sample
+    rates of "Value". `enabled`: `className` `"All"` or empty = every class.
+  - Apply: objects without write right or without values are reported in `failed` (`error` = the reason). The preview
+    is allowed for API keys, the apply (like the recalculation) is refused (403). `user_log` action
+    `web:admin-bulk-<action>` per written sample (`UPDATE_ATTRIBUTE` for the units).

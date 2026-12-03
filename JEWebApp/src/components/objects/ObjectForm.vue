@@ -2,19 +2,26 @@
 <script setup lang="ts">
 import { computed, onMounted, ref, shallowRef, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { loadObject, uploadAttributeFile, writeAttribute, type AttributeField as Field, type ObjectDetail } from '../../api/objects'
-import { draftValue, initialDraft, isDraftDirty, nodeName, objectErrorText, validFromIso, type Draft } from '../../admin/objects'
+import { loadObject, setCalculationOutput, uploadAttributeFile, writeAttribute, type AttributeField as Field, type ObjectDetail, type TreeNode } from '../../api/objects'
+import { draftValue, initialDraft, isDraftDirty, isObjectDetail, nodeName, objectErrorText, tsText, unitText, validFromIso, type Draft } from '../../admin/objects'
+import { CLEAN_DATA_CLASS, formSections, pathText, RECALC_CLASSES } from '../../admin/cleanData'
 import { useBusy, writeErrorKind } from '../../edit/edit'
 import { useAuthStore } from '../../stores/auth'
+import RowAlarmSettingsDialog from '../alarms/RowAlarmSettingsDialog.vue'
 import AttributeField from './AttributeField.vue'
 import AttributeHistory from './AttributeHistory.vue'
 import AttributeSettingsDialog from './AttributeSettingsDialog.vue'
+import BulkDialog from './BulkDialog.vue'
+import ObjectPickerDialog from './ObjectPickerDialog.vue'
+import RecalcDialog from './RecalcDialog.vue'
 
 /*
  * Generic attribute form of one object (E10.2, GET /web/admin/objects/{id}): all attributes in the order of the class,
  * one editor each. "Speichern" writes only the changed attributes, one request each with the version of that field
  * (a 409 means the field changed meanwhile; the form reloads and keeps the input), files are uploaded; problems and
  * refusals are shown at the attribute. A link shows its target's attributes (`attributesOf`, writes go there).
+ * E10.3: Clean Data in sections (Allgemein, Grenzwerte, Delta-Prüfung, Lückenfüllung, Alarm, Weitere Eigenschaften),
+ * the output of a calculation, the "Stand" of data rows, and "Neu berechnen …" / "Massenänderung …" in the head.
  */
 
 const props = defineProps<{ objectId: number }>()
@@ -47,6 +54,65 @@ const linkMissing = computed(() => detail.value?.object.isLink === true && !deta
 const canWrite = computed(() => (detail.value?.attributesOf ? fields.value.some((f) => !f.readOnly) : detail.value?.canWrite === true))
 const dirtyNames = computed(() => fields.value.filter((f) => drafts.value[f.name] !== undefined && isDraftDirty(f, drafts.value[f.name], locale.value)).map((f) => f.name))
 const dirty = computed(() => dirtyNames.value.length > 0)
+
+/* ---------- E10.3: class, sections, progress, recalculation, bulk changes ---------- */
+/** the class whose attributes are shown (a link: its target's) */
+const className = computed(() => {
+  const d = detail.value
+  if (!d) return null
+  return d.object.isLink ? (d.attributesOf?.jevisClass ?? d.object.link?.jevisClass ?? null) : d.object.jevisClass
+})
+/** the object the attributes belong to (a link: its target) */
+const ownerId = computed(() => detail.value?.attributesOf?.id ?? props.objectId)
+const sections = computed(() => formSections(className.value, fields.value))
+const valueUnit = computed(() => {
+  const v = fields.value.find((f) => f.name === 'Value')
+  return v ? unitText(v.displayUnit) || unitText(v.inputUnit) || null : null
+})
+const progress = computed(() => detail.value?.progress ?? null)
+const canRecalc = computed(() => RECALC_CLASSES.includes(className.value ?? '') && canWrite.value && !linkGone.value && !linkMissing.value)
+const canBulk = computed(() => !!detail.value && !detail.value.object.isLink && detail.value.object.hasChildren)
+const recalcOpen = ref(false)
+const bulkOpen = ref(false)
+const alarmOpen = ref(false)
+const isSectioned = (key: string) => !!key && key !== 'calcMain' && key !== 'calcRest'
+
+function onRecalcFromBulk() {
+  bulkOpen.value = false
+  recalcOpen.value = true
+}
+
+/* the output of a calculation (its first Output child) */
+const calc = computed(() => detail.value?.calculation ?? null)
+const canSetOutput = computed(() => !!calc.value && calc.value.canWrite !== false && canWrite.value)
+const outputPick = ref<null | 'target' | 'directory'>(null)
+const outputInfo = ref<string | null>(null)
+const outputError = ref<string | null>(null)
+const canCreateIn = (n: TreeNode) => n.canCreate
+
+async function setOutput(body: { target: string } | { createIn: number }) {
+  outputPick.value = null
+  outputInfo.value = null
+  outputError.value = null
+  if (!detail.value) return
+  const version = detail.value.version
+  await run(async () => {
+    try {
+      const answer = await setCalculationOutput(auth.http, ownerId.value, { ...body, version })
+      const keep = new Set(dirtyNames.value)
+      if (isObjectDetail(answer)) take(answer, keep)
+      else await load(keep)
+      outputInfo.value = 'createIn' in body ? t('objects.calc.created') : t('objects.calc.outputSet')
+    } catch (e) {
+      outputError.value = objectErrorText(e, t)
+    }
+  })
+}
+
+function onOutputPick(target: { id: number; attribute: string | null }) {
+  if (outputPick.value === 'directory') void setOutput({ createIn: target.id })
+  else void setOutput({ target: target.attribute ? `${target.id}:${target.attribute}` : String(target.id) })
+}
 watch(dirty, (d) => emit('dirty', d), { immediate: true })
 
 /** Takes an object state; drafts of `keep` stay (unsaved input). */
@@ -156,6 +222,10 @@ defineExpose({ dirty, reload: () => load(new Set(dirtyNames.value)), reset })
           <h2>{{ nodeName(detail.object) }}</h2>
           <!-- the actions of the object (the page's toolbar), sticky with the name while the form scrolls -->
           <slot name="actions" />
+          <span v-if="canRecalc || canBulk" class="adm-actions obj-form-extra">
+            <button v-if="canRecalc" type="button" class="edit-btn" data-action="recalc" :disabled="busy" @click="recalcOpen = true">{{ t('objects.recalc.button') }}</button>
+            <button v-if="canBulk" type="button" class="edit-btn" data-action="bulk" :disabled="busy" @click="bulkOpen = true">{{ t('objects.bulk.button') }}</button>
+          </span>
         </div>
         <dl class="edit-facts obj-facts">
           <dt>{{ t('objects.col.class') }}</dt>
@@ -165,6 +235,14 @@ defineExpose({ dirty, reload: () => load(new Set(dirtyNames.value)), reset })
           <template v-if="detail.object.parent">
             <dt>{{ t('objects.col.parent') }}</dt>
             <dd>{{ detail.object.parent.name }}</dd>
+          </template>
+          <template v-if="progress">
+            <dt>{{ t('objects.progressLast') }}</dt>
+            <dd class="obj-progress-last">{{ progress.last ? tsText(progress.last, locale) : t('objects.noValue') }}</dd>
+            <template v-if="className === CLEAN_DATA_CLASS">
+              <dt>{{ t('objects.progressRaw') }}</dt>
+              <dd class="obj-progress-raw">{{ progress.raw ? tsText(progress.raw, locale) : t('objects.noValue') }}</dd>
+            </template>
           </template>
         </dl>
         <p v-if="linkGone" class="obj-link-note is-gone" role="note">
@@ -179,21 +257,51 @@ defineExpose({ dirty, reload: () => load(new Set(dirtyNames.value)), reset })
 
       <form class="obj-attrs" novalidate :aria-label="t('objects.attributes')" @submit.prevent="save">
         <p v-if="!fields.length && !linkGone && !linkMissing" class="muted">{{ t('objects.noAttributes') }}</p>
-        <AttributeField
-          v-for="f in fields"
-          :key="f.name"
-          :field="f"
-          :object-id="objectId"
-          :draft="drafts[f.name]"
-          :valid-from="validFrom[f.name] ?? ''"
-          :disabled="!canWrite || busy"
-          :dirty="dirtyNames.includes(f.name)"
-          :error="errors[f.name]"
-          @update:draft="setDraft(f.name, $event)"
-          @update:valid-from="setValidFrom(f.name, $event)"
-          @history="history = f"
-          @settings="settings = f"
-        />
+        <component
+          :is="isSectioned(s.key) ? 'fieldset' : 'div'"
+          v-for="s in sections"
+          :key="s.key || 'all'"
+          class="obj-section"
+          :class="s.key ? 'obj-section-' + s.key : null"
+          :data-section="s.key || undefined"
+        >
+          <legend v-if="isSectioned(s.key)">{{ t('objects.section.' + s.key) }}</legend>
+          <!-- the output of a calculation (first Output child) -->
+          <template v-if="s.key === 'calcOutput'">
+            <p v-if="calc?.output" class="obj-calc-output">
+              {{ calc.output.name }} <span class="muted">({{ calc.output.id }}{{ calc.output.attribute ? ' · ' + calc.output.attribute : '' }})</span>
+              <span v-if="pathText(calc.output.path)" class="muted obj-recalc-path">{{ pathText(calc.output.path) }}</span>
+            </p>
+            <p v-else class="muted obj-calc-output">{{ t('objects.calc.noOutput') }}</p>
+            <p v-if="(calc?.outputs ?? 0) > 1" class="edit-hint" role="note">{{ t('objects.calc.moreOutputs', { n: calc?.outputs }) }}</p>
+            <p v-if="canSetOutput" class="obj-inline">
+              <button type="button" class="edit-btn is-small" data-action="output" :disabled="busy" @click="outputPick = 'target'">{{ t('objects.choose') }}</button>
+              <button type="button" class="edit-btn is-small" data-action="output-new" :disabled="busy" @click="outputPick = 'directory'">{{ t('objects.calc.createRow') }}</button>
+            </p>
+            <p v-if="outputInfo" class="alert alert-ok edit-result" role="status">{{ outputInfo }}</p>
+            <p v-if="outputError" class="alert alert-error" role="alert">{{ outputError }}</p>
+          </template>
+          <AttributeField
+            v-for="f in s.fields"
+            :key="f.name"
+            :field="f"
+            :object-id="objectId"
+            :draft="drafts[f.name]"
+            :valid-from="validFrom[f.name] ?? ''"
+            :disabled="!canWrite || busy"
+            :dirty="dirtyNames.includes(f.name)"
+            :error="errors[f.name]"
+            :value-unit="valueUnit"
+            @update:draft="setDraft(f.name, $event)"
+            @update:valid-from="setValidFrom(f.name, $event)"
+            @history="history = f"
+            @settings="settings = f"
+          />
+          <p v-if="s.key === 'alarm'" class="obj-inline obj-alarm-link">
+            <button type="button" class="edit-btn is-small" data-action="alarm" @click="alarmOpen = true">{{ t('objects.clean.alarmSettings') }}</button>
+            <span class="edit-hint">{{ t('objects.clean.alarmHint') }}</span>
+          </p>
+        </component>
         <div v-if="canWrite && fields.length" class="obj-form-foot">
           <p v-if="info" class="alert alert-ok edit-result" role="status">{{ info }}</p>
           <p v-if="error" class="alert alert-error edit-error" role="alert">{{ error }}</p>
@@ -223,6 +331,27 @@ defineExpose({ dirty, reload: () => load(new Set(dirtyNames.value)), reset })
       :can-write="canWrite"
       @close="settings = null"
       @saved="settings = null; onHistoryChanged()"
+    />
+    <RecalcDialog v-if="recalcOpen && detail" :object-id="ownerId" :name="nodeName(detail.object)" @close="recalcOpen = false" @done="onHistoryChanged" />
+    <BulkDialog
+      v-if="bulkOpen && detail"
+      :object-id="objectId"
+      :name="nodeName(detail.object)"
+      :can-recalc="canRecalc"
+      @close="bulkOpen = false"
+      @done="onHistoryChanged"
+      @recalc="onRecalcFromBulk"
+    />
+    <RowAlarmSettingsDialog v-if="alarmOpen && detail" :row-id="ownerId" :row-name="nodeName(detail.object)" @close="alarmOpen = false" @saved="onHistoryChanged" />
+    <ObjectPickerDialog
+      v-if="outputPick"
+      :title="outputPick === 'directory' ? t('objects.calc.pickDirectory') : t('objects.calc.pickOutput')"
+      :mode="outputPick === 'directory' ? 'object' : 'attribute'"
+      :open="outputPick === 'target' ? (calc?.output?.id ?? null) : (detail?.object.parent?.id ?? null)"
+      :pickable="outputPick === 'directory' ? canCreateIn : undefined"
+      :hint="outputPick === 'directory' ? t('objects.calc.createHint') : null"
+      @pick="onOutputPick"
+      @close="outputPick = null"
     />
   </div>
 </template>

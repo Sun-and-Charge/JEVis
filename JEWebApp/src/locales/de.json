@@ -3418,7 +3418,9 @@
       "NAME": "Der Name ist nicht zulässig.",
       "INVALID_VALUE": "Der Wert wurde nicht angenommen.",
       "TARGET": "Das Ziel ist nicht vorhanden oder nicht lesbar.",
-      "TOO_LARGE": "Die Datei ist zu groß (höchstens 20 MB)."
+      "TOO_LARGE": "Die Datei ist zu groß (höchstens 20 MB).",
+      "TOO_MANY": "Zu viele Objekte (höchstens 5.000). Bitte wählen Sie einen kleineren Teilbaum.",
+      "NOT_RECALCULABLE": "Dieses Objekt kann nicht neu berechnet werden. Für Ordner verwenden Sie „Massenänderung …“."
     },
     "historyTitle": "Verlauf: {name}",
     "noSamples": "Noch keine Werte.",
@@ -3504,6 +3506,200 @@
     "copied": "Keine Objekte kopiert. | Ein Objekt kopiert. | {n} Objekte kopiert.",
     "deleteQuestion": "„{name}“ mit allem darunter in den Papierkorb legen?",
     "deleted": "„{name}“ liegt jetzt im Papierkorb.",
-    "toRecycle": "Zum Papierkorb"
+    "toRecycle": "Zum Papierkorb",
+    "rangeDeletedDependents": "Die Werte des Zeitraums wurden gelöscht; keine abhängigen Datenreihen betroffen. | Die Werte des Zeitraums wurden gelöscht; eine abhängige Datenreihe ({samples} Werte) wird neu berechnet. | Die Werte des Zeitraums wurden gelöscht; {rows} abhängige Datenreihen ({samples} Werte) werden neu berechnet.",
+    "dependents": "Abhängige Datenreihen neu berechnen",
+    "dependentsHint": "Bereinigte Daten und Berechnungsergebnisse ab „Von“ werden gelöscht und von den Diensten neu berechnet.",
+    "progressLast": "Letzter Wert",
+    "progressRaw": "Rohdaten bis",
+    "section": {
+      "general": "Allgemein",
+      "limits": "Grenzwerte",
+      "delta": "Delta-Prüfung",
+      "gapFilling": "Lückenfüllung",
+      "alarm": "Alarm",
+      "more": "Weitere Eigenschaften",
+      "calcOutput": "Ausgabe"
+    },
+    "clean": {
+      "jsonToggle": "JSON",
+      "noForm": "Diese Konfiguration lässt sich nicht als Formular anzeigen; bitte als JSON bearbeiten.",
+      "stepName": "Stufe {n}",
+      "limitsHint": "Stufe 1 markiert Werte außerhalb der Grenzen nur, Stufe 2 ersetzt sie über die Lückenfüllung. Leer = keine Grenze.",
+      "limitStep1": "Stufe 1 (nur markieren)",
+      "limitStep2": "Stufe 2 (ersetzen)",
+      "min": "Minimum",
+      "max": "Maximum",
+      "gapHint": "Lücken werden der Reihe nach gefüllt: Eintrag 1 für Lücken bis zu seiner Grenze, dann Eintrag 2 usw.",
+      "deltaHint": "Prüft die Änderung zum vorigen Wert in Prozent; Werte mit größerer Änderung werden ersetzt.",
+      "deltaMin": "Minimum (%)",
+      "deltaMax": "Maximum (%)",
+      "deltaSubstitute": "Ersatz",
+      "type": "Art",
+      "unsupportedType": "{type} (nicht unterstützt)",
+      "boundary": "Grenze (Sekunden)",
+      "boundaryHint": "Längste Lücke, die so gefüllt wird (3600 = 1 Stunde).",
+      "defaultValue": "Standardwert",
+      "referencePeriod": "Bezugszeitraum",
+      "referenceCount": "Anzahl Zeiträume",
+      "bindTo": "Bindung an",
+      "addEntry": "Eintrag hinzufügen",
+      "removeEntry": "Entfernen",
+      "removeEntryNamed": "„{name}“ entfernen",
+      "noEntries": "Keine Einträge – Lücken werden nicht gefüllt.",
+      "maxEntries": "Höchstens {max} Einträge.",
+      "alarmSettings": "Alarmeinstellungen …",
+      "alarmHint": "Grenzwerte und Alarmregeln der Datenreihe.",
+      "gapType": {
+        "NONE": "Keine Füllung",
+        "STATIC": "Letzter Wert (statisch)",
+        "INTERPOLATION": "Interpolation",
+        "DEFAULT_VALUE": "Standardwert",
+        "MINIMUM": "Minimum",
+        "MAXIMUM": "Maximum",
+        "MEDIAN": "Median",
+        "AVERAGE": "Mittelwert",
+        "DELETE": "Wert löschen"
+      },
+      "period": {
+        "DAY": "Tag",
+        "WEEK": "Woche",
+        "MONTH": "Monat",
+        "YEAR": "Jahr",
+        "ALL": "Alle Werte"
+      },
+      "bind": {
+        "NONE": "Keine",
+        "WEEKDAY": "Wochentag",
+        "WEEKOFYEAR": "Kalenderwoche",
+        "MONTHOFYEAR": "Monat des Jahres"
+      },
+      "problem": {
+        "shape": "Die Konfiguration hat nicht den erwarteten Aufbau.",
+        "number": "Bitte eine Zahl eingeben ({field}).",
+        "minMax": "Stufe {n}: Das Minimum darf nicht über dem Maximum liegen.",
+        "type": "Eintrag {n}: Die Art „{type}“ wird nicht unterstützt.",
+        "boundary": "Eintrag {n}: Die Grenze muss eine Zahl ab 0 sein.",
+        "defaultValue": "Eintrag {n}: Bitte einen Standardwert eingeben.",
+        "referencePeriod": "Eintrag {n}: Bitte einen Bezugszeitraum wählen.",
+        "count": "Eintrag {n}: Die Anzahl der Zeiträume muss zwischen 1 und 6 liegen.",
+        "bind": "Eintrag {n}: Bitte eine Bindung wählen.",
+        "tooMany": "Höchstens {max} Einträge."
+      }
+    },
+    "calc": {
+      "noOutput": "Keine Ausgabe festgelegt.",
+      "moreOutputs": "Diese Berechnung hat {n} Ausgaben; hier wird nur die erste bearbeitet.",
+      "createRow": "Neue Datenreihe anlegen …",
+      "pickOutput": "Ausgabe auswählen",
+      "pickDirectory": "Ordner für die neue Datenreihe",
+      "createHint": "Die neue Datenreihe erhält den Namen der Berechnung, bereinigte Daten und die Periode der Eingänge.",
+      "outputSet": "Die Ausgabe wurde gesetzt.",
+      "created": "Die Datenreihe wurde angelegt und als Ausgabe gesetzt."
+    },
+    "recalc": {
+      "button": "Neu berechnen …",
+      "title": "„{name}“ neu berechnen",
+      "hint": "Abgeleitete Werte (bereinigte Daten, Berechnungsergebnisse) werden ab dem gewählten Zeitpunkt gelöscht; die Dienste berechnen sie im nächsten Lauf neu. Rohdaten bleiben unverändert.",
+      "range": "Zeitraum",
+      "fromLabel": "Ab",
+      "all": "Alle Werte",
+      "preview": "Vorschau anzeigen",
+      "previewTitle": "Betroffene Datenreihen",
+      "noRows": "Keine abgeleiteten Datenreihen betroffen.",
+      "summary": "{rows} Datenreihen, {samples} Werte werden gelöscht und neu berechnet.",
+      "skippedCount": "keine übersprungen | eine übersprungen | {n} übersprungen",
+      "col": {
+        "row": "Datenreihe",
+        "role": "Rolle",
+        "samples": "Werte",
+        "first": "Erster Wert",
+        "last": "Letzter Wert",
+        "range": "Zeitraum",
+        "state": "Status"
+      },
+      "role": {
+        "CLEAN": "Bereinigte Daten",
+        "MATH": "Math-Daten",
+        "FORECAST": "Prognose",
+        "CALC_OUTPUT": "Ergebnis einer Berechnung"
+      },
+      "reason": {
+        "NO_RIGHT": "Übersprungen: kein Schreibrecht",
+        "NO_VALUES": "Übersprungen: keine Werte im gewählten Zeitraum"
+      },
+      "skipped": "Übersprungen",
+      "willReset": "Wird neu berechnet",
+      "calculations": "Beteiligte Berechnungen",
+      "calcDisabled": "deaktiviert",
+      "until": "bis",
+      "execute": "Ausführen",
+      "running": "Wird ausgeführt …",
+      "resultTitle": "Ergebnis",
+      "result": "{rows} Datenreihen zurückgesetzt, {samples} Werte gelöscht.",
+      "resultHint": "Die Dienste berechnen die Werte im nächsten Lauf neu; den Stand sehen Sie unter „Letzter Wert“.",
+      "failed": "Nicht zurückgesetzt",
+      "problem": {
+        "from": "Bitte „Ab“ angeben oder „Alle Werte“ wählen."
+      }
+    },
+    "bulk": {
+      "button": "Massenänderung …",
+      "title": "Massenänderung: {name}",
+      "hint": "Die Änderung gilt für dieses Objekt und alles darunter. Sie sehen vorher, was sich ändert.",
+      "action": "Änderung",
+      "choice": {
+        "limitsManual": "Grenzwerte (manuell)",
+        "limitsAuto": "Grenzwerte (automatisch)",
+        "gapFilling": "Lückenfüllung",
+        "multiplier": "Faktor / Differenz",
+        "unitPeriod": "Einheit / Periode",
+        "enabled": "Aktivieren / Deaktivieren"
+      },
+      "field": {
+        "step1Min": "Stufe 1 Minimum",
+        "step1Max": "Stufe 1 Maximum",
+        "step2Min": "Stufe 2 Minimum",
+        "step2Max": "Stufe 2 Maximum",
+        "toleranceMin": "Toleranz Minimum (%)",
+        "toleranceMax": "Toleranz Maximum (%)",
+        "minZero": "Minimum nicht unter 0",
+        "multiplier": "Faktor",
+        "differential": "In Differenz umrechnen",
+        "unit": "Einheit",
+        "period": "Periode",
+        "enabled": "Status",
+        "className": "Nur Klasse"
+      },
+      "autoHint": "Die Grenzen werden je Datenreihe aus dem kleinsten und größten Wert des Zeitraums berechnet, erweitert um die Toleranz.",
+      "unitHint": "Die Einheit gilt als Eingabe- und Anzeigeeinheit von „Wert“; die Periode setzt auch die Intervalle.",
+      "periodValidFrom": "Pflicht, wenn die Periode geändert wird.",
+      "emptyUnchanged": "Leer = unverändert",
+      "unchanged": "Unverändert",
+      "enable": "Aktivieren",
+      "disable": "Deaktivieren",
+      "allClasses": "Alle Klassen",
+      "preview": "Vorschau anzeigen",
+      "previewTitle": "Betroffene Objekte",
+      "noObjects": "Keine passenden Objekte gefunden.",
+      "summary": "{n} von {total} Objekten werden geändert.",
+      "col": {
+        "object": "Objekt",
+        "before": "Vorher",
+        "after": "Nachher"
+      },
+      "willChange": "Wird geändert",
+      "apply": "Übernehmen",
+      "resultTitle": "Ergebnis",
+      "result": "Nichts geändert. | Ein Objekt geändert. | {n} Objekte geändert.",
+      "failed": "Nicht geändert",
+      "noRecalc": "Vorhandene Werte werden nicht neu berechnet.",
+      "problem": {
+        "limits": "Bitte mindestens eine Grenze eingeben.",
+        "tolerance": "Die Toleranzen müssen Zahlen ab 0 sein.",
+        "gapFilling": "Bitte mindestens einen Eintrag anlegen.",
+        "nothing": "Bitte mindestens einen Wert angeben."
+      }
+    }
   }
 }

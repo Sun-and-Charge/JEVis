@@ -13,11 +13,16 @@ import ObjectTree from './ObjectTree.vue'
  * search; in attribute mode the attributes of the chosen object follow (default "Value").
  */
 
-const props = withDefaults(defineProps<{ title: string; mode?: 'object' | 'attribute'; selected?: number | null; open?: number | null }>(), {
-  mode: 'object',
-  selected: null,
-  open: null,
-})
+const props = withDefaults(
+  defineProps<{ title: string; mode?: 'object' | 'attribute'; selected?: number | null; open?: number | null; pickable?: (n: TreeNode) => boolean; hint?: string | null }>(),
+  {
+    mode: 'object',
+    selected: null,
+    open: null,
+    pickable: undefined,
+    hint: null,
+  },
+)
 const emit = defineEmits<{ pick: [target: { id: number; name: string; parentName: string | null; attribute: string | null }]; close: [] }>()
 
 const { t } = useI18n()
@@ -56,7 +61,8 @@ function confirm() {
 
 <template>
   <EditDialog :title="title" wide @close="emit('close')">
-    <ObjectTree ref="tree" class="obj-picker-tree" :label="title" :selected="node?.id ?? selected" :open="open" @select="onSelect" />
+    <p v-if="hint" class="edit-hint">{{ hint }}</p>
+    <ObjectTree ref="tree" class="obj-picker-tree" :label="title" :selected="node?.id ?? selected" :open="open" :pickable="pickable" @select="onSelect" />
     <p class="obj-picked" role="status">
       {{ node ? t('objects.picked', { name: nodeName(node), id: node.id }) : t('objects.pickHint') }}
     </p>
