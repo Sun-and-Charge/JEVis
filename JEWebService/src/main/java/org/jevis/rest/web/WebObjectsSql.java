@@ -217,6 +217,11 @@ final class WebObjectsSql implements WebObjects.Env {
     }
 
     @Override
+    public Map<Long, long[]> timeRanges(Collection<Long> ids, String attribute) throws Exception {
+        return ids.isEmpty() ? new HashMap<>() : ds.getSampleTable().getTimeRanges(ids, attribute);
+    }
+
+    @Override
     public Map<Long, String> latestValues(Collection<Long> ids, String attribute) throws Exception {
         Map<Long, String> result = new HashMap<>();
         if (ids.isEmpty()) return result;

@@ -97,6 +97,8 @@ public class ResourceWebNavigation {
             /* E10.4: "Datenquellen" and "CSV-Import" for the same users */
             admin.put("datasources", managesObjects);
             admin.put("import", managesObjects);
+            /* E10.5: "Dienste" for the same users */
+            admin.put("services", managesObjects);
             result.put("admin", admin);
             ResourceWebModules.Lookup lookup = new ResourceWebModules.Lookup(all, readable, parents);
             result.put("modules", ResourceWebModules.moduleCounts(lookup, ResourceWebAlarms.sqlStore(ds),

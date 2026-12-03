@@ -42,6 +42,7 @@ export const router = createRouter({
         { path: 'admin/objects/:id(\\d+)?', name: 'adminObjects', component: () => import('./views/AdminObjectsView.vue') },
         { path: 'admin/datasources/:id(\\d+)?', name: 'adminDataSources', component: () => import('./views/AdminDataSourcesView.vue') },
         { path: 'admin/import', name: 'adminImport', component: () => import('./views/AdminImportView.vue') },
+        { path: 'admin/services', name: 'adminServices', component: () => import('./views/AdminServicesView.vue') },
         { path: 'admin/apikeys', name: 'adminApiKeys', component: () => import('./views/AdminApiKeysView.vue') },
         { path: ':pathMatch(.*)*', name: 'notFound', component: () => import('./views/NotFoundView.vue') },
       ],

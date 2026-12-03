@@ -394,6 +394,11 @@ final class WebDataSources {
 
     /** {@code GET datasources?site=}: the readable data sources (below the site), sorted by path, then name */
     static Map<String, Object> list(WebObjects.Ctx ctx, Long site) throws Exception {
+        return list(ctx, site, null);
+    }
+
+    /** {@link #list(WebObjects.Ctx, Long)} of the sources that pass the filter (null = all; E10.5 site managers) */
+    static Map<String, Object> list(WebObjects.Ctx ctx, Long site, java.util.function.Predicate<JsonObject> filter) throws Exception {
         WebObjects.Env env = ctx.env;
         if (site != null) WebObjects.require(env, site);
         List<JsonObject> sources = new ArrayList<>();
@@ -402,6 +407,7 @@ final class WebDataSources {
             if (WebObjects.deleted(object) || object.getJevisClass() == null) continue;
             if (!sourceClasses.computeIfAbsent(object.getJevisClass(), c -> isDataSource(ctx, c)) || !env.canRead(object)) continue;
             if (site != null && !WebObjects.atOrBelow(env, object.getId(), site)) continue;
+            if (filter != null && !filter.test(object)) continue;
             sources.add(object);
         }
         List<Map<String, Object>> list = new ArrayList<>();

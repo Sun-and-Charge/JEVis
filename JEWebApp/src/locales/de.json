@@ -3062,6 +3062,7 @@
       "adminObjects": "Objekte",
       "adminDataSources": "Datenquellen",
       "adminImport": "CSV-Import",
+      "adminServices": "Dienste",
       "adminApiKeys": "API-Schlüssel"
     },
     "loading": "Wird geladen …",
@@ -3921,6 +3922,110 @@
       "noValue": "Bitte legen Sie mindestens eine Wertspalte fest.",
       "tooManyColumns": "Höchstens {n} Wertspalten pro Import.",
       "noTarget": "Bitte wählen Sie die Datenreihe für die Spalte „{name}“."
+    }
+  },
+  "services": {
+    "hint": "Die Dienste auf dem Server und was in der Datenverarbeitung hängt: Datenquellen, bereinigte Daten, Berechnungen und Berichte.",
+    "refresh": "Aktualisieren",
+    "checkedAt": "Stand: {time}",
+    "checking": "Probleme werden gesucht …",
+    "empty": "Keine Dienste gefunden.",
+    "noProblems": "Keine Probleme",
+    "more": "{shown} von {total} angezeigt.",
+    "tilesLabel": "Übersicht",
+    "tile": {
+      "services": "Dienste",
+      "allOk": "Alles in Ordnung",
+      "withProblem": "{n} mit Problem | {n} mit Problem",
+      "sources": "Datenquellen",
+      "sourcesSub": "{errors} mit Fehler · {overdue} mit überfälligen Kanälen",
+      "cleanData": "Bereinigte Daten",
+      "calculations": "Berechnungen",
+      "reports": "Berichte",
+      "stuck": "{n} hängt | {n} hängen",
+      "late": "{n} verspätet oder fehlgeschlagen | {n} verspätet oder fehlgeschlagen"
+    },
+    "section": {
+      "services": "Dienste",
+      "sources": "Datenquellen mit Problemen",
+      "cleanData": "Bereinigte Daten, die hängen",
+      "calculations": "Berechnungen, die hängen",
+      "reports": "Berichte, die fehlen oder fehlgeschlagen sind",
+      "disk": "Speicherplatz"
+    },
+    "col": {
+      "service": "Dienst",
+      "state": "Zustand",
+      "lastReport": "Letzte Meldung",
+      "cycle": "Zyklus",
+      "threads": "Parallele Abläufe",
+      "enabled": "Aktiv",
+      "actions": "Aktionen",
+      "row": "Datenreihe",
+      "rawLast": "Letzter Rohwert",
+      "cleanLast": "Letzter bereinigter Wert",
+      "lag": "Rückstand",
+      "calculation": "Berechnung",
+      "inputsLast": "Eingänge bis",
+      "outputs": "Ausgänge",
+      "report": "Bericht",
+      "schedule": "Zeitplan",
+      "overdueSince": "Überfällig seit",
+      "lastOutput": "Letzte Ausgabe",
+      "failed": "Fehlgeschlagene Anforderungen",
+      "mount": "Laufwerk",
+      "size": "Größe",
+      "free": "Frei",
+      "freePct": "Frei in %"
+    },
+    "state": {
+      "running": "läuft",
+      "idle": "wartet",
+      "stopped": "gestoppt",
+      "silent": "keine Meldung",
+      "none": "–"
+    },
+    "since": "seit {time}",
+    "yes": "ja",
+    "no": "nein",
+    "enable": "Aktivieren",
+    "disable": "Deaktivieren",
+    "enableOf": "{name} aktivieren",
+    "disableOf": "{name} deaktivieren",
+    "enabledNow": "„{name}“ ist aktiviert.",
+    "disabledNow": "„{name}“ ist deaktiviert.",
+    "changeCycle": "Zyklus ändern …",
+    "changeCycleOf": "Zyklus von {name} ändern",
+    "cycleSaved": "„{name}“ läuft jetzt {cycle}.",
+    "noValues": "noch keine Werte",
+    "noOutput": "noch keine",
+    "requestedAt": "angefordert {time}",
+    "diskHint": "Die Werte gelten für den Rechner, auf dem der Webdienst läuft.",
+    "noDisk": "Keine Laufwerke gefunden.",
+    "diskLow": "wenig Platz",
+    "duration": {
+      "minutes": "{n} Minute | {n} Minuten",
+      "hours": "{n} Stunde | {n} Stunden",
+      "days": "{n} Tag | {n} Tage"
+    },
+    "cycleDialog": {
+      "title": "Zyklus von {name} ändern",
+      "value": "Alle",
+      "unit": "Einheit",
+      "units": {
+        "s": "Sekunden",
+        "min": "Minuten",
+        "h": "Stunden"
+      },
+      "hint": "Erlaubt sind 10 Sekunden bis 7 Tage. Der Dienst übernimmt den neuen Zyklus bei seinem nächsten Lauf.",
+      "problem": {
+        "number": "Bitte geben Sie eine positive Zahl ein.",
+        "range": "Der Zyklus muss zwischen 10 Sekunden und 7 Tagen liegen."
+      }
+    },
+    "error": {
+      "BAD_CYCLE": "Der Zyklus muss zwischen 10 Sekunden und 7 Tagen liegen.",
+      "conflict": "Der Dienst wurde inzwischen geändert. Die Liste ist neu geladen – bitte erneut versuchen."
     }
   }
 }
