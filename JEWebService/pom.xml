@@ -111,6 +111,11 @@
             <groupId>commons-collections</groupId>
             <artifactId>commons-collections</artifactId>
         </dependency>
+        <!-- XLSX import of the web administration (E10.4, Apache 2.0, version of the parent like the XLSX driver) -->
+        <dependency>
+            <groupId>org.apache.poi</groupId>
+            <artifactId>poi-ooxml</artifactId>
+        </dependency>
         <!-- QR codes of the meters in the web app (core only, Apache 2.0, same version as the Control Center) -->
         <dependency>
             <groupId>com.google.zxing</groupId>

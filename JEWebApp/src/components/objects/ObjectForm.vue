@@ -1,6 +1,6 @@
 <!-- SPDX-License-Identifier: GPL-3.0-only · Copyright (C) 2026 Sun and Charge Germany GmbH -->
 <script setup lang="ts">
-import { computed, onMounted, ref, shallowRef, watch } from 'vue'
+import { computed, getCurrentInstance, onMounted, ref, shallowRef, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { loadObject, setCalculationOutput, uploadAttributeFile, writeAttribute, type AttributeField as Field, type ObjectDetail, type TreeNode } from '../../api/objects'
 import { draftValue, initialDraft, isDraftDirty, isObjectDetail, nodeName, objectErrorText, tsText, unitText, validFromIso, type Draft } from '../../admin/objects'
@@ -22,6 +22,7 @@ import RecalcDialog from './RecalcDialog.vue'
  * refusals are shown at the attribute. A link shows its target's attributes (`attributesOf`, writes go there).
  * E10.3: Clean Data in sections (Allgemein, Grenzwerte, Delta-Prüfung, Lückenfüllung, Alarm, Weitere Eigenschaften),
  * the output of a calculation, the "Stand" of data rows, and "Neu berechnen …" / "Massenänderung …" in the head.
+ * E10.4: "Quelle: <channel> (<data source>)" of Data / String Data rows and "CSV importieren …" for Data rows.
  */
 
 const props = defineProps<{ objectId: number }>()
@@ -76,6 +77,13 @@ const recalcOpen = ref(false)
 const bulkOpen = ref(false)
 const alarmOpen = ref(false)
 const isSectioned = (key: string) => !!key && key !== 'calcMain' && key !== 'calcRest'
+
+/* E10.4: the sources of a data row and the CSV import (links only inside the app's router) */
+const appRouter = getCurrentInstance()?.appContext.config.globalProperties.$router as { hasRoute?: (name: string) => boolean } | undefined
+const hasRoute = (name: string) => !!appRouter && typeof appRouter.hasRoute === 'function' && appRouter.hasRoute(name)
+const hasRouter = hasRoute('adminObjects') && hasRoute('adminDataSources')
+const sources = computed(() => (Array.isArray(detail.value?.sources) ? detail.value!.sources! : []))
+const canImport = computed(() => hasRoute('adminImport') && className.value === 'Data' && canWrite.value && !linkGone.value && !linkMissing.value)
 
 function onRecalcFromBulk() {
   bulkOpen.value = false
@@ -222,9 +230,10 @@ defineExpose({ dirty, reload: () => load(new Set(dirtyNames.value)), reset })
           <h2>{{ nodeName(detail.object) }}</h2>
           <!-- the actions of the object (the page's toolbar), sticky with the name while the form scrolls -->
           <slot name="actions" />
-          <span v-if="canRecalc || canBulk" class="adm-actions obj-form-extra">
+          <span v-if="canRecalc || canBulk || canImport" class="adm-actions obj-form-extra">
             <button v-if="canRecalc" type="button" class="edit-btn" data-action="recalc" :disabled="busy" @click="recalcOpen = true">{{ t('objects.recalc.button') }}</button>
             <button v-if="canBulk" type="button" class="edit-btn" data-action="bulk" :disabled="busy" @click="bulkOpen = true">{{ t('objects.bulk.button') }}</button>
+            <RouterLink v-if="canImport" :to="{ name: 'adminImport', query: { row: String(ownerId) } }" class="edit-btn" data-action="import">{{ t('csvImport.fromRow') }}</RouterLink>
           </span>
         </div>
         <dl class="edit-facts obj-facts">
@@ -243,6 +252,20 @@ defineExpose({ dirty, reload: () => load(new Set(dirtyNames.value)), reset })
               <dt>{{ t('objects.progressRaw') }}</dt>
               <dd class="obj-progress-raw">{{ progress.raw ? tsText(progress.raw, locale) : t('objects.noValue') }}</dd>
             </template>
+          </template>
+          <template v-if="sources.length">
+            <dt>{{ t('datasources.sourceLabel') }}</dt>
+            <dd class="obj-sources">
+              <span v-for="src in sources" :key="src.id + '-' + (src.attribute ?? '')" class="obj-source">
+                <RouterLink v-if="hasRouter" :to="{ name: 'adminObjects', params: { id: src.id } }">{{ src.name }}</RouterLink>
+                <template v-else>{{ src.name }}</template>
+                <template v-if="src.dataSource">
+                  (<RouterLink v-if="hasRouter" :to="{ name: 'adminDataSources', params: { id: src.dataSource.id } }">{{ src.dataSource.name }}</RouterLink
+                  ><template v-else>{{ src.dataSource.name }}</template>)
+                </template>
+                <span v-if="src.attribute && src.attribute !== 'Value'" class="muted"> · {{ src.attribute }}</span>
+              </span>
+            </dd>
           </template>
         </dl>
         <p v-if="linkGone" class="obj-link-note is-gone" role="note">

@@ -1,0 +1,216 @@
+<!-- SPDX-License-Identifier: GPL-3.0-only · Copyright (C) 2026 Sun and Charge Germany GmbH -->
+<script setup lang="ts">
+import { computed, onMounted, ref, shallowRef } from 'vue'
+import { useI18n } from 'vue-i18n'
+import { loadDataSource, triggerDataSource, type DataSourceDetail, type NewTargetObjectResult, type TargetObject } from '../../api/datasources'
+import { loadObject, writeAttribute } from '../../api/objects'
+import { channelParents, cycleText, dataSourceErrorText, objectPath, sourceDetailOf, stateBadge, targetField, targetText, targetValue } from '../../admin/datasources'
+import { tsText } from '../../admin/objects'
+import { pathText } from '../../admin/cleanData'
+import { useBusy, writeErrorKind } from '../../edit/edit'
+import { useAuthStore } from '../../stores/auth'
+import ObjectPickerDialog from '../objects/ObjectPickerDialog.vue'
+import NewChannelDialog from './NewChannelDialog.vue'
+
+/*
+ * Detail of a data source (E10.4): its state and the channel ↔ data row mapping — every target object below it
+ * (channels and data points) with its path, its target row(s) (links to the object form), the last readout and
+ * whether it is overdue. "Ziel ändern" picks a new target ("<id>:<attribute>") and writes it with the generic
+ * attribute write; "Neuer Kanal mit Datenreihe …" creates a target object with its data row.
+ */
+
+const props = defineProps<{ sourceId: number }>()
+
+const { t, locale } = useI18n()
+const auth = useAuthStore()
+const { busy, run } = useBusy()
+
+const detail = shallowRef<DataSourceDetail | null>(null)
+const state = ref<'loading' | 'ready' | 'error' | 'notFound'>('loading')
+const message = ref<string | null>(null)
+const error = ref<string | null>(null)
+const picking = shallowRef<TargetObject | null>(null)
+const creating = ref(false)
+
+async function load() {
+  if (!detail.value) state.value = 'loading'
+  try {
+    const d = sourceDetailOf(await loadDataSource(auth.http, props.sourceId))
+    if (!d) throw new Error('no source')
+    detail.value = d
+    state.value = 'ready'
+  } catch (e) {
+    const kind = writeErrorKind(e)
+    if (kind === 'notFound' || kind === 'forbidden') state.value = 'notFound'
+    else if (!detail.value) state.value = 'error'
+  }
+}
+onMounted(load)
+
+const badge = computed(() => stateBadge(detail.value?.lastRunState))
+const parents = computed(() => (detail.value ? channelParents(detail.value) : []))
+const canCreate = computed(() => detail.value?.canWrite === true)
+
+async function trigger() {
+  message.value = null
+  error.value = null
+  await run(async () => {
+    try {
+      await triggerDataSource(auth.http, props.sourceId)
+      message.value = t('datasources.triggered')
+    } catch (e) {
+      error.value = dataSourceErrorText(e, t)
+    }
+  })
+}
+
+/** "Ziel ändern": the target attribute of the object with its version, written with the generic attribute write. */
+async function setTarget(x: TargetObject, pick: { id: number; attribute: string | null }) {
+  picking.value = null
+  message.value = null
+  error.value = null
+  await run(async () => {
+    try {
+      const d = await loadObject(auth.http, x.id)
+      const field = targetField(d.attributes, x.targetAttribute)
+      if (!field) {
+        error.value = t('datasources.noTargetAttribute', { name: x.name })
+        return
+      }
+      await writeAttribute(auth.http, x.id, field.name, { value: targetValue(field, pick), version: field.version ?? null })
+      message.value = t('datasources.targetSet', { name: x.name })
+    } catch (e) {
+      error.value = dataSourceErrorText(e, t)
+    }
+    await load()
+  })
+}
+
+function onCreated(result: NewTargetObjectResult) {
+  creating.value = false
+  error.value = null
+  message.value = t('datasources.channelCreated', { name: result.object?.name ?? '', row: result.row?.name ?? '' })
+  void load()
+}
+
+const firstTarget = (x: TargetObject) => x.targets?.find((r) => !r.missing)?.id ?? null
+</script>
+
+<template>
+  <div class="ds-detail">
+    <p class="ds-back"><RouterLink :to="{ name: 'adminDataSources' }" class="btn-link">← {{ t('datasources.back') }}</RouterLink></p>
+    <p v-if="state === 'loading'" class="muted" role="status">{{ t('admin.loading') }}</p>
+    <p v-else-if="state === 'notFound'" class="alert alert-error" role="alert">{{ t('datasources.notFound') }}</p>
+    <div v-else-if="state === 'error'" class="alert alert-error" role="alert">
+      {{ t('modules.loadError') }} <button type="button" class="btn-link" @click="load">{{ t('modules.retry') }}</button>
+    </div>
+    <template v-else-if="detail">
+      <div class="mod-head">
+        <h1 id="ds-title">{{ detail.name }}</h1>
+        <span class="adm-actions">
+          <button v-if="detail.canWrite && detail.hasManualTrigger" type="button" class="edit-btn" data-action="trigger" :disabled="busy" @click="trigger">{{ t('datasources.trigger') }}</button>
+          <button v-if="canCreate" type="button" class="btn btn-primary" data-action="new-channel" :disabled="busy" @click="creating = true">{{ t('datasources.newChannel') }}</button>
+          <RouterLink :to="{ name: 'adminObjects', params: { id: detail.id } }" class="edit-btn" data-action="open">{{ t('datasources.open') }}</RouterLink>
+        </span>
+      </div>
+      <dl class="edit-facts obj-facts ds-facts">
+        <dt>{{ t('datasources.col.type') }}</dt>
+        <dd>{{ detail.classLabel || detail.className }}</dd>
+        <template v-if="pathText(detail.path)">
+          <dt>{{ t('datasources.col.path') }}</dt>
+          <dd>{{ pathText(detail.path) }}</dd>
+        </template>
+        <dt>{{ t('datasources.col.state') }}</dt>
+        <dd>
+          <span class="mod-badge ds-state" :class="badge.cls" :data-state="badge.key">{{ t('datasources.state.' + badge.key) }}</span>
+          <span v-if="detail.enabled === false" class="mod-badge adm-badge is-unknown">{{ t('datasources.disabled') }}</span>
+        </dd>
+        <dt>{{ t('datasources.col.lastRun') }}</dt>
+        <dd>{{ tsText(detail.lastRun, locale) }}</dd>
+        <dt>{{ t('datasources.col.nextRun') }}</dt>
+        <dd>{{ tsText(detail.nextRun, locale) }}</dd>
+        <dt>{{ t('datasources.col.cycle') }}</dt>
+        <dd>{{ cycleText(detail.cycleMs, t) }}</dd>
+        <template v-if="detail.timezone">
+          <dt>{{ t('datasources.timezone') }}</dt>
+          <dd>{{ detail.timezone }}</dd>
+        </template>
+      </dl>
+      <p v-if="badge.key === 'error' && detail.lastRunMessage" class="alert alert-error ds-error" role="note">{{ detail.lastRunMessage }}</p>
+      <p v-if="message" class="alert alert-ok edit-result" role="status">{{ message }}</p>
+      <p v-if="error" class="alert alert-error" role="alert">{{ error }}</p>
+
+      <h2 class="adm-subtitle">{{ t('datasources.channels') }}</h2>
+      <p v-if="!detail.targets.length" class="muted">{{ t('datasources.noChannels') }}</p>
+      <div v-else class="mod-table-wrap">
+        <table class="mod-table ds-channel-table">
+          <caption class="visually-hidden">{{ t('datasources.channelsOf', { name: detail.name }) }}</caption>
+          <thead>
+            <tr>
+              <th scope="col">{{ t('datasources.col.object') }}</th>
+              <th scope="col">{{ t('datasources.col.path') }}</th>
+              <th scope="col">{{ t('datasources.col.target') }}</th>
+              <th scope="col">{{ t('datasources.col.lastReadout') }}</th>
+              <th scope="col">{{ t('datasources.col.overdue') }}</th>
+              <th scope="col"><span class="visually-hidden">{{ t('datasources.col.actions') }}</span></th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr v-for="x in detail.targets" :key="x.id" class="mod-row" :data-id="x.id">
+              <th scope="row">
+                <RouterLink :to="{ name: 'adminObjects', params: { id: x.id } }">{{ x.name }}</RouterLink>
+                <span class="muted adm-reason-line">{{ x.classLabel || x.className }}</span>
+              </th>
+              <td>{{ objectPath(x) || '–' }}</td>
+              <td class="ds-targets">
+                <span v-if="!x.targets?.length" class="ds-without">{{ t('datasources.noTarget') }}</span>
+                <ul v-else class="ds-target-list">
+                  <li v-for="(r, i) in x.targets" :key="i">
+                    <span v-if="r.missing" class="iso-field-error">{{ t('datasources.targetMissing', { id: r.id }) }}</span>
+                    <template v-else>
+                      <RouterLink :to="{ name: 'adminObjects', params: { id: r.id } }">{{ targetText(r) }}</RouterLink>
+                      <span v-if="pathText(r.path)" class="muted obj-recalc-path">{{ pathText(r.path) }}</span>
+                    </template>
+                  </li>
+                </ul>
+              </td>
+              <td class="nowrap">
+                {{ x.lastReadout ? tsText(x.lastReadout, locale) : '–' }}
+                <span v-if="x.channel && x.channel.id !== x.id" class="muted adm-reason-line">{{ t('datasources.readoutOf', { name: x.channel.name }) }}</span>
+              </td>
+              <td>
+                <span v-if="x.overdue" class="mod-badge is-overdue ds-overdue-badge">{{ t('datasources.overdue') }}</span>
+                <span v-else class="muted">{{ t('admin.no') }}</span>
+              </td>
+              <td>
+                <button
+                  v-if="x.canWrite"
+                  type="button"
+                  class="edit-btn is-small"
+                  data-action="target"
+                  :disabled="busy"
+                  :aria-label="t('datasources.changeTargetOf', { name: x.name })"
+                  @click="picking = x"
+                >
+                  {{ t('datasources.changeTarget') }}
+                </button>
+              </td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </template>
+
+    <ObjectPickerDialog
+      v-if="picking"
+      :title="t('datasources.pickTarget', { name: picking.name })"
+      mode="attribute"
+      :open="firstTarget(picking)"
+      :selected="firstTarget(picking)"
+      :hint="(picking.targets?.length ?? 0) > 1 ? t('datasources.replaceTargets') : null"
+      @pick="setTarget(picking!, $event)"
+      @close="picking = null"
+    />
+    <NewChannelDialog v-if="creating && detail" :source="{ id: detail.id, name: detail.name }" :parents="parents" @close="creating = false" @created="onCreated" />
+  </div>
+</template>

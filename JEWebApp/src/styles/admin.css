@@ -92,7 +92,8 @@ tr.adm-readonly td {
 }
 
 /* checkboxes inside .edit-field must not take the full width of text inputs */
-.adm-check input[type='checkbox'] {
+.adm-check input[type='checkbox'],
+.adm-check input[type='radio'] {
   width: auto;
   flex: 0 0 auto;
   margin: 0;

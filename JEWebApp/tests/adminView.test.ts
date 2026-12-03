@@ -105,7 +105,7 @@ describe('navigation group "Verwaltung"', () => {
     const get = api({ '/web/admin/scope': scopeAnswer, '/web/analyses/directories': [] })
     const auth = useAuthStore()
     Object.assign(auth.http, { get })
-    const router = createRouter({ history: createMemoryHistory(), routes: [{ path: '/:p(.*)*', name: 'home', component: Stub }, ...['adminUsers', 'adminGroups', 'adminSharing', 'adminRights', 'adminObjects', 'adminApiKeys', 'dashboard'].map((n) => ({ path: '/' + n, name: n, component: Stub }))] })
+    const router = createRouter({ history: createMemoryHistory(), routes: [{ path: '/:p(.*)*', name: 'home', component: Stub }, ...['adminUsers', 'adminGroups', 'adminSharing', 'adminRights', 'adminObjects', 'adminDataSources', 'adminImport', 'adminApiKeys', 'dashboard'].map((n) => ({ path: '/' + n, name: n, component: Stub }))] })
     await router.push('/')
     const w = mount(SideNav, { props: { rail: false }, global: { plugins: [router, i18n] } })
     mounted.push(w)
@@ -119,7 +119,7 @@ describe('navigation group "Verwaltung"', () => {
     expect(btn.exists()).toBe(true)
     await btn.trigger('click')
     const items = w.findAll('#nav-group-admin a').map((a) => a.text())
-    expect(items).toEqual(['Benutzer', 'Gruppen', 'Freigaben', 'Wer darf was?', 'Objekte'])
+    expect(items).toEqual(['Benutzer', 'Gruppen', 'Freigaben', 'Wer darf was?', 'Objekte', 'Datenquellen', 'CSV-Import'])
   })
 
   it('offers API keys to Sys Admins', async () => {

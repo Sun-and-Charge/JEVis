@@ -190,6 +190,21 @@ export interface ObjectDetail {
   calculation?: CalculationInfo | null
   /** Data, Clean Data, Math Data, Forecast Data, Calculation (E10.3) */
   progress?: ProgressInfo | null
+  /** Data and String Data (E10.4): the target objects (channels, data points) that write into this row */
+  sources?: RowSource[] | null
+}
+
+/** A target object whose target references a data row (E10.4, `sources` of GET objects/{id}). */
+export interface RowSource {
+  id: number
+  name: string
+  className?: string | null
+  classLabel?: string | null
+  dataSource?: { id: number; name: string } | null
+  /** the referenced attribute of the row */
+  attribute?: string | null
+  /** the target attribute of the source object */
+  targetAttribute?: string | null
 }
 
 /* ---------- E10.3 recalculation and bulk changes ---------- */
@@ -236,6 +251,8 @@ export interface BulkRow {
   name: string
   path?: string[] | string | null
   className?: string | null
+  /** class name in the user's language */
+  classLabel?: string | null
   before?: unknown
   after?: unknown
   allowed: boolean
@@ -346,6 +363,11 @@ let language: string | null = null
  */
 export function setObjectsLanguage(lang: string | null): void {
   language = lang || null
+}
+
+/** Query of a /web/admin request with the language (`lang`) appended; also used by api/datasources. */
+export function adminQuery(params: Record<string, string | number | null | undefined>): string {
+  return query(params)
 }
 
 function query(params: Record<string, string | number | null | undefined>): string {

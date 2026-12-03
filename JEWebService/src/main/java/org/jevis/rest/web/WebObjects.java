@@ -233,6 +233,15 @@ final class WebObjects {
             return result;
         }
 
+        /** E10.4: the time stamps (ms) of the samples in the frame (both inclusive, null = open) */
+        default Set<Long> timestamps(long id, String attribute, DateTime from, DateTime until) throws Exception {
+            Set<Long> result = new HashSet<>();
+            List<JsonSample> list = samples(id, attribute, from, until, Long.MAX_VALUE);
+            if (list == null) return result;
+            for (JsonSample sample : list) result.add(JsonFactory.sampleDTF.parseDateTime(sample.getTs()).getMillis());
+            return result;
+        }
+
         /** releases the data source of a job */
         default void close() {
         }
@@ -739,6 +748,8 @@ final class WebObjects {
         result.put("canCreate", env.canCreate(object, null));
         /* E10.3: calculation output and progress of data rows */
         WebDataSettings.addBlocks(ctx, form, result);
+        /* E10.4: the data source channels that write into a data row */
+        WebDataSources.addBlocks(ctx, form, result);
         return result;
     }
 

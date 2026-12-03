@@ -269,7 +269,7 @@ const offerRecalc = computed(() => props.canRecalc === true && !!result.value?.c
                     {{ o.name }} <span class="muted">({{ o.id }})</span>
                     <span v-if="pathText(o.path)" class="muted obj-recalc-path" :title="pathText(o.path)">{{ shortPathText(o.path) }}</span>
                   </th>
-                  <td>{{ o.className ?? '' }}</td>
+                  <td>{{ o.classLabel || o.className || '' }}</td>
                   <td>{{ valueText(o.before) }}</td>
                   <td>{{ valueText(o.after) }}</td>
                   <td>{{ o.allowed ? t('objects.bulk.willChange') : reasonText(o.reason) }}</td>

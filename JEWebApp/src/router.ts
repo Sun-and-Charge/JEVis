@@ -40,6 +40,8 @@ export const router = createRouter({
         { path: 'admin/sharing', name: 'adminSharing', component: () => import('./views/AdminSharingView.vue') },
         { path: 'admin/rights', name: 'adminRights', component: () => import('./views/AdminRightsView.vue') },
         { path: 'admin/objects/:id(\\d+)?', name: 'adminObjects', component: () => import('./views/AdminObjectsView.vue') },
+        { path: 'admin/datasources/:id(\\d+)?', name: 'adminDataSources', component: () => import('./views/AdminDataSourcesView.vue') },
+        { path: 'admin/import', name: 'adminImport', component: () => import('./views/AdminImportView.vue') },
         { path: 'admin/apikeys', name: 'adminApiKeys', component: () => import('./views/AdminApiKeysView.vue') },
         { path: ':pathMatch(.*)*', name: 'notFound', component: () => import('./views/NotFoundView.vue') },
       ],

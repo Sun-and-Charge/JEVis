@@ -80,10 +80,11 @@ export function visibleModules(counts: ModuleCounts): MenuModule[] {
 /*
  * E10.1 "Verwaltung": administration pages, shown below the module groups for Sys Admins and site managers (GET
  * /web/admin/scope). "API-Schlüssel" only for Sys Admins. E10.2 "Objekte" (object tree) for the same users
- * (`admin.objects` = Sys Admin or `canManage` on a site). The route name of a page is its key.
+ * (`admin.objects` = Sys Admin or `canManage` on a site), E10.4 "Datenquellen" and "CSV-Import" likewise. The route
+ * name of a page is its key.
  */
-export type AdminPageKey = 'adminUsers' | 'adminGroups' | 'adminSharing' | 'adminRights' | 'adminObjects' | 'adminApiKeys'
-export const ADMIN_PAGES: readonly AdminPageKey[] = ['adminUsers', 'adminGroups', 'adminSharing', 'adminRights', 'adminObjects', 'adminApiKeys']
+export type AdminPageKey = 'adminUsers' | 'adminGroups' | 'adminSharing' | 'adminRights' | 'adminObjects' | 'adminDataSources' | 'adminImport' | 'adminApiKeys'
+export const ADMIN_PAGES: readonly AdminPageKey[] = ['adminUsers', 'adminGroups', 'adminSharing', 'adminRights', 'adminObjects', 'adminDataSources', 'adminImport', 'adminApiKeys']
 
 /** The administration pages the user gets: none without administration, API keys only for Sys Admins. */
 export function adminPages(visible: boolean, sysAdmin: boolean): AdminPageKey[] {
