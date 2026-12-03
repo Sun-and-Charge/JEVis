@@ -20,8 +20,7 @@
  */
 package org.jevis.jeconfig.application.jevistree;
 
-import com.jfoenix.controls.*;
-import com.sun.javafx.scene.control.skin.VirtualFlow;
+import org.jevis.jeconfig.application.control.TimePicker;
 import javafx.application.Platform;
 import javafx.collections.FXCollections;
 import javafx.collections.ObservableList;
@@ -113,6 +112,26 @@ public class TreeHelper {
      *
      * @param tree
      */
+    /**
+     * Confirmation before a recursive action (J25.5, docs/DESIGN-CC.md): "Anwenden", or a red "Löschen" for the
+     * delete actions; check the result with {@link #confirmed(ButtonType)}.
+     */
+    private static org.jevis.jeconfig.application.ui.SucDialog<ButtonType> confirmation(String title, boolean destructive) {
+        org.jevis.jeconfig.application.ui.SucDialog<ButtonType> dialog = new org.jevis.jeconfig.application.ui.SucDialog<>(title, null,
+                org.jevis.jeconfig.application.ui.SucDialog.Size.M);
+        if (destructive) {
+            dialog.addDestructive(new ButtonType(org.jevis.jeconfig.application.navigation.PluginSidebar.text("dialog.ui.delete", "Löschen", "Delete"), javafx.scene.control.ButtonBar.ButtonData.OTHER));
+        } else {
+            dialog.addPrimary(org.jevis.jeconfig.application.navigation.PluginSidebar.text("dialog.ui.apply", "Anwenden", "Apply"));
+        }
+        dialog.addCancel();
+        return dialog;
+    }
+
+    private static boolean confirmed(ButtonType buttonType) {
+        return buttonType != null && buttonType.getButtonData() != javafx.scene.control.ButtonBar.ButtonData.CANCEL_CLOSE;
+    }
+
     public static void EventDelete(JEVisTree tree, boolean deleteforever) {
         logger.debug("EventDelete");
         if (!tree.getSelectionModel().getSelectedItems().isEmpty()) {
@@ -125,14 +144,27 @@ public class TreeHelper {
             try {
 
 
-                Alert alert = new Alert(AlertType.CONFIRMATION);
-                alert.setTitle(I18n.getInstance().getString("jevistree.dialog.delete.title"));
-                alert.setHeaderText(null);
-                alert.setContentText(question);
-                TopMenu.applyActiveTheme(alert.getDialogPane().getScene());
-
-                alert.showAndWait().ifPresent(buttonType -> {
-                    if (buttonType.equals(ButtonType.OK)) {
+                /* J25.5: the question names the object (or the number), the text says where it goes */
+                String deleteQuestion = items.size() == 1
+                        ? String.format(org.jevis.jeconfig.application.navigation.PluginSidebar.text("jevistree.delete.question.one", "„%s“ löschen?", "Delete “%s”?"), items.get(0).getValue().getJEVisObject().getName())
+                        : String.format(org.jevis.jeconfig.application.navigation.PluginSidebar.text("jevistree.delete.question.many", "%s Objekte löschen?", "Delete %s objects?"), items.size());
+                String deleteConsequence = items.size() == 1
+                        ? (deleteforever
+                        ? org.jevis.jeconfig.application.navigation.PluginSidebar.text("jevistree.delete.forever.one", "Das Objekt und alle Unterobjekte werden mit ihren Daten endgültig gelöscht. Das kann nicht rückgängig gemacht werden.",
+                        "The object and all objects below it are deleted with their data for good. This cannot be undone.")
+                        : org.jevis.jeconfig.application.navigation.PluginSidebar.text("jevistree.delete.recyclebin.one", "Das Objekt kommt mit allen Unterobjekten in den Papierkorb und lässt sich von dort wiederherstellen.",
+                        "The object and all objects below it move to the recycle bin and can be restored from there."))
+                        : (deleteforever
+                        ? org.jevis.jeconfig.application.navigation.PluginSidebar.text("jevistree.delete.forever", "Die Objekte und alle Unterobjekte werden mit ihren Daten endgültig gelöscht. Das kann nicht rückgängig gemacht werden.",
+                        "The objects and all objects below them are deleted with their data for good. This cannot be undone.")
+                        : org.jevis.jeconfig.application.navigation.PluginSidebar.text("jevistree.delete.recyclebin", "Die Objekte kommen mit allen Unterobjekten in den Papierkorb und lassen sich von dort wiederherstellen.",
+                        "The objects and all objects below them move to the recycle bin and can be restored from there."))
+                        + (items.size() > 1 ? "\n\n" + question.substring(question.indexOf("\n\n") + 2).trim() : "");
+                boolean deleteConfirmed = org.jevis.jeconfig.application.ui.Confirm.ask(deleteQuestion, deleteConsequence,
+                        deleteforever ? org.jevis.jeconfig.application.navigation.PluginSidebar.text("jevistree.delete.forever.action", "Endgültig löschen", "Delete for good")
+                                : org.jevis.jeconfig.application.navigation.PluginSidebar.text("dialog.ui.delete", "Löschen", "Delete"), true);
+                java.util.Optional.of(deleteConfirmed).ifPresent(confirmed -> {
+                    if (confirmed) {
                         Task<Void> delete = new Task<Void>() {
                             @Override
                             protected Void call() throws Exception {
@@ -149,10 +181,7 @@ public class TreeHelper {
                                             object.getDataSource().deleteObject(id, deleteforever);
                                         } else {
                                             Platform.runLater(() -> {
-                                                Alert alert1 = new Alert(AlertType.WARNING, I18n.getInstance().getString("dialog.warning.title"));
-                                                alert1.setContentText(I18n.getInstance().getString("dialog.warning.notallowed"));
-                                                TopMenu.applyActiveTheme(alert1.getDialogPane().getScene());
-                                                alert1.showAndWait();
+                                                org.jevis.jeconfig.application.ui.Notify.error(org.jevis.jeconfig.application.navigation.PluginSidebar.text("jevistree.notallowed", "Dafür fehlt die Berechtigung. Eine Administratorin oder einen Administrator um Schreibrechte bitten.", "You do not have permission for this. Ask an administrator for write access."));
                                             });
                                         }
                                     }
@@ -222,12 +251,8 @@ public class TreeHelper {
                     } catch (Exception ex) {
                         logger.error("Could not restore {}", object, ex);
                         Platform.runLater(() -> {
-                            Alert alert = new Alert(AlertType.WARNING);
-                            alert.setTitle(I18n.getInstance().getString("jevistree.dialog.restore.error.title"));
-                            alert.setHeaderText(object.getName());
-                            alert.setContentText(I18n.getInstance().getString("jevistree.dialog.restore.error.message"));
-                            TopMenu.applyActiveTheme(alert.getDialogPane().getScene());
-                            alert.showAndWait();
+                            org.jevis.jeconfig.application.ui.Notify.error(object.getName() + ": "
+                                    + I18n.getInstance().getString("jevistree.dialog.restore.error.message"));
                         });
                     }
                 }
@@ -247,12 +272,9 @@ public class TreeHelper {
             if (count == 0) {
                 return;
             }
-            Alert alert = new Alert(AlertType.CONFIRMATION);
-            alert.setTitle(I18n.getInstance().getString("jevistree.dialog.emptybin.title"));
-            alert.setHeaderText(null);
-            alert.setContentText(I18n.getInstance().getString("jevistree.dialog.emptybin.message", count));
-            TopMenu.applyActiveTheme(alert.getDialogPane().getScene());
-            if (!alert.showAndWait().filter(ButtonType.OK::equals).isPresent()) {
+            if (!org.jevis.jeconfig.application.ui.Confirm.ask(org.jevis.jeconfig.application.navigation.PluginSidebar.text("jevistree.emptybin.question", "Papierkorb leeren?", "Empty the recycle bin?"),
+                    I18n.getInstance().getString("jevistree.dialog.emptybin.message", count),
+                    org.jevis.jeconfig.application.navigation.PluginSidebar.text("jevistree.delete.forever.action", "Endgültig löschen", "Delete for good"), true)) {
                 return;
             }
 
@@ -291,8 +313,7 @@ public class TreeHelper {
 
                 if (tree.getJEVisDataSource().getCurrentUser().canWrite(items.get(0).getValue().getJEVisObject().getID())) {
 
-                    Alert alert = new Alert(AlertType.CONFIRMATION);
-                    alert.setTitle(I18n.getInstance().getString("jevistree.dialog.deleteCleanAndRaw.title"));
+                    org.jevis.jeconfig.application.ui.SucDialog<ButtonType> alert = confirmation(I18n.getInstance().getString("jevistree.dialog.deleteCleanAndRaw.title"), true);
                     alert.setHeaderText(null);
                     alert.setContentText(question);
                     TopMenu.applyActiveTheme(alert.getDialogPane().getScene());
@@ -307,8 +328,8 @@ public class TreeHelper {
                     rawData.setSelected(false);
 
                     Label dateLabelFrom = new Label(I18n.getInstance().getString("tree.treehelper.from"));
-                    JFXDatePicker datePickerFrom = new JFXDatePicker();
-                    JFXTimePicker timePickerFrom = new JFXTimePicker();
+                    DatePicker datePickerFrom = new DatePicker();
+                    TimePicker timePickerFrom = new TimePicker();
                     timePickerFrom.set24HourView(true);
                     timePickerFrom.setConverter(new LocalTimeStringConverter(FormatStyle.SHORT));
                     AtomicBoolean changedFrom = new AtomicBoolean(false);
@@ -326,8 +347,8 @@ public class TreeHelper {
                     });
 
                     Label dateLabelTo = new Label(I18n.getInstance().getString("tree.treehelper.to"));
-                    JFXDatePicker datePickerTo = new JFXDatePicker();
-                    JFXTimePicker timePickerTo = new JFXTimePicker();
+                    DatePicker datePickerTo = new DatePicker();
+                    TimePicker timePickerTo = new TimePicker();
                     timePickerTo.set24HourView(true);
                     timePickerTo.setConverter(new LocalTimeStringConverter(FormatStyle.SHORT));
                     AtomicBoolean changedTo = new AtomicBoolean(false);
@@ -358,7 +379,7 @@ public class TreeHelper {
                     alert.getDialogPane().setContent(gp);
 
                     alert.showAndWait().ifPresent(buttonType -> {
-                        if (buttonType.equals(ButtonType.OK)) {
+                        if (confirmed(buttonType)) {
                             try {
                                 Task<Void> reload = new Task<Void>() {
                                     @Override
@@ -439,10 +460,7 @@ public class TreeHelper {
                     });
                 } else {
                     Platform.runLater(() -> {
-                        Alert alert1 = new Alert(AlertType.WARNING, I18n.getInstance().getString("dialog.warning.title"));
-                        alert1.setContentText(I18n.getInstance().getString("dialog.warning.notallowed"));
-                        TopMenu.applyActiveTheme(alert1.getDialogPane().getScene());
-                        alert1.showAndWait();
+                        org.jevis.jeconfig.application.ui.Notify.error(org.jevis.jeconfig.application.navigation.PluginSidebar.text("jevistree.notallowed", "Dafür fehlt die Berechtigung. Eine Administratorin oder einen Administrator um Schreibrechte bitten.", "You do not have permission for this. Ask an administrator for write access."));
                     });
 
                 }
@@ -549,30 +567,17 @@ public class TreeHelper {
 
                         tableView.setItems(FXCollections.observableArrayList(objects));
 
-                        Dialog<ButtonType> confirm = new Dialog<>();
-                        confirm.setTitle(I18n.getInstance().getString("plugin.objects.dialog.deletedependencies.title"));
-                        confirm.setHeaderText(I18n.getInstance().getString("plugin.objects.dialog.deletedependencies.header"));
-                        confirm.setResizable(true);
-                        confirm.initOwner(JEConfig.getStage());
-                        confirm.initModality(Modality.APPLICATION_MODAL);
-                        Stage stage = (Stage) confirm.getDialogPane().getScene().getWindow();
-                        TopMenu.applyActiveTheme(stage.getScene());
-                        stage.setAlwaysOnTop(true);
-
-                        ButtonType okType = new ButtonType(I18n.getInstance().getString("graph.dialog.ok"), ButtonBar.ButtonData.OK_DONE);
-                        ButtonType cancelType = new ButtonType(I18n.getInstance().getString("graph.dialog.cancel"), ButtonBar.ButtonData.CANCEL_CLOSE);
-
-                        confirm.getDialogPane().getButtonTypes().addAll(cancelType, okType);
-
-                        Button okButton = (Button) confirm.getDialogPane().lookupButton(okType);
-                        okButton.setDefaultButton(true);
-
-                        Button cancelButton = (Button) confirm.getDialogPane().lookupButton(cancelType);
-                        cancelButton.setCancelButton(true);
+                        /* J25.5: deleting data is destructive, so a red "Löschen" that is no default button */
+                        org.jevis.jeconfig.application.ui.SucDialog<ButtonType> confirm = new org.jevis.jeconfig.application.ui.SucDialog<>(
+                                I18n.getInstance().getString("plugin.objects.dialog.deletedependencies.title"),
+                                I18n.getInstance().getString("plugin.objects.dialog.deletedependencies.header"),
+                                org.jevis.jeconfig.application.ui.SucDialog.Size.L);
+                        Button okButton = confirm.addDestructive(new ButtonType(org.jevis.jeconfig.application.navigation.PluginSidebar.text("dialog.ui.delete", "Löschen", "Delete"), ButtonBar.ButtonData.OTHER));
+                        Button cancelButton = confirm.addCancel();
 
                         Label dateLabelFrom = new Label(I18n.getInstance().getString("tree.treehelper.from"));
-                        JFXDatePicker datePickerFrom = new JFXDatePicker();
-                        JFXTimePicker timePickerFrom = new JFXTimePicker();
+                        DatePicker datePickerFrom = new DatePicker();
+                        TimePicker timePickerFrom = new TimePicker();
                         timePickerFrom.set24HourView(true);
                         timePickerFrom.setConverter(new LocalTimeStringConverter(FormatStyle.SHORT));
                         AtomicBoolean changedFrom = new AtomicBoolean(false);
@@ -667,8 +672,7 @@ public class TreeHelper {
 
                 if (tree.getJEVisDataSource().getCurrentUser().canWrite(items.get(0).getValue().getJEVisObject().getID())) {
 
-                    Alert alert = new Alert(AlertType.CONFIRMATION);
-                    alert.setTitle(I18n.getInstance().getString("jevistree.dialog.deleteCalculations.title"));
+                    org.jevis.jeconfig.application.ui.SucDialog<ButtonType> alert = confirmation(I18n.getInstance().getString("jevistree.dialog.deleteCalculations.title"), true);
                     alert.setHeaderText(null);
                     alert.setContentText(question);
                     TopMenu.applyActiveTheme(alert.getDialogPane().getScene());
@@ -677,8 +681,8 @@ public class TreeHelper {
                     gp.setVgap(6);
 
                     Label dateLabelFrom = new Label(I18n.getInstance().getString("tree.treehelper.from"));
-                    JFXDatePicker datePickerFrom = new JFXDatePicker();
-                    JFXTimePicker timePickerFrom = new JFXTimePicker();
+                    DatePicker datePickerFrom = new DatePicker();
+                    TimePicker timePickerFrom = new TimePicker();
                     timePickerFrom.set24HourView(true);
                     timePickerFrom.setConverter(new LocalTimeStringConverter(FormatStyle.SHORT));
                     AtomicBoolean changedFrom = new AtomicBoolean(false);
@@ -696,8 +700,8 @@ public class TreeHelper {
                     });
 
                     Label dateLabelTo = new Label(I18n.getInstance().getString("tree.treehelper.to"));
-                    JFXDatePicker datePickerTo = new JFXDatePicker();
-                    JFXTimePicker timePickerTo = new JFXTimePicker();
+                    DatePicker datePickerTo = new DatePicker();
+                    TimePicker timePickerTo = new TimePicker();
                     timePickerTo.set24HourView(true);
                     timePickerTo.setConverter(new LocalTimeStringConverter(FormatStyle.SHORT));
                     AtomicBoolean changedTo = new AtomicBoolean(false);
@@ -725,7 +729,7 @@ public class TreeHelper {
                     alert.getDialogPane().setContent(gp);
 
                     alert.showAndWait().ifPresent(buttonType -> {
-                        if (buttonType.equals(ButtonType.OK)) {
+                        if (confirmed(buttonType)) {
                             try {
                                 Task<Void> reload = new Task<Void>() {
                                     @Override
@@ -798,10 +802,7 @@ public class TreeHelper {
                     });
                 } else {
                     Platform.runLater(() -> {
-                        Alert alert1 = new Alert(AlertType.WARNING, I18n.getInstance().getString("dialog.warning.title"));
-                        alert1.setContentText(I18n.getInstance().getString("dialog.warning.notallowed"));
-                        TopMenu.applyActiveTheme(alert1.getDialogPane().getScene());
-                        alert1.showAndWait();
+                        org.jevis.jeconfig.application.ui.Notify.error(org.jevis.jeconfig.application.navigation.PluginSidebar.text("jevistree.notallowed", "Dafür fehlt die Berechtigung. Eine Administratorin oder einen Administrator um Schreibrechte bitten.", "You do not have permission for this. Ask an administrator for write access."));
                     });
 
                 }
@@ -820,21 +821,20 @@ public class TreeHelper {
 
                 if (tree.getJEVisDataSource().getCurrentUser().canWrite(items.get(0).getValue().getJEVisObject().getID())) {
 
-                    Alert alert = new Alert(AlertType.CONFIRMATION);
-                    alert.setTitle(I18n.getInstance().getString("jevistree.dialog.setMultiplierAndDifferential.title"));
+                    org.jevis.jeconfig.application.ui.SucDialog<ButtonType> alert = confirmation(I18n.getInstance().getString("jevistree.dialog.setMultiplierAndDifferential.title"), false);
                     alert.setHeaderText(null);
                     TopMenu.applyActiveTheme(alert.getDialogPane().getScene());
                     GridPane gp = new GridPane();
                     gp.setHgap(4);
                     gp.setVgap(6);
                     Label multiplierLabel = new Label("Multiplier");
-                    JFXTextField multiplier = new JFXTextField();
+                    TextField multiplier = new TextField();
                     Label differentialLabel = new Label("Differential");
                     ToggleSwitchPlus differential = new ToggleSwitchPlus();
                     differential.setSelected(false);
                     Label dateLabel = new Label("Date");
-                    JFXDatePicker datePicker = new JFXDatePicker();
-                    JFXTimePicker timePicker = new JFXTimePicker();
+                    DatePicker datePicker = new DatePicker();
+                    TimePicker timePicker = new TimePicker();
                     timePicker.set24HourView(true);
                     timePicker.setConverter(new LocalTimeStringConverter(FormatStyle.SHORT));
 
@@ -849,7 +849,7 @@ public class TreeHelper {
                     alert.getDialogPane().setContent(gp);
 
                     alert.showAndWait().ifPresent(buttonType -> {
-                        if (buttonType.equals(ButtonType.OK)) {
+                        if (confirmed(buttonType)) {
                             try {
                                 BigDecimal multiplierValue = new BigDecimal(multiplier.getText());
                                 Boolean differentialValue = differential.isSelected();
@@ -887,10 +887,7 @@ public class TreeHelper {
                     });
                 } else {
                     Platform.runLater(() -> {
-                        Alert alert1 = new Alert(AlertType.WARNING, I18n.getInstance().getString("dialog.warning.title"));
-                        alert1.setContentText(I18n.getInstance().getString("dialog.warning.notallowed"));
-                        TopMenu.applyActiveTheme(alert1.getDialogPane().getScene());
-                        alert1.showAndWait();
+                        org.jevis.jeconfig.application.ui.Notify.error(org.jevis.jeconfig.application.navigation.PluginSidebar.text("jevistree.notallowed", "Dafür fehlt die Berechtigung. Eine Administratorin oder einen Administrator um Schreibrechte bitten.", "You do not have permission for this. Ask an administrator for write access."));
                     });
 
                 }
@@ -908,8 +905,7 @@ public class TreeHelper {
 
                 if (tree.getJEVisDataSource().getCurrentUser().canWrite(items.get(0).getValue().getJEVisObject().getID())) {
 
-                    Alert alert = new Alert(AlertType.CONFIRMATION);
-                    alert.setTitle(I18n.getInstance().getString("jevistree.dialog.setUnitAndPeriodRecursive.title"));
+                    org.jevis.jeconfig.application.ui.SucDialog<ButtonType> alert = confirmation(I18n.getInstance().getString("jevistree.dialog.setUnitAndPeriodRecursive.title"), false);
                     TopMenu.applyActiveTheme(alert.getDialogPane().getScene());
                     alert.setHeaderText(null);
                     alert.setResizable(true);
@@ -922,15 +918,15 @@ public class TreeHelper {
                     final Label l_example = new Label(I18n.getInstance().getString("attribute.editor.unit.symbol"));
                     final Label l_SampleRate = new Label(I18n.getInstance().getString("attribute.editor.unit.samplingrate"));
 
-                    JFXCheckBox setUnit = new JFXCheckBox("Unit");
+                    CheckBox setUnit = new CheckBox("Unit");
                     setUnit.setSelected(true);
-                    JFXCheckBox setPeriod = new JFXCheckBox("Period");
-                    JFXCheckBox setNewTypePeriod = new JFXCheckBox("New Type Period");
+                    CheckBox setPeriod = new CheckBox("Period");
+                    CheckBox setNewTypePeriod = new CheckBox("New Type Period");
                     setPeriod.setSelected(true);
                     setNewTypePeriod.setSelected(true);
 
-                    JFXDatePicker pickerDate = new JFXDatePicker();
-                    JFXTimePicker pickerTime = new JFXTimePicker();
+                    DatePicker pickerDate = new DatePicker();
+                    TimePicker pickerTime = new TimePicker();
                     pickerDate.setPrefWidth(120d);
                     pickerTime.setPrefWidth(110d);
                     pickerTime.set24HourView(true);
@@ -968,7 +964,7 @@ public class TreeHelper {
                     alert.getDialogPane().setContent(gp);
 
                     alert.showAndWait().ifPresent(buttonType -> {
-                        if (buttonType.equals(ButtonType.OK)) {
+                        if (confirmed(buttonType)) {
                             try {
                                 boolean unit = setUnit.isSelected();
                                 boolean period = setPeriod.isSelected();
@@ -1013,10 +1009,7 @@ public class TreeHelper {
                     });
                 } else {
                     Platform.runLater(() -> {
-                        Alert alert1 = new Alert(AlertType.WARNING, I18n.getInstance().getString("dialog.warning.title"));
-                        alert1.setContentText(I18n.getInstance().getString("dialog.warning.notallowed"));
-                        TopMenu.applyActiveTheme(alert1.getDialogPane().getScene());
-                        alert1.showAndWait();
+                        org.jevis.jeconfig.application.ui.Notify.error(org.jevis.jeconfig.application.navigation.PluginSidebar.text("jevistree.notallowed", "Dafür fehlt die Berechtigung. Eine Administratorin oder einen Administrator um Schreibrechte bitten.", "You do not have permission for this. Ask an administrator for write access."));
                     });
 
                 }
@@ -1035,40 +1028,39 @@ public class TreeHelper {
 
                 if (tree.getJEVisDataSource().getCurrentUser().canWrite(items.get(0).getValue().getJEVisObject().getID())) {
 
-                    Alert alert = new Alert(AlertType.CONFIRMATION);
-                    alert.setTitle(I18n.getInstance().getString("jevistree.dialog.setLimitsRecursive.title"));
+                    org.jevis.jeconfig.application.ui.SucDialog<ButtonType> alert = confirmation(I18n.getInstance().getString("jevistree.dialog.setLimitsRecursive.title"), false);
                     alert.setHeaderText(null);
                     TopMenu.applyActiveTheme(alert.getDialogPane().getScene());
                     GridPane gp = new GridPane();
                     gp.setHgap(4);
                     gp.setVgap(6);
 
-                    JFXCheckBox auto = new JFXCheckBox("Automatische Festlegung");
+                    CheckBox auto = new CheckBox("Automatische Festlegung");
 
                     Label presetDateLabel = new Label("Zeitbereich zur Bestimmung");
                     PresetDateBox presetDateBox = new PresetDateBox(tree.getJEVisDataSource(), null);
-                    JFXCheckBox minIsZero = new JFXCheckBox("Untere Grenze ist immer 0");
+                    CheckBox minIsZero = new CheckBox("Untere Grenze ist immer 0");
 
                     Label limit1MinSubLabel = new Label("Toleranz der unteren Grenze [%]");
-                    JFXTextField limit1MinSub = new JFXTextField("0");
+                    TextField limit1MinSub = new TextField("0");
                     Label limit1MaxAddLabel = new Label("Toleranz der oberen Grenze [%]");
-                    JFXTextField limit1MaxAdd = new JFXTextField("15");
+                    TextField limit1MaxAdd = new TextField("15");
 
                     Label limit1MinTimesXLimit2MinLabel = new Label("Vielfaches des niedrigesten Wertes des Zeitbereichs");
-                    JFXTextField limit1MinTimesXLimit2Min = new JFXTextField("2");
+                    TextField limit1MinTimesXLimit2Min = new TextField("2");
 
                     Label limit1MaxTimesXLimit2MaxLabel = new Label("Vielfaches des höchsten Wertes des Zeitbereichs");
-                    JFXTextField limit1MaxTimesXLimit2Max = new JFXTextField("2");
+                    TextField limit1MaxTimesXLimit2Max = new TextField("2");
 
                     Label limit1MinLabel = new Label("Limit 1 Min");
-                    JFXTextField limit1Min = new JFXTextField();
+                    TextField limit1Min = new TextField();
                     Label limit1MaxLabel = new Label("Limit 1 Max");
-                    JFXTextField limit1Max = new JFXTextField();
+                    TextField limit1Max = new TextField();
 
                     Label limit2MinLabel = new Label("Limit 2 Min");
-                    JFXTextField limit2Min = new JFXTextField();
+                    TextField limit2Min = new TextField();
                     Label limit2MaxLabel = new Label("Limit 2 Max");
-                    JFXTextField limit2Max = new JFXTextField();
+                    TextField limit2Max = new TextField();
 
                     auto.selectedProperty().addListener((observable, oldValue, newValue) -> {
                         if (newValue) {
@@ -1192,7 +1184,7 @@ public class TreeHelper {
                     alert.getDialogPane().setContent(gp);
 
                     alert.showAndWait().ifPresent(buttonType -> {
-                        if (buttonType.equals(ButtonType.OK)) {
+                        if (confirmed(buttonType)) {
                             try {
                                 if (!auto.isSelected()) {
                                     BigDecimal limit1MinValue = new BigDecimal(limit1Min.getText());
@@ -1261,10 +1253,7 @@ public class TreeHelper {
                     });
                 } else {
                     Platform.runLater(() -> {
-                        Alert alert1 = new Alert(AlertType.WARNING, I18n.getInstance().getString("dialog.warning.title"));
-                        alert1.setContentText(I18n.getInstance().getString("dialog.warning.notallowed"));
-                        TopMenu.applyActiveTheme(alert1.getDialogPane().getScene());
-                        alert1.showAndWait();
+                        org.jevis.jeconfig.application.ui.Notify.error(org.jevis.jeconfig.application.navigation.PluginSidebar.text("jevistree.notallowed", "Dafür fehlt die Berechtigung. Eine Administratorin oder einen Administrator um Schreibrechte bitten.", "You do not have permission for this. Ask an administrator for write access."));
                     });
 
                 }
@@ -1283,8 +1272,7 @@ public class TreeHelper {
 
                 if (tree.getJEVisDataSource().getCurrentUser().canWrite(items.get(0).getValue().getJEVisObject().getID())) {
 
-                    Alert alert = new Alert(AlertType.CONFIRMATION);
-                    alert.setTitle(I18n.getInstance().getString("jevistree.dialog.setSubstitutionSettingsRecursive.title"));
+                    org.jevis.jeconfig.application.ui.SucDialog<ButtonType> alert = confirmation(I18n.getInstance().getString("jevistree.dialog.setSubstitutionSettingsRecursive.title"), false);
                     alert.setHeaderText(null);
                     TopMenu.applyActiveTheme(alert.getDialogPane().getScene());
 
@@ -1302,7 +1290,7 @@ public class TreeHelper {
                     alert.getDialogPane().setContent(tabPane);
 
                     alert.showAndWait().ifPresent(buttonType -> {
-                        if (buttonType.equals(ButtonType.OK)) {
+                        if (confirmed(buttonType)) {
                             try {
 
                                 Task<Void> set = new Task<Void>() {
@@ -1330,10 +1318,7 @@ public class TreeHelper {
                     });
                 } else {
                     Platform.runLater(() -> {
-                        Alert alert1 = new Alert(AlertType.WARNING, I18n.getInstance().getString("dialog.warning.title"));
-                        alert1.setContentText(I18n.getInstance().getString("dialog.warning.notallowed"));
-                        TopMenu.applyActiveTheme(alert1.getDialogPane().getScene());
-                        alert1.showAndWait();
+                        org.jevis.jeconfig.application.ui.Notify.error(org.jevis.jeconfig.application.navigation.PluginSidebar.text("jevistree.notallowed", "Dafür fehlt die Berechtigung. Eine Administratorin oder einen Administrator um Schreibrechte bitten.", "You do not have permission for this. Ask an administrator for write access."));
                     });
 
                 }
@@ -1358,9 +1343,7 @@ public class TreeHelper {
                 if (target.getID().equals(child.getValue().getJEVisObject().getID())) {
                     tree.getSelectionModel().select(child);
                     try {
-                        VirtualFlow flow = (VirtualFlow) tree.getChildrenUnmodifiable().get(1);
-                        int selected = tree.getSelectionModel().getSelectedIndex();
-                        flow.show(selected);
+                        tree.scrollTo(tree.getSelectionModel().getSelectedIndex());
                     } catch (Exception ex) {
 
                     }
@@ -1427,13 +1410,7 @@ public class TreeHelper {
                                 }
                             }
                         } catch (Exception e) {
-                            Alert alert = new Alert(Alert.AlertType.INFORMATION);
-                            alert.setTitle(I18n.getInstance().getString("jevistree.dialog.find.error.title"));
-                            alert.setHeaderText("");
-                            TopMenu.applyActiveTheme(alert.getDialogPane().getScene());
-                            String s = I18n.getInstance().getString("jevistree.dialog.find.error.message");
-                            alert.setContentText(s);
-                            alert.show();
+                            org.jevis.jeconfig.application.ui.Notify.info(I18n.getInstance().getString("jevistree.dialog.find.error.message"));
                         }
                     }
 
@@ -1455,24 +1432,12 @@ public class TreeHelper {
                         }
                     }
                 } catch (Exception e) {
-                    Alert alert = new Alert(Alert.AlertType.INFORMATION);
-                    alert.setTitle(I18n.getInstance().getString("jevistree.dialog.find.error.title"));
-                    alert.setHeaderText("");
-                    TopMenu.applyActiveTheme(alert.getDialogPane().getScene());
-                    String s = I18n.getInstance().getString("jevistree.dialog.find.error.message");
-                    alert.setContentText(s);
-                    alert.show();
+                    org.jevis.jeconfig.application.ui.Notify.info(I18n.getInstance().getString("jevistree.dialog.find.error.message"));
                 }
             }
 
         } catch (Exception ex) {
-            Alert alert = new Alert(Alert.AlertType.INFORMATION);
-            alert.setTitle(I18n.getInstance().getString("jevistree.dialog.find.error.title"));
-            alert.setHeaderText("");
-            TopMenu.applyActiveTheme(alert.getDialogPane().getScene());
-            String s = I18n.getInstance().getString("jevistree.dialog.find.error.message");
-            alert.setContentText(s);
-            alert.show();
+            org.jevis.jeconfig.application.ui.Notify.info(I18n.getInstance().getString("jevistree.dialog.find.error.message"));
             ex.printStackTrace();
         }
     }
@@ -1587,10 +1552,7 @@ public class TreeHelper {
                 dia.showAndWait();
             } else {
                 Platform.runLater(() -> {
-                    Alert alert1 = new Alert(AlertType.WARNING, I18n.getInstance().getString("dialog.warning.title"));
-                    alert1.setContentText(I18n.getInstance().getString("dialog.warning.notallowed"));
-                    TopMenu.applyActiveTheme(alert1.getDialogPane().getScene());
-                    alert1.showAndWait();
+                    org.jevis.jeconfig.application.ui.Notify.error(org.jevis.jeconfig.application.navigation.PluginSidebar.text("jevistree.notallowed", "Dafür fehlt die Berechtigung. Eine Administratorin oder einen Administrator um Schreibrechte bitten.", "You do not have permission for this. Ask an administrator for write access."));
                 });
             }
 
@@ -1625,10 +1587,7 @@ public class TreeHelper {
                 }
             } else {
                 Platform.runLater(() -> {
-                    Alert alert1 = new Alert(AlertType.WARNING, I18n.getInstance().getString("dialog.warning.title"));
-                    alert1.setContentText(I18n.getInstance().getString("dialog.warning.notallowed"));
-                    TopMenu.applyActiveTheme(alert1.getDialogPane().getScene());
-                    alert1.showAndWait();
+                    org.jevis.jeconfig.application.ui.Notify.error(org.jevis.jeconfig.application.navigation.PluginSidebar.text("jevistree.notallowed", "Dafür fehlt die Berechtigung. Eine Administratorin oder einen Administrator um Schreibrechte bitten.", "You do not have permission for this. Ask an administrator for write access."));
                 });
             }
 
@@ -1984,8 +1943,7 @@ public class TreeHelper {
 
                 if (tree.getJEVisDataSource().getCurrentUser().canWrite(items.get(0).getValue().getJEVisObject().getID())) {
 
-                    Alert alert = new Alert(AlertType.CONFIRMATION);
-                    alert.setTitle(I18n.getInstance().getString("jevistree.dialog.enable.title"));
+                    org.jevis.jeconfig.application.ui.SucDialog<ButtonType> alert = confirmation(I18n.getInstance().getString("jevistree.dialog.enable.title"), false);
                     alert.setHeaderText(null);
                     TopMenu.applyActiveTheme(alert.getDialogPane().getScene());
                     VBox vBox = new VBox();
@@ -2005,14 +1963,14 @@ public class TreeHelper {
                     AlphanumComparator ac = new AlphanumComparator();
                     jeVisClassesStrings.sort(ac);
                     jeVisClassesStrings.add(0, "All");
-                    JFXComboBox<String> jeVisClassComboBox = new JFXComboBox<>(FXCollections.observableList(jeVisClassesStrings));
+                    ComboBox<String> jeVisClassComboBox = new ComboBox<>(FXCollections.observableList(jeVisClassesStrings));
                     jeVisClassComboBox.getSelectionModel().selectFirst();
                     vBox.getChildren().addAll(qLabel, jeVisClassComboBox);
 
                     alert.getDialogPane().setContent(vBox);
 
                     alert.showAndWait().ifPresent(buttonType -> {
-                        if (buttonType.equals(ButtonType.OK)) {
+                        if (confirmed(buttonType)) {
                             try {
 
                                 Task<Void> reload = new Task<Void>() {
@@ -2040,10 +1998,9 @@ public class TreeHelper {
                     });
                 } else {
                     Platform.runLater(() -> {
-                        Alert alert1 = new Alert(AlertType.WARNING, I18n.getInstance().getString("dialog.warning.title"));
-                        TopMenu.applyActiveTheme(alert1.getDialogPane().getScene());
-                        alert1.setContentText(I18n.getInstance().getString("dialog.warning.notallowed"));
-                        alert1.showAndWait();
+                        org.jevis.jeconfig.application.ui.Notify.error(org.jevis.jeconfig.application.navigation.PluginSidebar.text("jevistree.notallowed",
+                                "Dafür fehlt die Berechtigung. Eine Administratorin oder einen Administrator um Schreibrechte bitten.",
+                                "You do not have permission for this. Ask an administrator for write access."));
                     });
 
                 }
@@ -2067,14 +2024,13 @@ public class TreeHelper {
 
                 if (tree.getJEVisDataSource().getCurrentUser().canWrite(items.get(0).getValue().getJEVisObject().getID())) {
 
-                    Alert alert = new Alert(AlertType.CONFIRMATION);
-                    alert.setTitle(I18n.getInstance().getString("jevistree.dialog.deleteCleanAndRaw.title"));
+                    org.jevis.jeconfig.application.ui.SucDialog<ButtonType> alert = confirmation(I18n.getInstance().getString("jevistree.dialog.deleteCleanAndRaw.title"), true);
                     alert.setHeaderText(null);
                     alert.setContentText(question);
                     TopMenu.applyActiveTheme(alert.getDialogPane().getScene());
 
                     alert.showAndWait().ifPresent(buttonType -> {
-                        if (buttonType.equals(ButtonType.OK)) {
+                        if (confirmed(buttonType)) {
                             try {
 
                                 Task<Void> reload = new Task<Void>() {
@@ -2102,10 +2058,7 @@ public class TreeHelper {
                     });
                 } else {
                     Platform.runLater(() -> {
-                        Alert alert1 = new Alert(AlertType.WARNING, I18n.getInstance().getString("dialog.warning.title"));
-                        alert1.setContentText(I18n.getInstance().getString("dialog.warning.notallowed"));
-                        TopMenu.applyActiveTheme(alert1.getDialogPane().getScene());
-                        alert1.showAndWait();
+                        org.jevis.jeconfig.application.ui.Notify.error(org.jevis.jeconfig.application.navigation.PluginSidebar.text("jevistree.notallowed", "Dafür fehlt die Berechtigung. Eine Administratorin oder einen Administrator um Schreibrechte bitten.", "You do not have permission for this. Ask an administrator for write access."));
                     });
 
                 }
@@ -2153,15 +2106,19 @@ public class TreeHelper {
     }
 
     public static void EventMoveAllToDiffCleanTS(JEVisTree tree) {
-        Alert warning = new Alert(AlertType.WARNING);
-        TopMenu.applyActiveTheme(warning.getDialogPane().getScene());
+        /* J25.5: expert tool in the new frame */
+        org.jevis.jeconfig.application.ui.SucDialog<ButtonType> warning = new org.jevis.jeconfig.application.ui.SucDialog<>(org.jevis.jeconfig.application.navigation.PluginSidebar.text("jevistree.movets.title", "Zeitstempel verschieben (Experte)", "Move timestamps (expert)"),
+                org.jevis.jeconfig.application.navigation.PluginSidebar.text("jevistree.movets.description", "Verschiebt alle Roh- und bereinigten Daten der Auswahl. Nur verwenden, wenn Sie wissen, was Sie tun.",
+                        "Moves all raw and clean data of the selection. Only use it if you know what you are doing."), org.jevis.jeconfig.application.ui.SucDialog.Size.M);
+        warning.addDestructive(new ButtonType(org.jevis.jeconfig.application.navigation.PluginSidebar.text("jevistree.movets.action", "Verschieben", "Move"), javafx.scene.control.ButtonBar.ButtonData.OTHER));
+        warning.addCancel();
 
-        JFXTextField textField = new JFXTextField();
-        Label message = new Label("You really sure you know what you're doing? Move all data/clean data samples between start and end their period x field");
+        TextField textField = new TextField();
+        Label message = new Label(org.jevis.jeconfig.application.navigation.PluginSidebar.text("jevistree.movets.field", "Verschiebung zwischen Start und Ende um Periode × Feld:", "Shift between start and end by period × field:"));
 
         Label dateLabelFrom = new Label(I18n.getInstance().getString("tree.treehelper.from"));
-        JFXDatePicker datePickerFrom = new JFXDatePicker();
-        JFXTimePicker timePickerFrom = new JFXTimePicker();
+        DatePicker datePickerFrom = new DatePicker();
+        TimePicker timePickerFrom = new TimePicker();
         timePickerFrom.set24HourView(true);
         timePickerFrom.setConverter(new LocalTimeStringConverter(FormatStyle.SHORT));
         AtomicBoolean changedFrom = new AtomicBoolean(false);
@@ -2179,8 +2136,8 @@ public class TreeHelper {
         });
 
         Label dateLabelTo = new Label(I18n.getInstance().getString("tree.treehelper.to"));
-        JFXDatePicker datePickerTo = new JFXDatePicker();
-        JFXTimePicker timePickerTo = new JFXTimePicker();
+        DatePicker datePickerTo = new DatePicker();
+        TimePicker timePickerTo = new TimePicker();
         timePickerTo.set24HourView(true);
         timePickerTo.setConverter(new LocalTimeStringConverter(FormatStyle.SHORT));
         AtomicBoolean changedTo = new AtomicBoolean(false);
@@ -2197,11 +2154,11 @@ public class TreeHelper {
             }
         });
 
-        JFXCheckBox correctUTC = new JFXCheckBox("Correct UTC diff");
-        JFXCheckBox dataObjectsCheckBox = new JFXCheckBox("Data Objects");
-        JFXCheckBox cleanDataObjectsCheckBox = new JFXCheckBox("Clean Data Objects");
-        JFXCheckBox onlyConversionToDiffObjectsCheckBox = new JFXCheckBox("Only Conversion To Diff Clean Objects");
-        JFXCheckBox allObjects = new JFXCheckBox("All Objects");
+        CheckBox correctUTC = new CheckBox("Correct UTC diff");
+        CheckBox dataObjectsCheckBox = new CheckBox("Data Objects");
+        CheckBox cleanDataObjectsCheckBox = new CheckBox("Clean Data Objects");
+        CheckBox onlyConversionToDiffObjectsCheckBox = new CheckBox("Only Conversion To Diff Clean Objects");
+        CheckBox allObjects = new CheckBox("All Objects");
         Label tzInputLabel = new Label("Input Timezone");
         Label tzOutputLabel = new Label("Output Timezone");
         TimeZoneBox timeZoneBoxInput = new TimeZoneBox();
@@ -2223,11 +2180,11 @@ public class TreeHelper {
         ObservableList<TreeItem<JEVisTreeRow>> items = tree.getSelectionModel().getSelectedItems();
 
         warning.showAndWait().ifPresent(buttonType -> {
-            if (buttonType.equals(ButtonType.OK)) {
+            if (confirmed(buttonType)) {
                 JEVisDataSource ds = tree.getJEVisDataSource();
-                JFXTextArea textArea = new JFXTextArea();
+                TextArea textArea = new TextArea();
                 textArea.setPrefRowCount(20);
-                Alert info = new Alert(AlertType.INFORMATION);
+                org.jevis.jeconfig.application.ui.SucDialog<ButtonType> info = org.jevis.jeconfig.application.ui.SucDialog.result(org.jevis.jeconfig.application.navigation.PluginSidebar.text("jevistree.movets.log", "Protokoll", "Log"), null, org.jevis.jeconfig.application.ui.SucDialog.Size.L);
                 info.getDialogPane().setContent(textArea);
                 info.show();
 

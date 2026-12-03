@@ -20,10 +20,10 @@
  */
 package org.jevis.jeconfig.plugin.dashboard;
 
-import com.jfoenix.controls.JFXButton;
-import com.jfoenix.controls.JFXDatePicker;
-import com.jfoenix.controls.JFXListView;
-import com.jfoenix.controls.JFXTextField;
+import javafx.scene.control.Button;
+import javafx.scene.control.DatePicker;
+import javafx.scene.control.ListView;
+import javafx.scene.control.TextField;
 import javafx.application.Platform;
 import javafx.collections.FXCollections;
 import javafx.collections.transformation.FilteredList;
@@ -63,36 +63,32 @@ import org.joda.time.Interval;
 /**
  * @author Gerrit Schutz <gerrit.schutz@sunandcharge.com>
  */
-public class LoadDashboardDialog extends Dialog {
+public class LoadDashboardDialog extends org.jevis.jeconfig.application.ui.SucDialog<ButtonType> {
     private static final Logger logger = LogManager.getLogger(LoadDashboardDialog.class);
     private final ObjectRelations objectRelations;
-    private final JFXTextField filterInput = new JFXTextField();
-    private final JFXDatePicker pickerDateEnd = new JFXDatePicker();
+    private final TextField filterInput = new TextField();
+    private final DatePicker pickerDateEnd = new DatePicker();
     private final FilteredList<JEVisObject> filteredData;
-    private final JFXListView<JEVisObject> analysisListView;
+    private final ListView<JEVisObject> analysisListView;
     private final JEVisDataSource ds;
     private final ToolBarIntervalSelector toolBarIntervalSelector;
     private final DateTime selectedDateTime = null;
     private final DashboardControl control;
-    JFXButton dateButton = new JFXButton("");
+    Button dateButton = new Button("");
     private Response response = Response.CANCEL;
     private JEVisObject selectedDashboard = null;
     private Interval selectedInterval = null;
     private TimeFrame selectedTimeFactory = null;
 
     public LoadDashboardDialog(JEVisDataSource ds, DashboardControl control) {
+        super(org.jevis.jeconfig.application.navigation.PluginSidebar.text("plugin.dashboard.load.title",
+                        "Dashboard mit Zeitraum laden", "Load dashboard with time frame"),
+                org.jevis.jeconfig.application.navigation.PluginSidebar.text("plugin.dashboard.load.description",
+                        "Dashboard und Zeitraum wählen.", "Choose the dashboard and the time frame."), Size.L);
         this.control = control;
         this.ds = ds;
         this.objectRelations = new ObjectRelations(ds);
-
-        setTitle(I18n.getInstance().getString("plugin.dashboards.loaddashboard.title"));
-        setHeaderText(I18n.getInstance().getString("plugin.dashboards.loaddashboard.header"));
-        initOwner(JEConfig.getStage());
         WindowSize.applyMin(this, 800, 600);
-        initModality(Modality.APPLICATION_MODAL);
-        Stage stage = (Stage) getDialogPane().getScene().getWindow();
-        TopMenu.applyActiveTheme(stage.getScene());
-        stage.setAlwaysOnTop(true);
 
         toolBarIntervalSelector = new ToolBarIntervalSelector(control);
 
@@ -129,7 +125,7 @@ public class LoadDashboardDialog extends Dialog {
             }
         });
 
-        analysisListView = new JFXListView<>();
+        analysisListView = new ListView<>();
         analysisListView.setMinWidth(400);
         analysisListView.setItems(filteredData);
         analysisListView.getSelectionModel().selectedIndexProperty().addListener(
@@ -182,7 +178,7 @@ public class LoadDashboardDialog extends Dialog {
 
         Button cancelButton = (Button) this.getDialogPane().lookupButton(cancelType);
         cancelButton.setCancelButton(true);
-        cancelButton = new JFXButton(I18n.getInstance().getString(""));
+        cancelButton = new Button(I18n.getInstance().getString(""));
         cancelButton.setId("cancel-button");
 
         Button newButton = (Button) this.getDialogPane().lookupButton(newType);
@@ -285,11 +281,11 @@ public class LoadDashboardDialog extends Dialog {
 
 
             Region freeSpace = new Region();
-            freeSpace.setPrefWidth(40);
+            freeSpace.setPrefWidth(16);
 
             GridPane gridLayout = new GridPane();
-            gridLayout.setPadding(new Insets(10, 10, 10, 10));
             gridLayout.setVgap(10);
+            gridLayout.setHgap(6);
 //            GridPane.setFillWidth(freeSpace, true);
 
             gridLayout.add(filterInput, 0, 0, 1, 1);

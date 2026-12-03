@@ -19,9 +19,9 @@
  */
 package org.jevis.jeconfig.plugin.action.ui.tab;
 
-import com.jfoenix.controls.JFXButton;
-import com.jfoenix.controls.JFXComboBox;
-import com.jfoenix.controls.JFXTextField;
+import javafx.scene.control.Button;
+import javafx.scene.control.ComboBox;
+import javafx.scene.control.TextField;
 import javafx.beans.binding.Bindings;
 import javafx.beans.value.ChangeListener;
 import javafx.beans.value.ObservableValue;
@@ -72,13 +72,13 @@ public class DetailsTab extends Tab {
     private final Button beforeDateButton = new Button("", JEConfig.getSVGImage(Icon.CALENDAR, 14, 14));
     private final Button afterDateButton = new Button("", JEConfig.getSVGImage(Icon.CALENDAR, 14, 14));
     private final Button diffDateButton = new Button("", JEConfig.getSVGImage(Icon.CALENDAR, 14, 14));
-    private final JFXButton buttonOpenAnalysisBefore = new JFXButton("", JEConfig.getSVGImage(Icon.GRAPH, 14, 14));
+    private final Button buttonOpenAnalysisBefore = new Button("", JEConfig.getSVGImage(Icon.GRAPH, 14, 14));
     private final Button buttonOpenAnalysisAfter = new Button("", JEConfig.getSVGImage(Icon.GRAPH, 14, 14));
     private final Button buttonOpenAnalysisaDiff = new Button("", JEConfig.getSVGImage(Icon.GRAPH, 14, 14));
-    private final JFXComboBox<JEVisObject> f_EnpiSelection;
+    private final ComboBox<JEVisObject> f_EnpiSelection;
     private final Label l_EnpiSelection = new Label(I18n.getInstance().getString("plugin.action.enpi"));//"EnPI"
     private final Label l_mediaTags = new Label();
-    private final JFXComboBox<Medium> f_mediaTags;
+    private final ComboBox<Medium> f_mediaTags;
     private final TextArea f_correctionIfNeeded = new TextArea("");
     private final TextFieldWithUnit f_enpiAfter = new TextFieldWithUnit();
     private final TextFieldWithUnit f_enpiBefore = new TextFieldWithUnit();
@@ -89,7 +89,7 @@ public class DetailsTab extends Tab {
     private final TextFieldWithUnit f_consumptionAfter = new TextFieldWithUnit();
     private final TextFieldWithUnit f_consumptionDiff = new TextFieldWithUnit();
 
-    private final JFXTextField f_toUser = new JFXTextField();
+    private final TextField f_toUser = new TextField();
 
 
     public DetailsTab(ActionData data) {
@@ -130,20 +130,24 @@ public class DetailsTab extends Tab {
                 };
             }
         };
-        f_EnpiSelection = new JFXComboBox(data.getActionPlan().getEnpis());
+        f_EnpiSelection = new ComboBox(data.getActionPlan().getEnpis());
         f_EnpiSelection.setCellFactory(enpiCellFactory);
         f_EnpiSelection.setButtonCell(enpiCellFactory.call(null));
         try {
             JEVisObject obj = EmptyObject.getInstance();
 
             try {
-                Long id = Long.parseLong(data.EnPIProperty().get().jevisLinkProperty().get());
-                if (id.equals(EmptyObject.getInstance().getID())) {
-                    obj = EmptyObject.getInstance();
-                } else if (id.equals(FreeObject.getInstance().getID())) {
-                    obj = FreeObject.getInstance();
-                } else {
-                    obj = data.getObject().getDataSource().getObject(id);
+                /* an action without EnPI has an empty link: keep the empty entry */
+                String link = data.EnPIProperty().get().jevisLinkProperty().get();
+                if (link != null && !link.trim().isEmpty()) {
+                    Long id = Long.parseLong(link.trim());
+                    if (id.equals(EmptyObject.getInstance().getID())) {
+                        obj = EmptyObject.getInstance();
+                    } else if (id.equals(FreeObject.getInstance().getID())) {
+                        obj = FreeObject.getInstance();
+                    } else {
+                        obj = data.getObject().getDataSource().getObject(id);
+                    }
                 }
             } catch (Exception exception) {
                 logger.error(exception);
@@ -179,11 +183,11 @@ public class DetailsTab extends Tab {
 
         l_mediaTags.setText(I18n.getInstance().getString("actionform.editor.tab.deteils.medium"));
 
-        f_mediaTags = new JFXComboBox<>(data.getActionPlan().getMedium());
+        f_mediaTags = new ComboBox<>(data.getActionPlan().getMedium());
         f_mediaTags.setConverter(new StringConverter<Medium>() {
             @Override
             public String toString(Medium medium) {
-                return medium.getName();
+                return medium == null ? "" : medium.getName();
             }
 
             @Override
@@ -198,16 +202,22 @@ public class DetailsTab extends Tab {
             }
         });
 
+        /* show the stored medium (the preselection was commented out, so the box stayed empty) */
+        String storedMedium = data.mediaTagsProperty().get();
+        if (storedMedium != null && !storedMedium.isEmpty()) {
+            data.getActionPlan().getMedium().stream().filter(m -> storedMedium.equals(m.getId())).findFirst()
+                    .ifPresent(m -> f_mediaTags.getSelectionModel().select(m));
+        }
         f_mediaTags.getSelectionModel().selectedItemProperty().addListener(new ChangeListener<Medium>() {
             @Override
             public void changed(ObservableValue<? extends Medium> observable, Medium oldValue, Medium newValue) {
-                data.mediaTagsProperty().set(newValue.getId());
+                if (newValue != null) data.mediaTagsProperty().set(newValue.getId());
             }
         });
 
         /*
 
-        //_mediaTags = new JFXComboBox<>(data.getActionPlan().getMediumTags());
+        //_mediaTags = new ComboBox<>(data.getActionPlan().getMediumTags());
         f_mediaTags.getSelectionModel().select(data.mediaTagsProperty().getValue());
         f_mediaTags.getSelectionModel().selectedItemProperty().addListener(new ChangeListener<String>() {
             @Override
@@ -243,7 +253,7 @@ public class DetailsTab extends Tab {
                     data.EnPIProperty().get().beforeUntilDate.get());
 
             Optional<ButtonType> result = timeRangeDialog.showAndWait();
-            if (result.get() == ButtonType.OK) {
+            if (result.isPresent() && result.get().getButtonData() == ButtonBar.ButtonData.OK_DONE) {
                 data.EnPIProperty().get().beforeFromDate.set(timeRangeDialog.getFromDate());
                 data.EnPIProperty().get().beforeUntilDate.set(timeRangeDialog.getUntilDate());
                 data.EnPIProperty().get().updateEnPIData();
@@ -252,11 +262,12 @@ public class DetailsTab extends Tab {
         afterDateButton.setOnAction(event -> {
             TimeRangeDialog timeRangeDialog = new TimeRangeDialog(
                     data.EnPIProperty().get().afterFromDate.get(),
-                    data.EnPIProperty().get().afterFromDate.get());
+                    data.EnPIProperty().get().afterUntilDate.get());
             Optional<ButtonType> result = timeRangeDialog.showAndWait();
-            if (result.get() == ButtonType.OK) {
+            if (result.isPresent() && result.get().getButtonData() == ButtonBar.ButtonData.OK_DONE) {
+                /* the end of the "after" period went into afterFromDate before (J25.5 fix) */
                 data.EnPIProperty().get().afterFromDate.set(timeRangeDialog.getFromDate());
-                data.EnPIProperty().get().afterFromDate.set(timeRangeDialog.getUntilDate());
+                data.EnPIProperty().get().afterUntilDate.set(timeRangeDialog.getUntilDate());
                 data.EnPIProperty().get().updateEnPIData();
             }
 
@@ -333,25 +344,32 @@ public class DetailsTab extends Tab {
         f_alternativAction.setWrapText(true);
         f_correctionIfNeeded.setWrapText(true);
 
-        gridPane.addRow(0, l_mediaTags, f_mediaTags, new Region(), l_EnpiSelection, f_EnpiSelection);
-        gridPane.addRow(1, l_energyBefore, f_consumptionBefore, new Region(), l_enpiBefore, box_EnpiBefore);
-        gridPane.addRow(2, l_energyAfter, f_consumptionAfter, new Region(), l_enpiAfter, box_EnpiAfter);
-        gridPane.addRow(3, l_energyChange, f_consumptionDiff, new Region(), l_enpiChange, box_EnpiDiff);
-        gridPane.addRow(4, new Region());
-
-        gridPane.add(l_correctionIfNeeded, 0, 7);
-        gridPane.add(f_correctionIfNeeded, 0, 8);
-
-        gridPane.add(l_nextActionIfNeeded, 3, 7);
-        gridPane.add(f_nextActionIfNeeded, 3, 8);
-
-        GridPane.setColumnSpan(l_correctionIfNeeded, 2);
-        GridPane.setColumnSpan(l_nextActionIfNeeded, 2);
-        GridPane.setColumnSpan(f_correctionIfNeeded, 2);
-        GridPane.setColumnSpan(f_nextActionIfNeeded, 2);
-        GridPane.setColumnSpan(l_alternativAction, 2);
-        GridPane.setColumnSpan(f_alternativAction, 2);
-
+        /* J25.5: sections, labels above the fields (docs/DESIGN-CC.md) */
+        for (HBox box : new HBox[]{box_EnpiBefore, box_EnpiAfter, box_EnpiDiff}) {
+            box.setSpacing(6);
+            box.setAlignment(javafx.geometry.Pos.CENTER_LEFT);
+        }
+        HBox.setHgrow(f_enpiBefore, Priority.ALWAYS);
+        HBox.setHgrow(f_enpiAfter, Priority.ALWAYS);
+        HBox.setHgrow(f_enpiDiff, Priority.ALWAYS);
+        f_correctionIfNeeded.setPrefRowCount(4);
+        f_nextActionIfNeeded.setPrefRowCount(4);
+        org.jevis.jeconfig.application.ui.FormLayout form = new org.jevis.jeconfig.application.ui.FormLayout();
+        form.section(org.jevis.jeconfig.application.navigation.PluginSidebar.text("plugin.action.form.consumption", "Verbrauch", "Consumption"))
+                .add(l_mediaTags.getText(), f_mediaTags)
+                .add(l_energyBefore.getText(), f_consumptionBefore)
+                .add(l_energyAfter.getText(), f_consumptionAfter)
+                .add(l_energyChange.getText(), f_consumptionDiff);
+        form.section(l_EnpiSelection.getText())
+                .addWide(l_EnpiSelection.getText(), f_EnpiSelection)
+                .add(l_enpiBefore.getText(), box_EnpiBefore)
+                .add(l_enpiAfter.getText(), box_EnpiAfter)
+                .add(l_enpiChange.getText(), box_EnpiDiff);
+        form.section(org.jevis.jeconfig.application.navigation.PluginSidebar.text("plugin.action.form.followup", "Weitere Maßnahmen", "Further actions"))
+                .addWide(l_correctionIfNeeded.getText().replaceAll(":\s*$", ""), f_correctionIfNeeded)
+                .addWide(l_nextActionIfNeeded.getText().replaceAll(":\s*$", ""), f_nextActionIfNeeded);
+        scrollPane.setFitToWidth(true);
+        scrollPane.setContent(form);
         setContent(scrollPane);
 
     }

@@ -38,10 +38,8 @@ It is a fork of the OpenJEVis project, originally developed by Envidatec GmbH. S
 
 ## Requirements
 
-- Java 25 for building and for the server (web service and services), for example Azul Zulu 25
-- Java 8 with JavaFX for the Control Center (for example Zulu or Liberica "FX" builds); Maven uses it as a
-  toolchain, see [docs/toolchains-example.xml](docs/toolchains-example.xml) and the setup guide
-  [docs/BUILD-JAVA-8-AND-25.md](docs/BUILD-JAVA-8-AND-25.md)
+- Java 25 for building and running everything (web service, services and Control Center), for example Azul
+  Zulu 25; setup guide: [docs/BUILD-JAVA-25.md](docs/BUILD-JAVA-25.md)
 - Maven 3.9+
 - MySQL (5.7 or newer recommended)
 - LibreOffice 5+ (only for reports)
@@ -49,14 +47,13 @@ It is a fork of the OpenJEVis project, originally developed by Envidatec GmbH. S
 
 ## Build
 
-Maven runs on Java 25 (`JAVA_HOME`). The modules shared with the Control Center are compiled for Java 8,
-the web service for Java 25. The Control Center is compiled with the Java 8 toolchain:
+Maven runs on Java 25 (`JAVA_HOME`) and builds all modules for Java 25:
 
 ```bash
-mvn -t docs/toolchains-example.xml clean install
+mvn clean install
 ```
 
-Without a Java 8 toolchain, build everything except the Control Center:
+A server does not need the Control Center:
 
 ```bash
 mvn clean install -pl '!JEVisControlCenter'
@@ -71,7 +68,7 @@ java -jar JEVisControlCenter/target/JEVisControlCenter-<version>-jar-with-depend
 To build the server including the database migrations, use the `jevisserver` profile:
 
 ```bash
-mvn -t docs/toolchains-example.xml clean install -P jevisserver
+mvn clean install -P jevisserver
 ```
 
 ## Installation (server)

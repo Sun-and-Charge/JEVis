@@ -20,9 +20,9 @@
  */
 package org.jevis.jeconfig.plugin.reports;
 
-import com.jfoenix.controls.JFXComboBox;
-import com.jfoenix.controls.JFXListView;
-import com.jfoenix.controls.JFXTextField;
+import javafx.scene.control.ComboBox;
+import javafx.scene.control.ListView;
+import javafx.scene.control.TextField;
 import javafx.application.Platform;
 import javafx.beans.property.SimpleDoubleProperty;
 import javafx.beans.property.StringProperty;
@@ -47,6 +47,7 @@ import javafx.stage.FileChooser;
 import javafx.util.Callback;
 import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
+import org.apache.pdfbox.Loader;
 import org.apache.pdfbox.pdmodel.PDDocument;
 import org.apache.pdfbox.printing.PDFPageable;
 import org.controlsfx.dialog.ProgressDialog;
@@ -85,10 +86,10 @@ public class ReportPlugin implements Plugin {
     private final ToolBar toolBar = new ToolBar();
     private boolean initialized = false;
     private final Pagination pagination = new Pagination();
-    private final JFXComboBox<String> fileComboBox = new JFXComboBox<>();
+    private final ComboBox<String> fileComboBox = new ComboBox<>();
     private final Map<String, JEVisFileWithSample> sampleMap = new HashMap<>();
     private final List<JEVisObject> disabledItemList = new ArrayList<>();
-    private final JFXTextField filterInput = new JFXTextField();
+    private final TextField filterInput = new TextField();
     private final int iconSize = 20;
     private boolean multipleDirectories;
     private final PDFModel model = new PDFModel();
@@ -101,7 +102,7 @@ public class ReportPlugin implements Plugin {
     private final AlphanumComparator alphanumComparator = new AlphanumComparator();
     private final ObservableList<JEVisObject> reports = FXCollections.observableArrayList();
     private final FilteredList<JEVisObject> filteredData = new FilteredList<>(reports, s -> true);
-    private final JFXListView<JEVisObject> listView = new JFXListView<>();
+    private final ListView<JEVisObject> listView = new ListView<>();
     private final ObservableList<String> fileNames = FXCollections.observableArrayList();
     private final SortedList<String> sortedList = new SortedList<>(fileNames);
 
@@ -289,7 +290,7 @@ public class ReportPlugin implements Plugin {
         printButton.setOnAction(event -> {
             PrinterJob printerJob = PrinterJob.getPrinterJob();
             try {
-                PDDocument document = PDDocument.load(sampleMap.get(fileComboBox.getSelectionModel().getSelectedItem()).getPdfFile().getBytes());
+                PDDocument document = Loader.loadPDF(sampleMap.get(fileComboBox.getSelectionModel().getSelectedItem()).getPdfFile().getBytes());
                 printerJob.setPageable(new PDFPageable(document));
                 if (printerJob.printDialog()) {
                     printerJob.print();

@@ -20,7 +20,6 @@
  */
 package org.jevis.jeconfig.application.login;
 
-import com.jfoenix.controls.*;
 import javafx.application.Application;
 import javafx.application.Platform;
 import javafx.beans.property.SimpleBooleanProperty;
@@ -63,6 +62,8 @@ import org.jevis.jeconfig.application.resource.ResourceLoader;
 import org.jevis.jeconfig.tool.Layouts;
 
 import java.awt.*;
+import javafx.scene.control.Button;
+import javafx.scene.control.TextField;
 import java.io.IOException;
 import java.net.URI;
 import java.net.URISyntaxException;
@@ -87,17 +88,19 @@ public class FXLogin extends AnchorPane {
     private static final Logger logger = LogManager.getLogger(FXLogin.class);
     public static String checkMarkSymbol = "\uD83D\uDDF8";
     private final Stage mainStage;
-    private final JFXButton loginButton = new JFXButton();
-    private final JFXButton closeButton = new JFXButton();
-    private final JFXTextField userName = new JFXTextField();
-    private final JFXCheckBox storeConfig = new JFXCheckBox();
+    private final Button loginButton = new Button();
+    private final Button closeButton = new Button();
+    private final TextField userName = new TextField();
+    private final CheckBox storeConfig = new CheckBox();
     private final Label userLabel = new Label();
     private final Label passwordLabel = new Label();
     private final Label languageLabel = new Label();
     private Hyperlink registerLink;
     private Hyperlink forgotLink;
-    private final JFXPasswordField userPassword = new JFXPasswordField();
+    private final PasswordField userPassword = new PasswordField();
     private final GridPane authGrid = new GridPane();
+    /** J25.5: a failed login is shown inline in the form instead of an error window */
+    private final javafx.scene.control.Label loginError = new javafx.scene.control.Label();
     private final Preferences jevisPref = Preferences.userRoot().node("JEVis");
     private final TextArea messageBox = new TextArea("");
     private final List<JEVisObject> rootObjects = new ArrayList<>();
@@ -118,7 +121,7 @@ public class FXLogin extends AnchorPane {
      * Language of the startup parameters, otherwise set by {@link #applyInitialLocale()}.
      */
     private Locale selectedLocale = null;
-    private JFXComboBox<Locale> langSelect;
+    private ComboBox<Locale> langSelect;
     private boolean hasCredentials = false;
     private String token = null;
     private static final String PREF_USER = "JEVisUser";
@@ -357,17 +360,29 @@ public class FXLogin extends AnchorPane {
                     reason = I18n.getInstance().getString("app.login.error.wronglogin");
                 }
                 Platform.runLater(() -> {
-                    Alert alert = new Alert(Alert.AlertType.ERROR);
-                    alert.setTitle(I18n.getInstance().getString("app.login.error.title"));
-                    alert.setHeaderText("");
-                    alert.setContentText(ex.getMessage() != null ? ex.getMessage() + ":\n" + reason : reason);
-
-                    alert.showAndWait();
+                    /* the reason first (what to do), the technical message in the tooltip */
+                    this.loginError.setText(reason);
+                    this.loginError.setTooltip(ex.getMessage() != null ? new javafx.scene.control.Tooltip(ex.getMessage()) : null);
+                    this.loginError.setVisible(true);
+                    this.loginError.setManaged(true);
+                    /* started with credentials (launcher): the form is not shown, so the error needs a window */
+                    if (this.loginError.getScene() == null || this.loginError.getScene().getWindow() == null
+                            || !this.loginError.getScene().getWindow().isShowing() || !this.authGrid.isVisible()) {
+                        org.jevis.jeconfig.application.ui.SucDialog<javafx.scene.control.ButtonType> failed = org.jevis.jeconfig.application.ui.SucDialog.result(
+                                org.jevis.jeconfig.application.navigation.PluginSidebar.text("app.login.failed.title", "Anmeldung fehlgeschlagen", "Sign-in failed"), null, org.jevis.jeconfig.application.ui.SucDialog.Size.S);
+                        failed.setContentText(reason);
+                        failed.showAndWait();
+                    }
 
                     this.loginButton.setDisable(false);
                     this.authGrid.setDisable(false);
                     this.progress.setVisible(false);
                     this.progress.setVisible(false);
+
+                    /* certificate of the chosen server not trusted: offer it for import, then sign in again */
+                    if (hasCause(ex, javax.net.ssl.SSLException.class)) {
+                        offerCertificate();
+                    }
                 });
 
             }
@@ -385,6 +400,33 @@ public class FXLogin extends AnchorPane {
     /**
      * @return {@code true} if the exception or one of its causes is of the given type
      */
+    private boolean certificateOffered = false;
+
+    /**
+     * Shows the certificate of the selected server for import (once per program start) and signs in again if the
+     * user accepted it.
+     */
+    private void offerCertificate() {
+        if (certificateOffered) return;
+        certificateOffered = true;
+        try {
+            String host = null;
+            for (JEVisOption opt : configuration) {
+                if (opt.getKey().equals(CommonOptions.DataSource.DataSource.getKey())) {
+                    host = opt.getOption(CommonOptions.DataSource.HOST.getKey()).getValue();
+                }
+            }
+            if (host == null || !host.startsWith("https")) return;
+            boolean accepted = new org.jevis.jeconfig.ws.CertificateImporter()
+                    .checkAndImport(new java.net.URL(host), null, "changeit", true, false);
+            if (accepted) {
+                doLogin();
+            }
+        } catch (Exception e) {
+            logger.error("Could not offer the server certificate", e);
+        }
+    }
+
     private static boolean hasCause(Throwable ex, Class<? extends Throwable> type) {
         Throwable current = ex;
         while (current != null) {
@@ -615,7 +657,7 @@ public class FXLogin extends AnchorPane {
      *
      * @return
      */
-    private JFXComboBox<Locale> buildLanguageBox() {
+    private ComboBox<Locale> buildLanguageBox() {
 
         Callback<ListView<Locale>, ListCell<Locale>> cellFactory = new Callback<ListView<Locale>, ListCell<Locale>>() {
             @Override
@@ -655,7 +697,7 @@ public class FXLogin extends AnchorPane {
 
         ObservableList<Locale> options = FXCollections.observableArrayList(I18n.getInstance().getAvailableLang());
 
-        final JFXComboBox<Locale> comboBox = new JFXComboBox<Locale>(options);
+        final ComboBox<Locale> comboBox = new ComboBox<Locale>(options);
         comboBox.setCellFactory(cellFactory);
         comboBox.setButtonCell(cellFactory.call(null));
 
@@ -815,6 +857,8 @@ public class FXLogin extends AnchorPane {
 
         this.loginButton.setOnAction(event -> {
             this.loginButton.setDisable(true);
+            this.loginError.setVisible(false);
+            this.loginError.setManaged(false);
             doLogin();
 
         });
@@ -847,6 +891,14 @@ public class FXLogin extends AnchorPane {
         row++;
 //        grid.add(serverL, 0, row);
         this.authGrid.add(this.storeConfig, 1, row);
+
+        row++;
+        this.loginError.setWrapText(true);
+        this.loginError.setMaxWidth(Double.MAX_VALUE);
+        this.loginError.setStyle("-fx-text-fill: #b42318; -fx-background-color: #fdecea; -fx-background-radius: 6; -fx-padding: 8 12 8 12;");
+        this.loginError.setVisible(false);
+        this.loginError.setManaged(false);
+        this.authGrid.add(this.loginError, 0, row, 2, 1);
 
         Region cTobSpacer = new Region();
         setDefaultStyle(cTobSpacer, "-fx-background-color: transparent;");
@@ -1001,23 +1053,23 @@ public class FXLogin extends AnchorPane {
         setDefaultStyle(titel, "-fx-font-weight: bold;");
 
         Label nameLabel = new Label("Name:");
-        JFXTextField nameF = new JFXTextField();
+        TextField nameF = new TextField();
         Label urlLabel = new Label("Server:");
-        JFXTextField urlF = new JFXTextField();
+        TextField urlF = new TextField();
         Label portLabel = new Label("Port:");
-        JFXTextField portF = new JFXTextField();
+        TextField portF = new TextField();
         Label schema = new Label("Schema:");
-        JFXTextField schemaF = new JFXTextField();
+        TextField schemaF = new TextField();
         Label userL = new Label("Username:");
-        JFXTextField userF = new JFXTextField();
+        TextField userF = new TextField();
         Label passL = new Label("Password:");
-        JFXTextField passF = new JFXTextField();
+        TextField passF = new TextField();
 
-        JFXButton ok = new JFXButton("Save");
+        Button ok = new Button("Save");
         ok.setDefaultButton(true);
-        JFXButton addNewButton = new JFXButton("Save as new");
+        Button addNewButton = new Button("Save as new");
         ok.setDefaultButton(true);
-        JFXButton cancel = new JFXButton("Cancel");
+        Button cancel = new Button("Cancel");
         cancel.setCancelButton(true);
         Region spacer = new Region();
 
@@ -1058,8 +1110,8 @@ public class FXLogin extends AnchorPane {
         root.getChildren().setAll(titel, grid, buttons, bottomSpacer);
         root.setPadding(new Insets(10));
 
-//        JFXButton configureServer = new JFXButton("", JEConfig.getSVGImage(Icon.SETTINGS, 16, 16));
-        JFXButton configureServer = new JFXButton("", JEConfig.getSVGImage(Icon.SETTINGS, 16, 16));
+//        Button configureServer = new Button("", JEConfig.getSVGImage(Icon.SETTINGS, 16, 16));
+        Button configureServer = new Button("", JEConfig.getSVGImage(Icon.SETTINGS, 16, 16));
 
         PopOver serverConfigPop = new PopOver(root);
         serverConfigPop.setArrowLocation(PopOver.ArrowLocation.LEFT_CENTER);

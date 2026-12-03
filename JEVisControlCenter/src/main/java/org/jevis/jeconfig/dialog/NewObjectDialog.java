@@ -20,9 +20,9 @@
  */
 package org.jevis.jeconfig.dialog;
 
-import com.jfoenix.controls.JFXCheckBox;
-import com.jfoenix.controls.JFXComboBox;
-import com.jfoenix.controls.JFXTextField;
+import javafx.scene.control.CheckBox;
+import javafx.scene.control.ComboBox;
+import javafx.scene.control.TextField;
 import javafx.application.Platform;
 import javafx.beans.property.ObjectProperty;
 import javafx.beans.property.SimpleObjectProperty;
@@ -89,10 +89,7 @@ public class NewObjectDialog {
      */
     public Response show(final JEVisClass jclass, final JEVisObject parent, boolean fixClass, Type type, String objName) {
 
-        Dialog<ButtonType> dialog = new Dialog();
-        dialog.initOwner(JEConfig.getStage());
-        dialog.setTitle(I18n.getInstance().getString("jevistree.dialog.new.title"));
-        dialog.setHeaderText(I18n.getInstance().getString("jevistree.dialog.new.header"));
+        org.jevis.jeconfig.application.ui.SucDialog<ButtonType> dialog = new org.jevis.jeconfig.application.ui.SucDialog<>(I18n.getInstance().getString("jevistree.dialog.new.title"), org.jevis.jeconfig.application.navigation.PluginSidebar.text("jevistree.new.description", "Name, Typ und Anzahl wählen. Mit einer Vorlage werden deren Einstellungen übernommen.", "Choose the name, type and number. A template copies its settings."), org.jevis.jeconfig.application.ui.SucDialog.Size.M);
         dialog.getDialogPane().getButtonTypes().setAll();
         dialog.setGraphic(JEConfig.getSVGImage(ICON, 50, 50));
         dialog.setResizable(true);
@@ -124,7 +121,7 @@ public class NewObjectDialog {
         int x = 0;
 
         Label lName = new Label(I18n.getInstance().getString("jevistree.dialog.new.name"));
-        final JFXTextField fName = new JFXTextField();
+        final TextField fName = new TextField();
         fName.setPromptText(I18n.getInstance().getString("jevistree.dialog.new.name.prompt"));
 
         if (objName != null) {
@@ -213,7 +210,7 @@ public class NewObjectDialog {
         };
 
         Label templateLabel = new Label(I18n.getInstance().getString("jevistree.dialog.new.template"));
-        JFXComboBox<Template> templateBox = new JFXComboBox<>();
+        ComboBox<Template> templateBox = new ComboBox<>();
         templateBox.getSelectionModel().selectedItemProperty().addListener((observable, oldValue, newValue) -> {
             Platform.runLater(() -> optionsGrid.getChildren().clear());
             template = newValue;
@@ -239,8 +236,8 @@ public class NewObjectDialog {
         templateBox.setCellFactory(templateCellFactory);
         templateBox.setButtonCell(templateCellFactory.call(null));
 
-        final JFXComboBox<JEVisClass> jeVisClassComboBox = new JFXComboBox<>(options);
-        JFXCheckBox createCleanData = new JFXCheckBox(I18n.getInstance().getString("jevistree.dialog.new.withcleandata"));
+        final ComboBox<JEVisClass> jeVisClassComboBox = new ComboBox<>(options);
+        CheckBox createCleanData = new CheckBox(I18n.getInstance().getString("jevistree.dialog.new.withcleandata"));
         createCleanData.setVisible(true);
 
         jeVisClassComboBox.setCellFactory(cellFactory);
@@ -377,7 +374,7 @@ public class NewObjectDialog {
         }
 
 
-        final ButtonType ok = new ButtonType(I18n.getInstance().getString("jevistree.dialog.new.ok"), ButtonBar.ButtonData.FINISH);
+        final ButtonType ok = new ButtonType(org.jevis.jeconfig.application.navigation.PluginSidebar.text("dialog.ui.create", "Anlegen", "Create"), ButtonBar.ButtonData.FINISH);
         final ButtonType cancel = new ButtonType(I18n.getInstance().getString("jevistree.dialog.new.cancel"), ButtonBar.ButtonData.CANCEL_CLOSE);
 
         dialog.getDialogPane().getButtonTypes().addAll(cancel, ok);

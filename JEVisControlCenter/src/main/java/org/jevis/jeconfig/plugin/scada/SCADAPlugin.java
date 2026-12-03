@@ -20,8 +20,8 @@
  */
 package org.jevis.jeconfig.plugin.scada;
 
+import javafx.scene.control.ComboBox;
 import com.fasterxml.jackson.core.JsonProcessingException;
-import com.jfoenix.controls.JFXComboBox;
 import javafx.application.Platform;
 import javafx.beans.property.*;
 import javafx.beans.value.ChangeListener;
@@ -242,7 +242,7 @@ public class SCADAPlugin implements Plugin {
     private void updateToolbar(ToolBar toolBar, final SCADAAnalysis analyses) {
         logger.info("==Update Toolbar==");
         Label analysisLabel = new Label(I18n.getInstance().getString("plugin.scada.analysis"));
-        JFXComboBox<JEVisObject> listAnalysesComboBox = new JFXComboBox();
+        ComboBox<JEVisObject> listAnalysesComboBox = new ComboBox();
         listAnalysesComboBox.setPrefWidth(300);
 
         try {
@@ -284,7 +284,7 @@ public class SCADAPlugin implements Plugin {
         listAnalysesComboBox.setCellFactory(cellFactory);
         listAnalysesComboBox.setButtonCell(cellFactory.call(null));
 
-        JFXComboBox<SCADAAnalysis.BGMode> listBGType = new JFXComboBox();
+        ComboBox<SCADAAnalysis.BGMode> listBGType = new ComboBox();
         listBGType.setItems(FXCollections.observableArrayList(SCADAAnalysis.BGMode.values()));
 
         Callback<ListView<SCADAAnalysis.BGMode>, ListCell<SCADAAnalysis.BGMode>> bgFactory = new Callback<ListView<SCADAAnalysis.BGMode>, ListCell<SCADAAnalysis.BGMode>>() {
@@ -449,14 +449,9 @@ public class SCADAPlugin implements Plugin {
         delete.setOnAction(event -> {
             try {
                 JEVisObject obj = analyses.getObject();
-                Alert alert = new Alert(Alert.AlertType.CONFIRMATION);
-                alert.setTitle(I18n.getInstance().getString("plugin.dashboard.delete.title"));
-                String s = String.format(I18n.getInstance().getString("plugin.dashboard.delete.question"), obj.getName());
-                alert.setContentText(s);
-
-                Optional<ButtonType> result = alert.showAndWait();
-
-                if ((result.isPresent()) && (result.get() == ButtonType.OK)) {
+                if (org.jevis.jeconfig.application.ui.Confirm.ask(String.format(org.jevis.jeconfig.application.navigation.PluginSidebar.text("plugin.scada.delete.question", "Ansicht „%s“ löschen?", "Delete view “%s”?"), obj.getName()),
+                        org.jevis.jeconfig.application.navigation.PluginSidebar.text("plugin.scada.delete.consequence", "Die Ansicht kommt in den Papierkorb und lässt sich von dort wiederherstellen.",
+                                "The view moves to the recycle bin and can be restored from there."), org.jevis.jeconfig.application.navigation.PluginSidebar.text("dialog.ui.delete", "Löschen", "Delete"), true)) {
                     obj.delete();
                     viewArea.getChildren().clear();
                     updateToolbar(toolBar, null);

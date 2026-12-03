@@ -20,7 +20,8 @@
  */
 package org.jevis.jeconfig.plugin.notes;
 
-import com.jfoenix.controls.*;
+import javafx.scene.control.*;
+import org.jevis.jeconfig.application.control.TimePicker;
 import javafx.collections.ObservableList;
 import javafx.geometry.Insets;
 import javafx.scene.control.Dialog;
@@ -55,7 +56,7 @@ import java.util.Collections;
 import java.util.List;
 import java.util.Optional;
 
-public class NotePane extends Dialog {
+public class NotePane extends org.jevis.jeconfig.application.ui.SucDialog<ButtonType> {
 
     private static final Logger logger = LogManager.getLogger(NotePane.class);
     Label targetLabel = new Label(I18n.getInstance().getString("plugin.note.pane.target"));
@@ -65,12 +66,12 @@ public class NotePane extends Dialog {
     Label timeLabel = new Label(I18n.getInstance().getString("plugin.note.pane.time"));
 
 
-    JFXTextField userField = new JFXTextField();
+    TextField userField = new TextField();
     TextArea noteTextArea = new TextArea();
-    private final JFXDatePicker pickerDate = new JFXDatePicker();
-    JFXButton targetTreeButton;
-    private final JFXTimePicker pickerTime = new JFXTimePicker();
-    JFXListView<String> tagList = new JFXListView<>();
+    private final DatePicker pickerDate = new DatePicker();
+    Button targetTreeButton;
+    private final TimePicker pickerTime = new TimePicker();
+    ListView<String> tagList = new ListView<>();
     HBox hBox = new HBox(pickerDate, pickerTime);
 
     JEVisTree jeVisTree;
@@ -83,14 +84,16 @@ public class NotePane extends Dialog {
    private final Optional<NotesRow> notesRow;
 
     public NotePane(ObservableList<String> allTags, JEVisDataSource dataSource, Optional<NotesRow> notesRow) {
+        /* the dialog always creates a note; a selected row only preselects its data row */
+        super(org.jevis.jeconfig.application.navigation.PluginSidebar.text("plugin.notes.new.title", "Neue Notiz", "New note"), null, Size.M);
         this.notesRow = notesRow;
         GridPane gridPane = new GridPane();
         this.dataSource = dataSource;
         parentObject = getParentObject(notesRow);
         if (parentObject != null) {
-            targetTreeButton = new JFXButton(parentObject.getName());
+            targetTreeButton = new Button(parentObject.getName());
         }else {
-            targetTreeButton = new JFXButton((I18n.getInstance().getString("plugin.note.pane.opentree")));
+            targetTreeButton = new Button((I18n.getInstance().getString("plugin.note.pane.opentree")));
         }
 
 
@@ -162,13 +165,23 @@ public class NotePane extends Dialog {
             selectTargetDialog.show();
         });
 
-        gridPane.setPadding(new Insets(12));
-        gridPane.setVgap(12);
-        gridPane.setHgap(12);
-        gridPane.addColumn(0, targetLabel, timeLabel, noteLabel, tagLabel, userLabel);
-        gridPane.addColumn(1, targetTreeButton, hBox, noteTextArea, tagList, userField);
-
-        getDialogPane().setContent(gridPane);
+        /* J25.5: labels above the fields (docs/DESIGN-CC.md) */
+        hBox.setSpacing(8);
+        noteTextArea.setPrefRowCount(4);
+        noteTextArea.setWrapText(true);
+        tagList.setPrefHeight(150);
+        org.jevis.jeconfig.application.ui.FormLayout form = new org.jevis.jeconfig.application.ui.FormLayout();
+        form.setPadding(new Insets(0));
+        form.section(org.jevis.jeconfig.application.navigation.PluginSidebar.text("plugin.notes.form.note", "Notiz", "Note"))
+                .add(targetLabel, targetTreeButton)
+                .add(timeLabel, hBox)
+                .addWide(noteLabel, noteTextArea)
+                .addWide(tagLabel, tagList)
+                .addWide(userLabel, userField);
+        for (Label label : new Label[]{targetLabel, timeLabel, noteLabel, tagLabel, userLabel}) {
+            label.setText(label.getText().replaceAll(":\s*$", ""));
+        }
+        getDialogPane().setContent(form);
 
 
     }

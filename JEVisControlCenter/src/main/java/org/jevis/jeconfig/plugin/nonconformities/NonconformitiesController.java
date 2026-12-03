@@ -123,16 +123,16 @@ public class NonconformitiesController {
     }
 
     public void deletePlan() {
+        /* the overview tab is no plan of its own: nothing to delete or configure (toolbar buttons are disabled there) */
+        if (getActiveNonconformityPlan() == null || getActiveNonconformityPlan() instanceof org.jevis.jeconfig.plugin.nonconformities.data.NonconformtiesOverviewData) return;
         NonconformityPlanTab tab = getActiveTab();
 
-        Alert alert = new Alert(Alert.AlertType.CONFIRMATION);
-        alert.setTitle(I18n.getInstance().getString("plugin.nonconformities.delete.nonconformityPlan.deletetitle"));
-        alert.setHeaderText(I18n.getInstance().getString("plugin.nonconformities.delete.nonconformityPlan.delete"));
-        Label text = new Label(I18n.getInstance().getString("plugin.nonconformities.delete.nonconformityPlan.content") + "\n" + getActiveNonconformityPlan().getName());
-        text.setWrapText(true);
-        alert.getDialogPane().setContent(text);
-        Optional<ButtonType> result = alert.showAndWait();
-        if (result.get() == ButtonType.OK) {
+        /* J25.5: question naming the entry, consequence, red action button (docs/DESIGN-CC.md) */
+        String entryName = getActiveNonconformityPlan().getName().get();
+        if (org.jevis.jeconfig.application.ui.Confirm.ask(
+                String.format(org.jevis.jeconfig.application.navigation.PluginSidebar.text("plugin.nonconformities.plan.confirm.question", "Abweichungsplan „%s“ löschen?", "Delete nonconformity plan “%s”?"), entryName),
+                org.jevis.jeconfig.application.navigation.PluginSidebar.text("plugin.nonconformities.plan.confirm.consequence", "Der Plan kommt mit allen Abweichungen in den Papierkorb und lässt sich von dort wiederherstellen.", "The plan and all its nonconformities move to the recycle bin and can be restored from there."),
+                org.jevis.jeconfig.application.navigation.PluginSidebar.text("dialog.ui.delete", "Löschen", "Delete"), true)) {
             try {
                 getActiveNonconformityPlan().delete();
                 nonconformityPlanList.remove(tab.getNonconformityPlan());
@@ -176,14 +176,12 @@ public class NonconformitiesController {
     public void deleteNonconformity() {
         NonconformityPlanTab tab = getActiveTab();
 
-        Alert alert = new Alert(Alert.AlertType.CONFIRMATION);
-        alert.setTitle(I18n.getInstance().getString("plugin.nonconformities.delete.nonconformity.deletetitle"));
-        alert.setHeaderText(I18n.getInstance().getString("plugin.nonconformities.delete.nonconformity.delete"));
-        Label text = new Label(I18n.getInstance().getString("plugin.nonconformities.delete.nonconformity.content") + "\n" + getSelectedData().nrProperty().get() + " " + getSelectedData().titleProperty().get());
-        text.setWrapText(true);
-        alert.getDialogPane().setContent(text);
-        Optional<ButtonType> result = alert.showAndWait();
-        if (result.get() == ButtonType.OK) {
+        /* J25.5: question naming the entry, consequence, red action button (docs/DESIGN-CC.md) */
+        String entryName = getSelectedData().nrProperty().get() + " " + getSelectedData().titleProperty().get();
+        if (org.jevis.jeconfig.application.ui.Confirm.ask(
+                String.format(org.jevis.jeconfig.application.navigation.PluginSidebar.text("plugin.nonconformities.item.confirm.question", "Abweichung „%s“ löschen?", "Delete nonconformity “%s”?"), entryName),
+                org.jevis.jeconfig.application.navigation.PluginSidebar.text("plugin.nonconformities.item.confirm.consequence", "Die Abweichung wird aus dem Abweichungsplan entfernt.", "The nonconformity is removed from the plan."),
+                org.jevis.jeconfig.application.navigation.PluginSidebar.text("dialog.ui.delete", "Löschen", "Delete"), true)) {
             try {
                 getSelectedData().setDeleted(true);
                 getSelectedData().commit();
@@ -227,9 +225,11 @@ public class NonconformitiesController {
     }
 
     public void openPlanSettings() {
+        /* the overview tab is no plan of its own: nothing to delete or configure (toolbar buttons are disabled there) */
+        if (getActiveNonconformityPlan() == null || getActiveNonconformityPlan() instanceof org.jevis.jeconfig.plugin.nonconformities.data.NonconformtiesOverviewData) return;
         NonconfomityPlanForm nonconfomityPlanForm = new NonconfomityPlanForm(getActiveTab().getNonconformityPlan());
         Optional<ButtonType> result = nonconfomityPlanForm.showAndWait();
-        if (result.isPresent() && result.get() == ButtonType.OK) {
+        if (result.isPresent() && result.get().getButtonData() == ButtonBar.ButtonData.OTHER) {
             getActiveTab().getNonconformityPlan().commit();
         }
 
@@ -289,40 +289,51 @@ public class NonconformitiesController {
     }
 
     public void openDataForm(boolean isNew) {
-        NonconformityForm nonconformityForm = new NonconformityForm(getActiveNonconformityPlan());
         NonconformityData data = getSelectedData();
+        if (data == null) return;
+        NonconformityForm nonconformityForm = new NonconformityForm(getActiveNonconformityPlan());
         nonconformityForm.setData(data);
         nonconformityForm.setNew(isNew);
-        nonconformityForm.setTitle(I18n.getInstance().getString("plugin.nonconformities.nonconformity.dialog.title"));
-        nonconformityForm.setHeaderText(I18n.getInstance().getString("plugin.nonconformities.nonconformity.dialog.header"));
-        ButtonType buttonTypeOne = new ButtonType(I18n.getInstance().getString("plugin.nonconformities.form.save"), ButtonBar.ButtonData.APPLY);
-        ButtonType buttonTypeTwo = new ButtonType(I18n.getInstance().getString("plugin.nonconformities.form.cancel"), ButtonBar.ButtonData.CANCEL_CLOSE);
+        javafx.scene.control.TabPane tabs = nonconformityForm.tabPane;
+        tabs.setPrefWidth(javafx.scene.layout.Region.USE_COMPUTED_SIZE);
 
-
-        nonconformityForm.getDialogPane().getButtonTypes().setAll(buttonTypeOne, buttonTypeTwo);
-        final Button btOk = (Button) nonconformityForm.getDialogPane().lookupButton(buttonTypeOne);
-        final Button btCancel = (Button) nonconformityForm.getDialogPane().lookupButton(buttonTypeTwo);
-        btOk.addEventFilter(ActionEvent.ACTION,getCloseRequest(data, nonconformityForm));
-        btCancel.addEventFilter(ActionEvent.ACTION,event -> {
-            if (nonconformityForm.isNew()) {
+        /* J25.5: the nonconformity opens in the side panel (docs/DESIGN-CC.md: editors with more than five fields) */
+        org.jevis.jeconfig.application.ui.SidePanel panel = org.jevis.jeconfig.application.ui.SidePanel.get();
+        final boolean[] saved = {false};
+        boolean shown = panel.show(I18n.getInstance().getString("plugin.nonconformities.nonconformity.dialog.title"),
+                I18n.getInstance().getString("plugin.nonconformities.nonconformity.dialog.header"), tabs, () -> {
+                    String errorText = data.checkForRequirements();
+                    if (!errorText.equals(NonconformityData.REQUIREMENTS_MET)) {
+                        nonconformityForm.showNotification(errorText, Icon.Warning);
+                        return false;
+                    }
+                    data.commit();
+                    updateTrigger.set(!updateTrigger.get());
+                    saved[0] = true;
+                    org.jevis.jeconfig.application.ui.Notify.success(org.jevis.jeconfig.application.navigation.PluginSidebar.text("plugin.nonconformities.form.saved", "Abweichung gespeichert", "Nonconformity saved"));
+                    return true;
+                });
+        if (!shown) return;
+        panel.setPanelWidth(900);
+        /* the form edits the data directly: compare its JSON with the state when the panel opened */
+        com.google.gson.Gson gson = org.jevis.jeconfig.gson.GsonBuilder.createDefaultBuilder().excludeFieldsWithoutExposeAnnotation().serializeNulls().create();
+        String snapshot = gson.toJson(data);
+        panel.setDirtyCheck(() -> !gson.toJson(data).equals(snapshot));
+        panel.setOnClosed(() -> {
+            if (saved[0]) return;
+            if (isNew) {
                 try {
                     data.getObject().delete();
                     getActiveTab().getNonconformityPlan().getNonconformityList().remove(data);
-
-
                 } catch (Exception e) {
                     logger.error(e);
                 }
-            }else {
+            } else {
                 reload(data);
             }
         });
-        nonconformityForm.show();
-
-
-
-
     }
+
     @NotNull
     private EventHandler getCloseRequest(NonconformityData data, NonconformityForm nonconformityForm) {
         return dialogEvent -> {

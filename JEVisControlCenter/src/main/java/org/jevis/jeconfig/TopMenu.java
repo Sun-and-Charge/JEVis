@@ -19,7 +19,10 @@
  */
 package org.jevis.jeconfig;
 
-import com.jfoenix.controls.JFXTextField;
+import javafx.scene.control.TextField;
+import atlantafx.base.theme.PrimerDark;
+import atlantafx.base.theme.PrimerLight;
+import javafx.application.Application;
 import javafx.application.Platform;
 import javafx.beans.property.SimpleObjectProperty;
 import javafx.event.ActionEvent;
@@ -109,6 +112,22 @@ public class TopMenu extends MenuBar {
     }
 
     private static String activeTheme = THEMES.get(selectedThemeKey());
+
+    /**
+     * Base stylesheet of all windows (J25.5, docs/DESIGN-CC.md): AtlantaFX Primer light/dark, coloured by the
+     * Sun and Charge tokens of the theme stylesheet; the Bridge theme keeps Modena.
+     */
+    public static void applyUserAgentStylesheet() {
+        String userAgent;
+        if (THEMES.get("sunchargedark").equals(activeTheme)) {
+            userAgent = new PrimerDark().getUserAgentStylesheet();
+        } else if (THEMES.get(BRIDGE_THEME).equals(activeTheme)) {
+            userAgent = Application.STYLESHEET_MODENA;
+        } else {
+            userAgent = new PrimerLight().getUserAgentStylesheet();
+        }
+        if (!userAgent.equals(Application.getUserAgentStylesheet())) Application.setUserAgentStylesheet(userAgent);
+    }
     private final List<MenuItem> items = new ArrayList<>();
     private final SimpleObjectProperty<Plugin> activePlugin = new SimpleObjectProperty<>();
 
@@ -152,7 +171,8 @@ public class TopMenu extends MenuBar {
         getMenus().add(createEditMenu());
 
         // --- Plugin Menu
-        if (getActivePlugin() != null) {
+        /* the favourites menu only has entries in the analysis module */
+        if (getActivePlugin() instanceof ChartPlugin) {
             getMenus().add(createPluginMenu());
         }
 
@@ -184,16 +204,9 @@ public class TopMenu extends MenuBar {
                 DataSettings dataSettings = chartPlugin.getDataSettings();
 
                 if (selectedAnalysis != null) {
-                    Dialog confirmationDialog = new Dialog();
+                    org.jevis.jeconfig.application.ui.SucDialog<ButtonType> confirmationDialog = new org.jevis.jeconfig.application.ui.SucDialog<>(I18n.getInstance().getString("menu.confirmationdialog.title"), I18n.getInstance().getString("menu.confirmationdialog.header"), org.jevis.jeconfig.application.ui.SucDialog.Size.S);
 
-                    confirmationDialog.setTitle(I18n.getInstance().getString("menu.confirmationdialog.title"));
-                    confirmationDialog.setHeaderText(I18n.getInstance().getString("menu.confirmationdialog.header"));
-                    confirmationDialog.setResizable(true);
-                    confirmationDialog.initOwner(JEConfig.getStage());
-                    confirmationDialog.initModality(Modality.APPLICATION_MODAL);
                     Stage stage = (Stage) confirmationDialog.getDialogPane().getScene().getWindow();
-                    TopMenu.applyActiveTheme(stage.getScene());
-                    stage.setAlwaysOnTop(true);
 
                     ButtonType okType = new ButtonType(I18n.getInstance().getString("graph.dialog.ok"), ButtonBar.ButtonData.OK_DONE);
                     ButtonType cancelType = new ButtonType(I18n.getInstance().getString("graph.dialog.cancel"), ButtonBar.ButtonData.CANCEL_CLOSE);
@@ -218,7 +231,7 @@ public class TopMenu extends MenuBar {
                     }
 
                     String suggestedName = favoriteAnalysis.createName(JEConfig.getDataSource());
-                    JFXTextField favoriteName = new JFXTextField();
+                    TextField favoriteName = new TextField();
                     favoriteName.setMinWidth(450);
                     favoriteName.textProperty().bindBidirectional(favoriteAnalysis.nameProperty());
                     favoriteName.setText(suggestedName);
@@ -337,16 +350,17 @@ public class TopMenu extends MenuBar {
                 ClassImporter ci = new ClassImporter(JEConfig.getDataSource());
                 files = ci.unZipIt(tmpdir, selectedFile);
 
-                Alert alert = new Alert(Alert.AlertType.CONFIRMATION);
-                alert.setTitle(I18n.getInstance().getString("menu.system.driver.confirm.title"));
-                alert.setHeaderText(I18n.getInstance().getString("menu.system.driver.confirm.header", selectedFile.getName()));
-                alert.setContentText(I18n.getInstance().getString("menu.system.driver.confirm.message"));
-
-                ButtonType updateButton = new ButtonType(I18n.getInstance().getString("menu.system.driver.confirm.update"));
-                ButtonType overwriteButton = new ButtonType(I18n.getInstance().getString("menu.system.driver.confirm.override"));
-                ButtonType cancelButton = new ButtonType(I18n.getInstance().getString("menu.system.driver.confirm.cancel"), ButtonBar.ButtonData.CANCEL_CLOSE);
-
-                alert.getButtonTypes().setAll(updateButton, overwriteButton, cancelButton);
+                /* J25.5: "Aktualisieren" as primary action, "Überschreiben" red (replaces the existing drivers) */
+                org.jevis.jeconfig.application.ui.SucDialog<ButtonType> alert = new org.jevis.jeconfig.application.ui.SucDialog<>(I18n.getInstance().getString("menu.system.driver.confirm.title"),
+                        I18n.getInstance().getString("menu.system.driver.confirm.header", selectedFile.getName()), org.jevis.jeconfig.application.ui.SucDialog.Size.M);
+                alert.setContentText(org.jevis.jeconfig.application.navigation.PluginSidebar.text("menu.system.driver.confirm.text", "Aktualisieren behält vorhandene Treiber und ergänzt neue. Überschreiben ersetzt die vorhandenen Treiber.",
+                        "Update keeps the existing drivers and adds new ones. Overwrite replaces the existing drivers."));
+                ButtonType updateButton = new ButtonType(org.jevis.jeconfig.application.navigation.PluginSidebar.text("menu.system.driver.confirm.updateaction", "Aktualisieren", "Update"), ButtonBar.ButtonData.OK_DONE);
+                ButtonType overwriteButton = new ButtonType(org.jevis.jeconfig.application.navigation.PluginSidebar.text("menu.system.driver.confirm.overwriteaction", "Überschreiben", "Overwrite"), ButtonBar.ButtonData.OTHER);
+                alert.addPrimary(updateButton);
+                alert.addDestructive(overwriteButton);
+                alert.addCancel();
+                ButtonType cancelButton = alert.getDialogPane().getButtonTypes().get(alert.getDialogPane().getButtonTypes().size() - 1);
 
                 Optional<ButtonType> result = alert.showAndWait();
                 boolean success = true;//dirty solution
@@ -361,12 +375,7 @@ public class TopMenu extends MenuBar {
                 }
 
                 if (success) {
-                    Alert finish = new Alert(Alert.AlertType.INFORMATION);
-                    finish.setTitle(I18n.getInstance().getString("menu.system.driver.success.title"));
-                    finish.setHeaderText(null);
-                    finish.setContentText(I18n.getInstance().getString("menu.system.driver.success.message"));
-
-                    finish.showAndWait();
+                    org.jevis.jeconfig.application.ui.Notify.info(I18n.getInstance().getString("menu.system.driver.success.message"));
                 }
 
             }
@@ -485,16 +494,9 @@ public class TopMenu extends MenuBar {
                         if (loginPref.get("JEVisRefreshToken", null) != null && ws.getRefreshToken() != null) {
                             loginPref.put("JEVisRefreshToken", ws.getRefreshToken());
                         }
-                        Alert info = new Alert(Alert.AlertType.INFORMATION, I18n.getInstance().getString("tool.dialog.passworddialog.title"), ButtonType.OK);
-                        info.initOwner(JEConfig.getStage());
-                        info.setHeaderText(null);
-                        info.setContentText("OK");
-                        info.showAndWait();
+                        org.jevis.jeconfig.application.ui.Notify.success(org.jevis.jeconfig.application.navigation.PluginSidebar.text("menu.password.changed", "Passwort geändert. Andere Anmeldungen wurden abgemeldet.", "Password changed. Other sessions were signed out."));
                     } else {
-                        Alert error = new Alert(Alert.AlertType.ERROR, result.getMessage(), ButtonType.OK);
-                        error.initOwner(JEConfig.getStage());
-                        error.setHeaderText(null);
-                        error.showAndWait();
+                        org.jevis.jeconfig.application.ui.Notify.error(result.getMessage());
                     }
                 } else {
                     /* legacy webservice with Basic auth */
@@ -522,22 +524,15 @@ public class TopMenu extends MenuBar {
         CheckMenuItem expertMode = new CheckMenuItem(I18n.getInstance().getString("menu.options.expert"));
         expertMode.setSelected(prefExpert.getBoolean("show", false));
         expertMode.setOnAction(e -> {
-            Dialog<ButtonType> pinDialog = new Dialog<>();
-            pinDialog.setTitle("Security Question");
-            pinDialog.setHeaderText("Enter PIN");
-            pinDialog.setResizable(true);
-            pinDialog.initOwner(JEConfig.getStage());
-            pinDialog.initModality(Modality.APPLICATION_MODAL);
+            org.jevis.jeconfig.application.ui.SucDialog<ButtonType> pinDialog = new org.jevis.jeconfig.application.ui.SucDialog<>("Security Question", "Enter PIN", org.jevis.jeconfig.application.ui.SucDialog.Size.S);
             Stage stage = (Stage) pinDialog.getDialogPane().getScene().getWindow();
-            TopMenu.applyActiveTheme(stage.getScene());
-            stage.setAlwaysOnTop(true);
 
             ButtonType okType = new ButtonType(I18n.getInstance().getString("graph.dialog.ok"), ButtonBar.ButtonData.OK_DONE);
             ButtonType cancelType = new ButtonType(I18n.getInstance().getString("graph.dialog.cancel"), ButtonBar.ButtonData.CANCEL_CLOSE);
 
             pinDialog.getDialogPane().getButtonTypes().addAll(cancelType, okType);
 
-            JFXTextField pinField = new JFXTextField();
+            TextField pinField = new TextField();
             pinDialog.getDialogPane().setContent(pinField);
 
             Button okButton = (Button) pinDialog.getDialogPane().lookupButton(okType);
@@ -791,7 +786,6 @@ public class TopMenu extends MenuBar {
 
         subMenuImport.getItems().addAll(importCSV, importWeatherData);//, importXML, importJSON);
 //        menuFile.getItems().add(new MenuItem("New"));
-        menuFile.getItems().add(new SeparatorMenuItem());
         menuFile.getItems().addAll(subMenuImport, manualData);
         MenuItem exit = new MenuItem(I18n.getInstance().getString("menu.exit"));
 //        exit.setAccelerator(new KeyCodeCombination(KeyCode.Q, KeyCombination.CONTROL_DOWN, KeyCombination.SHIFT_DOWN));
@@ -856,11 +850,13 @@ public class TopMenu extends MenuBar {
     }
 
     private void applyTheme(String themeString) {
+        activeTheme = themeString;
         Platform.runLater(() -> {
             JEConfig.getStage().getScene().getStylesheets().removeAll(allThemes);
             JEConfig.getStage().getScene().getStylesheets().add(stylesString);
             JEConfig.getStage().getScene().getStylesheets().add(chartString);
             JEConfig.getStage().getScene().getStylesheets().add(themeString);
+            applyUserAgentStylesheet();
             /* JavaFX 8 keeps the font that the label inside a menu bar button inherited from the old theme (e.g. the
                Bridge theme's condensed font after switching back), so the menu bar builds its buttons again */
             List<Menu> menus = new ArrayList<>(getMenus());
@@ -868,7 +864,6 @@ public class TopMenu extends MenuBar {
             getMenus().addAll(menus);
         });
 
-        activeTheme = themeString;
     }
 
     public Plugin getActivePlugin() {

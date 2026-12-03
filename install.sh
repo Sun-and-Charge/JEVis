@@ -55,7 +55,7 @@ fi
 echo -e "\nUpdate and Build JEVis this can take a few minutes "
 cd ${JEVIS_HOME}
 git pull
-# the server does not need the Control Center (it needs JavaFX 8 and a JDK 8 toolchain)
+# the server does not need the Control Center (a desktop program)
 mvn clean install -pl '!JEVisControlCenter'
 
 

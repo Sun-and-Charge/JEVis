@@ -20,8 +20,8 @@
  */
 package org.jevis.jeconfig.plugin.charts;
 
-import com.jfoenix.controls.JFXDatePicker;
-import com.jfoenix.controls.JFXTimePicker;
+import javafx.scene.control.DatePicker;
+import org.jevis.jeconfig.application.control.TimePicker;
 import javafx.application.Platform;
 import javafx.beans.binding.Bindings;
 import javafx.beans.property.SimpleBooleanProperty;
@@ -84,10 +84,10 @@ public class ToolBarView {
     private final SimpleBooleanProperty disabledIcons = new SimpleBooleanProperty(true);
     private final PickerCombo pickerCombo;
     private final PresetDateBox presetDateBox;
-    private final JFXDatePicker pickerDateStart;
-    private final JFXTimePicker pickerTimeStart;
-    private final JFXDatePicker pickerDateEnd;
-    private final JFXTimePicker pickerTimeEnd;
+    private final DatePicker pickerDateStart;
+    private final TimePicker pickerTimeStart;
+    private final DatePicker pickerDateEnd;
+    private final TimePicker pickerTimeEnd;
     private final DateHelper dateHelper = new DateHelper();
     private final ToolBarFunctions toolBarFunctions;
     private ToggleButton save;
@@ -191,6 +191,9 @@ public class ToolBarView {
         chartPlugin.setTemporary(false);
         chartPlugin.getDataSettings().setCurrentAnalysis(newValue);
         resetToolbarSettings();
+        /* J25.5: an analysis opened from the overview page (or the quick selection) enables the toolbar; before,
+           only the old load dialog did, so save, settings, reload etc. stayed disabled */
+        disabledIcons.set(newValue == null);
         Platform.runLater(this::updateLayout);
         changed = false;
     }
@@ -642,7 +645,11 @@ public class ToolBarView {
 
         save.setOnAction(action -> chartPlugin.handleRequest(Constants.Plugin.Command.SAVE));
 
-        loadNew.setOnAction(event -> loadNewDialog());
+        /* J25.5: the overview page replaces the load dialog (which stays reachable from the overview) */
+        loadNew.setOnAction(event -> {
+            loadNew.setSelected(false);
+            chartPlugin.showOverview();
+        });
 
         zoomOut.setOnAction(event -> resetZoom());
 
@@ -690,14 +697,23 @@ public class ToolBarView {
         if ((oldValue == null) || (Objects.nonNull(newValue))) {
 
             if (changed) {
-                Alert alert = new Alert(Alert.AlertType.CONFIRMATION);
-                alert.setResizable(true);
+                /* J25.5: question with "Speichern" / "Nicht speichern" instead of OK / Abbrechen (docs/DESIGN-CC.md) */
+                org.jevis.jeconfig.application.ui.SucDialog<ButtonType> alert = new org.jevis.jeconfig.application.ui.SucDialog<>(
+                        org.jevis.jeconfig.application.navigation.PluginSidebar.text("plugin.graph.dialog.changed.title",
+                                "Änderungen an der Analyse speichern?", "Save the changes to the analysis?"),
+                        null, org.jevis.jeconfig.application.ui.SucDialog.Size.S);
                 Label text = new Label(I18n.getInstance().getString("plugin.graph.dialog.changed.text"));
                 text.setWrapText(true);
                 alert.getDialogPane().setContent(text);
+                ButtonType saveType = new ButtonType(org.jevis.jeconfig.application.navigation.PluginSidebar.text(
+                        "dialog.ui.save", "Speichern", "Save"), ButtonBar.ButtonData.OK_DONE);
+                ButtonType dontSaveType = new ButtonType(org.jevis.jeconfig.application.navigation.PluginSidebar.text(
+                        "dialog.ui.dontsave", "Nicht speichern", "Don't save"), ButtonBar.ButtonData.CANCEL_CLOSE);
+                alert.addPrimary(saveType);
+                alert.getDialogPane().getButtonTypes().add(dontSaveType);
 
                 alert.showAndWait().ifPresent(buttonType -> {
-                    if (buttonType.equals(ButtonType.OK)) {
+                    if (buttonType.equals(saveType)) {
                         changed = false;
 
                         SaveAnalysisDialog saveAnalysisDialog = new SaveAnalysisDialog(getDs(), chartPlugin.getDataSettings(), chartPlugin, this);

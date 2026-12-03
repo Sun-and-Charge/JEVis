@@ -20,8 +20,8 @@
  */
 package org.jevis.jeconfig.plugin.object.extension.calculation;
 
-import com.jfoenix.controls.JFXButton;
-import com.jfoenix.controls.JFXTextArea;
+import javafx.scene.control.Button;
+import javafx.scene.control.TextArea;
 import com.udojava.evalex.Expression;
 import org.jevis.commons.calculation.CalcExpressions;
 import javafx.application.Platform;
@@ -63,11 +63,11 @@ public class FormulaBox extends HBox {
     private static final Logger logger = LogManager.getLogger(FormulaBox.class);
     private final List<String> variables = new ArrayList<>();
     Label errorArea = new Label();
-    //    JFXTextArea textArea = new TextArea();
-    JFXTextArea textArea = new JFXTextArea();
+    //    TextArea textArea = new TextArea();
+    TextArea textArea = new TextArea();
     private static final String DATA_DIRECTORY_CLASS = "Data Directory";
     private JEVisObject calcObj;
-    private JFXButton outputButton;
+    private Button outputButton;
     private JEVisTree tree;
 
     public FormulaBox() {
@@ -309,11 +309,8 @@ public class FormulaBox extends HBox {
                     tableView
             );
 
-            Alert alert = new Alert(Alert.AlertType.INFORMATION);
-            alert.initOwner(getOwnerWindow());
-            alert.setTitle(I18n.getInstance().getString("plugin.object.extension.calculation.formulabox.eval.title"));
-            alert.setHeaderText(I18n.getInstance().getString("plugin.object.extension.calculation.formulabox.eval.header"));
-            alert.setResizable(true);
+            org.jevis.jeconfig.application.ui.SucDialog<ButtonType> alert = org.jevis.jeconfig.application.ui.SucDialog.result(I18n.getInstance().getString("plugin.object.extension.calculation.formulabox.eval.title"),
+                    I18n.getInstance().getString("plugin.object.extension.calculation.formulabox.eval.header"), org.jevis.jeconfig.application.ui.SucDialog.Size.L);
             alert.getDialogPane().setPrefWidth(WindowSize.fitWidth(getOwnerWindow(), 1350));
             WindowSize.keepOnScreen(alert);
             //alert.getDialogPane().setMinHeight(Region.USE_PREF_SIZE);
@@ -324,12 +321,7 @@ public class FormulaBox extends HBox {
             alert.showAndWait();
 
         } catch (Exception ex) {
-            Alert alert = new Alert(Alert.AlertType.INFORMATION);
-            alert.initOwner(getOwnerWindow());
-            alert.setTitle(I18n.getInstance().getString("plugin.object.extension.calculation.formulabox.eval.fail"));
-            alert.setHeaderText(null);
-            alert.setContentText(getErrorMessage(ex));
-            alert.showAndWait();
+            org.jevis.jeconfig.application.ui.Notify.error(I18n.getInstance().getString("plugin.object.extension.calculation.formulabox.eval.fail") + ": " + getErrorMessage(ex));
 
 
             logger.error("Formula evaluation error", ex);
@@ -375,7 +367,7 @@ public class FormulaBox extends HBox {
         }
     }
 
-    public void setOutputButton(JFXButton buttonOutput) {
+    public void setOutputButton(Button buttonOutput) {
         outputButton = buttonOutput;
         try {
             JEVisClass outputClass = this.calcObj.getDataSource().getJEVisClass("Output");

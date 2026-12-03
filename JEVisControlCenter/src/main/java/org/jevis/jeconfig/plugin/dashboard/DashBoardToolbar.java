@@ -20,8 +20,8 @@
  */
 package org.jevis.jeconfig.plugin.dashboard;
 
-import com.jfoenix.controls.JFXButton;
-import com.jfoenix.controls.JFXComboBox;
+import javafx.scene.control.Button;
+import javafx.scene.control.ComboBox;
 import javafx.application.Platform;
 import javafx.collections.FXCollections;
 import javafx.collections.ObservableList;
@@ -94,6 +94,7 @@ public class DashBoardToolbar extends ToolBar {
     private final ToggleButton navigator = new ToggleButton("", JEConfig.getSVGImage(Icon.SETTINGS, this.iconSize, this.iconSize));
     private final ToggleButton customWorkDay = new ToggleButton("", JEConfig.getSVGImage(Icon.CALENDAR, iconSize, iconSize));
     private final ToggleButton homeButton = new ToggleButton("", JEConfig.getSVGImage(Icon.HOME, iconSize, iconSize));
+    private final ToggleButton overviewButton = new ToggleButton("", JEConfig.getSVGImage(Icon.GRID, iconSize, iconSize));
     //private final ToggleButton moveButton = new ToggleButton("", JEConfig.getImage("move.png", this.iconSize, this.iconSize));
     private final Menu newWidgetMenuItem = new Menu("New");
     private final Button copyButton = new Button("", JEConfig.getSVGImage(Icon.COPY, this.iconSize, this.iconSize));
@@ -105,13 +106,13 @@ public class DashBoardToolbar extends ToolBar {
     private final ToggleButton infoButton = JEVisHelp.getInstance().buildInfoButtons(iconSize, iconSize);
     private final Separator separatorEditMode = new Separator();
     private ToolBarIntervalSelector toolBarIntervalSelector;
-    private JFXComboBox<Double> listZoomLevel;
+    private ComboBox<Double> listZoomLevel;
     private Boolean multiSite = null;
     private Boolean multiDir = null;
-    private JFXButton newWidget;
+    private Button newWidget;
     private NewWidgetSelector widgetSelector;
     private boolean disableEventListener = false;
-    private JFXComboBox<JEVisObject> listAnalysesComboBox;
+    private ComboBox<JEVisObject> listAnalysesComboBox;
 
 
     public DashBoardToolbar(DashboardControl dashboardControl) {
@@ -122,7 +123,7 @@ public class DashBoardToolbar extends ToolBar {
     }
 
 
-    public static JFXComboBox<Double> buildZoomLevelListView() {
+    public static ComboBox<Double> buildZoomLevelListView() {
         ObservableList<Double> zoomLevel = FXCollections.observableArrayList();
 
         List<Double> zoomLevels = new ArrayList<>();
@@ -130,7 +131,7 @@ public class DashBoardToolbar extends ToolBar {
         zoomLevel.add(DashboardControl.fitToWidth);
         zoomLevel.add(DashboardControl.fitToHeight);
 
-        /** JFXComboBox need all posible values or the buttonCell will not work work in java 1.8 **/
+        /** ComboBox need all posible values or the buttonCell will not work work in java 1.8 **/
         double zs = 0;
         for (double d = 0; d <= DashboardControl.MAX_ZOOM; d += DashboardControl.zoomSteps) {
             zs = Precision.round((zs + 0.05d), 2);
@@ -139,7 +140,7 @@ public class DashBoardToolbar extends ToolBar {
         zoomLevel.addAll(zoomLevels);
 
 
-        JFXComboBox<Double> doubleComboBox = new JFXComboBox<>(zoomLevel);
+        ComboBox<Double> doubleComboBox = new ComboBox<>(zoomLevel);
         DecimalFormat df = new DecimalFormat("##0");
         df.setMaximumFractionDigits(2);
         Callback<ListView<Double>, ListCell<Double>> cellFactory = new Callback<ListView<Double>, ListCell<Double>>() {
@@ -198,7 +199,7 @@ public class DashBoardToolbar extends ToolBar {
     public void initLayout() {
         logger.debug("InitLayout");
         ObservableList<JEVisObject> observableList = this.dashboardControl.getAllDashboards();
-        this.listAnalysesComboBox = new JFXComboBox<>(observableList);
+        this.listAnalysesComboBox = new ComboBox<>(observableList);
         setCellFactoryForComboBox();
         this.listAnalysesComboBox.setPrefWidth(350);
         this.listAnalysesComboBox.setMinWidth(350);
@@ -389,6 +390,9 @@ public class DashBoardToolbar extends ToolBar {
         loadDialogButton.setOnAction(event -> {
             dashboardControl.showLoadDialog();
         });
+        /* J25.5: the only toolbar button without a tooltip */
+        loadDialogButton.setTooltip(new Tooltip(org.jevis.jeconfig.application.navigation.PluginSidebar.text(
+                "plugin.dashboard.toolbar.tip.loaddialog", "Dashboard laden oder neu anlegen …", "Load or create a dashboard …")));
 
         //this.dashboardControl.showSideEditorProperty.bindBidirectional(sidebarEditor.selectedProperty());
 
@@ -396,6 +400,13 @@ public class DashBoardToolbar extends ToolBar {
             this.dashboardControl.showSideEditorProperty.setValue(sidebarEditor.isSelected());
         });
 
+        overviewButton.setTooltip(new Tooltip(org.jevis.jeconfig.application.navigation.PluginSidebar.text(
+                "plugin.dashboard.toolbar.tip.overview", "Übersicht der Dashboards", "Overview of the dashboards")));
+        overviewButton.setOnAction(event -> {
+            overviewButton.setSelected(false);
+            this.dashboardControl.showOverview();
+        });
+        GlobalToolBar.changeBackgroundOnHoverUsingBinding(overviewButton);
         homeButton.setTooltip(new Tooltip(I18n.getInstance().getString("dashboard.navigator.home")));
         homeButton.setOnAction(event -> {
             this.dashboardControl.loadFirstDashboard();
@@ -444,7 +455,7 @@ public class DashBoardToolbar extends ToolBar {
         Platform.runLater(() -> {
             getItems().clear();
             getItems().setAll(
-                    listAnalysesComboBox, homeButton
+                    listAnalysesComboBox, overviewButton, homeButton
                     , sep3, toolBarIntervalSelector, customWorkDay
                     , sep1, zoomOut, zoomIn, listZoomLevel, reloadButton
                     , sep4, loadDialogButton, save, deleteDashboard
@@ -686,7 +697,7 @@ public class DashBoardToolbar extends ToolBar {
         return multiDir;
     }
 
-    public JFXComboBox<JEVisObject> getListAnalysesComboBox() {
+    public ComboBox<JEVisObject> getListAnalysesComboBox() {
         return this.listAnalysesComboBox;
     }
 

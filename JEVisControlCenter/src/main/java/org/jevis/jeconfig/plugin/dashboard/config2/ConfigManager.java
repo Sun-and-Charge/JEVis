@@ -20,6 +20,8 @@
  */
 package org.jevis.jeconfig.plugin.dashboard.config2;
 
+import javafx.scene.control.ComboBox;
+import javafx.scene.control.TextField;
 import com.fasterxml.jackson.databind.DeserializationFeature;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
@@ -434,12 +436,10 @@ public class ConfigManager {
      */
     private static void showSaveError(Exception ex) {
         Runnable show = () -> {
-            Alert alert = new Alert(Alert.AlertType.ERROR);
-            alert.setTitle(I18n.getInstance().getString("dialog.error.title"));
-            alert.setHeaderText(I18n.getInstance().getString("dialog.error.servercommit"));
-            alert.setContentText(ex.getMessage());
-            alert.initOwner(JEConfig.getStage());
-            alert.showAndWait();
+            String reason = ex.getMessage() == null ? "" : " (" + ex.getMessage() + ")";
+            org.jevis.jeconfig.application.ui.Notify.error(org.jevis.jeconfig.application.navigation.PluginSidebar.text("plugin.dashboard.save.failed",
+                    "Das Dashboard konnte nicht gespeichert werden. Verbindung prüfen und erneut versuchen.",
+                    "The dashboard could not be saved. Check the connection and try again.") + reason);
         };
         if (Platform.isFxApplicationThread()) {
             show.run();
@@ -496,154 +496,6 @@ public class ConfigManager {
         } catch (Exception ex) {
             logger.error("Failed to open save-under dialog", ex);
         }
-
-        /**
-
-         Dialog<ButtonType> newAnalysis = new Dialog<>();
-         newAnalysis.setTitle(I18n.getInstance().getString("plugin.graph.dialog.new.title"));
-         Label newText = new Label(I18n.getInstance().getString("plugin.graph.dialog.new.name"));
-         Label directoryText = new Label(I18n.getInstance().getString("plugin.graph.dialog.new.directory"));
-         JFXTextField name = new JFXTextField();
-
-         JEVisClass analysesDirectory = null;
-         List<JEVisObject> listAnalysesDirectories = null;
-         AtomicBoolean hasMultiDirs = new AtomicBoolean(false);
-         try {
-         analysesDirectory = jeVisDataSource.getJEVisClass("Analyses Directory");
-         listAnalysesDirectories = jeVisDataSource.getObjects(analysesDirectory, false);
-         hasMultiDirs.set(listAnalysesDirectories.size() > 1);
-
-         } catch (JEVisException e) {
-         e.printStackTrace();
-         }
-
-         ObjectProperty<JEVisObject> currentAnalysisDirectory = new SimpleObjectProperty<>(null);
-         JFXComboBox<JEVisObject> parentsDirectories = new JFXComboBox<>(FXCollections.observableArrayList(listAnalysesDirectories));
-
-         Callback<ListView<JEVisObject>, ListCell<JEVisObject>> cellFactory = new Callback<ListView<JEVisObject>, ListCell<JEVisObject>>() {
-        @Override public ListCell<JEVisObject> call(ListView<JEVisObject> param) {
-        return new ListCell<JEVisObject>() {
-        @Override protected void updateItem(JEVisObject obj, boolean empty) {
-        super.updateItem(obj, empty);
-        if (empty || obj == null || obj.getName() == null) {
-        setText("");
-        } else {
-        if (!hasMultiDirs.get())
-        setText(obj.getName());
-        else {
-        String prefix = objectRelations.getObjectPath(obj);
-
-        setText(prefix + obj.getName());
-        }
-        }
-
-        }
-        };
-        }
-        };
-         parentsDirectories.setCellFactory(cellFactory);
-         parentsDirectories.setButtonCell(cellFactory.call(null));
-
-         parentsDirectories.getSelectionModel().selectedItemProperty().addListener((observable, oldValue, newValue) -> {
-         if (newValue != null && newValue != oldValue) {
-         currentAnalysisDirectory.setValue(newValue);
-         }
-         });
-         parentsDirectories.getSelectionModel().selectFirst();
-
-
-         if (dashboardPojo != null) {
-         try {
-         if (dashboardPojo.getDashboardObject().getParents() != null) {
-         JEVisObject parenObj = dashboardPojo.getDashboardObject().getParents().get(0);
-         parentsDirectories.getSelectionModel().select(parenObj);
-         }
-         } catch (Exception e) {
-         logger.error("Couldn't select current Analysis Directory: " + e);
-         }
-
-         name.setText(dashboardPojo.getName());
-
-         }
-
-         name.focusedProperty().addListener((ov, t, t1) -> Platform.runLater(() -> {
-         if (name.isFocused() && !name.getText().isEmpty()) {
-         name.selectAll();
-         }
-         }));
-
-         final JFXButtonType ok = new JFXButtonType(I18n.getInstance().getString("plugin.graph.dialog.new.ok"), JFXButtonBar.ButtonData.OK_DONE);
-         final JFXButtonType cancel = new JFXButtonType(I18n.getInstance().getString("plugin.graph.dialog.new.cancel"), JFXButtonBar.ButtonData.CANCEL_CLOSE);
-
-         GridPane gridLayout = new GridPane();
-         gridLayout.setPadding(new Insets(10, 10, 10, 10));
-         gridLayout.setVgap(10);
-
-         gridLayout.add(directoryText, 0, 0);
-         gridLayout.add(parentsDirectories, 0, 1, 2, 1);
-         GridPane.setFillWidth(parentsDirectories, true);
-         parentsDirectories.setMinWidth(200);
-         gridLayout.add(newText, 0, 2);
-         gridLayout.add(name, 0, 3, 2, 1);
-         GridPane.setFillWidth(name, true);
-         name.setMinWidth(200);
-
-         newAnalysis.getDialogPane().setContent(gridLayout);
-         newAnalysis.getDialogPane().getButtonTypes().addAll(ok, cancel);
-         newAnalysis.getDialogPane().setPrefWidth(450d);
-         newAnalysis.initOwner(JEConfig.getStage());
-
-         /**
-         *
-         */
-
-        /**
-         newAnalysis.showAndWait()
-         .ifPresent(response -> {
-         if (response.getButtonData().getTypeCode() == JFXButtonType.OK.getButtonData().getTypeCode()) {
-         List<String> check = new ArrayList<>();
-         AtomicReference<JEVisObject> currentAnalysis = new AtomicReference<>();
-         try {
-         currentAnalysisDirectory.getValue().getChildren().forEach(jeVisObject -> {
-         if (!check.contains(jeVisObject.getName())) {
-         check.add(jeVisObject.getName());
-         }
-         });
-         currentAnalysisDirectory.getValue().getChildren().forEach(jeVisObject -> {
-         if (jeVisObject.getName().equals(name.getText())) currentAnalysis.set(jeVisObject);
-         });
-         } catch (JEVisException e) {
-         logger.error("Error in current analysis directory: " + e);
-         }
-
-
-         if (check.contains(name.getText())) {
-         Dialog<ButtonType> dialogOverwrite = new Dialog<>();
-         dialogOverwrite.setTitle(I18n.getInstance().getString("plugin.graph.dialog.overwrite.title"));
-         dialogOverwrite.getDialogPane().setContentText(I18n.getInstance().getString("plugin.graph.dialog.overwrite.message"));
-         final JFXButtonType overwrite_ok = new JFXButtonType(I18n.getInstance().getString("plugin.graph.dialog.overwrite.ok"), JFXButtonBar.ButtonData.OK_DONE);
-         final JFXButtonType overwrite_cancel = new JFXButtonType(I18n.getInstance().getString("plugin.graph.dialog.overwrite.cancel"), JFXButtonBar.ButtonData.CANCEL_CLOSE);
-
-         dialogOverwrite.getDialogPane().getButtonTypes().addAll(overwrite_ok, overwrite_cancel);
-
-         dialogOverwrite.showAndWait().ifPresent(overwrite_response -> {
-         if (overwrite_response.getButtonData().getTypeCode() != JFXButtonType.OK.getButtonData().getTypeCode()) {
-         return;
-         }
-         });
-         }
-
-         try {
-         dashboardPojo.setName(name.getText());
-         dashboardPojo.setTitle(name.getText());
-         saveDashboard(dashboardPojo, widgetList, name.getText(), currentAnalysisDirectory.getValue(), wallpaper);
-         } catch (Exception ex) {
-         ex.printStackTrace();
-         }
-
-         }
-         });
-         **/
     }
 
 

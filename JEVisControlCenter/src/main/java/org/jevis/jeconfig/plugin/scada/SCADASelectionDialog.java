@@ -19,8 +19,8 @@
  */
 package org.jevis.jeconfig.plugin.scada;
 
-import com.jfoenix.controls.JFXButton;
-import com.jfoenix.controls.JFXCheckBox;
+import javafx.scene.control.Button;
+import javafx.scene.control.CheckBox;
 import javafx.application.Platform;
 import javafx.beans.value.ChangeListener;
 import javafx.beans.value.ObservableValue;
@@ -50,11 +50,11 @@ import java.util.List;
 /**
  * @author Florian Simon <florian.simon@envidatec.com>
  */
-public class SCADASelectionDialog extends Dialog {
+public class SCADASelectionDialog extends org.jevis.jeconfig.application.ui.SucDialog<javafx.scene.control.ButtonType> {
 
     //    private VBox root = new VBox();
-    private final JFXButton ok = new JFXButton("OK");
-    private final JFXButton clear = new JFXButton("Clear");
+    private final Button ok = new Button("OK");
+    private final Button clear = new Button("Clear");
     private final String ICON = Icon.SELECTION;
     private final JEVisDataSource _ds;
     private Response response = Response.CANCEL;
@@ -63,8 +63,7 @@ public class SCADASelectionDialog extends Dialog {
     private MODE mode = MODE.OBJECT;
 
     public SCADASelectionDialog(JEVisDataSource ds, String title, List<UserSelection> uselection, MODE mode) {
-        setTitle(I18n.getInstance().getString("plugin.scada.selectiondialog.title"));
-        setHeaderText(I18n.getInstance().getString("plugin.scada.selectiondialog.header"));
+        super(I18n.getInstance().getString("plugin.scada.selectiondialog.title"), I18n.getInstance().getString("plugin.scada.selectiondialog.header"), Size.L);
         setResizable(true);
         Stage stage = (Stage) getDialogPane().getScene().getWindow();
         TopMenu.applyActiveTheme(stage.getScene());
@@ -97,7 +96,7 @@ public class SCADASelectionDialog extends Dialog {
         content.getChildren().setAll(tree);
 
 
-        JFXCheckBox advanced = new JFXCheckBox("Advanced");
+        CheckBox advanced = new CheckBox("Advanced");
 
 
         tree.openUserSelection(uselection);
@@ -161,7 +160,7 @@ public class SCADASelectionDialog extends Dialog {
         ok.setDefaultButton(true);
 //        ok.setDisable(true);
 
-        JFXButton cancel = new JFXButton("Cancel");
+        Button cancel = new Button("Cancel");
         cancel.setCancelButton(true);
         cancel.setOnAction(event -> close());
 

@@ -53,6 +53,13 @@ import java.util.List;
  */
 public class GenericAttributeExtension implements ObjectEditorExtension {
 
+    /** attributes a service keeps up to date; a manual change would break its state */
+    private static final java.util.Set<String> SERVICE_WRITTEN = new java.util.HashSet<>(java.util.Arrays.asList(
+            org.jevis.commons.alarm.OutageState.ATTRIBUTE, org.jevis.commons.alarm.OutageEvent.ATTRIBUTE,
+            /* result of the automatic invoice check (R03), written by the web service */
+            "Check Result"));
+
+
     private static final String TITLE = I18n.getInstance().getString("plugin.object.attribute.title");
     private static final org.apache.logging.log4j.Logger logger = LogManager.getLogger(GenericAttributeExtension.class);
     public static DoubleProperty editorWidth = new SimpleDoubleProperty(350);
@@ -230,28 +237,6 @@ public class GenericAttributeExtension implements ObjectEditorExtension {
             }
         }
 
-        /**
-         * If an extension is not valid ask the user if he wants to save. This is not working for now
-         * because of save progress bar.
-         */
-
-//        if(!allValid){
-//            logger.info("Show warning");
-//            Alert alert = new Alert(Alert.AlertType.CONFIRMATION);
-//            alert.setTitle("Save Dialog");
-//            alert.setHeaderText("Invalid value");
-//            alert.setContentText("Do you sill want to save?");
-//
-//            Optional<ButtonType> result = alert.showAndWait();
-//            if (result.get() == JFXButtonType.OK){
-//                return saveAll();
-//            } else {
-//                return false;
-//                // ... user chose CANCEL or closed the dialog
-//            }
-//        }else {
-//            return saveAll();
-//        }
         return saveAll();
 
     }
@@ -348,7 +333,8 @@ public class GenericAttributeExtension implements ObjectEditorExtension {
 
                             editor = getEditor(type, att);
 
-                            editor.setReadOnly(readOnly);
+                            /* written by JEAlarm only (docs/ALARMS-OUTAGE.md): visible for diagnosis, not editable */
+                            editor.setReadOnly(readOnly || SERVICE_WRITTEN.contains(type.getName()));
 
                             if (editor instanceof WebViewEditor) {
                                 webview = editor;

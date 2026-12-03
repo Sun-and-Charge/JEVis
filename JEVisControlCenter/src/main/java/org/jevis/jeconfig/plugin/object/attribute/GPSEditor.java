@@ -165,7 +165,7 @@ public class GPSEditor implements AttributeEditor {
                 jeVisFile.saveToFile(tmpFile);
 
                 InputStream inputStream = Files.newInputStream(tmpFile.toPath());
-                GPX.read(inputStream).tracks()
+                GPX.Reader.DEFAULT.read(inputStream).tracks()
                         .forEach(trackSegments -> {
                             trackSegments.getSegments().forEach(wayPoints -> wayPoints.forEach(wayPoint -> {
                                 double lat = wayPoint.getLatitude().doubleValue();
@@ -219,7 +219,7 @@ public class GPSEditor implements AttributeEditor {
                         ))).build();
 
         File tmpFile = File.createTempFile("gpx", "tmp");
-        GPX.write(gpx, tmpFile.getAbsolutePath());
+        GPX.write(gpx, tmpFile.toPath());
 
         return new JEVisFileImp("location.gpx", tmpFile);
     }

@@ -19,8 +19,8 @@
  */
 package org.jevis.jeconfig.dialog;
 
-import com.jfoenix.controls.JFXComboBox;
-import com.jfoenix.controls.JFXTextField;
+import javafx.scene.control.ComboBox;
+import javafx.scene.control.TextField;
 import javafx.application.Platform;
 import javafx.geometry.Insets;
 import javafx.geometry.Orientation;
@@ -40,16 +40,12 @@ import org.jevis.jeconfig.JEConfig;
 import org.jevis.jeconfig.TopMenu;
 import org.jevis.jeconfig.plugin.unit.UnitSelectUI;
 
-public class UnitDialog extends Dialog {
+public class UnitDialog extends org.jevis.jeconfig.application.ui.SucDialog<ButtonType> {
     private static final Logger logger = LogManager.getLogger(UnitDialog.class);
 
-    public UnitDialog(JEVisAttribute attribute, JFXTextField ubutton) throws JEVisException {
-        super();
-        setTitle(I18n.getInstance().getString("plugin.configuration.unitdialog.title"));
-        setHeaderText(I18n.getInstance().getString("plugin.configuration.unitdialog.header"));
+    public UnitDialog(JEVisAttribute attribute, TextField ubutton) throws JEVisException {
+        super(I18n.getInstance().getString("plugin.configuration.unitdialog.title"), I18n.getInstance().getString("plugin.configuration.unitdialog.header"), Size.M);
         setResizable(true);
-        initOwner(JEConfig.getStage());
-        initModality(Modality.APPLICATION_MODAL);
         Stage stage = (Stage) getDialogPane().getScene().getWindow();
         TopMenu.applyActiveTheme(stage.getScene());
         stage.setAlwaysOnTop(true);
@@ -108,13 +104,11 @@ public class UnitDialog extends Dialog {
         getDialogPane().setMinSize(270, 140);
     }
 
-    public UnitDialog(JEVisAttribute attribute, JFXComboBox<JEVisUnit> unitListView) throws JEVisException {
-        super();
+    public UnitDialog(JEVisAttribute attribute, ComboBox<JEVisUnit> unitListView) throws JEVisException {
+        super(I18n.getInstance().getString("plugin.configuration.unitdialog.title"), I18n.getInstance().getString("plugin.configuration.unitdialog.header"), Size.M);
         setTitle(I18n.getInstance().getString("plugin.configuration.unitdialog.title"));
         setHeaderText(I18n.getInstance().getString("plugin.configuration.unitdialog.header"));
         setResizable(true);
-        initOwner(JEConfig.getStage());
-        initModality(Modality.APPLICATION_MODAL);
         Stage stage = (Stage) getDialogPane().getScene().getWindow();
         TopMenu.applyActiveTheme(stage.getScene());
         stage.setAlwaysOnTop(true);

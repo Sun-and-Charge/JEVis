@@ -20,9 +20,9 @@
  */
 package org.jevis.jeconfig.plugin.object.extension.OPC;
 
-import com.jfoenix.controls.JFXButton;
-import com.jfoenix.controls.JFXComboBox;
-import com.jfoenix.controls.JFXTextField;
+import javafx.scene.control.Button;
+import javafx.scene.control.ComboBox;
+import javafx.scene.control.TextField;
 import javafx.scene.Node;
 import javafx.scene.Scene;
 import javafx.scene.control.*;
@@ -59,10 +59,10 @@ public class OPCBrowser {
     public static final String ROOT_FOLDER_TREND = "/Objects/Loytec ROOT/Trend";
     public static final String ROOT_FOLDER_TREND_BACNET = "/Objects/Loytec ROOT/BACnet Port";
 
-    JFXTextField port = new JFXTextField();
-    JFXButton connect = new JFXButton();
-    JFXComboBox<String> comboRootFolder = new JFXComboBox<>();
-    JFXComboBox<String> comboMode = new JFXComboBox<>();
+    TextField port = new TextField();
+    Button connect = new Button();
+    ComboBox<String> comboRootFolder = new ComboBox<>();
+    ComboBox<String> comboMode = new ComboBox<>();
 
 
     private JEVisDataSource ds;
@@ -189,21 +189,14 @@ public class OPCBrowser {
 
 
                 } catch (JEVisException | OpcException e) {
-                    Alert alert = new Alert(Alert.AlertType.ERROR);
-                    alert.initOwner(stage);
-
-                    alert.setTitle(I18n.getInstance().getString("plugin.object.opcua.error.server.title"));
-                    alert.setHeaderText(I18n.getInstance().getString("plugin.object.opcua.error.server.message"));
-                    alert.setContentText(I18n.getInstance().getString("plugin.object.opcua.error.server.details"));
-
-                    /* the exception message of the OPC-UA stack can be very long, show it only on demand */
-                    TextArea details = new TextArea(e.getMessage() != null ? e.getMessage() : e.toString());
-                    details.setEditable(false);
-                    details.setWrapText(true);
-                    details.setPrefRowCount(8);
-                    alert.getDialogPane().setExpandableContent(details);
-
-                    alert.showAndWait();
+                    /* J25.5: the error belongs into this window (an own stage): an inline error line above the list,
+                       the long message of the OPC-UA stack in the tooltip */
+                    Label errorLine = new Label(I18n.getInstance().getString("plugin.object.opcua.error.server.message"));
+                    errorLine.getStyleClass().add("suc-inline-error");
+                    errorLine.setWrapText(true);
+                    errorLine.setTooltip(new Tooltip(e.getMessage() != null ? e.getMessage() : e.toString()));
+                    vBox.getChildren().removeIf(node -> node.getStyleClass().contains("suc-inline-error"));
+                    vBox.getChildren().add(0, errorLine);
 
                     logger.error("Could not connect to OPC-UA server", e);
                 }

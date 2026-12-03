@@ -20,8 +20,8 @@
  */
 package org.jevis.jeconfig.plugin.scada;
 
-import com.jfoenix.controls.JFXComboBox;
-import com.jfoenix.controls.JFXTextField;
+import javafx.scene.control.ComboBox;
+import javafx.scene.control.TextField;
 import javafx.application.Platform;
 import javafx.beans.property.ObjectProperty;
 import javafx.beans.property.SimpleObjectProperty;
@@ -79,9 +79,7 @@ public class NewAnalyseDialog {
         }
 
 
-        Dialog<ButtonType> dialog = new Dialog();
-        dialog.setTitle(I18n.getInstance().getString("dialog.analyses.title"));
-        dialog.setHeaderText(I18n.getInstance().getString("dialog.analyses.header"));
+        org.jevis.jeconfig.application.ui.SucDialog<ButtonType> dialog = new org.jevis.jeconfig.application.ui.SucDialog<>(I18n.getInstance().getString("dialog.analyses.title"), I18n.getInstance().getString("dialog.analyses.header"), org.jevis.jeconfig.application.ui.SucDialog.Size.M);
         dialog.getDialogPane().getButtonTypes().setAll();
         dialog.setGraphic(JEConfig.getSVGImage(ICON, 50, 50));
         VBox root = new VBox();
@@ -96,7 +94,7 @@ public class NewAnalyseDialog {
         int x = 0;
 
         Label lName = new Label(I18n.getInstance().getString("jevistree.dialog.new.name"));
-        final JFXTextField fName = new JFXTextField();
+        final TextField fName = new TextField();
         fName.setPromptText(I18n.getInstance().getString("jevistree.dialog.new.name.prompt"));
 
 
@@ -148,7 +146,7 @@ public class NewAnalyseDialog {
             }
         };
 
-        final JFXComboBox<JEVisObject> comboBox = new JFXComboBox<>(optionsParents);
+        final ComboBox<JEVisObject> comboBox = new ComboBox<>(optionsParents);
         comboBox.setCellFactory(cellFactory);
         comboBox.setButtonCell(cellFactory.call(null));
 

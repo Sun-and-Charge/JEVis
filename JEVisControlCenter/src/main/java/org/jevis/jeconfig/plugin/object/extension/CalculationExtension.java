@@ -20,10 +20,10 @@
  */
 package org.jevis.jeconfig.plugin.object.extension;
 
-import com.jfoenix.controls.JFXButton;
-import com.jfoenix.controls.JFXDatePicker;
-import com.jfoenix.controls.JFXRadioButton;
-import com.jfoenix.controls.JFXTimePicker;
+import javafx.scene.control.Button;
+import javafx.scene.control.DatePicker;
+import javafx.scene.control.RadioButton;
+import org.jevis.jeconfig.application.control.TimePicker;
 import javafx.beans.property.BooleanProperty;
 import javafx.beans.property.SimpleBooleanProperty;
 import javafx.beans.property.SimpleStringProperty;
@@ -125,7 +125,7 @@ public class CalculationExtension implements ObjectEditorExtension {
     public void setVisible() {
 
 
-        //    JFXButton button = new JFXButton();
+        //    Button button = new Button();
         //  button.setText("Calc");
         //ap.getChildren().add(button);
 
@@ -135,7 +135,7 @@ public class CalculationExtension implements ObjectEditorExtension {
         //fxmlLoader.setRoot();
         //fxmlLoader.setController(new CalculationViewController());
         try {
-            JFXButton buttonOutput = new JFXButton(I18n.getInstance().getString("plugin.object.calc.output"));
+            Button buttonOutput = new Button(I18n.getInstance().getString("plugin.object.calc.output"));
             final ScrollPane editConfigPane = fxmlLoader.load();
             control = fxmlLoader.getController();
             control.setData(_obj, buttonOutput, tree);
@@ -197,32 +197,34 @@ public class CalculationExtension implements ObjectEditorExtension {
             Label label = new Label(I18n.getInstance().getString("plugin.scada.element.setting.label.lowerlimit.enable"));
             Label labelOutput = new Label(I18n.getInstance().getString("plugin.object.calc.output"));
 
-            JFXButton calcNowButton = new JFXButton(I18n.getInstance().getString("plugin.object.calc.recalc"));
+            Button calcNowButton = new Button(I18n.getInstance().getString("plugin.object.calc.recalc"));
             calcNowButton.setOnAction(bEvent -> {
-                Alert alert = new Alert(Alert.AlertType.CONFIRMATION);
-                alert.initOwner(getOwnerWindow());
-                alert.setTitle(I18n.getInstance().getString("plugin.object.calc.recalc"));
-                alert.setHeaderText(I18n.getInstance().getString("plugin.object.calc.recalc.question"));
-                TopMenu.applyActiveTheme(alert.getDialogPane().getScene());
+                /* J25.5: question with consequence, the button names the action */
+                org.jevis.jeconfig.application.ui.SucDialog<ButtonType> alert = new org.jevis.jeconfig.application.ui.SucDialog<>(org.jevis.jeconfig.application.navigation.PluginSidebar.text("plugin.object.calc.recalc.dialog.title", "Berechnung neu ausführen?", "Run the calculation again?"),
+                        org.jevis.jeconfig.application.navigation.PluginSidebar.text("plugin.object.calc.recalc.dialog.text", "Die Ergebnisse im gewählten Zeitraum werden gelöscht und neu berechnet.",
+                                "The results in the chosen period are deleted and calculated again."), org.jevis.jeconfig.application.ui.SucDialog.Size.M);
+                ButtonType recalcType = new ButtonType(org.jevis.jeconfig.application.navigation.PluginSidebar.text("plugin.object.calc.recalc.dialog.action", "Neu berechnen", "Recalculate"), ButtonBar.ButtonData.OK_DONE);
+                alert.addPrimary(recalcType);
+                alert.addCancel();
 
                 GridPane gp = new GridPane();
                 gp.setHgap(6);
                 gp.setVgap(6);
                 final ToggleGroup toggleGroup = new ToggleGroup();
 
-                JFXRadioButton allRadioButton = new JFXRadioButton(I18n.getInstance().getString("plugin.object.report.dialog.period.all"));
+                RadioButton allRadioButton = new RadioButton(I18n.getInstance().getString("plugin.object.report.dialog.period.all"));
                 allRadioButton.setSelected(true);
                 allRadioButton.setToggleGroup(toggleGroup);
 
-                JFXRadioButton nowRadioButton = new JFXRadioButton(I18n.getInstance().getString("graph.datehelper.referencepoint.now"));
+                RadioButton nowRadioButton = new RadioButton(I18n.getInstance().getString("graph.datehelper.referencepoint.now"));
                 nowRadioButton.setToggleGroup(toggleGroup);
 
-                JFXRadioButton fromRadioButton = new JFXRadioButton(I18n.getInstance().getString("plugin.graph.dialog.export.from"));
+                RadioButton fromRadioButton = new RadioButton(I18n.getInstance().getString("plugin.graph.dialog.export.from"));
                 fromRadioButton.setToggleGroup(toggleGroup);
-                JFXDatePicker fromDatePicker = new JFXDatePicker();
+                DatePicker fromDatePicker = new DatePicker();
                 fromDatePicker.setValue(LocalDate.now());
                 fromDatePicker.setPrefWidth(120d);
-                JFXTimePicker fromTimePicker = new JFXTimePicker();
+                TimePicker fromTimePicker = new TimePicker();
                 fromTimePicker.setValue(LocalTime.now());
                 fromTimePicker.setPrefWidth(100d);
                 fromTimePicker.setMaxWidth(100d);
@@ -238,7 +240,7 @@ public class CalculationExtension implements ObjectEditorExtension {
                 alert.getDialogPane().setContent(gp);
 
                 alert.showAndWait().ifPresent(buttonType -> {
-                    if (buttonType.equals(ButtonType.OK)) {
+                    if (buttonType == recalcType) {
                         final ProgressForm pForm = new ProgressForm(I18n.getInstance().getString("plugin.object.cleandata.reclean.title") + "...");
                         boolean all = allRadioButton.isSelected();
                         boolean now = nowRadioButton.isSelected();
@@ -335,12 +337,7 @@ public class CalculationExtension implements ObjectEditorExtension {
                             pForm.getDialogStage().hide();
 
                             restoreTimeZone(defaultTimeZone, defaultDateTimeZone);
-                            Alert error = new Alert(Alert.AlertType.ERROR);
-                            error.initOwner(getOwnerWindow());
-                            error.setHeaderText(I18n.getInstance().getString("plugin.object.calc.recalc.title"));
-                            TopMenu.applyActiveTheme(error.getDialogPane().getScene());
-                            error.setContentText(errorMsg.get());
-                            error.showAndWait();
+                            org.jevis.jeconfig.application.ui.Notify.error(I18n.getInstance().getString("plugin.object.calc.recalc.title") + ": " + errorMsg.get());
                         });
 
                         pForm.activateProgressBar(set);

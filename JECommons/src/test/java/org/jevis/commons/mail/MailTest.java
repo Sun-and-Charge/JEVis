@@ -22,10 +22,10 @@ package org.jevis.commons.mail;
 import org.jevis.api.*;
 import org.junit.Test;
 
-import javax.mail.Message;
-import javax.mail.Session;
-import javax.mail.internet.MimeMessage;
-import javax.mail.internet.MimeMultipart;
+import jakarta.mail.Message;
+import jakarta.mail.Session;
+import jakarta.mail.internet.MimeMessage;
+import jakarta.mail.internet.MimeMultipart;
 import java.nio.charset.StandardCharsets;
 import java.util.Arrays;
 import java.util.Collections;
@@ -121,10 +121,10 @@ public class MailTest {
         assertEquals("Analyse Übersicht", message.getSubject());
         MimeMultipart multipart = (MimeMultipart) message.getContent();
         assertEquals(2, multipart.getCount());
-        assertEquals("Analyse März.pdf", javax.mail.internet.MimeUtility.decodeText(multipart.getBodyPart(1).getFileName()));
+        assertEquals("Analyse März.pdf", jakarta.mail.internet.MimeUtility.decodeText(multipart.getBodyPart(1).getFileName()));
     }
 
-    @Test(expected = javax.mail.MessagingException.class)
+    @Test(expected = jakarta.mail.MessagingException.class)
     public void missingServerIsRejected() throws Exception {
         new MailSender(new MailSettings()).send(new MailMessage().to("anna@example.org"));
     }

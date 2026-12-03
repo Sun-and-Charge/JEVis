@@ -20,8 +20,8 @@
 package org.jevis.jeconfig.application.tools;
 
 import com.google.common.util.concurrent.AtomicDouble;
-import com.sun.javafx.scene.control.skin.TableHeaderRow;
-import com.sun.javafx.scene.control.skin.TableViewSkin;
+import javafx.scene.control.skin.TableHeaderRow;
+import javafx.scene.control.skin.TableViewSkin;
 import javafx.application.Platform;
 import javafx.collections.ListChangeListener;
 import javafx.collections.ObservableList;
@@ -72,6 +72,10 @@ public class TableViewUtils {
 
         // get context menu via reflection
         ContextMenu contextMenu = getContextMenu(tableHeaderRow);
+        if (contextMenu == null) {
+            /* the private menu of the header is not accessible (Java 9+ without --add-opens): keep the default menu */
+            return;
+        }
 
         // setting the preferred height for the table header row
         // if the preferred height isn't set, then the table header would disappear if there are no visible columns
@@ -150,6 +154,10 @@ public class TableViewUtils {
 
         // get context menu via reflection
         ContextMenu contextMenu = getContextMenu(tableHeaderRow);
+        if (contextMenu == null) {
+            /* the private menu of the header is not accessible (Java 9+ without --add-opens): keep the default menu */
+            return;
+        }
 
         // setting the preferred height for the table header row
         // if the preferred height isn't set, then the table header would disappear if there are no visible columns
@@ -273,7 +281,7 @@ public class TableViewUtils {
             return (ContextMenu) privateContextMenuField.get(headerRow);
 
         } catch (Exception ex) {
-            ex.printStackTrace();
+            org.apache.logging.log4j.LogManager.getLogger(TableViewUtils.class).debug("Column menu of the table header not accessible: {}", ex.toString());
         }
 
         return null;
@@ -427,9 +435,7 @@ public class TableViewUtils {
             public void onChanged(Change<?> c) {
                 for (Object column : view.getColumns()) {
                     try {
-                        Method fitTosize = TableViewSkin.class.getDeclaredMethod("resizeColumnToFitContent", TableColumn.class, int.class);
-                        fitTosize.setAccessible(true);
-                        fitTosize.invoke(view.getSkin(), column, -1);
+                        ColumnAutoFit.fit(view, column);
                     } catch (Exception ex) {
                         ex.printStackTrace();
                     }
@@ -496,7 +502,7 @@ public class TableViewUtils {
             maxWidth = Math.max(maxWidth, tc.getWidth());
         }
 
-        tc.impl_setWidth(maxWidth);
+        tc.setPrefWidth(maxWidth);
     }
 
 }

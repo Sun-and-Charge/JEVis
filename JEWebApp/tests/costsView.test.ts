@@ -13,6 +13,13 @@ import { useAuthStore } from '../src/stores/auth'
 import CostsView from '../src/views/CostsView.vue'
 import { COST_LIST, configurationDefinition, costResult, NOVEMBER, templateDefinition, YEAR } from './fixtures/costs'
 
+/** Grid placement of an element from its longhands (jsdom 31 writes the shorthands as grid-area). */
+function gridPlace(el: Element) {
+  const st = (el as HTMLElement).style
+  return { row: `${st.gridRowStart} / ${st.gridRowEnd}`, column: `${st.gridColumnStart} / ${st.gridColumnEnd}` }
+}
+
+
 vi.mock('vue-echarts', () => ({ default: defineComponent({ name: 'VChart', props: ['option'], setup: () => () => h('div', { class: 'vchart' }) }) }))
 const saveBlob = vi.hoisted(() => vi.fn())
 vi.mock('../src/iso/download', async (importOriginal) => ({ ...(await importOriginal<typeof import('../src/iso/download')>()), saveBlob }))
@@ -129,11 +136,11 @@ describe('costs view (mocked API)', () => {
 
     expect(w.find('.cost-period').text()).toContain('01.11.2026 – 30.11.2026')
     const grid = w.find('.cost-grid')
-    expect(grid.attributes('style')).toContain('grid-template-columns: repeat(3, minmax(0, 1fr))')
+    expect(grid.attributes('style')).toMatch(/grid-template-columns: repeat\(3, minmax\(0(px)?, 1fr\)\)/)
     const label = grid.find('.cost-label')
     expect(label.attributes('role')).toBe('heading')
     expect(label.text()).toBe('Strom')
-    expect(label.attributes('style')).toContain('grid-column: 1 / span 3')
+    expect(gridPlace(label.element)).toMatchObject({ column: '1 / span 3' })
 
     const cells = grid.findAll('.cost-cell')
     expect(cells.map((c) => c.find('.cost-name').text())).toEqual(['Arbeitspreis', 'Netz', 'Tarif'])
@@ -141,8 +148,7 @@ describe('costs view (mocked API)', () => {
     expect(sp(price.find('.cost-amount').text())).toBe('1.234,56 €')
     expect(price.find('.cost-amount').classes()).toContain('is-bold')
     expect(price.attributes('title')).toBe('Verbrauch × Preis')
-    expect(price.attributes('style')).toContain('grid-row: 2 / span 1')
-    expect(price.attributes('style')).toContain('grid-column: 1 / span 2')
+    expect(gridPlace(price.element)).toEqual({ row: '2 / span 1', column: '1 / span 2' })
     expect(sp(cells[1].find('.cost-amount').text())).toBe('–')
     expect(cells[1].find('.cost-name').classes()).toContain('is-bold')
     expect(sp(cells[2].find('.cost-amount').text())).toBe('HT/NT')
@@ -150,7 +156,7 @@ describe('costs view (mocked API)', () => {
     const seps = grid.findAll('[role="separator"]')
     expect(seps.map((s) => s.attributes('aria-orientation'))).toEqual(['vertical', 'horizontal'])
     expect(seps[0].classes()).toContain('is-vertical')
-    expect(seps[0].attributes('style')).toContain('grid-row: 2 / span 2')
+    expect(gridPlace(seps[0].element)).toMatchObject({ row: '2 / span 2' })
 
     const warnings = w.find('details.cost-warnings')
     expect(warnings.find('summary').text()).toBe('1 Hinweis')

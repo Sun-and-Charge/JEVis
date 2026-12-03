@@ -160,7 +160,19 @@ public class StringValueWidget extends Widget implements DataModelWidget {
 
                     displayedSample.setValue(Iterables.getLast(results).getValueAsString());
                 } else {
-                    displayedSample.setValue("");
+                    /* J25.5: a text (e.g. a licence plate) is set once and stays valid; without a value inside the
+                       interval show the last one before its end instead of an empty field */
+                    String last = "";
+                    try {
+                        org.jevis.api.JEVisAttribute attribute = dataModel.getAttribute();
+                        org.jevis.api.JEVisSample latest = attribute == null ? null : attribute.getLatestSample();
+                        if (latest != null && !latest.getTimestamp().isAfter(interval.getEnd())) {
+                            last = latest.getValueAsString();
+                        }
+                    } catch (Exception e) {
+                        logger.debug("No earlier text value", e);
+                    }
+                    displayedSample.setValue(last);
                 }
             } else {
                 displayedSample.setValue("");
@@ -235,14 +247,15 @@ public class StringValueWidget extends Widget implements DataModelWidget {
                     && event.getClickCount() == 1 && !event.isShiftDown()) {
                 int row = 0;
 
-                Alert alert = new Alert(Alert.AlertType.INFORMATION);
+                org.jevis.jeconfig.application.ui.SucDialog<ButtonType> alert = org.jevis.jeconfig.application.ui.SucDialog.result(
+                        org.jevis.jeconfig.application.navigation.PluginSidebar.text("plugin.dashboard.calc.title", "Werte der Berechnung", "Calculation inputs"),
+                        null, org.jevis.jeconfig.application.ui.SucDialog.Size.M);
                 GridPane gp = new GridPane();
                 gp.setHgap(4);
                 gp.setVgap(8);
 
                 if (!gp.getChildren().isEmpty()) {
-                    alert.getDialogPane().setContent(gp);
-                    TopMenu.applyActiveTheme(alert.getDialogPane().getScene());
+                    alert.getDialogPane().setContent(gp);
                     alert.showAndWait();
                 }
 

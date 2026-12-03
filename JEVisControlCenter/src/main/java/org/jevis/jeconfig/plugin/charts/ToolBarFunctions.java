@@ -20,7 +20,7 @@
  */
 package org.jevis.jeconfig.plugin.charts;
 
-import com.jfoenix.controls.*;
+import org.jevis.jeconfig.application.control.TimePicker;
 import javafx.application.Platform;
 import javafx.beans.property.SimpleObjectProperty;
 import javafx.beans.property.SimpleStringProperty;
@@ -33,8 +33,6 @@ import javafx.geometry.Orientation;
 import javafx.scene.control.*;
 import javafx.scene.layout.GridPane;
 import javafx.scene.layout.VBox;
-import javafx.stage.Modality;
-import javafx.stage.Stage;
 import javafx.util.Callback;
 import javafx.util.converter.LocalTimeStringConverter;
 import org.apache.commons.validator.routines.DoubleValidator;
@@ -46,10 +44,11 @@ import org.jevis.commons.i18n.I18n;
 import org.jevis.commons.utils.AlphanumComparator;
 import org.jevis.jeconfig.Icon;
 import org.jevis.jeconfig.JEConfig;
-import org.jevis.jeconfig.TopMenu;
 import org.jevis.commons.regression.RegressionType;
 import org.jevis.jeconfig.application.Chart.Charts.*;
 import org.jevis.jeconfig.application.Chart.data.ChartDataRow;
+import org.jevis.jeconfig.application.navigation.PluginSidebar;
+import org.jevis.jeconfig.application.ui.SucDialog;
 import org.jevis.jeconfig.dialog.BaseLoadDialog;
 import org.jevis.jeconfig.dialog.ValuesDialog;
 import org.jevis.jeconfig.sample.DaySchedule;
@@ -79,7 +78,10 @@ public class ToolBarFunctions {
 
     protected void calcRegression() {
         if (!toolBarSettings.isCalculateRegression()) {
-            Alert alert = new Alert(Alert.AlertType.CONFIRMATION);
+            SucDialog<ButtonType> alert = new SucDialog<>(PluginSidebar.text("plugin.graph.regression.settings.title",
+                    "Regressionslinie anzeigen", "Show regression line"), null, SucDialog.Size.S);
+            alert.addPrimary(PluginSidebar.text("dialog.ui.show", "Anzeigen", "Show"));
+            alert.addCancel();
 
             Label polyDegreeLabel = new Label(I18n.getInstance().getString("plugin.graph.toolbar.regression.degree"));
             NumberSpinner polyDegreeNumberSpinner = new NumberSpinner(new BigDecimal(1), new BigDecimal(1));
@@ -129,10 +131,8 @@ public class ToolBarFunctions {
     }
 
     protected void calcFullLoadHours() {
-        Alert infoBox = new Alert(Alert.AlertType.INFORMATION);
-        infoBox.setResizable(true);
-        infoBox.setTitle(I18n.getInstance().getString("dialog.fullloadhours.title"));
-        infoBox.setHeaderText(I18n.getInstance().getString("dialog.fullloadhours.headertext"));
+        SucDialog<ButtonType> infoBox = SucDialog.result(I18n.getInstance().getString("dialog.fullloadhours.title"),
+                I18n.getInstance().getString("dialog.fullloadhours.headertext"), SucDialog.Size.L);
         TableView<ChartDataRow> fullLoadHours = new TableView<>();
 
         NumberFormat nf = NumberFormat.getInstance(I18n.getInstance().getLocale());
@@ -211,31 +211,24 @@ public class ToolBarFunctions {
     }
 
     protected void calcBaseLoad() {
-        Dialog infoBox = new Dialog();
-        infoBox.setTitle(I18n.getInstance().getString("plugin.graph.baseload.title"));
-        infoBox.setHeaderText(I18n.getInstance().getString("plugin.graph.baseload.header"));
-        infoBox.setResizable(true);
-        infoBox.initOwner(JEConfig.getStage());
-        infoBox.initModality(Modality.APPLICATION_MODAL);
-        Stage stage = (Stage) infoBox.getDialogPane().getScene().getWindow();
-        TopMenu.applyActiveTheme(stage.getScene());
-        stage.setAlwaysOnTop(true);
+        SucDialog<ButtonType> infoBox = new SucDialog<>(I18n.getInstance().getString("plugin.graph.baseload.title"),
+                I18n.getInstance().getString("plugin.graph.baseload.header"), SucDialog.Size.L);
 
         Label baseLoadTimeFrame = new Label(I18n.getInstance().getString("dialog.baseload.timeframe"));
 
-        JFXDatePicker baseLoadStartDate = new JFXDatePicker(LocalDate.now());
+        DatePicker baseLoadStartDate = new DatePicker(LocalDate.now());
         baseLoadStartDate.setPrefWidth(120d);
 
-        JFXTimePicker baseLoadStartTime = new JFXTimePicker(LocalTime.now());
+        TimePicker baseLoadStartTime = new TimePicker(LocalTime.now());
         baseLoadStartTime.setPrefWidth(100d);
         baseLoadStartTime.setMaxWidth(100d);
         baseLoadStartTime.set24HourView(true);
         baseLoadStartTime.setConverter(new LocalTimeStringConverter(FormatStyle.SHORT));
 
-        JFXDatePicker baseLoadEndDate = new JFXDatePicker(LocalDate.now());
+        DatePicker baseLoadEndDate = new DatePicker(LocalDate.now());
         baseLoadEndDate.setPrefWidth(120d);
 
-        JFXTimePicker baseLoadEndTime = new JFXTimePicker(LocalTime.now());
+        TimePicker baseLoadEndTime = new TimePicker(LocalTime.now());
         baseLoadEndTime.setPrefWidth(100d);
         baseLoadEndTime.setMaxWidth(100d);
         baseLoadEndTime.set24HourView(true);
@@ -243,7 +236,7 @@ public class ToolBarFunctions {
 
         Label baseLoadBinding = new Label(I18n.getInstance().getString("dialog.baseload.repeatingtimeframe"));
         ObservableList<Integer> list = FXCollections.observableArrayList(0, 1, 2, 3, 4);
-        JFXComboBox<Integer> boundSpecificBox = new JFXComboBox<>(list);
+        ComboBox<Integer> boundSpecificBox = new ComboBox<>(list);
 
         Callback<ListView<Integer>, ListCell<Integer>> cellFactoryBoundToSpecificBox = new Callback<javafx.scene.control.ListView<Integer>, ListCell<Integer>>() {
             @Override
@@ -285,19 +278,19 @@ public class ToolBarFunctions {
 
         Label resultTimeFrame = new Label(I18n.getInstance().getString("dialog.baseload.resulttimeframe"));
 
-        JFXDatePicker resultStartDate = new JFXDatePicker(dataSettings.getAnalysisTimeFrame().getLocalStartDate());
+        DatePicker resultStartDate = new DatePicker(dataSettings.getAnalysisTimeFrame().getLocalStartDate());
         resultStartDate.setPrefWidth(120d);
 
-        JFXTimePicker resultStartTime = new JFXTimePicker(dataSettings.getAnalysisTimeFrame().getLocalStartTime());
+        TimePicker resultStartTime = new TimePicker(dataSettings.getAnalysisTimeFrame().getLocalStartTime());
         resultStartTime.setPrefWidth(100d);
         resultStartTime.setMaxWidth(100d);
         resultStartTime.set24HourView(true);
         resultStartTime.setConverter(new LocalTimeStringConverter(FormatStyle.SHORT));
 
-        JFXDatePicker resultEndDate = new JFXDatePicker(dataSettings.getAnalysisTimeFrame().getLocalEndDate());
+        DatePicker resultEndDate = new DatePicker(dataSettings.getAnalysisTimeFrame().getLocalEndDate());
         resultEndDate.setPrefWidth(120d);
 
-        JFXTimePicker resultEndTime = new JFXTimePicker(dataSettings.getAnalysisTimeFrame().getLocalEndTime());
+        TimePicker resultEndTime = new TimePicker(dataSettings.getAnalysisTimeFrame().getLocalEndTime());
         resultEndTime.setPrefWidth(100d);
         resultEndTime.setMaxWidth(100d);
         resultEndTime.set24HourView(true);
@@ -331,16 +324,8 @@ public class ToolBarFunctions {
         gp.add(resultEndDate, 2, row);
         gp.add(resultEndTime, 3, row);
 
-        ButtonType okType = new ButtonType(I18n.getInstance().getString("graph.dialog.ok"), ButtonBar.ButtonData.OK_DONE);
-        ButtonType cancelType = new ButtonType(I18n.getInstance().getString("graph.dialog.cancel"), ButtonBar.ButtonData.CANCEL_CLOSE);
-
-        infoBox.getDialogPane().getButtonTypes().addAll(cancelType, okType);
-
-        Button okButton = (Button) infoBox.getDialogPane().lookupButton(okType);
-        okButton.setDefaultButton(true);
-
-        Button cancelButton = (Button) infoBox.getDialogPane().lookupButton(cancelType);
-        cancelButton.setCancelButton(true);
+        Button okButton = infoBox.addPrimary(PluginSidebar.text("dialog.ui.calculate", "Berechnen", "Calculate"));
+        Button cancelButton = infoBox.addCancel();
 
         Separator separator = new Separator(Orientation.HORIZONTAL);
         separator.setPadding(new Insets(8, 0, 8, 0));
@@ -374,33 +359,26 @@ public class ToolBarFunctions {
     }
 
     protected void calcValues() {
-        Dialog infoBox = new Dialog();
-        infoBox.setTitle(I18n.getInstance().getString("plugin.graph.values.title"));
-        infoBox.setHeaderText(I18n.getInstance().getString("plugin.graph.values.header"));
-        infoBox.setResizable(true);
-        infoBox.initOwner(JEConfig.getStage());
-        infoBox.initModality(Modality.APPLICATION_MODAL);
-        Stage stage = (Stage) infoBox.getDialogPane().getScene().getWindow();
-        TopMenu.applyActiveTheme(stage.getScene());
-        stage.setAlwaysOnTop(true);
+        SucDialog<ButtonType> infoBox = new SucDialog<>(I18n.getInstance().getString("plugin.graph.values.title"),
+                I18n.getInstance().getString("plugin.graph.values.header"), SucDialog.Size.L);
 
         final ValuesSetting valuesSetting = new ValuesSetting();
 
         Label resultTimeFrame = new Label(I18n.getInstance().getString("dialog.baseload.resulttimeframe"));
 
-        JFXDatePicker resultStartDate = new JFXDatePicker(dataSettings.getAnalysisTimeFrame().getLocalStartDate());
+        DatePicker resultStartDate = new DatePicker(dataSettings.getAnalysisTimeFrame().getLocalStartDate());
         resultStartDate.setPrefWidth(120d);
 
-        JFXTimePicker resultStartTime = new JFXTimePicker(dataSettings.getAnalysisTimeFrame().getLocalStartTime());
+        TimePicker resultStartTime = new TimePicker(dataSettings.getAnalysisTimeFrame().getLocalStartTime());
         resultStartTime.setPrefWidth(100d);
         resultStartTime.setMaxWidth(100d);
         resultStartTime.set24HourView(true);
         resultStartTime.setConverter(new LocalTimeStringConverter(FormatStyle.SHORT));
 
-        JFXDatePicker resultEndDate = new JFXDatePicker(dataSettings.getAnalysisTimeFrame().getLocalEndDate());
+        DatePicker resultEndDate = new DatePicker(dataSettings.getAnalysisTimeFrame().getLocalEndDate());
         resultEndDate.setPrefWidth(120d);
 
-        JFXTimePicker resultEndTime = new JFXTimePicker(dataSettings.getAnalysisTimeFrame().getLocalEndTime());
+        TimePicker resultEndTime = new TimePicker(dataSettings.getAnalysisTimeFrame().getLocalEndTime());
         resultEndTime.setPrefWidth(100d);
         resultEndTime.setMaxWidth(100d);
         resultEndTime.set24HourView(true);
@@ -421,13 +399,13 @@ public class ToolBarFunctions {
         gp.add(resultEndTime, 3, row);
         row++;
 
-        JFXCheckBox insideBox = new JFXCheckBox(I18n.getInstance().getString("graph.dialog.buttons.values.inside"));
+        CheckBox insideBox = new CheckBox(I18n.getInstance().getString("graph.dialog.buttons.values.inside"));
         insideBox.selectedProperty().addListener((observableValue, aBoolean, t1) -> valuesSetting.setInside(t1));
         insideBox.setSelected(true);
         gp.add(insideBox, 0, row, 2, 1);
 
         Label signLabel = new Label(I18n.getInstance().getString("plugin.graph.values.sign"));
-        JFXComboBox<ValuesSetting.Sign> signBox = new JFXComboBox<>(FXCollections.observableArrayList(ValuesSetting.Sign.values()));
+        ComboBox<ValuesSetting.Sign> signBox = new ComboBox<>(FXCollections.observableArrayList(ValuesSetting.Sign.values()));
         Callback<ListView<ValuesSetting.Sign>, ListCell<ValuesSetting.Sign>> signCellFactory = new Callback<ListView<ValuesSetting.Sign>, ListCell<ValuesSetting.Sign>>() {
             @Override
             public ListCell<ValuesSetting.Sign> call(ListView<ValuesSetting.Sign> param) {
@@ -501,16 +479,8 @@ public class ToolBarFunctions {
             }
         });
 
-        ButtonType okType = new ButtonType(I18n.getInstance().getString("graph.dialog.ok"), ButtonBar.ButtonData.OK_DONE);
-        ButtonType cancelType = new ButtonType(I18n.getInstance().getString("graph.dialog.cancel"), ButtonBar.ButtonData.CANCEL_CLOSE);
-
-        infoBox.getDialogPane().getButtonTypes().addAll(cancelType, okType);
-
-        Button okButton = (Button) infoBox.getDialogPane().lookupButton(okType);
-        okButton.setDefaultButton(true);
-
-        Button cancelButton = (Button) infoBox.getDialogPane().lookupButton(cancelType);
-        cancelButton.setCancelButton(true);
+        Button okButton = infoBox.addPrimary(PluginSidebar.text("dialog.ui.calculate", "Berechnen", "Calculate"));
+        Button cancelButton = infoBox.addCancel();
 
         Separator separator = new Separator(Orientation.HORIZONTAL);
         separator.setPadding(new Insets(8, 0, 8, 0));
@@ -557,22 +527,15 @@ public class ToolBarFunctions {
         });
 
         if (rows.isEmpty()) {
-            Alert alert = new Alert(Alert.AlertType.INFORMATION);
-            alert.initOwner(JEConfig.getStage());
-            alert.setHeaderText(I18n.getInstance().getString("plugin.graph.forecast.dialog.norow"));
-            alert.showAndWait();
+            org.jevis.jeconfig.application.ui.Notify.info(I18n.getInstance().getString("plugin.graph.forecast.dialog.norow"));
             return;
         }
 
         OnTheFlyForecast current = dataSettings.getOnTheFlyForecast();
 
-        Dialog<ButtonType> dialog = new Dialog<>();
-        dialog.setTitle(I18n.getInstance().getString("plugin.graph.toolbar.forecast"));
-        dialog.setHeaderText(I18n.getInstance().getString("plugin.graph.forecast.dialog.header"));
-        dialog.initOwner(JEConfig.getStage());
-        dialog.initModality(Modality.APPLICATION_MODAL);
-        dialog.setResizable(true);
-        TopMenu.applyActiveTheme(dialog.getDialogPane().getScene());
+        SucDialog<ButtonType> dialog = new SucDialog<>(PluginSidebar.text("plugin.graph.forecast.dialog.title",
+                "Prognose berechnen", "Calculate forecast"),
+                I18n.getInstance().getString("plugin.graph.forecast.dialog.header"), SucDialog.Size.M);
 
         ComboBox<ChartDataRow> rowBox = new ComboBox<>(FXCollections.observableArrayList(rows));
         Callback<ListView<ChartDataRow>, ListCell<ChartDataRow>> rowCellFactory = param -> new ListCell<ChartDataRow>() {
@@ -626,13 +589,15 @@ public class ToolBarFunctions {
         dialog.getDialogPane().setContent(gridPane);
 
         ButtonType removeType = new ButtonType(I18n.getInstance().getString("plugin.graph.forecast.dialog.remove"), ButtonBar.ButtonData.OTHER);
-        dialog.getDialogPane().getButtonTypes().addAll(ButtonType.OK, ButtonType.CANCEL);
+        ButtonType calculateType = new ButtonType(PluginSidebar.text("dialog.ui.calculate", "Berechnen", "Calculate"), ButtonBar.ButtonData.OK_DONE);
+        dialog.addPrimary(calculateType);
         if (current != null) {
             dialog.getDialogPane().getButtonTypes().add(removeType);
         }
+        dialog.addCancel();
 
         dialog.showAndWait().ifPresent(buttonType -> {
-            if (buttonType == ButtonType.OK) {
+            if (buttonType == calculateType) {
                 // commit a value typed into the spinner without pressing enter
                 try {
                     horizonSpinner.getValueFactory().setValue(Integer.parseInt(horizonSpinner.getEditor().getText().trim()));
@@ -653,11 +618,13 @@ public class ToolBarFunctions {
     }
 
     protected void calcSumAboveBelow() {
-        Alert alert = new Alert(Alert.AlertType.CONFIRMATION);
-        alert.setHeaderText(I18n.getInstance().getString("dialog.calchoursabovebelow.entervalue"));
+        SucDialog<ButtonType> alert = new SucDialog<>(I18n.getInstance().getString("dialog.calchoursabovebelow.entervalue"),
+                null, SucDialog.Size.S);
+        alert.addPrimary(PluginSidebar.text("dialog.ui.calculate", "Berechnen", "Calculate"));
+        alert.addCancel();
 
         Label limitLabel = new Label(I18n.getInstance().getString("plugin.scada.element.setting.label.lowerlimit.limitvalue"));
-        JFXTextField limitField = new JFXTextField();
+        TextField limitField = new TextField();
         DoubleValidator validator = DoubleValidator.getInstance();
         limitField.textProperty().addListener((observable, oldValue, newValue) -> {
             try {
@@ -778,7 +745,7 @@ public class ToolBarFunctions {
                                             setGraphic(null);
 
                                             if (item != null && !empty) {
-                                                JFXTextArea jfxTextArea = new JFXTextArea(item);
+                                                TextArea jfxTextArea = new TextArea(item);
                                                 jfxTextArea.setWrapText(true);
                                                 setGraphic(jfxTextArea);
                                             }
@@ -805,7 +772,7 @@ public class ToolBarFunctions {
                                             setGraphic(null);
 
                                             if (item != null && !empty) {
-                                                JFXTextArea jfxTextArea = new JFXTextArea(item);
+                                                TextArea jfxTextArea = new TextArea(item);
                                                 jfxTextArea.setWrapText(true);
                                                 setGraphic(jfxTextArea);
                                             }
@@ -826,10 +793,10 @@ public class ToolBarFunctions {
                             fullLoadHours.getItems().addAll(hoursAbove);
 
                             Platform.runLater(() -> {
-                                Alert infoBox = new Alert(Alert.AlertType.INFORMATION);
-                                infoBox.setResizable(true);
-                                infoBox.setTitle(I18n.getInstance().getString("dialog.calcsumabovebelow.title") + "\n" + I18n.getInstance().getString("dialog.calchoursabovebelow.title"));
-                                infoBox.setHeaderText(I18n.getInstance().getString("dialog.calcsumabovebelow.headertext") + " " + limit + "\n" + I18n.getInstance().getString("dialog.calchoursabovebelow.headertext") + " " + limit);
+                                SucDialog<ButtonType> infoBox = SucDialog.result(
+                                        I18n.getInstance().getString("dialog.calcsumabovebelow.title") + " / " + I18n.getInstance().getString("dialog.calchoursabovebelow.title"),
+                                        PluginSidebar.text("plugin.graph.abovebelow.description", "Grenze: %s", "Limit: %s").replace("%s",
+                                                NumberFormat.getInstance(I18n.getInstance().getLocale()).format(limit)), SucDialog.Size.L);
                                 infoBox.getDialogPane().setContent(fullLoadHours);
                                 infoBox.show();
                             });

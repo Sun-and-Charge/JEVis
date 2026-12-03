@@ -24,9 +24,11 @@ package org.jevis.jeconfig.dialog;
  * @author Gerrit Schutz <gerrit.schutz@sunandcharge.com>
  */
 
-import com.jfoenix.controls.JFXButton;
-import com.jfoenix.controls.JFXTextArea;
-import com.jfoenix.controls.JFXTextField;
+import org.jevis.jeconfig.application.navigation.PluginSidebar;
+import org.jevis.jeconfig.application.ui.SucDialog;
+import javafx.scene.control.Button;
+import javafx.scene.control.TextArea;
+import javafx.scene.control.TextField;
 import javafx.application.Platform;
 import javafx.beans.property.ReadOnlyObjectWrapper;
 import javafx.collections.FXCollections;
@@ -56,13 +58,14 @@ import org.joda.time.format.DateTimeFormatter;
 import java.text.NumberFormat;
 import java.util.Map;
 
-public class NoteDialog extends Dialog<ButtonType> {
+public class NoteDialog extends SucDialog<ButtonType> {
     private final Image imgExpand = ResourceLoader.getImage(Icon.PNG_EXPAND_MORE);
     private final Map<String, RowNote> noteMap;
     private final ObservableList<RowNote> observableList = FXCollections.observableArrayList();
     private final NumberFormat nf;
 
     public NoteDialog(NumberFormat nf, Map<String, RowNote> map) {
+        super(I18n.getInstance().getString("graph.dialog.note"), null, Size.L);
         this.noteMap = map;
         this.nf = nf;
         init();
@@ -157,9 +160,11 @@ public class NoteDialog extends Dialog<ButtonType> {
                         } else {
                             RowNote rowNote = (RowNote) getTableRow().getItem();
 
-                            JFXTextArea textArea = new JFXTextArea(rowNote.getUserNote());
+                            TextArea textArea = new TextArea(rowNote.getUserNote());
+                            textArea.getStyleClass().add("suc-cell-input");
+                            HBox.setHgrow(textArea, Priority.ALWAYS);
 
-                            JFXButton expand = new JFXButton(null);
+                            Button expand = new Button(null);
                             expand.setBackground(new Background(new BackgroundImage(
                                     imgExpand,
                                     BackgroundRepeat.NO_REPEAT, BackgroundRepeat.NO_REPEAT, BackgroundPosition.CENTER,
@@ -219,7 +224,7 @@ public class NoteDialog extends Dialog<ButtonType> {
         TableColumn<RowNote, String> columnUserData = new TableColumn<>(I18n.getInstance().getString("graph.dialog.column.uservalue"));
         columnUserData.setSortable(false);
         columnUserData.setEditable(true);
-        columnUserData.setMinWidth(310d);
+        columnUserData.setMinWidth(180d);
         columnUserData.setCellValueFactory(param -> {
             String userValue = param.getValue().getUserValue();
             return new ReadOnlyObjectWrapper<>(userValue);
@@ -241,13 +246,19 @@ public class NoteDialog extends Dialog<ButtonType> {
                         } else {
                             RowNote rowNote = (RowNote) getTableRow().getItem();
 
-                            JFXTextField textField = new JFXTextField();
+                            TextField textField = new TextField();
+                            textField.getStyleClass().add("suc-cell-input");
                             if (!rowNote.getUserValue().equals("")) {
                                 double userValue = Double.parseDouble(rowNote.getUserValue()) * rowNote.getScaleFactor();
-                                textField.setText(String.valueOf(userValue));
+                                java.text.NumberFormat valueFormat = java.text.NumberFormat.getInstance(I18n.getInstance().getLocale());
+                                valueFormat.setGroupingUsed(false);
+                                valueFormat.setMaximumFractionDigits(6);
+                                textField.setText(valueFormat.format(userValue));
                             }
 
-                            textField.setAlignment(Pos.CENTER);
+                            textField.setAlignment(Pos.CENTER_RIGHT);
+                            textField.setMaxWidth(Double.MAX_VALUE);
+                            HBox.setHgrow(textField, Priority.ALWAYS);
 
                             textField.textProperty().addListener((observable, oldValue, newValue) -> {
                                 if (!newValue.equals(oldValue)) {
@@ -272,17 +283,17 @@ public class NoteDialog extends Dialog<ButtonType> {
                                 textField.setDisable(true);
                             }
 
-                            HBox hBox = new HBox(textField);
-                            hBox.setSpacing(4);
+                            /* value and unit on one line, the unit right of the field */
+                            HBox hBox = new HBox(6, textField);
                             if (!UnitManager.getInstance().format(rowNote.getUserValueUnit()).equals("")) {
-                                Label unitLabel = new Label();
-                                unitLabel.setAlignment(Pos.CENTER);
-                                unitLabel.setText(UnitManager.getInstance().format(rowNote.getUserValueUnit()));
+                                Label unitLabel = new Label(UnitManager.getInstance().format(rowNote.getUserValueUnit()));
+                                unitLabel.setMinWidth(Region.USE_PREF_SIZE);
                                 hBox.getChildren().add(unitLabel);
                             }
 
-                            hBox.setAlignment(Pos.CENTER);
-                            setGraphic(new VBox(hBox));
+                            hBox.setAlignment(Pos.CENTER_LEFT);
+                            setText(null);
+                            setGraphic(hBox);
                         }
                     }
                 };
@@ -292,7 +303,13 @@ public class NoteDialog extends Dialog<ButtonType> {
         TableView<RowNote> tv = new TableView<>();
         tv.setEditable(true);
         if (!areThereXSamples) {
-            tv.getColumns().setAll(columnName, columnTimeStampY, columnNote, columnUserNote, columnValueY, columnUserData);
+            /* the "Notiz" column holds notes written by the system (e.g. data processing); show it only when there are any */
+            boolean anyNote = observableList.stream().anyMatch(rowNote -> rowNote.getNote() != null && !rowNote.getNote().trim().isEmpty());
+            if (anyNote) {
+                tv.getColumns().setAll(columnName, columnTimeStampY, columnNote, columnUserNote, columnValueY, columnUserData);
+            } else {
+                tv.getColumns().setAll(columnName, columnTimeStampY, columnUserNote, columnValueY, columnUserData);
+            }
         } else {
             this.setTitle(I18n.getInstance().getString("plugin.graph.charttype.bubble.name"));
             columnTimeStampY.setText(columnTimeStampY.getText() + " Y");
@@ -305,14 +322,9 @@ public class NoteDialog extends Dialog<ButtonType> {
         hbox.getChildren().add(tv);
         HBox.setHgrow(tv, Priority.ALWAYS);
 
-        final ButtonType ok = new ButtonType(I18n.getInstance().getString("graph.dialog.ok"), ButtonBar.ButtonData.OK_DONE);
-        final ButtonType cancel = new ButtonType(I18n.getInstance().getString("graph.dialog.cancel"), ButtonBar.ButtonData.CANCEL_CLOSE);
-
-        this.getDialogPane().getButtonTypes().addAll(ok, cancel);
+        addPrimary(new ButtonType(PluginSidebar.text("dialog.ui.save", "Speichern", "Save"), ButtonBar.ButtonData.OK_DONE));
+        addCancel();
         this.getDialogPane().setContent(hbox);
-
-        this.setResizable(true);
-        this.initOwner(JEConfig.getStage());
 
         this.getDialogPane().setPrefWidth(WindowSize.fitWidth(JEConfig.getStage(), 1220));
         WindowSize.keepOnScreen(this);

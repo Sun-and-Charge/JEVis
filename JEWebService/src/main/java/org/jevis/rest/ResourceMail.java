@@ -33,7 +33,7 @@ import org.jevis.commons.ws.sql.SQLDataSource;
 import org.jevis.commons.ws.sql.mail.MailRequestValidator;
 import org.jevis.commons.ws.sql.mail.ServerMail;
 
-import javax.mail.MessagingException;
+import jakarta.mail.MessagingException;
 import javax.security.sasl.AuthenticationException;
 import jakarta.ws.rs.*;
 import jakarta.ws.rs.core.*;
