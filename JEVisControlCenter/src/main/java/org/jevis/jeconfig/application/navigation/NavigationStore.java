@@ -54,6 +54,15 @@ public final class NavigationStore {
         }
     }
 
+    /**
+     * @return true for 0 (all sites) or the id of one of the given sites; with only one site the picker is not shown,
+     * so only "all sites" is valid then
+     */
+    static boolean isKnownSite(long siteId, java.util.List<Long> siteIds) {
+        if (siteId == 0) return true;
+        return siteIds.size() > 1 && siteIds.contains(siteId);
+    }
+
     /** id of the selected site (Building), 0 = all sites */
     public static SimpleLongProperty siteProperty() {
         return SITE;
