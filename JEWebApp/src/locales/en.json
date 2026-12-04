@@ -247,6 +247,17 @@
       "save": "Save"
     },
     "zoom": { "label": "Zoom", "in": "Zoom in", "out": "Zoom out", "reset": "Reset zoom" },
+    "export": {
+      "label": "Export dashboard",
+      "png": "PNG",
+      "jpeg": "JPEG",
+      "pdf": "PDF",
+      "pngLabel": "Save the dashboard as image (PNG)",
+      "jpegLabel": "Save the dashboard as image (JPEG)",
+      "pdfLabel": "Save the dashboard as PDF",
+      "busy": "Creating the export …",
+      "error": "The dashboard could not be exported."
+    },
     "table": {
       "name": "Name",
       "value": "Value",
