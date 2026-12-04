@@ -371,6 +371,19 @@ public class WebDataSourcesTest {
         assertTrue(list(WebObjects.object(new WebObjects.Ctx(env, "de"), ROW_A).get("sources")).isEmpty());
     }
 
+    @Test
+    public void originOfRowsFromDataSources() throws Exception {
+        assertEquals("channel", WebObjects.item(ctx, env.object(ROW_A)).get("origin"));
+        assertEquals("channel", WebObjects.item(ctx, env.object(ROW_B)).get("origin"));
+        assertNull("no channel", WebObjects.item(ctx, env.object(TEXT_ROW)).get("origin"));
+        assertNull("only the row itself", WebObjects.item(ctx, env.object(CLEAN_A)).get("origin"));
+        assertNull("the alarm target is no source", WebObjects.item(ctx, env.object(CHANNEL_A)).get("origin"));
+        assertNull(WebObjects.item(ctx, env.object(DATA_DIR)).get("origin"));
+
+        env.unreadable.add(CHANNEL_A);
+        assertNull(WebObjects.item(new WebObjects.Ctx(env, "de"), env.object(ROW_A)).get("origin"));
+    }
+
     // ---------------------------------------------------------------- new target object with data row
 
     static String newChannel(long rowParent, String extra) {
