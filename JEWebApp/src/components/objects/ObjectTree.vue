@@ -389,7 +389,7 @@ onBeforeUnmount(() => {
         :tabindex="r.node.id === focusId ? 0 : -1"
         :draggable="dnd && r.node.canDelete ? 'true' : undefined"
         :style="{ '--level': r.level }"
-        :title="`${nodeName(r.node)} · ${r.node.classLabel || r.node.jevisClass}`"
+        :title="`${nodeName(r.node)} · ${r.node.classLabel || r.node.jevisClass}${r.node.origin ? ' · ' + t('objects.origin.' + r.node.origin) : ''}`"
         @click.stop="choose(r.node)"
         @contextmenu="onContext($event, r.node)"
         @dragstart="onDragStart($event, r.node)"

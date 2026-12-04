@@ -1,6 +1,6 @@
 <!-- SPDX-License-Identifier: GPL-3.0-only · Copyright (C) 2026 Sun and Charge Germany GmbH -->
 <script setup lang="ts">
-import { computed, ref } from 'vue'
+import { computed, getCurrentInstance, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { downloadAttributeFile, type AttributeField, type ExpressionInput, type FileValue } from '../../api/objects'
 import {
@@ -142,6 +142,13 @@ async function download() {
 }
 
 /* ---------- targets ---------- */
+/* "Gehe zu": known targets link to the object (only inside the app's router) */
+const appRouter = getCurrentInstance()?.appContext.config.globalProperties.$router as { hasRoute?: (name: string) => boolean } | undefined
+const canLinkObjects = !!appRouter && typeof appRouter.hasRoute === 'function' && appRouter.hasRoute('adminObjects')
+function inputTargetId(inp: ExpressionInput): number | null {
+  const id = parseTargets(inp.target ?? '')[0]?.id
+  return id != null && Number.isFinite(id) ? id : null
+}
 const picking = ref<null | { kind: 'field' } | { kind: 'input'; index: number }>(null)
 const targetNames = computed(() => {
   const resolved = fieldTargets(f.value)
@@ -238,7 +245,14 @@ function removeInput(index: number) {
       <input :id="id()" type="text" inputmode="decimal" :value="text" :readonly="ro" :aria-describedby="describedBy" @input="setText" />
       <span v-if="unitLabel && f.editor === 'number'" class="muted">{{ unitLabel }}</span>
       <template v-if="f.editor === 'integer' && f.target != null">
-        <span class="muted">{{ targetNames[0]?.name ?? '' }}</span>
+        <RouterLink
+          v-if="canLinkObjects && targetNames[0]?.name"
+          class="obj-target-link"
+          :to="{ name: 'adminObjects', params: { id: targetNames[0].id } }"
+          :title="t('objects.origin.open', { name: targetNames[0].name })"
+          >{{ targetNames[0].name }}</RouterLink
+        >
+        <span v-else class="muted">{{ targetNames[0]?.name ?? '' }}</span>
         <button v-if="!ro" type="button" class="edit-btn is-small" @click="picking = { kind: 'field' }">{{ t('objects.choose') }}</button>
       </template>
     </div>
@@ -324,7 +338,15 @@ function removeInput(index: number) {
         <button v-if="!ro" type="button" class="edit-btn is-small" @click="picking = { kind: 'field' }">{{ t('objects.choose') }}</button>
       </div>
       <ul v-if="targetNames.length" class="obj-target-names muted">
-        <li v-for="(x, i) in targetNames" :key="i">{{ x.name || t('objects.unknownTarget') }} ({{ x.id }}{{ x.attribute ? ' · ' + x.attribute : '' }})</li>
+        <li v-for="(x, i) in targetNames" :key="i">
+          <RouterLink
+            v-if="canLinkObjects && x.name"
+            class="obj-target-link"
+            :to="{ name: 'adminObjects', params: { id: x.id } }"
+            :title="t('objects.origin.open', { name: x.name })"
+            >{{ x.name }}</RouterLink
+          ><template v-else>{{ x.name || t('objects.unknownTarget') }}</template> ({{ x.id }}{{ x.attribute ? ' · ' + x.attribute : '' }})
+        </li>
       </ul>
     </div>
 
@@ -426,7 +448,14 @@ function removeInput(index: number) {
               </td>
               <td>
                 <span class="obj-inline obj-input-target">
-                  <span v-if="inp.target" class="obj-target-text" :title="inp.target">{{ inputTargetText(inp) }}</span>
+                  <RouterLink
+                    v-if="inp.target && canLinkObjects && inputTargetId(inp) != null"
+                    class="obj-target-text obj-target-link"
+                    :to="{ name: 'adminObjects', params: { id: inputTargetId(inp)! } }"
+                    :title="t('objects.origin.open', { name: inputTargetText(inp) }) + ' (' + inp.target + ')'"
+                    >{{ inputTargetText(inp) }}</RouterLink
+                  >
+                  <span v-else-if="inp.target" class="obj-target-text" :title="inp.target">{{ inputTargetText(inp) }}</span>
                   <span v-else class="muted">{{ t('objects.noTarget') }}</span>
                   <button
                     v-if="!ro"

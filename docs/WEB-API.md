@@ -2698,7 +2698,7 @@ write to `user_log` (`web:admin-…`), refused for API key logins (403) like E10
 **Tree**
 - `GET tree?parent=<id>` → the readable children of an object, sorted like the CC (directories first, then by local
   name): `{id, name, localName, jevisClass, classLabel, icon, isDirectory, isLink, link: {id, name, jevisClass}|null,
-  hasChildren, canWrite, canCreate, canDelete}`. Without `parent`: the roots, i.e. readable objects whose parent is not
+  origin, hasChildren, canWrite, canCreate, canDelete}` (`origin` see "Origin of rows" below). Without `parent`: the roots, i.e. readable objects whose parent is not
   readable (as the CC tree), for Sys Admins the system root.
 - `GET tree/path?id=` → the ids from a root to the object (to open a deep link or a search hit).
 - `GET tree/search?q=&class=&limit=` → readable objects by name, local name or id, with their path names.
@@ -3486,3 +3486,36 @@ an overload with an object filter (site managers' sites).
 - Queries: services 5 grouped queries + 1 per service (`Status`, newest 500); health: the E10.4 overview for the
   sources, and per section a few grouped queries (`latestValues` / `timeRanges` per attribute), plus 2 sample reads
   per report with a recent on-demand status.
+
+### Origin of rows (decided 2026-12-04, tender point 11)
+
+The Control Center shows a calculator icon for the output rows of calculations and jumps from a row to its
+calculation or channel ("Gehe zu Quelle"). The web app gets the same.
+
+**Tree items** (`tree`, `tree/search`, `objects/{id}`) carry `origin`:
+- `"calculation"`: the object is the output target of a readable calculation (as `JEVisTree.loadCalcFilter`);
+- `"channel"`: a Data or String Data row that a readable data source object (channel, data point) targets (the
+  `sources` of E10.4);
+- `null` otherwise, and for every class without a "Value" attribute. A link carries the origin of its target.
+
+**Object detail.** `GET objects/{id}` of a class with a "Value" attribute adds:
+
+```
+calculatedBy: [{id, name, path, via: {id, name} | null}]
+usedIn: [{id, name, path, variable, via: {id, name} | null}]
+```
+
+- `calculatedBy`: the readable calculations whose output targets the object. For clean, math and forecast data the
+  nearest row above with a calculation is used instead, named in `via` (the clean data of a calculated row).
+- `usedIn`: one entry per input of a readable calculation whose "Input Data" targets the object or an object below
+  it (`via`, e.g. the clean data of a meter); `variable` is the input's "Identifier", else its object name. Sorted by
+  calculation name.
+- `path`: the names of the calculation's ancestors (title of the link).
+- Both read the calculation graph of `WebDerived` once per request.
+
+**Web app.**
+- Object tree: calculator icon for `calculation`, a small plug badge on the class icon for `channel`; the tooltip
+  names the origin.
+- Object form head: "Berechnet von" and "Verwendet in" with links to the calculations, next to "Quelle".
+- Links ("Gehe zu"): the output of a calculation, the inputs of a formula, and every known target of an object or
+  attribute target field open the target object.
