@@ -738,6 +738,7 @@
   },
   "registers": {
     "readOnly": "Nur Ansicht – Objekte werden im Control Center bearbeitet.",
+    "enterHint": "Werte können hier erfasst und gelöscht werden, soweit Ihre Rechte es erlauben; die Objekte selbst werden im Control Center angelegt.",
     "loading": "Objekte werden geladen …",
     "empty": "Keine Objekte vorhanden.",
     "emptyGroup": "Diese Gruppe enthält keine Objekte.",

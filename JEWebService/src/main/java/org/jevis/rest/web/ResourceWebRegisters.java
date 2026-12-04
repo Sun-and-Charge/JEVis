@@ -44,6 +44,7 @@ import org.jevis.api.JEVisFile;
 import org.jevis.api.JEVisObject;
 import org.jevis.api.JEVisSample;
 import org.jevis.commons.constants.GUIConstants;
+import org.jevis.commons.datetime.WorkDays;
 import org.jevis.commons.object.MeterQrPayload;
 import org.jevis.commons.object.ValueFormat;
 import org.jevis.commons.ws.json.*;
@@ -52,6 +53,7 @@ import org.jevis.commons.ws.sql.SQLDataSource;
 import org.jevis.commons.ws.sql.local.LocalDataSource;
 import org.jevis.rest.ResourceI18n;
 import org.joda.time.DateTime;
+import org.joda.time.DateTimeZone;
 import org.joda.time.LocalDate;
 import org.joda.time.format.DateTimeFormat;
 import org.joda.time.format.ISODateTimeFormat;
@@ -195,8 +197,9 @@ public class ResourceWebRegisters {
                 return notFound("No data");
             }
             List<JsonSample> samples = ds.getLatestSamples(targetId, attribute, historyLimit(limit));
-            return json(historyJson(unitLabel(ds.getAttribute(targetId, attribute)), samples, lookup.readable(targetId),
-                    attribute, WebEdit.sqlRights(ds.getUserManager())));
+            JsonObject row = lookup.readable(targetId);
+            return json(historyJson(unitLabel(ds.getAttribute(targetId, attribute)), samples, row,
+                    attribute, WebEdit.sqlRights(ds.getUserManager()), SqlData.zone(ds, row != null ? row : object)));
         } catch (AuthenticationException ex) {
             return Response.status(Response.Status.UNAUTHORIZED).entity(ex.getMessage()).build();
         } catch (Exception ex) {
@@ -394,7 +397,7 @@ public class ResourceWebRegisters {
             JsonObject folder = lookup.readable(entry.getKey());
             List<Map<String, Object>> rows = new ArrayList<>();
             for (JsonObject object : entry.getValue()) {
-                rows.add(baseDataRow(object, data.attributes(object.getId()), lookup, translations));
+                rows.add(baseDataRow(object, data.attributes(object.getId()), lookup, translations, data));
             }
             JsonObject first = entry.getValue().get(0);
             groups.add(group(String.valueOf(entry.getKey()), folder != null ? folder.getName() : "",
@@ -579,7 +582,7 @@ public class ResourceWebRegisters {
                 if (sample != null) {
                     Integer decimals = ValueFormat.parse(text(attributes, ValueFormat.ATTRIBUTE_NAME));
                     if (decimals == null) decimals = data.decimals(targetId[0], decimalsByTarget);
-                    last = lastJson(sample, unitLabel(attribute));
+                    last = lastJson(sample, unitLabel(attribute), data.zone(meter));
                     last.put("decimals", decimals != null ? decimals : ValueFormat.DEFAULT_DECIMALS);
                 }
             }
@@ -599,14 +602,14 @@ public class ResourceWebRegisters {
      * Base data: fixed columns; {@code last} is the latest sample of "Value" with display unit and the "Period".
      */
     static Map<String, Object> baseDataRow(JsonObject object, Map<String, JsonAttribute> attributes,
-                                           ResourceWebModules.Lookup lookup, Translations translations) {
+                                           ResourceWebModules.Lookup lookup, Translations translations, Data data) {
         Map<String, Object> row = rowHeader(object, lookup, translations);
         row.put("values", new LinkedHashMap<String, Object>());
         JsonAttribute value = attributes.get(ATTRIBUTE_VALUE);
         JsonSample sample = value != null ? value.getLatestValue() : null;
         Map<String, Object> last = null;
         if (sample != null) {
-            last = lastJson(sample, unitLabel(value));
+            last = lastJson(sample, unitLabel(value), data.zone(object));
             String period = text(attributes, ATTRIBUTE_PERIOD);
             last.put("period", period != null && !period.trim().isEmpty() ? period.trim() : null);
         }
@@ -614,11 +617,11 @@ public class ResourceWebRegisters {
         return row;
     }
 
-    private static Map<String, Object> lastJson(JsonSample sample, String unit) {
+    private static Map<String, Object> lastJson(JsonSample sample, String unit, DateTimeZone zone) {
         Map<String, Object> last = new LinkedHashMap<>();
         last.put("value", number(sample.getValue()));
         last.put("unit", unit);
-        last.put("timestamp", isoTimestamp(sample.getTs()));
+        last.put("timestamp", isoTimestamp(sample.getTs(), zone));
         return last;
     }
 
@@ -921,9 +924,18 @@ public class ResourceWebRegisters {
     }
 
     static String isoTimestamp(String ts) {
+        return isoTimestamp(ts, null);
+    }
+
+    /**
+     * The sample time in the zone (the site's zone of the object, so the web app shows the wall-clock time that was
+     * entered: 01.07.2026 00:00 and not 30.06.2026 22:00 UTC); null zone keeps the stored offset.
+     */
+    static String isoTimestamp(String ts, DateTimeZone zone) {
         if (ts == null) return null;
         try {
-            return ISODateTimeFormat.dateTime().print(JsonFactory.sampleDTF.withOffsetParsed().parseDateTime(ts));
+            DateTime time = JsonFactory.sampleDTF.withOffsetParsed().parseDateTime(ts);
+            return ISODateTimeFormat.dateTime().print(zone != null ? time.withZone(zone) : time);
         } catch (Exception e) {
             return ts;
         }
@@ -944,6 +956,11 @@ public class ResourceWebRegisters {
         return historyJson(unit, samples, null, null, WebEdit.Rights.NONE);
     }
 
+    static Map<String, Object> historyJson(String unit, List<JsonSample> samples, JsonObject row, String attribute,
+                                           WebEdit.Rights rights) {
+        return historyJson(unit, samples, row, attribute, rights, null);
+    }
+
     /**
      * @param row       the row the samples belong to (null if unknown)
      * @param attribute the attribute of the samples
@@ -951,8 +968,11 @@ public class ResourceWebRegisters {
      * the note starts with the manual entry text, {@code canDelete} if it may be deleted with
      * {@code DELETE /rows/{id}/values})
      */
+    /**
+     * @param zone zone of the time stamps (the site's zone of the row), null keeps the stored offset
+     */
     static Map<String, Object> historyJson(String unit, List<JsonSample> samples, JsonObject row, String attribute,
-                                           WebEdit.Rights rights) {
+                                           WebEdit.Rights rights, DateTimeZone zone) {
         boolean rowDeletable = row != null && ATTRIBUTE_VALUE.equals(attribute)
                 && WebEdit.MANUAL_ROW_CLASSES.contains(row.getJevisClass()) && !ResourceWebIso.isDeleted(row)
                 && WebEdit.canDeleteSamples(rights, row);
@@ -960,7 +980,7 @@ public class ResourceWebRegisters {
         for (JsonSample sample : samples) {
             boolean manual = ResourceWebEditValues.isManual(sample.getNote());
             Map<String, Object> json = new LinkedHashMap<>();
-            json.put("timestamp", isoTimestamp(sample.getTs()));
+            json.put("timestamp", isoTimestamp(sample.getTs(), zone));
             json.put("value", number(sample.getValue()));
             json.put("note", sample.getNote() != null && !sample.getNote().trim().isEmpty() ? sample.getNote() : null);
             json.put("manual", manual);
@@ -1194,6 +1214,14 @@ public class ResourceWebRegisters {
          * @return the configured decimal places of a readable data object ({@link ValueFormat}), null if none
          */
         Integer decimals(long id, Map<Long, Integer> meterDecimalsByTarget);
+
+        /**
+         * @return the time zone of the site of the object (time stamps are shown in it), null to keep the stored
+         * offset
+         */
+        default DateTimeZone zone(JsonObject object) {
+            return null;
+        }
     }
 
     static final class SqlData implements Data {
@@ -1201,8 +1229,29 @@ public class ResourceWebRegisters {
         private final Map<Long, Map<String, JsonAttribute>> cache = new HashMap<>();
         private LocalDataSource local;
 
+        private final Map<Long, DateTimeZone> zones = new HashMap<>();
+
         SqlData(SQLDataSource ds) {
             this.ds = ds;
+        }
+
+        @Override
+        public DateTimeZone zone(JsonObject object) {
+            return object != null ? zones.computeIfAbsent(object.getId(), key -> zone(ds, object)) : null;
+        }
+
+        /**
+         * @return the zone of the site of the object ({@link WorkDays}), the server's zone if it cannot be read
+         */
+        static DateTimeZone zone(SQLDataSource ds, JsonObject object) {
+            if (object == null) return DateTimeZone.getDefault();
+            try {
+                DateTimeZone zone = new WorkDays(ds, object).getDateTimeZone();
+                return zone != null ? zone : DateTimeZone.getDefault();
+            } catch (Exception e) {
+                logger.warn("Could not read the time zone of {}", object.getId(), e);
+                return DateTimeZone.getDefault();
+            }
         }
 
         @Override

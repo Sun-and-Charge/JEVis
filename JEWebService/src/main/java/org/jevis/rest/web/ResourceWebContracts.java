@@ -38,15 +38,14 @@ import org.jevis.commons.constants.GUIConstants;
 import org.jevis.commons.object.plugin.RangingValue;
 import org.jevis.commons.object.plugin.RangingValues;
 import org.jevis.commons.ws.json.JsonAttribute;
-import org.jevis.commons.ws.json.JsonFactory;
 import org.jevis.commons.ws.json.JsonObject;
 import org.jevis.commons.ws.json.JsonSample;
 import org.jevis.commons.ws.json.JsonType;
 import org.jevis.commons.ws.sql.Config;
 import org.jevis.commons.ws.sql.SQLDataSource;
 import org.jevis.rest.ResourceI18n;
+import org.joda.time.DateTimeZone;
 import org.joda.time.LocalDate;
-import org.joda.time.format.ISODateTimeFormat;
 
 import javax.security.sasl.AuthenticationException;
 import java.util.*;
@@ -170,10 +169,27 @@ public class ResourceWebContracts {
          * @return the content of a file sample, null if the file does not exist or its stored name is not safe
          */
         byte[] file(long id, String attribute, JsonSample sample) throws Exception;
+
+        /**
+         * @return the time zone of the site of the object (time stamps are shown in it), null to keep the stored
+         * offset
+         */
+        default DateTimeZone zone(JsonObject object) {
+            return null;
+        }
     }
 
     static Store sqlStore(SQLDataSource ds) {
         return new Store() {
+            private final Map<Long, DateTimeZone> zones = new HashMap<>();
+
+            @Override
+            public DateTimeZone zone(JsonObject object) {
+                return object != null
+                        ? zones.computeIfAbsent(object.getId(), key -> ResourceWebRegisters.SqlData.zone(ds, object))
+                        : null;
+            }
+
             @Override
             public Map<String, JsonAttribute> attributes(long id) {
                 Map<String, JsonAttribute> attributes = new HashMap<>();
@@ -366,7 +382,7 @@ public class ResourceWebContracts {
             entry.put("type", kind);
             entry.put("value", value(kind, sample));
             entry.put("unit", TYPE_TEXT.equals(kind) ? null : ResourceWebRegisters.unitLabel(attribute));
-            entry.put("timestamp", sample != null ? isoTimestamp(sample.getTs()) : null);
+            entry.put("timestamp", sample != null ? ResourceWebRegisters.isoTimestamp(sample.getTs(), store.zone(object)) : null);
             entry.put("history", attribute != null && attribute.getSampleCount() > 1);
             ResourceWebEditContracts.addAttributeInfo(entry, type, attribute);
             list.add(entry);
@@ -496,9 +512,10 @@ public class ResourceWebContracts {
         if (!TYPE_NUMBER.equals(kind) && !TYPE_RANGING.equals(kind)) return null;
         List<Map<String, Object>> samples = new ArrayList<>();
         boolean canDelete = WebEdit.canDeleteSamples(rights, object);
+        DateTimeZone zone = store.zone(object);
         for (JsonSample sample : store.latest(id, type.getName(), historyLimit(limit))) {
             Map<String, Object> json = new LinkedHashMap<>();
-            json.put("timestamp", isoTimestamp(sample.getTs()));
+            json.put("timestamp", ResourceWebRegisters.isoTimestamp(sample.getTs(), zone));
             json.put("value", value(kind, sample));
             json.put("canDelete", canDelete);
             samples.add(json);
@@ -558,12 +575,7 @@ public class ResourceWebContracts {
     }
 
     static String isoTimestamp(String ts) {
-        if (ts == null) return null;
-        try {
-            return ISODateTimeFormat.dateTime().print(JsonFactory.sampleDTF.withOffsetParsed().parseDateTime(ts));
-        } catch (Exception e) {
-            return ts;
-        }
+        return ResourceWebRegisters.isoTimestamp(ts, null);
     }
 
     private static Response notFound(String message) {

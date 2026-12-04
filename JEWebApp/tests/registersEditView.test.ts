@@ -127,6 +127,17 @@ afterEach(() => {
   vi.unstubAllGlobals()
 })
 
+describe('base data notice', () => {
+  it('names the value entry instead of "view only" when values can be entered', async () => {
+    const list = (canEnter: boolean) => registerList('basedata', [group('7001', [baseData(7101, { name: 'Gas - Brennwert', canEnter })], { name: 'Umrechenfaktoren' })])
+    let w = await mountView('basedata', { get: api(() => list(true)) })
+    expect(w.text()).toContain('Werte können hier erfasst und gelöscht werden')
+    expect(w.text()).not.toContain('Nur Ansicht')
+    w = await mountView('basedata', { get: api(() => list(false)) })
+    expect(w.text()).toContain('Nur Ansicht – Objekte werden im Control Center bearbeitet.')
+  })
+})
+
 describe('meters and equipment: rights (E5)', () => {
   it('without rights there are no edit controls and the read-only notice stays', async () => {
     const row = meterRow({ canWrite: false, canDelete: false, canUpload: false, canEnter: false })
