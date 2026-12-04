@@ -13,13 +13,19 @@ FCM (Google) transports the messages, on iOS via Apple's APNs. A message contain
   configuration, counts and a due date (e.g. "Ablesung fällig" / "Rundgang Nord: 12 Zähler bis 05.12.2026");
 - `data`: `type` and the object id (`id`), so the app can open the right screen.
 
-No meter numbers, values, readings, user names or addresses. The device token (an opaque FCM id) is stored on the
-server with the user, platform, language and app version. The privacy policy of the app names FCM as processor.
+The device id is the **Firebase Installation ID** (FID) of the app installation: firebase-messaging 25.1 (June 2026)
+deprecated the FCM registration token (`getToken`/`onNewToken`) in favour of `register()`/`onRegistered(fid)`, and the
+HTTP v1 API deprecated `message.token` in favour of `message.fid`. The server sends to `fid` for installation ids (22
+characters base64url, first character c-f) and to `token` for anything else, so an older app build with a token keeps
+working.
+
+No meter numbers, values, readings, user names or addresses. The device id (Firebase Installation ID, opaque) is
+stored on the server with the user, platform, language and app version. The privacy policy of the app names FCM as processor.
 
 ## Configuration
 
 - **Firebase project** (once, by the operator of the app): Android app `com.sunandcharge.app` (later the iOS app with
-  an APNs key), "Cloud Messaging API (V1)" enabled; a **service account** with only the role "Firebase Cloud Messaging
+  an APNs key), "Cloud Messaging API (V1)" and "Firebase Installations API" enabled (new projects have both; a restricted Android API key must allow both); a **service account** with only the role "Firebase Cloud Messaging
   API Admin"; its JSON key file is the server's credential.
 - **Web service**: `webservice.push.fcm.credentials` in `jevis-services.xml` (or the config file the web service
   reads) = path to the service account JSON, e.g. `/etc/jevis/fcm-service-account.json` (readable by the service user
@@ -27,7 +33,7 @@ server with the user, platform, language and app version. The privacy policy of 
   `configured: false`, mails are unaffected.
 - The app's Firebase client settings (`firebase.properties` in the app repo, not secret but not committed) belong
   to the same project. All servers that the published app talks to need a key of this project.
-- **Database**: table `push_token` (migration `V17__Push_Tokens.sql`, `mysqldb: mvn flyway:migrate`). Without the
+- **Database**: table `push_token` (migration `V17__Push_Tokens.sql`, `cd mysqldb && mvn process-resources flyway:migrate`). Without the
   table the push endpoints answer `503` and the services go on without push.
 
 ## Endpoints
@@ -36,7 +42,7 @@ All below `JEWebService/v1/web/push`, logged-in users (token or API key).
 
 ### `PUT /web/push/token` — register a device
 
-Body `{"token": "<fcm token>", "platform": "ANDROID" | "IOS", "locale": "de" | "en", "appVersion": "1.2 (4)"}`.
+Body `{"token": "<installation id or fcm token>", "platform": "ANDROID" | "IOS", "locale": "de" | "en", "appVersion": "1.2 (4)"}`.
 Stores or updates the token for the current user (a token known for another user moves to this user: the device
 logged in with another account). At most 20 tokens per user; the oldest (by last seen) are dropped. Answer
 `{"configured": true|false}`. `400` for a missing token (> 512 or non-ASCII characters) or an unknown platform.
