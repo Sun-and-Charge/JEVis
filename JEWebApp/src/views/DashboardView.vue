@@ -7,6 +7,10 @@ import { backgroundPath, loadDashboard, loadDashboardData, type DashboardConfig,
 import { HttpError } from '../api/http'
 import type { OptionContext } from '../analysis/options'
 import { browserTimeZone } from '../analysis/settings'
+import { dataUrlBytes, jpegPdf } from '../analysis/fileExport'
+import { formatDateTime } from '../analysis/format'
+import { fileName } from '../analysis/table'
+import { captureElement, periodPart } from '../dashboard/exportImage'
 import { useAuthImage } from '../dashboard/authImage'
 import type { WidgetContext } from '../dashboard/context'
 import '../dashboard/echarts'
@@ -261,6 +265,48 @@ function zoom(direction: -1 | 1 | 0) {
   userZoom.value = direction === 0 ? 1 : nextZoomStep(userZoom.value, direction)
 }
 
+/* ---- R18: the dashboard area as PNG, JPEG or PDF (as shown: period, values, background) ---- */
+const canvasEl = ref<HTMLElement | null>(null)
+const exporting = ref(false)
+const exportError = ref(false)
+const exportBase = computed(() => fileName([title.value || 'Dashboard', periodPart(range.value)].filter(Boolean).join(' - ')))
+
+function downloadHref(href: string, name: string) {
+  const a = document.createElement('a')
+  a.href = href
+  a.download = name
+  document.body.appendChild(a)
+  a.click()
+  a.remove()
+}
+
+async function exportDashboard(kind: 'png' | 'jpeg' | 'pdf') {
+  const el = canvasEl.value
+  if (!el || exporting.value) return
+  exporting.value = true
+  exportError.value = false
+  try {
+    const background = getComputedStyle(el).backgroundColor
+    const fill = !background || background === 'transparent' || background === 'rgba(0, 0, 0, 0)' ? '#ffffff' : background
+    const canvas = await captureElement(el, scale.value, fill)
+    if (kind === 'png') {
+      downloadHref(canvas.toDataURL('image/png'), exportBase.value + '.png')
+    } else if (kind === 'jpeg') {
+      downloadHref(canvas.toDataURL('image/jpeg', 0.92), exportBase.value + '.jpg')
+    } else {
+      const period = range.value ? `${formatDateTime(range.value.from, locale.value)} – ${formatDateTime(range.value.to, locale.value)}` : ''
+      const pdf = jpegPdf(dataUrlBytes(canvas.toDataURL('image/jpeg', 0.92)), canvas.width, canvas.height, [title.value, period].filter(Boolean).join(' · '))
+      const url = URL.createObjectURL(new Blob([pdf as BlobPart], { type: 'application/pdf' }))
+      downloadHref(url, exportBase.value + '.pdf')
+      setTimeout(() => URL.revokeObjectURL(url), 1000)
+    }
+  } catch {
+    exportError.value = true
+  } finally {
+    exporting.value = false
+  }
+}
+
 /* a new background (E4 upload) gets a new URL, so the browser cache is not used */
 const bgPath = computed(() => (shown.value?.background?.image ? backgroundPath(props.id) + (ed.backgroundVersion.value ? `?v=${ed.backgroundVersion.value}` : '') : null))
 const bgImage = useAuthImage(auth.http, bgPath)
@@ -341,6 +387,20 @@ function addWidget(type: string) {
             <button type="button" class="pct" :aria-label="t('dashboard.zoom.reset')" :title="t('dashboard.zoom.reset')" @click="zoom(0)">{{ Math.round(userZoom * 100) }} %</button>
             <button type="button" :aria-label="t('dashboard.zoom.in')" :title="t('dashboard.zoom.in')" @click="zoom(1)">+</button>
           </div>
+          <div v-if="!editing && widgets.length" class="zoom db-export" role="group" :aria-label="t('dashboard.export.label')">
+            <button
+              v-for="kind in (['png', 'jpeg', 'pdf'] as const)"
+              :key="kind"
+              type="button"
+              :data-export="kind"
+              :disabled="exporting || busy"
+              :aria-label="t('dashboard.export.' + kind + 'Label')"
+              :title="t('dashboard.export.' + kind + 'Label')"
+              @click="exportDashboard(kind)"
+            >
+              {{ t('dashboard.export.' + kind) }}
+            </button>
+          </div>
         </DashboardTimeBar>
       </div>
 
@@ -348,7 +408,9 @@ function addWidget(type: string) {
         <div class="main-col">
           <div class="status" role="status">
             <span v-if="busy" class="loading"><span class="bar" aria-hidden="true" />{{ t('analysis.updating') }}</span>
+            <span v-else-if="exporting" class="loading"><span class="bar" aria-hidden="true" />{{ t('dashboard.export.busy') }}</span>
           </div>
+          <p v-if="exportError" class="alert alert-error db-export-error" role="alert">{{ t('dashboard.export.error') }}</p>
           <div v-if="!editing && dataState === 'error'" class="alert alert-error" role="alert">
             {{ t('analysis.dataError') }}
             <button type="button" class="btn-link retry" @click="fetchData">{{ t('analysis.retry') }}</button>
@@ -358,7 +420,7 @@ function addWidget(type: string) {
           <p v-if="!widgets.length" class="muted">{{ t(editing ? 'dashboardEdit.empty' : 'dashboard.noWidgets') }}</p>
 
           <div ref="stage" class="stage" :class="{ 'is-editing': editing }">
-            <div class="canvas" :class="{ stale: dataState === 'loading' && !data && !editing }" :style="canvasStyle">
+            <div ref="canvasEl" class="canvas" :class="{ stale: dataState === 'loading' && !data && !editing }" :style="canvasStyle">
               <DashboardWidget
                 v-for="(w, i) in widgets"
                 :key="w.uuid + ':' + i"
@@ -527,6 +589,15 @@ h1 {
 
 .zoom button:hover {
   background: var(--bg);
+}
+
+.db-export button + button {
+  border-left: 1px solid var(--line);
+}
+
+.zoom button:disabled {
+  cursor: default;
+  opacity: 0.5;
 }
 
 .status {

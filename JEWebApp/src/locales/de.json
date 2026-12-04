@@ -247,6 +247,17 @@
       "save": "Speichern"
     },
     "zoom": { "label": "Zoom", "in": "Vergrößern", "out": "Verkleinern", "reset": "Zoom zurücksetzen" },
+    "export": {
+      "label": "Dashboard exportieren",
+      "png": "PNG",
+      "jpeg": "JPEG",
+      "pdf": "PDF",
+      "pngLabel": "Dashboard als Bild (PNG) speichern",
+      "jpegLabel": "Dashboard als Bild (JPEG) speichern",
+      "pdfLabel": "Dashboard als PDF speichern",
+      "busy": "Export wird erstellt …",
+      "error": "Das Dashboard konnte nicht exportiert werden."
+    },
     "table": {
       "name": "Name",
       "value": "Wert",
