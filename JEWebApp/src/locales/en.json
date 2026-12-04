@@ -168,6 +168,13 @@
       "error": "Error",
       "noAccess": "(no access)"
     },
+    "band": {
+      "action": "Expected range",
+      "actionLabel": "Show expected range: {name}",
+      "learning": "Expected range “{name}”: still learning (too little history)",
+      "error": "Expected range “{name}” could not be computed.",
+      "expected": "Expected"
+    },
     "summary": {
       "caption": "Key figures of {name}",
       "name": "Data row",
@@ -1892,7 +1899,11 @@
       "noData": "Please enter after which time without new values an alarm is raised.",
       "noDataNumber": "Please enter a whole number greater than 0 (at most one year).",
       "average": "Please enter whole minutes from 1 to 10080 or leave empty.",
-      "summaryTime": "Please enter a time of day, e.g. 07:00."
+      "summaryTime": "Please enter a time of day, e.g. 07:00.",
+      "patternWeeks": "Please enter whole weeks from 1 to 52.",
+      "patternSlots": "Please enter a whole number from 1 to 96.",
+      "patternPercent": "Please enter a number greater than 0 up to 1000.",
+      "patternChecks": "Please switch on “Check curve” or “Check daily total”."
     },
     "row": {
       "title": "Alarm settings: {name}",
@@ -1970,7 +1981,22 @@
       "averageHint": "Compares the moving mean instead of every single value, e.g. 60 for the mean of the last hour. A value corridor is two rules (below minimum, above maximum).",
       "valid": "Applies only at certain times",
       "validHint": "For day and night limits: e.g. one rule Mon–Fri 06:00–20:00 with 40 kW and a second one at night with 10 kW.",
-      "addOutage": "Monitor data outage"
+      "addOutage": "Monitor data outage",
+      "patternKind": "Expected value",
+      "patternHint": "Compares the values with the usual curve of the last weeks (working day, Saturday, Sunday/holiday). The rule only learns during the first 4 weeks.",
+      "patternWeeks": "Learning period (weeks)",
+      "patternSensitivity": "Sensitivity",
+      "patternCurve": "Check curve",
+      "patternSlots": "Values in a row",
+      "patternSlotsHint": "Alarm when this many values in a row lie outside the expected range.",
+      "patternDaily": "Check daily total",
+      "patternPercent": "Deviation ± %",
+      "patternExcludeAck": "Do not learn confirmed alarms"
+    },
+    "sensitivity": {
+      "LOW": "low",
+      "MEDIUM": "medium",
+      "HIGH": "high"
     },
     "operator": {
       "BIGGER": "greater than",

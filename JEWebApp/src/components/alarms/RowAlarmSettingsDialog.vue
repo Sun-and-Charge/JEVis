@@ -22,7 +22,7 @@ import {
   type ScheduleForm,
   type StepForm,
 } from '../../alarms/settings'
-import { OPERATORS, SUBSTITUTES, loadRowAlarmSettings, saveRowAlarmSettings, type RowAlarmSettings } from '../../api/alarmSettings'
+import { OPERATORS, PATTERN_SENSITIVITIES, SUBSTITUTES, loadRowAlarmSettings, saveRowAlarmSettings, type RowAlarmSettings } from '../../api/alarmSettings'
 import type { PickedRow } from '../../analysis/editor'
 import { useBusy, writeErrorKind, writeErrorText } from '../../edit/edit'
 import { useLeaveGuard } from '../../edit/useLeaveGuard'
@@ -161,9 +161,9 @@ function updateRule(r: RuleForm, patch: Partial<RuleForm>) {
   form.value.rules = form.value.rules.map((x) => (x.uid === r.uid ? { ...x, ...patch } : x))
   for (const k of Object.keys(patch)) clearProblem(`${r.uid}.${k}`)
   if ('kind' in patch) {
-    clearProblem(`${r.uid}.limit`)
-    clearProblem(`${r.uid}.limitData`)
+    for (const k of ['limit', 'limitData', 'noData', 'patternWeeks', 'patternSlots', 'patternPercent', 'patternChecks']) clearProblem(`${r.uid}.${k}`)
   }
+  if ('patternCurve' in patch || 'patternDaily' in patch) clearProblem(`${r.uid}.patternChecks`)
 }
 
 async function addRule() {
@@ -297,7 +297,7 @@ async function addOutageRule() {
 function setKind(r: RuleForm, kind: string) {
   const patch: Partial<RuleForm> = { kind }
   if (kind === 'NO_DATA' && !r.noData) Object.assign(patch, { noData: '2', noDataUnit: 'HOURS' })
-  if (kind !== 'NO_DATA' && !r.operator) patch.operator = 'BIGGER'
+  if (kind !== 'NO_DATA' && kind !== 'PATTERN' && !r.operator) patch.operator = 'BIGGER'
   updateRule(r, patch)
 }
 
@@ -478,6 +478,10 @@ const lastValue = computed(() => {
                   <input type="radio" :name="id(r.uid + '-kind')" value="NO_DATA" :checked="r.kind === 'NO_DATA'" :disabled="disabled" @change="setKind(r, 'NO_DATA')" />
                   {{ t('alarmSettings.rules.noDataKind') }}
                 </label>
+                <label>
+                  <input type="radio" :name="id(r.uid + '-kind')" value="PATTERN" :checked="r.kind === 'PATTERN'" :disabled="disabled" @change="setKind(r, 'PATTERN')" />
+                  {{ t('alarmSettings.rules.patternKind') }}
+                </label>
               </fieldset>
               <button
                 v-if="writable"
@@ -513,6 +517,105 @@ const lastValue = computed(() => {
                 </div>
                 <p :id="id(r.uid + '-nodata-hint')" class="edit-hint">{{ t('alarmSettings.rules.noDataHint') }}</p>
                 <p v-if="problemText(r.uid + '.noData')" :id="id(r.uid + '.noData-err')" class="iso-field-error">{{ problemText(r.uid + '.noData') }}</p>
+              </div>
+            </div>
+            <div v-else-if="r.kind === 'PATTERN'" class="alm-pattern">
+              <p class="edit-hint alm-pattern-hint">{{ t('alarmSettings.rules.patternHint') }}</p>
+              <div class="iso-edit-grid">
+                <div class="edit-field">
+                  <label :for="id(r.uid + '-pweeks')">{{ t('alarmSettings.rules.patternWeeks') }}<span class="iso-req" aria-hidden="true"> *</span></label>
+                  <input
+                    :id="id(r.uid + '-pweeks')"
+                    :value="r.patternWeeks"
+                    type="text"
+                    inputmode="numeric"
+                    autocomplete="off"
+                    aria-required="true"
+                    :disabled="disabled"
+                    :aria-invalid="problemText(r.uid + '.patternWeeks') ? 'true' : undefined"
+                    :aria-describedby="describedBy(r.uid + '.patternWeeks')"
+                    @input="updateRule(r, { patternWeeks: ($event.target as HTMLInputElement).value })"
+                  />
+                  <p v-if="problemText(r.uid + '.patternWeeks')" :id="id(r.uid + '.patternWeeks-err')" class="iso-field-error">{{ problemText(r.uid + '.patternWeeks') }}</p>
+                </div>
+                <div class="edit-field">
+                  <label :for="id(r.uid + '-psens')">{{ t('alarmSettings.rules.patternSensitivity') }}</label>
+                  <select
+                    :id="id(r.uid + '-psens')"
+                    :value="r.patternSensitivity"
+                    :disabled="disabled"
+                    @change="updateRule(r, { patternSensitivity: ($event.target as HTMLSelectElement).value })"
+                  >
+                    <option v-for="s in PATTERN_SENSITIVITIES" :key="s" :value="s">{{ t('alarmSettings.sensitivity.' + s) }}</option>
+                  </select>
+                </div>
+                <div class="edit-field">
+                  <label class="iso-edit-check">
+                    <input
+                      type="checkbox"
+                      class="alm-pattern-curve"
+                      :checked="r.patternCurve"
+                      :disabled="disabled"
+                      :aria-invalid="problemText(r.uid + '.patternChecks') ? 'true' : undefined"
+                      :aria-describedby="describedBy(r.uid + '.patternChecks')"
+                      @change="updateRule(r, { patternCurve: ($event.target as HTMLInputElement).checked })"
+                    />
+                    <span>{{ t('alarmSettings.rules.patternCurve') }}</span>
+                  </label>
+                  <label :for="id(r.uid + '-pslots')">{{ t('alarmSettings.rules.patternSlots') }}</label>
+                  <input
+                    :id="id(r.uid + '-pslots')"
+                    :value="r.patternSlots"
+                    type="text"
+                    inputmode="numeric"
+                    autocomplete="off"
+                    :disabled="disabled || !r.patternCurve"
+                    :aria-invalid="problemText(r.uid + '.patternSlots') ? 'true' : undefined"
+                    :aria-describedby="describedBy(r.uid + '.patternSlots', id(r.uid + '-pslots-hint'))"
+                    @input="updateRule(r, { patternSlots: ($event.target as HTMLInputElement).value })"
+                  />
+                  <p :id="id(r.uid + '-pslots-hint')" class="edit-hint">{{ t('alarmSettings.rules.patternSlotsHint') }}</p>
+                  <p v-if="problemText(r.uid + '.patternSlots')" :id="id(r.uid + '.patternSlots-err')" class="iso-field-error">{{ problemText(r.uid + '.patternSlots') }}</p>
+                </div>
+                <div class="edit-field">
+                  <label class="iso-edit-check">
+                    <input
+                      type="checkbox"
+                      class="alm-pattern-daily"
+                      :checked="r.patternDaily"
+                      :disabled="disabled"
+                      :aria-describedby="describedBy(r.uid + '.patternChecks')"
+                      @change="updateRule(r, { patternDaily: ($event.target as HTMLInputElement).checked })"
+                    />
+                    <span>{{ t('alarmSettings.rules.patternDaily') }}</span>
+                  </label>
+                  <label :for="id(r.uid + '-ppercent')">{{ t('alarmSettings.rules.patternPercent') }}</label>
+                  <input
+                    :id="id(r.uid + '-ppercent')"
+                    :value="r.patternPercent"
+                    type="text"
+                    inputmode="decimal"
+                    autocomplete="off"
+                    :disabled="disabled || !r.patternDaily"
+                    :aria-invalid="problemText(r.uid + '.patternPercent') ? 'true' : undefined"
+                    :aria-describedby="describedBy(r.uid + '.patternPercent')"
+                    @input="updateRule(r, { patternPercent: ($event.target as HTMLInputElement).value })"
+                  />
+                  <p v-if="problemText(r.uid + '.patternPercent')" :id="id(r.uid + '.patternPercent-err')" class="iso-field-error">{{ problemText(r.uid + '.patternPercent') }}</p>
+                </div>
+              </div>
+              <p v-if="problemText(r.uid + '.patternChecks')" :id="id(r.uid + '.patternChecks-err')" class="iso-field-error" role="alert">{{ problemText(r.uid + '.patternChecks') }}</p>
+              <div class="edit-field">
+                <label class="iso-edit-check">
+                  <input
+                    type="checkbox"
+                    class="alm-pattern-ack"
+                    :checked="r.patternExcludeAck"
+                    :disabled="disabled"
+                    @change="updateRule(r, { patternExcludeAck: ($event.target as HTMLInputElement).checked })"
+                  />
+                  <span>{{ t('alarmSettings.rules.patternExcludeAck') }}</span>
+                </label>
               </div>
             </div>
             <div v-else class="iso-edit-grid">

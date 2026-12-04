@@ -5,6 +5,9 @@ import { useI18n } from 'vue-i18n'
 import VChart from 'vue-echarts'
 import { alarmOperator, alarmTime, checkedTitle, formatAlarmNumber, parseTime, valueWithUnit } from '../../alarms/alarms'
 import { echartsLocale } from '../../analysis/echarts'
+import { bandHint, bandPoints, type ExpectedBandState } from '../../analysis/expected'
+import { browserTimeZone } from '../../analysis/settings'
+import { loadRowExpectedBand } from '../../api/analysis'
 import { formatDateTime } from '../../analysis/format'
 import type { Alarm } from '../../api/alarms'
 import { HttpError } from '../../api/http'
@@ -16,6 +19,7 @@ import '../../styles/edit.css'
 /*
  * Detail panel of an alarm: all logged fields, and the curve of the alarm's data row from one day before to one day
  * after the alarm with the alarm time marked and the limit (Soll-Wert) as dashed line. Unreadable rows get no chart.
+ * Alarms of a learned pattern rule ("Erwartungswert") also show the row's expected band for that period.
  */
 
 const props = defineProps<{ alarm: Alarm; busy?: boolean }>()
@@ -28,6 +32,9 @@ const auth = useAuthStore()
 type ChartState = 'noRow' | 'noAccess' | 'loading' | 'ready' | 'notFound' | 'error'
 
 const result = shallowRef<RowSamples | null>(null)
+/** expected band (PATTERN / PATTERN_DAY alarms only) */
+const band = shallowRef<ExpectedBandState | null>(null)
+const isPattern = computed(() => props.alarm.type === 'PATTERN' || props.alarm.type === 'PATTERN_DAY')
 const state = ref<ChartState>('loading')
 let seq = 0
 
@@ -37,6 +44,7 @@ const readable = computed(() => !!props.alarm.row?.readable && ts.value != null)
 async function load() {
   const current = ++seq
   result.value = null
+  band.value = null
   if (!props.alarm.row) {
     state.value = 'noRow'
     return
@@ -47,6 +55,7 @@ async function load() {
   }
   state.value = 'loading'
   const { from, to } = noteWindow(ts.value)
+  if (isPattern.value) void loadBand(current, props.alarm.row.id, from, to)
   try {
     const answer = await loadRowSamples(auth.http, props.alarm.row.id, from, to)
     if (current !== seq) return
@@ -55,6 +64,16 @@ async function load() {
   } catch (e) {
     if (current !== seq) return
     state.value = e instanceof HttpError && (e.status === 404 || e.status === 403) ? 'notFound' : 'error'
+  }
+}
+
+async function loadBand(current: number, rowId: number, from: number, to: number) {
+  band.value = { state: 'loading' }
+  try {
+    const answer = await loadRowExpectedBand(auth.http, rowId, from, to, browserTimeZone())
+    if (current === seq) band.value = { state: 'ready', band: answer }
+  } catch {
+    if (current === seq) band.value = { state: 'error' }
   }
 }
 
@@ -71,9 +90,14 @@ const option = computed(() =>
         locale: locale.value,
         noteLabel: t('alarms.alarm'),
         limit: props.alarm.shouldBeValue != null ? { value: props.alarm.shouldBeValue, label: t('alarms.detail.limit') } : null,
+        band: band.value?.state === 'ready' ? { points: bandPoints(band.value.band), label: t('analysis.band.expected') } : null,
       })
     : null,
 )
+const bandText = computed(() => {
+  const hint = bandHint(band.value ?? undefined)
+  return hint ? t(hint === 'learning' ? 'analysis.band.learning' : 'analysis.band.error', { name: rowLabel.value }) : null
+})
 const initOptions = computed(() => ({ locale: echartsLocale(locale.value) }))
 
 const fmtTime = (text: string | null | undefined) => {
@@ -169,6 +193,7 @@ const id = (suffix: string) => `alarm-${props.alarm.id}-${suffix}`
           <VChart :option="option" :init-options="initOptions" :update-options="{ notMerge: true }" autoresize />
         </div>
         <p v-if="result?.truncated" class="muted note-small">{{ t('alarms.detail.truncated') }}</p>
+        <p v-if="bandText" class="muted note-small alarm-band-hint" role="status">{{ bandText }}</p>
       </template>
     </section>
   </div>

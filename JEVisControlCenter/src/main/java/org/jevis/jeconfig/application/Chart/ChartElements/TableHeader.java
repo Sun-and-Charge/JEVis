@@ -22,6 +22,8 @@ package org.jevis.jeconfig.application.Chart.ChartElements;
 
 import javafx.application.Platform;
 import javafx.beans.binding.Bindings;
+import javafx.beans.property.DoubleProperty;
+import javafx.beans.property.SimpleDoubleProperty;
 import javafx.beans.property.SimpleObjectProperty;
 import javafx.collections.ObservableList;
 import javafx.geometry.Insets;
@@ -65,10 +67,41 @@ public class TableHeader extends TableView<TableEntry> {
         this(chartModel, chart.getTableData());
 
         xyChartSerieList = chart.getXyChartSerieList();
+        if (chart instanceof org.jevis.jeconfig.application.Chart.Charts.XYChart && ExpectedBandController.supportsChart(chartModel.getChartType())) {
+            installRowMenu(((org.jevis.jeconfig.application.Chart.Charts.XYChart) chart).getExpectedBands());
+        }
+    }
+
+    /** row menu of the legend: "Erwartungsbereich anzeigen" (view option, not saved with the analysis) */
+    private void installRowMenu(ExpectedBandController expectedBands) {
+        setRowFactory(table -> {
+            TableRow<TableEntry> tableRow = new TableRow<>();
+            CheckMenuItem band = new CheckMenuItem(I18n.getInstance().getString("plugin.graph.table.expected"));
+            ContextMenu menu = new ContextMenu(band);
+            menu.setOnShowing(event -> {
+                XYChartSerie serie = serieOf(tableRow.getItem());
+                band.setDisable(!expectedBands.isAvailable(serie));
+                band.setSelected(serie != null && expectedBands.isShown(serie));
+            });
+            band.setOnAction(event -> {
+                XYChartSerie serie = serieOf(tableRow.getItem());
+                if (serie != null) expectedBands.setShown(serie, band.isSelected());
+            });
+            tableRow.contextMenuProperty().bind(Bindings.when(tableRow.emptyProperty()).then((ContextMenu) null).otherwise(menu));
+            return tableRow;
+        });
+    }
+
+    private XYChartSerie serieOf(TableEntry entry) {
+        if (entry == null || xyChartSerieList == null) return null;
+        return xyChartSerieList.stream().filter(serie -> serie.getTableEntry() == entry).findFirst().orElse(null);
     }
 
     public TableHeader(ChartModel chartModel, final ObservableList<TableEntry> tableData) {
         this.chartModel = chartModel;
+        /* the real height of the column header and a visible horizontal scroll bar (the J25 theme has a taller
+           header than the fixed 30 px before, so the last row was cut off) */
+        skinProperty().addListener((o, oldSkin, newSkin) -> Platform.runLater(this::trackChrome));
 
         setBorder(null);
         setStyle(
@@ -354,7 +387,32 @@ public class TableHeader extends TableView<TableEntry> {
     private void setTableStandard() {
         setVisible(true);
         setFixedCellSize(25);
-        prefHeightProperty().bind(Bindings.size(getItems()).multiply(getFixedCellSize()).add(30));
+        prefHeightProperty().bind(Bindings.size(getItems()).multiply(getFixedCellSize()).add(chrome));
+    }
+
+    /** height of everything but the rows: column header, insets and a visible horizontal scroll bar */
+    private final DoubleProperty chrome = new SimpleDoubleProperty(30);
+
+    private void trackChrome() {
+        javafx.scene.Node header = lookup(".column-header-background");
+        ScrollBar horizontal = null;
+        for (javafx.scene.Node node : lookupAll(".scroll-bar")) {
+            if (node instanceof ScrollBar && ((ScrollBar) node).getOrientation() == Orientation.HORIZONTAL) horizontal = (ScrollBar) node;
+        }
+        if (!(header instanceof javafx.scene.layout.Region)) return;
+        javafx.scene.layout.Region headerRegion = (javafx.scene.layout.Region) header;
+        ScrollBar bar = horizontal;
+        Runnable update = () -> {
+            double height = headerRegion.getHeight() + snappedTopInset() + snappedBottomInset() + 2;
+            if (bar != null && bar.isVisible()) height += bar.getHeight();
+            if (headerRegion.getHeight() > 0) chrome.set(Math.ceil(height));
+        };
+        headerRegion.heightProperty().addListener((o, a, b) -> update.run());
+        if (bar != null) {
+            bar.visibleProperty().addListener((o, a, b) -> update.run());
+            bar.heightProperty().addListener((o, a, b) -> update.run());
+        }
+        update.run();
     }
 
     public void updateColumnCaptionWidths() {
