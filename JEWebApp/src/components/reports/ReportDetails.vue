@@ -178,6 +178,17 @@ const domId = (suffix: string) => `report-${props.report.id}-${suffix}`
             {{ t('reports.download.pdf') }}
           </button>
           <button
+            v-if="output.docx"
+            type="button"
+            class="notes-btn rep-download"
+            data-format="docx"
+            :disabled="busy != null"
+            :aria-label="t('reports.download.docxLabel', { name: output.name || report.name })"
+            @click="download('docx')"
+          >
+            {{ t('reports.download.docx') }}
+          </button>
+          <button
             type="button"
             class="notes-btn rep-download"
             data-format="xlsx"

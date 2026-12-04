@@ -236,7 +236,7 @@ public class ResourceWebReportOnDemandTest {
         fake.sample("On Demand Request", NOW.minusHours(2), "{\"id\":\"done\",\"start\":\"2026-10-01T00:00:00+02:00\",\"requestedBy\":7,\"mail\":true}", null);
         fake.sample("On Demand Request", NOW.minusHours(1), "{\"id\":\"failed\",\"start\":\"2026-10-01T00:00:00+02:00\",\"requestedBy\":7}", null);
         fake.sample("On Demand Status", NOW.minusHours(2).plusMinutes(1), "{\"id\":\"done\",\"status\":\"RUNNING\"}", null);
-        fake.sample("On Demand Status", NOW.minusHours(2).plusMinutes(2), "{\"id\":\"done\",\"status\":\"DONE\",\"xlsx\":\"b.xlsx\",\"pdf\":\"b.pdf\"}", null);
+        fake.sample("On Demand Status", NOW.minusHours(2).plusMinutes(2), "{\"id\":\"done\",\"status\":\"DONE\",\"xlsx\":\"b.xlsx\",\"pdf\":\"b.pdf\",\"docx\":\"b.docx\"}", null);
         fake.sample("On Demand Status", NOW.minusMinutes(50), "{\"id\":\"failed\",\"status\":\"FAILED\",\"message\":\"The report template produced no file\"}", null);
         fake.sample("On Demand Status", NOW, "kein JSON", null);
 
@@ -246,6 +246,8 @@ public class ResourceWebReportOnDemandTest {
         assertEquals("The report template produced no file", requests.get(0).get("message"));
         assertEquals("DONE", requests.get(1).get("status"));
         assertEquals(Boolean.TRUE, requests.get(1).get("pdf"));
+        assertEquals(Boolean.TRUE, requests.get(1).get("docx"));
+        assertEquals(Boolean.FALSE, requests.get(0).get("docx"));
         assertEquals(Boolean.TRUE, requests.get(1).get("mine"));
         /* not run after seven days */
         assertEquals("EXPIRED", requests.get(2).get("status"));

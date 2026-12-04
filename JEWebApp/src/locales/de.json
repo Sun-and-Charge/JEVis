@@ -1087,6 +1087,8 @@
       "xlsx": "Excel herunterladen",
       "pdfLabel": "„{name}“ als PDF herunterladen",
       "xlsxLabel": "„{name}“ als Excel-Datei herunterladen",
+      "docx": "Word herunterladen",
+      "docxLabel": "„{name}“ als Word-Dokument herunterladen",
       "noXlsx": "Zu dieser Ausgabe gibt es keine Excel-Datei.",
       "busy": "Datei wird heruntergeladen …",
       "error": "Der Download ist fehlgeschlagen.",

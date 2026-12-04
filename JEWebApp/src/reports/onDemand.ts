@@ -74,10 +74,11 @@ export const MAX_OPEN = 3
 export const canAddRequest = (requests: readonly Pick<OnDemandRequest, 'status'>[]): boolean => requests.filter(isOpen).length < MAX_OPEN
 
 /** formats offered for download */
-export function formats(r: Pick<OnDemandRequest, 'status' | 'pdf' | 'xlsx'>): ReportFormat[] {
+export function formats(r: Pick<OnDemandRequest, 'status' | 'pdf' | 'xlsx' | 'docx'>): ReportFormat[] {
   if (r.status !== 'DONE') return []
   const list: ReportFormat[] = []
   if (r.pdf) list.push('pdf')
+  if (r.docx) list.push('docx')
   if (r.xlsx) list.push('xlsx')
   return list
 }

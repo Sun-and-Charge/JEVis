@@ -37,7 +37,7 @@ import java.util.function.Function;
  * R04 report on demand (docs/REPORTS-ENMS.md "Report on demand"): the web service stores a request as one sample of
  * "On Demand Request" at the report ({@code {id, start, requestedBy, requestedByName, mail}}); every
  * {@value #POLL_SECONDS} s this runner renders the open ones ({@link ReportExecutor#executeOnDemand}) and writes their
- * progress as samples of "On Demand Status" ({@code {id, status RUNNING|DONE|FAILED, message, xlsx, pdf, at}}).
+ * progress as samples of "On Demand Status" ({@code {id, status RUNNING|DONE|FAILED, message, xlsx, pdf, docx, at}}).
  */
 public final class OnDemandRunner {
 
@@ -184,6 +184,7 @@ public final class OnDemandRunner {
             if (message != null) node.put("message", message.length() > 500 ? message.substring(0, 500) : message);
             if (files != null && files.xlsx != null) node.put("xlsx", files.xlsx.getFilename());
             if (files != null && files.pdf != null) node.put("pdf", files.pdf.getFilename());
+            if (files != null && files.docx != null) node.put("docx", files.docx.getFilename());
             DateTime now = new DateTime();
             node.put("at", now.toString());
             statuses.buildSample(now, MAPPER.writeValueAsString(node)).commit();
@@ -195,14 +196,16 @@ public final class OnDemandRunner {
     private void mail(JEVisObject report, Request request, ReportExecutor.OnDemandFiles files) {
         if (!(ds instanceof JEVisDataSourceWS)) return;
         try {
-            JEVisFile file = files.pdf != null ? files.pdf : files.xlsx;
+            JEVisFile file = files.pdf != null ? files.pdf : files.docx != null ? files.docx : files.xlsx;
             JsonMailRequest mail = new JsonMailRequest();
             if (!request.mailTo.isEmpty()) mail.setTo(request.mailTo);
             else mail.setUserIds(Collections.singletonList(request.requestedBy));
             mail.setSubject("Bericht " + report.getName());
             mail.setText("Der angeforderte Bericht „" + report.getName() + "“ ab " + request.start.toString("dd.MM.yyyy")
                     + " ist angehängt.\n\nErstellt auf Anforderung in der JEVis Web-App.");
-            String type = file.getFilename().endsWith(".pdf") ? "application/pdf" : "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet";
+            String type = file.getFilename().endsWith(".pdf") ? "application/pdf"
+                    : file.getFilename().endsWith(".docx") ? "application/vnd.openxmlformats-officedocument.wordprocessingml.document"
+                    : "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet";
             mail.setAttachments(Collections.singletonList(new JsonMailRequest.Attachment(file.getFilename(), type,
                     Base64.getEncoder().encodeToString(file.getBytes()))));
             ((JEVisDataSourceWS) ds).sendMail(mail);

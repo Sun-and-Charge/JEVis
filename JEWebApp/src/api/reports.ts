@@ -9,6 +9,8 @@ export interface ReportLatest {
   pdf: boolean
   /** an XLSX within one minute of the PDF exists */
   xlsx: boolean
+  /** a Word report (Word template, R04) within one minute of the PDF exists */
+  docx?: boolean
   /** stored file name of the PDF */
   name: string
 }
@@ -44,6 +46,8 @@ export interface ReportOutput {
   name: string
   /** time of the matching XLSX sample (ts of format xlsx), null if none */
   xlsx: string | null
+  /** time of the matching Word report (ts of format docx), null/missing if none (R04) */
+  docx?: string | null
 }
 
 /** Answer of GET /web/reports/{id}/files: newest first. */
@@ -53,7 +57,7 @@ export interface ReportFiles {
   files: ReportOutput[]
 }
 
-export type ReportFormat = 'pdf' | 'xlsx'
+export type ReportFormat = 'pdf' | 'xlsx' | 'docx'
 
 type GetClient = Pick<HttpClient, 'get'>
 type BlobClient = Pick<HttpClient, 'getBlob'>
@@ -112,6 +116,8 @@ export interface OnDemandRequest {
   statusAt?: string | null
   pdf: boolean
   xlsx: boolean
+  /** Word report (Word template, R04) */
+  docx?: boolean
 }
 
 /** Answer of GET /web/reports/{id}/on-demand. */

@@ -45,8 +45,15 @@ public class PdfConverter {
     private File pdfFile;
 
     public PdfConverter(String filePrefix, byte[] fileContent) {
+        this(filePrefix, fileContent, ".xlsx");
+    }
+
+    /**
+     * @param suffix type of the content, ".xlsx" (workbook) or ".docx" (Word report, R04)
+     */
+    public PdfConverter(String filePrefix, byte[] fileContent, String suffix) {
         try {
-            Path xlsFilePath = Files.createTempFile(filePrefix, ".xlsx");
+            Path xlsFilePath = Files.createTempFile(filePrefix, suffix);
             xlsFile = xlsFilePath.toFile();
             Files.write(xlsFilePath, fileContent);
             xlsFile.deleteOnExit();

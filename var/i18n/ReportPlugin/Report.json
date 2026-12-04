@@ -156,6 +156,39 @@
         "de": "Bericht auf Anforderung (PDF)",
         "en": "On-demand report (PDF)"
       }
+    },
+    {
+      "type": "Template DOCX",
+      "descriptions": {
+        "de": "Optionale Word-Vorlage; ihre Platzhalter werden aus der berechneten Excel-Arbeitsmappe befüllt. Mit Word-Vorlage entsteht die PDF aus dem Word-Bericht.",
+        "en": "Optional Word template; its placeholders are filled from the computed Excel workbook. With a Word template the PDF is made from the Word report."
+      },
+      "names": {
+        "de": "Word-Vorlage",
+        "en": "Word template"
+      }
+    },
+    {
+      "type": "Last Report DOCX",
+      "descriptions": {
+        "de": "Letzter Bericht als Word-Dokument (nur mit Word-Vorlage)",
+        "en": "Last report as Word document (only with a Word template)"
+      },
+      "names": {
+        "de": "Berichts-Word-Datei",
+        "en": "Report Word file"
+      }
+    },
+    {
+      "type": "On Demand Report DOCX",
+      "descriptions": {
+        "de": "Word-Dokument der auf Anforderung erstellten Berichte",
+        "en": "Word document of the reports created on request"
+      },
+      "names": {
+        "de": "Bericht auf Anforderung (Word)",
+        "en": "On-demand report (Word)"
+      }
     }
   ]
 }
