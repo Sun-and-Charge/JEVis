@@ -3,7 +3,7 @@
 import { formatNumber } from '../analysis/format'
 import { CSV_BOM, csvField, csvNumber, csvSeparators, fileName } from '../analysis/table'
 import { toIsoLocal } from '../analysis/settings'
-import type { CostCell, CostConfigurationSummary, CostDefinition, CostList, CostResultRequest, CostSite, CostTemplateSummary } from '../api/costs'
+import type { CostCell, CostConfigurationSummary, CostDefinition, CostList, CostResult, CostResultRequest, CostSite, CostTemplateSummary } from '../api/costs'
 import { HttpError } from '../api/http'
 import { matchesTerms, searchTerms } from '../modules/search'
 
@@ -347,6 +347,24 @@ const isDayEnd = (d: Date) => d.getHours() === 23 && d.getMinutes() === 59 && d.
  * Resolved period for the UI: "01.11.2026 – 30.11.2026" for whole days (in the browser's time zone), otherwise
  * with times; the stored texts if they cannot be read.
  */
+/**
+ * The result as it is in one price period (R06): the period's from/to and the period's values in the value cells;
+ * index -1 or an unknown index gives the result itself.
+ */
+export function segmentResult(result: CostResult, index: number): CostResult {
+  const segment = result.segments?.[index]
+  if (!segment) return result
+  return {
+    ...result,
+    from: segment.from,
+    to: segment.to,
+    previous: null,
+    next: null,
+    segments: [],
+    cells: result.cells.map((cell, i) => (cell.kind === 'value' ? { ...cell, value: segment.values[i] ?? null } : cell)),
+  }
+}
+
 export function periodText(from: string | null | undefined, to: string | null | undefined, locale: string): string {
   const f = parseTime(from)
   const t = parseTime(to)

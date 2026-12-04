@@ -131,6 +131,16 @@ export interface CostResult {
   columns: number
   cells: CostCell[]
   warnings: string[]
+  /** R06: price periods when a price changed inside the time frame (at least two), else empty or missing */
+  segments?: CostSegment[]
+}
+
+/** One price period of a result (docs/COST-CALCULATION.md): values has one entry per cell (null for non-values). */
+export interface CostSegment {
+  from: string
+  to: string
+  days: number
+  values: (number | null)[]
 }
 
 type GetClient = Pick<HttpClient, 'get'>

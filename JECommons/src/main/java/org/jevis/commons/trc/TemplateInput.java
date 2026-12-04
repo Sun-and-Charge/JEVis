@@ -19,6 +19,8 @@
  */
 package org.jevis.commons.trc;
 
+import com.fasterxml.jackson.annotation.JsonInclude;
+
 import java.util.UUID;
 
 /**
@@ -27,6 +29,8 @@ import java.util.UUID;
  * evaluation ({@code CreateValues}, {@code getValue}) is now part of {@link ResultCalculator}.
  */
 public class TemplateInput extends TemplateSelected {
+    public static final String TARIFF_HT = "HT";
+    public static final String TARIFF_NT = "NT";
     private String id;
     private Boolean quantity = false;
     private String objectClass;
@@ -40,6 +44,7 @@ public class TemplateInput extends TemplateSelected {
     private Boolean timeRestrictionEnabled = false;
     private String fixedTimeFrame;
     private String reducingTimeFrame;
+    private String tariffZone;
 
     public TemplateInput() {
         this.id = UUID.randomUUID().toString();
@@ -99,6 +104,21 @@ public class TemplateInput extends TemplateSelected {
 
     public void setTemplateFormula(String templateFormula) {
         this.templateFormula = templateFormula;
+    }
+
+    /**
+     * @return {@link #TARIFF_HT}, {@link #TARIFF_NT} or {@code null}: a {@code SUM} input with a tariff zone sums only the
+     * values in the high (HT) or low (NT) tariff times; the times come from the {@code STRING} input named by
+     * {@link #getDependency()} (e.g. the attribute "HT Times" of the contract, see {@link TariffTimes}), default
+     * {@link TariffTimes#DEFAULT}
+     */
+    @JsonInclude(JsonInclude.Include.NON_NULL)
+    public String getTariffZone() {
+        return tariffZone;
+    }
+
+    public void setTariffZone(String tariffZone) {
+        this.tariffZone = tariffZone;
     }
 
     public String getDependency() {

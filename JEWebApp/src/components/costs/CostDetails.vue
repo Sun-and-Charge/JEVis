@@ -4,7 +4,7 @@ import { computed, onBeforeUnmount, onMounted, ref, shallowRef, watch } from 'vu
 import { useI18n } from 'vue-i18n'
 import { useRoute, useRouter } from 'vue-router'
 import { browserTimeZone, fromDateTimeInput, toDateTimeInput } from '../../analysis/settings'
-import { calculateCost, loadCostDefinition, type CostDefinition, type CostInput, type CostResult } from '../../api/costs'
+import { calculateCost, loadCostDefinition, type CostDefinition, type CostInput, type CostResult, type CostSegment } from '../../api/costs'
 import {
   CUSTOM,
   costCsv,
@@ -16,6 +16,7 @@ import {
   isCostStateKey,
   parseTime,
   periodText,
+  segmentResult,
   serverMessage,
   type CostEntry,
   type CostErrorKind,
@@ -218,10 +219,21 @@ const selectionValue = (input: CostInput) => {
 
 const period = computed(() => (result.value ? periodText(result.value.from, result.value.to, locale.value) : ''))
 
+/* ---------- price periods (R06) ---------- */
+
+/** -1: the whole time frame, else the index of the price period shown */
+const segment = ref(-1)
+watch(result, () => {
+  segment.value = -1
+})
+const segments = computed(() => result.value?.segments ?? [])
+const shown = computed(() => (result.value ? segmentResult(result.value, segment.value) : null))
+const segmentLabel = (s: CostSegment) => periodText(s.from, s.to, locale.value)
+
 /* ---------- export ---------- */
 
 function exportCsv() {
-  const r = result.value
+  const r = shown.value
   if (!r) return
   const csv = costCsv(r.cells ?? [], locale.value, { name: t('costs.csv.name'), value: t('costs.csv.value'), unit: t('costs.csv.unit') })
   saveBlob(new Blob([csv], { type: 'text/csv;charset=utf-8' }), costCsvName(props.entry.name, r.from, r.to))
@@ -343,7 +355,25 @@ function print() {
               <li v-for="(w, i) in result.warnings" :key="i">{{ w }}</li>
             </ul>
           </details>
-          <CostResultGrid :result="result" :id-prefix="domId('grid')" />
+          <div v-if="segments.length > 1" class="cost-segments">
+            <p class="muted cost-segments-hint">{{ t('costs.result.segments.hint', { n: segments.length }) }}</p>
+            <div class="cost-segment-tabs" role="group" :aria-label="t('costs.result.segments.label')">
+              <button type="button" class="chip cost-segment-tab" :aria-pressed="segment === -1 ? 'true' : 'false'" @click="segment = -1">
+                {{ t('costs.result.segments.total') }}
+              </button>
+              <button
+                v-for="(s, i) in segments"
+                :key="s.from"
+                type="button"
+                class="chip cost-segment-tab"
+                :aria-pressed="segment === i ? 'true' : 'false'"
+                @click="segment = i"
+              >
+                {{ segmentLabel(s) }} <span class="muted">({{ t('costs.result.segments.days', s.days) }})</span>
+              </button>
+            </div>
+          </div>
+          <CostResultGrid v-if="shown" :result="shown" :id-prefix="domId('grid')" />
         </div>
       </section>
     </template>

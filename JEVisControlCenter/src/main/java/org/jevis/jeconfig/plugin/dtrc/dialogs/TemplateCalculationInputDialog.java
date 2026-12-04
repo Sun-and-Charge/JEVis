@@ -445,6 +445,32 @@ public class TemplateCalculationInputDialog extends org.jevis.jeconfig.applicati
         dependencyBox.setCellFactory(dependencyCellFactory);
         dependencyBox.setButtonCell(dependencyCellFactory.call(null));
 
+        /* R06: SUM inputs may sum only the values of a tariff zone (HT/NT); the dependency is then the STRING input
+           reading "HT Times" of the contract */
+        Label tariffZoneLabel = new Label(I18n.getInstance().getString("plugin.dtrc.dialog.tariffzone"));
+        ComboBox<String> tariffZoneBox = new ComboBox<>(FXCollections.observableArrayList("", TemplateInput.TARIFF_HT, TemplateInput.TARIFF_NT));
+        Callback<ListView<String>, ListCell<String>> tariffZoneCellFactory = param -> new ListCell<String>() {
+            @Override
+            protected void updateItem(String zone, boolean empty) {
+                super.updateItem(zone, empty);
+                if (zone == null || empty) {
+                    setText(null);
+                } else if (TemplateInput.TARIFF_HT.equals(zone)) {
+                    setText(I18n.getInstance().getString("plugin.dtrc.dialog.tariffzone.ht"));
+                } else if (TemplateInput.TARIFF_NT.equals(zone)) {
+                    setText(I18n.getInstance().getString("plugin.dtrc.dialog.tariffzone.nt"));
+                } else {
+                    setText(I18n.getInstance().getString("plugin.dtrc.dialog.tariffzone.none"));
+                }
+            }
+        };
+        tariffZoneBox.setCellFactory(tariffZoneCellFactory);
+        tariffZoneBox.setButtonCell(tariffZoneCellFactory.call(null));
+        tariffZoneBox.setTooltip(new Tooltip(I18n.getInstance().getString("plugin.dtrc.dialog.tariffzone.tooltip")));
+        tariffZoneBox.getSelectionModel().select(templateInput.getTariffZone() != null ? templateInput.getTariffZone() : "");
+        tariffZoneBox.getSelectionModel().selectedItemProperty().addListener((observable, oldValue, newValue) ->
+                templateInput.setTariffZone(newValue == null || newValue.isEmpty() ? null : newValue));
+
         Label timeRestrictionsLabel = new Label(I18n.getInstance().getString("plugin.dtrc.dialog.timerestictions"));
         CheckBox timeRestrictionEnabledCheckBox = new CheckBox(I18n.getInstance().getString("jevistree.dialog.enable.title.enable"));
         timeRestrictionEnabledCheckBox.setSelected(templateInput.getTimeRestrictionEnabled());
@@ -510,52 +536,32 @@ public class TemplateCalculationInputDialog extends org.jevis.jeconfig.applicati
 
         HBox timeRestrictionsBox = new HBox(6, timeRestrictionEnabledCheckBox, fixedTimeFrameBox, reducingTimeFrameBox);
 
-        if (templateInput.getVariableType() != null && templateInput.getVariableType().equals(InputVariableType.FORMULA.toString())) {
-            inputVariableTypeJFXComboBox.getSelectionModel().select(InputVariableType.valueOf(templateInput.getVariableType()));
-            dependencyLabel.setVisible(false);
-            dependencyBox.setVisible(false);
-            formulaLabel.setVisible(true);
-            formulaBox.setVisible(true);
-        } else if (templateInput.getVariableType() != null && templateInput.getVariableType().equals(InputVariableType.RANGING_VALUE.toString())) {
-            inputVariableTypeJFXComboBox.getSelectionModel().select(InputVariableType.valueOf(templateInput.getVariableType()));
-            dependencyLabel.setVisible(true);
-            dependencyBox.setVisible(true);
-            formulaLabel.setVisible(false);
-            formulaBox.setVisible(false);
-        } else if (templateInput.getVariableType() != null) {
-            inputVariableTypeJFXComboBox.getSelectionModel().select(InputVariableType.valueOf(templateInput.getVariableType()));
-            dependencyLabel.setVisible(false);
-            dependencyBox.setVisible(false);
-            formulaLabel.setVisible(false);
-            formulaBox.setVisible(false);
+        java.util.function.Consumer<InputVariableType> showFor = type -> {
+            boolean formula = type == InputVariableType.FORMULA;
+            boolean sum = type == InputVariableType.SUM;
+            formulaLabel.setVisible(formula);
+            formulaBox.setVisible(formula);
+            dependencyLabel.setVisible(type == InputVariableType.RANGING_VALUE || sum);
+            dependencyBox.setVisible(type == InputVariableType.RANGING_VALUE || sum);
+            tariffZoneLabel.setVisible(sum);
+            tariffZoneBox.setVisible(sum);
+        };
+
+        if (templateInput.getVariableType() != null) {
+            InputVariableType type = InputVariableType.valueOf(templateInput.getVariableType());
+            inputVariableTypeJFXComboBox.getSelectionModel().select(type);
+            showFor.accept(type);
         } else {
             inputVariableTypeJFXComboBox.getSelectionModel().selectFirst();
+            showFor.accept(inputVariableTypeJFXComboBox.getSelectionModel().getSelectedItem());
         }
 
         inputVariableTypeJFXComboBox.getSelectionModel().selectedItemProperty().addListener((observable, oldValue, newValue) -> {
             templateInput.setVariableType(newValue.toString());
-            if (newValue.equals(InputVariableType.FORMULA)) {
-                Platform.runLater(() -> {
-                    formulaLabel.setVisible(true);
-                    formulaBox.setVisible(true);
-                    dependencyLabel.setVisible(false);
-                    dependencyBox.setVisible(false);
-                });
-            } else if (newValue.equals(InputVariableType.RANGING_VALUE)) {
-                Platform.runLater(() -> {
-                    formulaLabel.setVisible(false);
-                    formulaBox.setVisible(false);
-                    dependencyLabel.setVisible(true);
-                    dependencyBox.setVisible(true);
-                });
-            } else {
-                Platform.runLater(() -> {
-                    formulaLabel.setVisible(false);
-                    formulaBox.setVisible(false);
-                    dependencyLabel.setVisible(false);
-                    dependencyBox.setVisible(false);
-                });
+            if (newValue != InputVariableType.SUM) {
+                tariffZoneBox.getSelectionModel().select("");
             }
+            Platform.runLater(() -> showFor.accept(newValue));
         });
 
         if (templateInput.getTemplateFormula() != null) {
@@ -585,7 +591,7 @@ public class TemplateCalculationInputDialog extends org.jevis.jeconfig.applicati
         });
 
         dependencyBox.getSelectionModel().selectedItemProperty().addListener((observable, oldValue, newValue) -> {
-            if (!newValue.getId().equals(none.getId())) {
+            if (newValue != null && newValue != noneInput) {
                 templateInput.setDependency(newValue.getId());
             } else {
                 templateInput.setDependency(null);
@@ -654,6 +660,10 @@ public class TemplateCalculationInputDialog extends org.jevis.jeconfig.applicati
 
         gridPane.add(dependencyLabel, 0, row);
         gridPane.add(dependencyBox, 1, row);
+        row++;
+
+        gridPane.add(tariffZoneLabel, 0, row);
+        gridPane.add(tariffZoneBox, 1, row);
         row++;
 
         gridPane.add(limiterLabel, 0, row);
