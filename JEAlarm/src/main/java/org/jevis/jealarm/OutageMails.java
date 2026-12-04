@@ -141,6 +141,10 @@ final class OutageMails {
                 return "Vergleichsreihe";
             case GAP:
                 return "Lücke gefüllt";
+            case PATTERN:
+                return "Erwartungswert (Verlauf)";
+            case PATTERN_DAY:
+                return "Erwartungswert (Tagessumme)";
             case D1:
             case D2:
                 return "Sprung " + (type == AlarmType.D1 ? "Stufe 1" : "Stufe 2");

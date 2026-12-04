@@ -97,6 +97,22 @@ public class AnalysisEvaluator {
         return null;
     }
 
+    /**
+     * The expected band ("Erwartungsbereich") of one row for an already resolved time frame ({@link ExpectedBand}).
+     *
+     * @return the band or {@code null} if the analysis has no row with this key
+     */
+    public ExpectedBand.Result expectedBand(AnalysisDefinition definition, String key, TimeRange range, EvaluationSettings settings) {
+        for (ChartDefinition chart : definition.getCharts()) {
+            for (RowDefinition row : chart.getRows()) {
+                if (key.equals(row.getKey())) {
+                    return ExpectedBand.forRow(getDataSource(), rowDataLoader, row, chart.getType(), range, settings);
+                }
+            }
+        }
+        return null;
+    }
+
     public JEVisDataSource getDataSource() {
         return ds;
     }

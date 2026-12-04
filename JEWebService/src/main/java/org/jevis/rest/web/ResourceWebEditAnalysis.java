@@ -124,6 +124,51 @@ public class ResourceWebEditAnalysis {
                 (ds, store) -> units(store, sqlEngine(ds), id, attribute));
     }
 
+    /**
+     * Expected band of one data row with its stored values (no aggregation), e.g. for the detail of an alarm
+     * "Erwartungswert": {@code from}/{@code to} ISO date-times, {@code timeZone} optional (default: the site's).
+     */
+    @GET
+    @Path("rows/{id}/expected")
+    @Produces(MediaType.APPLICATION_JSON)
+    public Response expected(@Context HttpHeaders httpHeaders, @PathParam("id") long id, @QueryParam("from") String from,
+                             @QueryParam("to") String to, @QueryParam("timeZone") String timeZone) {
+        return WebEdit.runSql(httpHeaders, "read the expected band of " + id,
+                (sql, store) -> expected(new LocalDataSource(sql), id, from, to, timeZone));
+    }
+
+    static WebEdit.Reply expected(org.jevis.api.JEVisDataSource ds, long id, String from, String to, String timeZone) throws Exception {
+        org.joda.time.DateTimeZone zone = null;
+        if (timeZone != null && !timeZone.trim().isEmpty()) {
+            try {
+                zone = org.joda.time.DateTimeZone.forID(timeZone.trim());
+            } catch (IllegalArgumentException e) {
+                return WebEdit.Reply.badRequest("Unknown time zone");
+            }
+        }
+        DateTime start;
+        DateTime end;
+        try {
+            start = DateTime.parse(from);
+            end = DateTime.parse(to);
+        } catch (Exception e) {
+            return WebEdit.Reply.badRequest("from and to expected (ISO date-time)");
+        }
+        if (end.isBefore(start) || end.minusDays(93).isAfter(start)) {
+            return WebEdit.Reply.badRequest("to after from, at most 93 days");
+        }
+        JEVisObject row = ds.getObject(id);
+        if (row == null) return WebEdit.Reply.notFound("Row not found");
+        RowDefinition definition = new RowDefinition();
+        definition.setKey(String.valueOf(id));
+        definition.setObjectId(id);
+        definition.setAttribute(ATTRIBUTE_VALUE);
+        EvaluationSettings settings = new EvaluationSettings().setZone(zone != null ? zone : CommonMethods.getTimeZone(row));
+        ExpectedBand.Result band = ExpectedBand.forRow(ds, new RowDataLoader(ds), definition, AnalysisChartType.LINE,
+                new TimeRange(start, end), settings);
+        return WebEdit.Reply.ok(ResourceWebAnalysis.expectedJson(String.valueOf(id), band));
+    }
+
     // ---------------------------------------------------------------- access beyond the store
 
     /**

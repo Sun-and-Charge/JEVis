@@ -4,6 +4,7 @@ import { computed, onMounted, ref, shallowRef, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import VChart from 'vue-echarts'
 import { echartsLocale } from '../../analysis/echarts'
+import { bandHint, bandsByRow, chartOffersBand, type ExpectedBandState } from '../../analysis/expected'
 import type { ChartView, RowView } from '../../analysis/model'
 import { editableRowNote, notePointFromClick, type ChartClick, type NotePoint } from '../../analysis/notes'
 import { chartOption, type OptionContext } from '../../analysis/options'
@@ -21,11 +22,25 @@ const props = defineProps<{
   to: number | null
   /** file name prefix for exports (analysis name) */
   exportName: string
+  /** expected bands per row key (view option of a saved analysis); without it the chart offers none */
+  bands?: Record<string, ExpectedBandState>
 }>()
 const { t, locale } = useI18n()
 /* E1: a click on a point / note marker (note dialog), actions of the summary table */
 /* E3: a filter text of a table chart was changed */
-const emit = defineEmits<{ note: [point: NotePoint]; addNote: [row: RowView]; entry: [row: RowView]; filter: [column: string, text: string] }>()
+const emit = defineEmits<{ note: [point: NotePoint]; addNote: [row: RowView]; entry: [row: RowView]; filter: [column: string, text: string]; band: [row: RowView] }>()
+
+/* expected band ("Erwartungsbereich"): offered for saved analyses (bands given) in charts with a time axis */
+const bandable = computed(() => !!props.bands && chartOffersBand(props.chart, !!props.ctx.duration))
+const banded = computed(() => (bandable.value ? props.chart.rows.map((r) => r.key).filter((k) => props.bands![k]) : []))
+const bandHints = computed(() =>
+  bandable.value
+    ? props.chart.rows.flatMap((r) => {
+        const hint = bandHint(props.bands![r.key])
+        return hint ? [{ key: r.key, name: r.name, hint }] : []
+      })
+    : [],
+)
 
 const noteClicks = computed(() => props.chart.kind === 'xy' && props.chart.rows.some((r) => r.canAddNote || r.notes?.some(editableRowNote)))
 
@@ -53,12 +68,16 @@ const chartRef = ref<InstanceType<typeof VChart> | null>(null)
 const isTable = computed(() => props.chart.kind === 'table')
 
 /* new option object only when the inputs change; notMerge so removed series disappear */
-const optionCtx = () => (noteClicks.value ? { ...props.ctx, noteClicks: true } : props.ctx)
+function optionCtx(): OptionContext {
+  const bands = bandable.value ? bandsByRow(props.bands!) : null
+  if (!noteClicks.value && !bands) return props.ctx
+  return { ...props.ctx, ...(noteClicks.value ? { noteClicks: true } : {}), ...(bands ? { bands } : {}) }
+}
 const option = shallowRef(chartOption(props.chart, optionCtx(), props.from, props.to))
 function update() {
   option.value = chartOption(props.chart, optionCtx(), props.from, props.to)
 }
-watch(() => [props.chart, props.ctx, props.from, props.to] as const, update)
+watch(() => [props.chart, props.ctx, props.from, props.to, props.bands] as const, update)
 // ECharts measures (and caches) text widths when drawing: start once Montserrat is loaded, or the legend overlaps
 const fontsReady = ref(!document.fonts || document.fonts.status === 'loaded')
 onMounted(() => {
@@ -159,8 +178,19 @@ function exportCsv() {
         />
       </div>
       <p v-if="noteClicks" class="note-hint">{{ t('noteEdit.chartHint') }}</p>
+      <p v-for="h in bandHints" :key="h.key" class="note-hint band-hint" role="status">
+        {{ t(h.hint === 'learning' ? 'analysis.band.learning' : 'analysis.band.error', { name: h.name }) }}
+      </p>
       <RegressionSummary v-if="chart.kind === 'regression'" :chart="chart" />
-      <SummaryTable :chart="chart" :ctx="ctx" @add-note="(r: RowView) => emit('addNote', r)" @entry="(r: RowView) => emit('entry', r)" />
+      <SummaryTable
+        :chart="chart"
+        :ctx="ctx"
+        :bandable="bandable"
+        :banded="banded"
+        @add-note="(r: RowView) => emit('addNote', r)"
+        @entry="(r: RowView) => emit('entry', r)"
+        @band="(r: RowView) => emit('band', r)"
+      />
     </template>
   </section>
 </template>

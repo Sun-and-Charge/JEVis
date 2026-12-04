@@ -2,6 +2,7 @@
  * Copyright (C) 2026 Sun and Charge Germany GmbH */
 import type { EChartsOption } from 'echarts'
 import { escapeHtml, formatDateTime, formatNumber } from '../analysis/format'
+import { expectedSeries, type BandPoint } from '../analysis/expected'
 import { sampleAt } from '../analysis/notes'
 import type { RowSamples } from '../api/notes'
 
@@ -46,6 +47,8 @@ export interface NoteChartContext {
   noteLabel: string
   /** optional horizontal limit line (alarms: the "Soll-Wert"); the y axis is widened to show it */
   limit?: { value: number; label: string } | null
+  /** optional expected band of the row (alarms of a learned pattern rule), drawn behind the values */
+  band?: { points: BandPoint[]; label: string } | null
 }
 
 /** ECharts option of the detail chart; `samples` numeric and sorted (see {@link numericRowSamples}). */
@@ -55,6 +58,9 @@ export function noteChartOption(samples: readonly [number, number][], ts: number
   const suffix = unit ? ' ' + unit : ''
   const at = sampleAt(samples, ts)
   const limit = ctx.limit && Number.isFinite(ctx.limit.value) ? ctx.limit : null
+  const band = ctx.band?.points.length ? ctx.band : null
+  const bandSeries = band ? expectedSeries({ key: 'row', name, color: ACCENT, axis: 0 }, band.points) : []
+  const bandValue = new Map(band ? band.points.map((p) => [p[0], p] as const) : [])
   const markData: Record<string, unknown>[] = [{ xAxis: ts }]
   if (limit) {
     markData.push({
@@ -89,10 +95,17 @@ export function noteChartOption(samples: readonly [number, number][], ts: number
       trigger: 'axis',
       confine: true,
       formatter: (raw: unknown) => {
-        const p = (Array.isArray(raw) ? raw[0] : raw) as { value?: [number, number] } | undefined
+        type P = { seriesIndex?: number; value?: number[] }
+        const params = (Array.isArray(raw) ? raw : [raw]) as P[]
+        /* the row is series 0; the band series come after it (only the dashed expected line has a tooltip) */
+        const p = params.find((x) => (x?.seriesIndex ?? 0) === 0 && x?.value) ?? params.find((x) => x?.value)
         if (!p?.value) return ''
-        const [t, v] = p.value
-        return `<div style="font-weight:600">${escapeHtml(formatDateTime(t, ctx.locale))}</div><div>${escapeHtml(name)}: <b>${escapeHtml(formatNumber(v, ctx.locale, decimals))}</b>${escapeHtml(suffix)}</div>`
+        const t = p.value[0]
+        const f = (x: number) => escapeHtml(formatNumber(x, ctx.locale, decimals))
+        const e = bandValue.get(t)
+        const expected = e && band ? `<div style="color:${MUTED}">${escapeHtml(band.label)}: <b>${f(e[1])}</b>${escapeHtml(suffix)} (${f(e[2])} – ${f(e[3])})</div>` : ''
+        const value = (p.seriesIndex ?? 0) === 0 ? `<div>${escapeHtml(name)}: <b>${f(p.value[1])}</b>${escapeHtml(suffix)}</div>` : ''
+        return value || expected ? `<div style="font-weight:600">${escapeHtml(formatDateTime(t, ctx.locale))}</div>${value}${expected}` : ''
       },
     },
     series: [
@@ -125,6 +138,7 @@ export function noteChartOption(samples: readonly [number, number][], ts: number
             }
           : undefined,
       },
+      ...bandSeries,
     ],
   } as EChartsOption
 }

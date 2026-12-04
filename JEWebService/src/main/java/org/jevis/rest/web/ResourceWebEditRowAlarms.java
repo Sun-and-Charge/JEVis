@@ -62,6 +62,8 @@ public class ResourceWebEditRowAlarms {
     static final String KIND_DYNAMIC = "DYNAMIC";
     /** data outage rule (docs/ALARMS-OUTAGE.md): minutes without a new value */
     static final String KIND_NO_DATA = "NO_DATA";
+    /** learned pattern ("Erwartungswert", docs/ALARMS-OUTAGE.md): the rule holds a "pattern" object */
+    static final String KIND_PATTERN = "PATTERN";
     static final int MAX_STEPS = 2;
     static final int MAX_RULES = 10;
     static final int MAX_NAME_LENGTH = 200;
@@ -86,6 +88,7 @@ public class ResourceWebEditRowAlarms {
     static final String RULE_NO_DATA = "noData";
     static final String RULE_VALID = "validTime";
     static final String RULE_AVERAGE = "average";
+    static final String RULE_PATTERN = "pattern";
     /**
      * Keys of a step the web handles itself (web names and stored names); all other keys are passed through
      */
@@ -243,6 +246,8 @@ public class ResourceWebEditRowAlarms {
      * dynamic, a limit static); a rule with neither is shown as the Control Center shows it (id 1: dynamic)
      */
     static String kind(ObjectNode rule) {
+        JsonNode pattern = rule.get(RULE_PATTERN);
+        if (pattern != null && pattern.isObject()) return KIND_PATTERN;
         if (AlarmFormats.number(AlarmFormats.text(rule, RULE_NO_DATA)) != null) return KIND_NO_DATA;
         String limitData = AlarmFormats.text(rule, RULE_LIMIT_DATA);
         if (limitData != null && !limitData.trim().isEmpty()) return KIND_DYNAMIC;
@@ -255,6 +260,7 @@ public class ResourceWebEditRowAlarms {
      */
     static boolean complete(ObjectNode rule) {
         String kind = kind(rule);
+        if (KIND_PATTERN.equals(kind)) return true;
         if (KIND_NO_DATA.equals(kind)) {
             Double minutes = AlarmFormats.number(AlarmFormats.text(rule, RULE_NO_DATA));
             return minutes != null && minutes >= 1;
@@ -298,8 +304,85 @@ public class ResourceWebEditRowAlarms {
         json.put("valid", AlarmFormats.scheduleJson(rule.get(RULE_VALID)));
         json.put("noData", AlarmFormats.number(AlarmFormats.text(rule, RULE_NO_DATA)));
         json.put("average", AlarmFormats.number(AlarmFormats.text(rule, RULE_AVERAGE)));
+        json.put("pattern", patternJson(rule.get(RULE_PATTERN)));
         json.put("complete", complete(rule));
         return json;
+    }
+
+    /** @return the settings of a pattern rule with the defaults for missing values, null for other rules */
+    static Map<String, Object> patternJson(JsonNode stored) throws Exception {
+        if (stored == null || !stored.isObject()) return null;
+        org.jevis.commons.alarm.PatternCheck.Settings s = org.jevis.commons.alarm.AlarmRule.settings(
+                org.jevis.commons.json.JsonTools.objectMapper().treeToValue(stored, org.jevis.commons.json.JsonAlarmPattern.class));
+        Map<String, Object> json = new LinkedHashMap<>();
+        json.put("weeks", s.weeks);
+        json.put("sensitivity", s.sensitivity.name());
+        json.put("slots", s.slots);
+        json.put("dailyPercent", s.dailyPercent != null ? s.dailyPercent : 0d);
+        json.put("excludeAcknowledged", s.excludeAcknowledged);
+        return json;
+    }
+
+    /** writes the sent pattern settings into the stored object (only the sent fields change) */
+    private static void pattern(JsonNode sent, ObjectNode rule, String label, List<String> messages) {
+        JsonNode current = rule.get(RULE_PATTERN);
+        ObjectNode pattern = current != null && current.isObject() ? ((ObjectNode) current).deepCopy()
+                : org.jevis.commons.json.JsonTools.objectMapper().createObjectNode();
+        if (sent != null && !sent.isNull()) {
+            if (!sent.isObject()) {
+                messages.add(label + ".pattern: object expected");
+                return;
+            }
+            Num weeks = num(sent, "weeks", label + ".pattern.weeks", messages);
+            if (weeks.sent) {
+                if (weeks.value == null || weeks.value < 1 || weeks.value > 52 || weeks.value % 1 != 0) {
+                    messages.add(label + ".pattern.weeks: whole weeks from 1 to 52 expected");
+                } else {
+                    pattern.put("weeks", (int) Math.round(weeks.value));
+                }
+            }
+            if (sent.has("sensitivity")) {
+                JsonNode value = sent.get("sensitivity");
+                String text = value != null && value.isTextual() ? value.asText() : null;
+                if (!"LOW".equals(text) && !"MEDIUM".equals(text) && !"HIGH".equals(text)) {
+                    messages.add(label + ".pattern.sensitivity: LOW, MEDIUM or HIGH expected");
+                } else {
+                    pattern.put("sensitivity", text);
+                }
+            }
+            Num slots = num(sent, "slots", label + ".pattern.slots", messages);
+            if (slots.sent) {
+                if (slots.value == null || slots.value < 0 || slots.value > 96 || slots.value % 1 != 0) {
+                    messages.add(label + ".pattern.slots: 0 to 96 values expected");
+                } else {
+                    pattern.put("slots", (int) Math.round(slots.value));
+                }
+            }
+            Num daily = num(sent, "dailyPercent", label + ".pattern.dailyPercent", messages);
+            if (daily.sent) {
+                if (daily.value == null || daily.value < 0 || daily.value > 1000) {
+                    messages.add(label + ".pattern.dailyPercent: 0 to 1000 expected");
+                } else {
+                    pattern.put("dailyPercent", daily.value);
+                }
+            }
+            if (sent.has("excludeAcknowledged")) {
+                JsonNode value = sent.get("excludeAcknowledged");
+                if (value == null || !value.isBoolean()) {
+                    messages.add(label + ".pattern.excludeAcknowledged: true or false expected");
+                } else if (value.asBoolean()) {
+                    pattern.put("excludeAcknowledged", true);
+                } else {
+                    pattern.remove("excludeAcknowledged");
+                }
+            }
+            int slotsValue = pattern.has("slots") ? pattern.get("slots").asInt() : org.jevis.commons.alarm.PatternCheck.DEFAULT_SLOTS;
+            double dailyValue = pattern.has("dailyPercent") ? pattern.get("dailyPercent").asDouble() : org.jevis.commons.alarm.PatternCheck.DEFAULT_DAILY_PERCENT;
+            if (slotsValue == 0 && dailyValue == 0) {
+                messages.add(label + ".pattern: the curve or the daily total check must be on");
+            }
+        }
+        if (!pattern.equals(current)) rule.set(RULE_PATTERN, pattern);
     }
 
     static Map<String, Object> settingsJson(WebEdit.Store store, JsonObject clean) throws Exception {
@@ -512,7 +595,7 @@ public class ResourceWebEditRowAlarms {
      * {@code AlarmEditor} shows the limit for id 0 and the row for id 1), else the highest number + 1
      */
     static String newId(String kind, Set<String> used) {
-        String preferred = KIND_DYNAMIC.equals(kind) ? "1" : KIND_NO_DATA.equals(kind) ? "2" : "0";
+        String preferred = KIND_DYNAMIC.equals(kind) ? "1" : KIND_NO_DATA.equals(kind) ? "2" : KIND_PATTERN.equals(kind) ? "3" : "0";
         if (!used.contains(preferred)) return preferred;
         int max = 1;
         for (String id : used) {
@@ -527,6 +610,7 @@ public class ResourceWebEditRowAlarms {
 
     static String defaultRuleName(String kind, String language) {
         if (KIND_NO_DATA.equals(kind)) return "de".equals(language) ? "Datenausfall" : "Data outage";
+        if (KIND_PATTERN.equals(kind)) return "de".equals(language) ? "Erwartungswert" : "Expected value";
         String key = KIND_DYNAMIC.equals(kind) ? "newobject.alarmconfig2" : "newobject.alarmconfig1";
         String name = ResourceWebNotes.NoteTags.translate(key, language);
         return name != null ? name : KIND_DYNAMIC.equals(kind) ? "Dynamic Alarm" : "Static Alarm";
@@ -580,14 +664,14 @@ public class ResourceWebEditRowAlarms {
             JsonNode kindNode = sent.get("kind");
             if (kindNode != null && !kindNode.isNull()) {
                 if (!kindNode.isTextual() || !(KIND_STATIC.equals(kindNode.asText()) || KIND_DYNAMIC.equals(kindNode.asText())
-                        || KIND_NO_DATA.equals(kindNode.asText()))) {
-                    messages.add(label + ".kind: STATIC, DYNAMIC or NO_DATA expected");
+                        || KIND_NO_DATA.equals(kindNode.asText()) || KIND_PATTERN.equals(kindNode.asText()))) {
+                    messages.add(label + ".kind: STATIC, DYNAMIC, NO_DATA or PATTERN expected");
                     continue;
                 }
                 kind = kindNode.asText();
             }
             if (kind == null) {
-                messages.add(label + ".kind: STATIC, DYNAMIC or NO_DATA expected");
+                messages.add(label + ".kind: STATIC, DYNAMIC, NO_DATA or PATTERN expected");
                 continue;
             }
             if (id == null) {
@@ -600,7 +684,16 @@ public class ResourceWebEditRowAlarms {
             if (name != null && !name.equals(AlarmFormats.text(rule, RULE_NAME))) rule.put(RULE_NAME, name);
             if (AlarmFormats.text(rule, RULE_NAME) == null) rule.put(RULE_NAME, defaultRuleName(kind, language));
 
-            if (KIND_NO_DATA.equals(kind)) {
+            if (KIND_PATTERN.equals(kind)) {
+                pattern(sent.get("pattern"), rule, label, messages);
+                /* a pattern rule has no limit, row, operator, outage minutes or mean */
+                for (String key : new String[]{RULE_LIMIT, RULE_LIMIT_DATA, RULE_OPERATOR}) {
+                    if (AlarmFormats.text(rule, key) != null) rule.set(key, NullNode.getInstance());
+                }
+                rule.remove(RULE_NO_DATA);
+                rule.remove(RULE_AVERAGE);
+            } else if (KIND_NO_DATA.equals(kind)) {
+                rule.remove(RULE_PATTERN);
                 Num minutes = num(sent, "noData", label + ".noData", messages);
                 if (minutes.sent) {
                     if (minutes.value == null || minutes.value < 1 || minutes.value > 525600) {
@@ -617,16 +710,18 @@ public class ResourceWebEditRowAlarms {
                 rule.remove(RULE_VALID);
             } else if (KIND_STATIC.equals(kind)) {
                 rule.remove(RULE_NO_DATA);
+                rule.remove(RULE_PATTERN);
                 Num limit = num(sent, "limit", label + ".limit", messages);
                 if (limit.sent) setNumber(rule, RULE_LIMIT, limit.value, false);
                 if (AlarmFormats.text(rule, RULE_LIMIT_DATA) != null) rule.set(RULE_LIMIT_DATA, NullNode.getInstance());
             } else {
                 rule.remove(RULE_NO_DATA);
+                rule.remove(RULE_PATTERN);
                 if (sent.has("limitData")) limitData(store, sent.get("limitData"), rule, rowClasses, label, messages);
                 if (AlarmFormats.text(rule, RULE_LIMIT) != null) rule.set(RULE_LIMIT, NullNode.getInstance());
             }
 
-            if (sent.has("operator")) {
+            if (sent.has("operator") && !KIND_PATTERN.equals(kind)) {
                 JsonNode operator = sent.get("operator");
                 AlarmConstants.Operator parsed = operator != null && operator.isTextual()
                         ? AlarmConstants.Operator.parse(operator.asText()) : null;
@@ -658,7 +753,7 @@ public class ResourceWebEditRowAlarms {
                     if (valid == null) rule.remove(RULE_VALID);
                     else rule.set(RULE_VALID, valid);
                 }
-                Num average = num(sent, "average", label + ".average", messages);
+                Num average = KIND_PATTERN.equals(kind) ? new Num(false, null) : num(sent, "average", label + ".average", messages);
                 if (average.sent) {
                     if (average.value == null) {
                         rule.remove(RULE_AVERAGE);
@@ -670,7 +765,9 @@ public class ResourceWebEditRowAlarms {
                 }
             }
 
-            if (messages.size() == before && !rule.equals(original) && KIND_NO_DATA.equals(kind)) {
+            if (KIND_PATTERN.equals(kind)) {
+                // complete with the defaults
+            } else if (messages.size() == before && !rule.equals(original) && KIND_NO_DATA.equals(kind)) {
                 if (!complete(rule)) messages.add(label + ".noData: minutes expected");
             } else if (messages.size() == before && !rule.equals(original)) {
                 /* only changed or new rules must be complete (the Control Center's default rules are not) */

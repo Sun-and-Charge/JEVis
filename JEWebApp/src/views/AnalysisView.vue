@@ -3,7 +3,8 @@
 import { computed, onMounted, ref, shallowRef, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useRoute, useRouter } from 'vue-router'
-import { loadAnalysis, loadAnalysisData, type AnalysisConfig, type AnalysisData } from '../api/analysis'
+import { loadAnalysis, loadAnalysisData, loadExpectedBand, type AnalysisConfig, type AnalysisData } from '../api/analysis'
+import type { ExpectedBandState } from '../analysis/expected'
 import { HttpError } from '../api/http'
 import '../analysis/echarts'
 import { buildChartViews, type ChartView, type RowView } from '../analysis/model'
@@ -179,6 +180,7 @@ const ctx = computed<OptionContext>(() => ({
     count: t('analysis.count'),
     note: t('notes.note'),
     model: t('analysis.regression.model'),
+    expected: t('analysis.band.expected'),
   },
   tagName: i18nTagName(t, te),
   /* sorted values: load duration curve with an hours axis */
@@ -288,6 +290,53 @@ function entrySaved(result: SavedValue, info: EntryInfo) {
 }
 
 const pickTime = (ms: number) => formatDateTime(ms, locale.value)
+
+/* ---- expected band per row ("Erwartungsbereich", docs/WEB-API.md "Anomaly detection") ----
+ * a view option of the saved analysis: not stored, reset when the analysis changes, reloaded with the time frame /
+ * aggregation; not offered while editing (the unsaved preview has no band) */
+const bands = shallowRef<Record<string, ExpectedBandState>>({})
+/** request number per row key: only the newest answer of a row is taken (also after off / on) */
+const bandRequests = new Map<string, number>()
+let bandSeq = 0
+
+function setBand(key: string, state: ExpectedBandState | null) {
+  const next = { ...bands.value }
+  if (state) next[key] = state
+  else delete next[key]
+  bands.value = next
+}
+
+async function fetchBand(key: string) {
+  const seq = ++bandSeq
+  bandRequests.set(key, seq)
+  setBand(key, { state: 'loading' })
+  const current = () => bandRequests.get(key) === seq && !!bands.value[key]
+  try {
+    const band = await loadExpectedBand(auth.http, props.id, dataRequest(settings.value, browserTimeZone()), key)
+    if (current()) setBand(key, { state: 'ready', band })
+  } catch {
+    if (current()) setBand(key, { state: 'error' })
+  }
+}
+
+function onBand(row: RowView) {
+  if (editing.value) return
+  if (bands.value[row.key]) setBand(row.key, null)
+  else void fetchBand(row.key)
+}
+
+function clearBands() {
+  bandRequests.clear()
+  bands.value = {}
+}
+
+watch(config, clearBands)
+watch(settingsKey, () => {
+  if (!editing.value) for (const key of Object.keys(bands.value)) void fetchBand(key)
+})
+watch(editing, (now) => {
+  if (now) clearBands()
+})
 </script>
 
 <template>
@@ -340,6 +389,8 @@ const pickTime = (ms: number) => formatDateTime(ms, locale.value)
                 :from="from"
                 :to="to"
                 :export-name="title"
+                :bands="editing ? undefined : bands"
+                @band="onBand"
                 @note="onNote"
                 @add-note="onAddNote"
                 @entry="onEntry"

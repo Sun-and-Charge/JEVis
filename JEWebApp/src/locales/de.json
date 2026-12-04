@@ -168,6 +168,13 @@
       "error": "Fehler",
       "noAccess": "(kein Zugriff)"
     },
+    "band": {
+      "action": "Erwartungsbereich",
+      "actionLabel": "Erwartungsbereich anzeigen: {name}",
+      "learning": "Erwartungsbereich „{name}“: lernt noch (zu wenig Verlauf)",
+      "error": "Erwartungsbereich „{name}“ konnte nicht berechnet werden.",
+      "expected": "Erwartet"
+    },
     "summary": {
       "caption": "Kennzahlen von {name}",
       "name": "Datenreihe",
@@ -1892,7 +1899,11 @@
       "noData": "Bitte angeben, nach welcher Zeit ohne neue Werte ein Alarm kommt.",
       "noDataNumber": "Bitte eine ganze Zahl größer 0 eingeben (höchstens ein Jahr).",
       "average": "Bitte ganze Minuten von 1 bis 10080 eingeben oder leer lassen.",
-      "summaryTime": "Bitte eine Uhrzeit angeben, z. B. 07:00."
+      "summaryTime": "Bitte eine Uhrzeit angeben, z. B. 07:00.",
+      "patternWeeks": "Bitte ganze Wochen von 1 bis 52 eingeben.",
+      "patternSlots": "Bitte eine ganze Zahl von 1 bis 96 eingeben.",
+      "patternPercent": "Bitte eine Zahl größer 0 bis 1000 eingeben.",
+      "patternChecks": "Bitte „Verlauf prüfen“ oder „Tagessumme prüfen“ einschalten."
     },
     "row": {
       "title": "Alarmeinstellungen: {name}",
@@ -1970,7 +1981,22 @@
       "averageHint": "Vergleicht den gleitenden Mittelwert statt jedes einzelnen Werts, z. B. 60 für den Mittelwert der letzten Stunde. Ein Wertekorridor sind zwei Regeln (unterhalb Minimum, oberhalb Maximum).",
       "valid": "Gilt nur zu bestimmten Zeiten",
       "validHint": "Für Tag- und Nachtgrenzwerte: z. B. eine Regel Mo–Fr 06:00–20:00 mit 40 kW und eine zweite nachts mit 10 kW.",
-      "addOutage": "Datenausfall überwachen"
+      "addOutage": "Datenausfall überwachen",
+      "patternKind": "Erwartungswert",
+      "patternHint": "Vergleicht die Werte mit dem üblichen Verlauf der letzten Wochen (Werktag, Samstag, Sonn-/Feiertag). Die ersten 4 Wochen lernt die Regel nur.",
+      "patternWeeks": "Lernzeitraum (Wochen)",
+      "patternSensitivity": "Empfindlichkeit",
+      "patternCurve": "Verlauf prüfen",
+      "patternSlots": "Werte in Folge",
+      "patternSlotsHint": "Alarm, wenn so viele Werte nacheinander außerhalb des Erwartungsbereichs liegen.",
+      "patternDaily": "Tagessumme prüfen",
+      "patternPercent": "Abweichung ± %",
+      "patternExcludeAck": "Bestätigte Alarme nicht lernen"
+    },
+    "sensitivity": {
+      "LOW": "niedrig",
+      "MEDIUM": "mittel",
+      "HIGH": "hoch"
     },
     "operator": {
       "BIGGER": "größer als",

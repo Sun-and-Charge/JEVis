@@ -353,6 +353,15 @@
   width: auto;
 }
 
+/* learned pattern rule ("Erwartungswert", docs/ALARMS-OUTAGE.md "Learned pattern") */
+.alm-pattern-hint {
+  margin: 0 0 0.6rem;
+}
+
+.alm-pattern .iso-edit-check {
+  margin-bottom: 0.3rem;
+}
+
 .alm-nodata-badge {
   margin-left: 0.4rem;
 }
