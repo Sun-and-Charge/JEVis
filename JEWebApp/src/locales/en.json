@@ -738,6 +738,7 @@
   },
   "registers": {
     "readOnly": "View only – objects are edited in the Control Center.",
+    "enterHint": "Values can be entered and deleted here as far as your rights allow; the objects themselves are created in the Control Center.",
     "loading": "Loading objects …",
     "empty": "No objects available.",
     "emptyGroup": "This group has no objects.",

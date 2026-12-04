@@ -26,6 +26,7 @@ import com.google.zxing.qrcode.QRCodeReader;
 import jakarta.ws.rs.core.Response;
 import org.jevis.api.JEVisConstants;
 import org.jevis.commons.ws.json.*;
+import org.joda.time.DateTimeZone;
 import org.joda.time.LocalDate;
 import org.junit.Test;
 
@@ -214,6 +215,12 @@ public class ResourceWebRegistersTest {
 
     private static final class TestData implements ResourceWebRegisters.Data {
         final Map<Long, Map<String, JsonAttribute>> attributes = new HashMap<>();
+        DateTimeZone zone;
+
+        @Override
+        public DateTimeZone zone(JsonObject object) {
+            return zone;
+        }
 
         @Override
         public Map<String, JsonAttribute> attributes(long id) {
@@ -513,6 +520,28 @@ public class ResourceWebRegistersTest {
 
         assertEquals("image/jpeg", ResourceWebRegisters.imageType(new byte[]{(byte) 0xFF, (byte) 0xD8, (byte) 0xFF, 0}));
         assertNull(ResourceWebRegisters.imageType(new byte[0]));
+    }
+
+    @Test
+    public void timestampsInTheZoneOfTheSite() {
+        // entered as 01.07.2026 00:00 at a site in Berlin, stored in UTC
+        assertEquals("2026-07-01T00:00:00.000+02:00",
+                ResourceWebRegisters.isoTimestamp("2026-06-30T22:00:00.000Z", DateTimeZone.forID("Europe/Berlin")));
+        assertEquals("2026-06-30T22:00:00.000Z", ResourceWebRegisters.isoTimestamp("2026-06-30T22:00:00.000Z", null));
+        assertEquals("not a date", ResourceWebRegisters.isoTimestamp("not a date", DateTimeZone.UTC));
+
+        TestData data = data();
+        data.zone = DateTimeZone.forID("America/New_York");
+        List<Map<String, Object>> groups = ResourceWebRegisters.baseDataGroups(lookup(), classes(), translations("en"), data);
+        Map<String, Object> last = map(list(groups.get(0), "rows").get(0).get("last"));
+        assertEquals("2026-11-10T17:45:00.000-05:00", last.get("timestamp"));
+
+        JsonSample sample = new JsonSample();
+        sample.setTs("2025-12-31T23:00:00.000Z");
+        sample.setValue("11.4");
+        Map<String, Object> json = ResourceWebRegisters.historyJson("kWh/m³", Collections.singletonList(sample), null,
+                null, WebEdit.Rights.NONE, DateTimeZone.forID("Europe/Berlin"));
+        assertEquals("2026-01-01T00:00:00.000+01:00", list(json, "samples").get(0).get("timestamp"));
     }
 
     @Test
