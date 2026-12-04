@@ -220,6 +220,8 @@ function exportCsv() {
 }
 
 const id = (suffix: string) => `reg-${props.kind}-${suffix}`
+/* objects of this kind are not edited here, but values can be entered (base data) */
+const anyEnter = computed(() => (data.value?.groups ?? []).some((g) => g.rows.some((r) => r.canEnter === true)))
 const showDetails = (row: RegisterRow) => t('modules.showDetails', { title: row.name })
 </script>
 
@@ -229,6 +231,7 @@ const showDetails = (row: RegisterRow) => t('modules.showDetails', { title: row.
       <h1 :id="id('title')">{{ title }}</h1>
     </div>
     <p v-if="writable" class="muted read-only">{{ t('registerEdit.hint.' + kind) }}</p>
+    <p v-else-if="anyEnter" class="muted read-only">{{ t('registers.enterHint') }}</p>
     <p v-else class="muted read-only">{{ t('registers.readOnly') }}</p>
     <p v-if="message" class="alert edit-result reg-message" :class="message.ok ? 'alert-ok' : 'alert-error'" :role="message.ok ? 'status' : 'alert'">
       {{ message.text }}
