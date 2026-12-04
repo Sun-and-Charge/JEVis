@@ -2,7 +2,7 @@
  * Copyright (C) 2026 Sun and Charge Germany GmbH */
 import { formatNumber, localTimestamp } from '../analysis/format'
 import { CSV_BOM, csvField, csvNumber, csvSeparators } from '../analysis/table'
-import type { Alarm } from '../api/alarms'
+import type { Alarm, AlarmAcknowledgeItem, AlarmAcknowledgeResult } from '../api/alarms'
 import type { ColumnDef } from '../iso/columns'
 import { matchesSite, matchesTerms, searchTerms, siteOptions, type SiteFilter, type SiteOption } from '../modules/search'
 import { checkRange, isoDay, rowFullName, rowName, type RangeCheck } from '../notes/notes'
@@ -16,7 +16,7 @@ import { checkRange, isoDay, rowFullName, rowName, type RangeCheck } from '../no
 export const ALARM_TYPE_ORDER = ['L1', 'L2', 'D1', 'D2', 'DYNAMIC', 'STATIC', 'PATTERN', 'PATTERN_DAY', 'GAP', 'NONE'] as const
 
 export interface AlarmFilter {
-  /** search in configuration, data point (name and path) and type name */
+  /** search in the configurations' names, data point (name and path) and type name */
   text: string
   /** selected type codes; none selected: all alarms */
   types: string[]
@@ -50,6 +50,73 @@ export function alarmTypeOptions(alarms: readonly Alarm[], selected: readonly st
   return [...found.values()].sort((a, b) => rank(a.id) - rank(b.id) || a.name.localeCompare(b.name))
 }
 
+/** Names of the configurations that reported the alarm ("Gemeldet von"). */
+export function configurationNames(a: Pick<Alarm, 'configurations'>): string[] {
+  return (a.configurations ?? []).map((c) => c.name).filter(Boolean)
+}
+
+/** The configurations' names in one text ("Strom - Grenzwert, Gas - Lücken"). */
+export const configurationText = (a: Pick<Alarm, 'configurations'>) => configurationNames(a).join(', ')
+
+/** The line is acknowledged: every configuration that reported it acknowledged it. */
+export function isLineChecked(a: Pick<Alarm, 'checked' | 'configurations'>): boolean {
+  const configs = a.configurations ?? []
+  return configs.length ? configs.every((c) => c.checked) : !!a.checked
+}
+
+/** The user may acknowledge the line in at least one of its configurations. */
+export function canConfirmLine(a: Pick<Alarm, 'canConfirm' | 'configurations'>): boolean {
+  return !!a.canConfirm || (a.configurations ?? []).some((c) => c.canConfirm)
+}
+
+/**
+ * The button of a line withdraws the acknowledgement when every configuration the user may confirm acknowledged it
+ * (the line can stay open through configurations of others), else it acknowledges.
+ */
+export function ownChecked(a: Pick<Alarm, 'checked' | 'configurations'>): boolean {
+  const own = (a.configurations ?? []).filter((c) => c.canConfirm)
+  return own.length ? own.every((c) => c.checked) : isLineChecked(a)
+}
+
+/** Item of POST /web/alarms/acknowledge for a line: its key with all its configurations. */
+export function acknowledgeItem(a: Pick<Alarm, 'id' | 'configurations'>): AlarmAcknowledgeItem {
+  return { alarm: a.id, configurations: (a.configurations ?? []).map((c) => c.id) }
+}
+
+/** Splits the items into requests of at most `size` items. */
+export function chunks<T>(items: readonly T[], size: number): T[][] {
+  const out: T[][] = []
+  for (let i = 0; i < items.length; i += size) out.push(items.slice(i, i + size))
+  return out
+}
+
+/**
+ * Takes an acknowledge answer into the lines: the acknowledged configurations of the lines whose keys were sent get
+ * the new state; the line's state is recomputed. Other lines stay the same objects.
+ */
+export function applyAcknowledgement(
+  alarms: readonly Alarm[],
+  keys: Iterable<string>,
+  result: Pick<AlarmAcknowledgeResult, 'checked' | 'acknowledged' | 'checkedBy' | 'checkedAt'>,
+): Alarm[] {
+  const sent = new Set(keys)
+  const done = new Set(result.acknowledged)
+  return alarms.map((a) => {
+    if (!sent.has(a.id) || !(a.configurations ?? []).some((c) => done.has(c.id))) return a
+    const configurations = a.configurations.map((c) =>
+      done.has(c.id)
+        ? { ...c, checked: result.checked, checkedBy: result.checked ? result.checkedBy : null, checkedAt: result.checked ? result.checkedAt : null }
+        : c,
+    )
+    return { ...a, configurations, checked: configurations.every((c) => c.checked) }
+  })
+}
+
+/** Unique DOM id of a line (the key holds "|" and maybe spaces). */
+export function alarmDomId(a: Pick<Alarm, 'id'>, suffix: string): string {
+  return `alarm-${encodeURIComponent(a.id).replace(/[^A-Za-z0-9_-]/g, '_')}-${suffix}`
+}
+
 const siteOf = (a: Pick<Alarm, 'site'>) => (a.site ? { id: a.site.id, name: a.site.name, names: a.site.names ?? {} } : null)
 
 /** Alarms matching the filter: one of the selected types, the site and every search word in one of the fields. */
@@ -60,7 +127,7 @@ export function filterAlarms(alarms: readonly Alarm[], filter: AlarmFilter, loca
     if (types.size && !types.has(a.type || 'NONE')) return false
     if (!matchesSite(siteOf(a), filter.site)) return false
     const row = a.row?.readable ? [a.row.path, a.row.name] : []
-    return matchesTerms(terms, [a.configuration?.name, ...row, a.typeName], locale)
+    return matchesTerms(terms, [...configurationNames(a), ...row, a.typeName], locale)
   })
 }
 
@@ -104,7 +171,7 @@ export interface AlarmColumnEnv {
   noAccess: string
   formatTime: (ms: number) => string
   locale: string
-  /** "Offen" / "Quittiert" */
+  /** "Offen" / "Quittiert" (of the line) */
   stateName: (checked: boolean) => string
 }
 
@@ -130,7 +197,7 @@ export function alarmColumns(env: AlarmColumnEnv): ColumnDef<Alarm>[] {
       sort: (a) => alarmTime(a),
     },
     { id: 'site', label: 'alarms.col.site', text: (a) => a.site?.name ?? '' },
-    { id: 'configuration', label: 'alarms.col.configuration', text: (a) => a.configuration?.name ?? '' },
+    { id: 'configuration', label: 'alarms.col.configuration', text: (a) => configurationText(a) },
     { id: 'row', label: 'alarms.col.row', text: (a) => rowFullName(a, env.noAccess) },
     num('isValue', (a) => a.isValue),
     { id: 'operator', label: 'alarms.col.operator', nowrap: true, text: (a) => alarmOperator(a.operator) },
@@ -139,7 +206,7 @@ export function alarmColumns(env: AlarmColumnEnv): ColumnDef<Alarm>[] {
     { id: 'unit', label: 'alarms.col.unit', nowrap: true, text: (a) => a.unit ?? '' },
     { id: 'type', label: 'alarms.col.type', text: (a) => a.typeName || a.type || '' },
     { id: 'alarm', label: 'alarms.col.alarm', text: (a) => a.logValueName ?? '' },
-    { id: 'status', label: 'alarms.col.status', text: (a) => env.stateName(!!a.configuration?.checked) },
+    { id: 'status', label: 'alarms.col.status', text: (a) => env.stateName(isLineChecked(a)) },
   ]
 }
 
@@ -197,12 +264,13 @@ export function alarmsCsv(alarms: readonly Alarm[], headers: AlarmCsvHeaders, en
   }
   const lines = [head.map((h) => csvField(h, field)).join(field)]
   for (const a of alarms) {
-    const checked = !!a.configuration?.checked
+    const checked = isLineChecked(a)
+    const last = checked ? lastChecked(a) : null
     lines.push(
       [
         time(a.timestamp),
         text(a.site?.name),
-        text(a.configuration?.name),
+        text(configurationText(a)),
         text(a.row?.readable ? a.row.path : ''),
         text(rowName(a, env.noAccess)),
         number(a.isValue),
@@ -213,8 +281,8 @@ export function alarmsCsv(alarms: readonly Alarm[], headers: AlarmCsvHeaders, en
         text(a.typeName || a.type),
         text(a.logValueName),
         text(env.stateName(checked)),
-        text(checked ? a.configuration.checkedBy : ''),
-        checked ? time(a.configuration.checkedAt) : '',
+        text(checked ? checkedByText(a) : ''),
+        last ? time(last) : '',
       ].join(field),
     )
   }
@@ -231,10 +299,41 @@ export function checkAlarmRange(from: string, to: string): RangeCheck {
   return checkRange(from, to, 1)
 }
 
-/** Title of the status badge: who confirmed and when ("admin · 10.11.2026, 23:50"). */
-export function checkedTitle(a: Pick<Alarm, 'configuration'>, formatTime: (ms: number) => string): string {
-  const c = a.configuration
-  if (!c?.checked) return ''
+/** Accounts that acknowledged the line (each once, in the order of the configurations). */
+export function checkedByText(a: Pick<Alarm, 'configurations'>): string {
+  const names = new Set<string>()
+  for (const c of a.configurations ?? []) if (c.checked && c.checkedBy) names.add(c.checkedBy)
+  return [...names].join(', ')
+}
+
+/** Latest acknowledgement time of the line's configurations, null if none. */
+function lastChecked(a: Pick<Alarm, 'configurations'>): string | null {
+  let best: string | null = null
+  let bestMs = -Infinity
+  for (const c of a.configurations ?? []) {
+    const ms = c.checked ? parseTime(c.checkedAt) : null
+    if (ms != null && ms > bestMs) {
+      bestMs = ms
+      best = c.checkedAt
+    }
+  }
+  return best
+}
+
+/** Who acknowledged one configuration and when ("admin · 10.11.2026, 23:50"); empty if open. */
+export function configurationCheckedTitle(c: Alarm['configurations'][number], formatTime: (ms: number) => string): string {
+  if (!c.checked) return ''
   const ms = parseTime(c.checkedAt)
   return [c.checkedBy, ms == null ? c.checkedAt : formatTime(ms)].filter(Boolean).join(' · ')
+}
+
+/** Title of the status badge of an acknowledged line: who acknowledged and when, per configuration if they differ. */
+export function checkedTitle(a: Pick<Alarm, 'checked' | 'configurations'>, formatTime: (ms: number) => string): string {
+  if (!isLineChecked(a)) return ''
+  const parts = new Set<string>()
+  for (const c of a.configurations ?? []) {
+    const text = configurationCheckedTitle(c, formatTime)
+    if (text) parts.add(text)
+  }
+  return [...parts].join('; ')
 }

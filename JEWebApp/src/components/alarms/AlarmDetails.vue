@@ -3,13 +3,13 @@
 import { computed, onMounted, ref, shallowRef, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import VChart from 'vue-echarts'
-import { alarmOperator, alarmTime, checkedTitle, formatAlarmNumber, parseTime, valueWithUnit } from '../../alarms/alarms'
+import { alarmDomId, alarmOperator, alarmTime, canConfirmLine, configurationText, formatAlarmNumber, isLineChecked, ownChecked, parseTime, valueWithUnit } from '../../alarms/alarms'
 import { echartsLocale } from '../../analysis/echarts'
 import { bandHint, bandPoints, type ExpectedBandState } from '../../analysis/expected'
 import { browserTimeZone } from '../../analysis/settings'
 import { loadRowExpectedBand } from '../../api/analysis'
 import { formatDateTime } from '../../analysis/format'
-import type { Alarm } from '../../api/alarms'
+import type { Alarm, AlarmConfiguration } from '../../api/alarms'
 import { HttpError } from '../../api/http'
 import { loadRowSamples, type RowSamples } from '../../api/notes'
 import { noteChartOption, noteWindow, numericRowSamples } from '../../notes/chart'
@@ -20,12 +20,15 @@ import '../../styles/edit.css'
  * Detail panel of an alarm: all logged fields, and the curve of the alarm's data row from one day before to one day
  * after the alarm with the alarm time marked and the limit (Soll-Wert) as dashed line. Unreadable rows get no chart.
  * Alarms of a learned pattern rule ("Erwartungswert") also show the row's expected band for that period.
+ * "Gemeldet von" lists the configurations that reported the alarm with their acknowledgement of it.
  */
 
 const props = defineProps<{ alarm: Alarm; busy?: boolean }>()
-/* E1: confirm / withdraw the confirmation of the alarm's configuration (the view sends it); E7: open the row's alarm settings */
+/* E1: acknowledge / withdraw the acknowledgement of this alarm (the view sends it); E7: open the row's alarm settings */
 const emit = defineEmits<{ confirm: [checked: boolean]; settings: [] }>()
-const canConfirm = computed(() => !!props.alarm.configuration?.canConfirm)
+const canConfirm = computed(() => canConfirmLine(props.alarm))
+/** the button withdraws when the user's configurations acknowledged the alarm */
+const undo = computed(() => ownChecked(props.alarm))
 const { t, locale } = useI18n()
 const auth = useAuthStore()
 
@@ -105,15 +108,29 @@ const fmtTime = (text: string | null | undefined) => {
   return ms == null ? text || t('modules.none') : formatDateTime(ms, locale.value)
 }
 const num = (v: number | null) => valueWithUnit(v, props.alarm.unit, locale.value) || t('modules.none')
-const checked = computed(() => !!props.alarm.configuration?.checked)
-const checkedInfo = computed(() => checkedTitle(props.alarm, (ms) => formatDateTime(ms, locale.value)))
-const id = (suffix: string) => `alarm-${props.alarm.id}-${suffix}`
+const checked = computed(() => isLineChecked(props.alarm))
+const id = (suffix: string) => alarmDomId(props.alarm, suffix)
+
+/** "Quittiert von admin am 10.11.2026, 23:50" / "Quittiert am …" / "Offen" */
+function configState(c: AlarmConfiguration): string {
+  if (!c.checked) return t('alarmEdit.open')
+  const ms = parseTime(c.checkedAt)
+  const date = ms == null ? c.checkedAt || '' : formatDateTime(ms, locale.value)
+  if (c.checkedBy) return t('alarmEdit.checkedByAt', { name: c.checkedBy, date })
+  return date ? t('alarmEdit.checkedAt', { date }) : t('alarms.state.checked')
+}
+const buttonLabel = computed(() =>
+  t(undo.value ? 'alarmEdit.unconfirmLabel' : 'alarmEdit.confirmLabel', {
+    date: fmtTime(props.alarm.timestamp),
+    name: (props.alarm.row?.readable ? props.alarm.row.name : '') || configurationText(props.alarm),
+  }),
+)
 </script>
 
 <template>
   <div class="iso-sections note-details alarm-details">
     <section class="iso-section" :aria-labelledby="id('general')">
-      <h3 :id="id('general')">{{ alarm.configuration?.name || t('alarms.alarm') }}</h3>
+      <h3 :id="id('general')">{{ configurationText(alarm) || t('alarms.alarm') }}</h3>
       <dl class="mod-dl">
         <dt>{{ t('alarms.col.date') }}</dt>
         <dd>{{ fmtTime(alarm.timestamp) }}</dd>
@@ -149,10 +166,16 @@ const id = (suffix: string) => `alarm-${props.alarm.id}-${suffix}`
         <dd>
           <span class="mod-badge alarm-state" :class="checked ? 'is-checked' : 'is-open'">{{ t(checked ? 'alarms.state.checked' : 'alarms.state.open') }}</span>
         </dd>
-        <template v-if="checkedInfo">
-          <dt>{{ t('alarms.col.checkedBy') }}</dt>
-          <dd>{{ checkedInfo }}</dd>
-        </template>
+        <dt>{{ t('alarmEdit.reportedBy') }}</dt>
+        <dd>
+          <ul class="alarm-configs">
+            <li v-for="c in alarm.configurations" :key="c.id" class="alarm-config" :class="c.checked ? 'is-checked' : 'is-open'">
+              <span class="alarm-config-name">{{ c.name }}</span>:
+              <span class="alarm-config-state">{{ configState(c) }}</span>
+              <span v-if="canConfirm && !c.canConfirm" class="muted alarm-config-noright"> ({{ t('alarmEdit.noRight') }})</span>
+            </li>
+          </ul>
+        </dd>
       </dl>
       <div v-if="canConfirm || alarm.row?.readable" class="edit-actions">
         <button
@@ -160,10 +183,10 @@ const id = (suffix: string) => `alarm-${props.alarm.id}-${suffix}`
           type="button"
           class="edit-btn alarm-confirm-detail"
           :disabled="busy"
-          :aria-label="t(checked ? 'alarmEdit.unconfirmLabel' : 'alarmEdit.confirmLabel', { name: alarm.configuration.name })"
-          @click="emit('confirm', !checked)"
+          :aria-label="buttonLabel"
+          @click="emit('confirm', !undo)"
         >
-          {{ t(checked ? 'alarmEdit.unconfirm' : 'alarmEdit.confirm') }}
+          {{ t(undo ? 'alarmEdit.unconfirm' : 'alarmEdit.confirm') }}
         </button>
         <button
           v-if="alarm.row?.readable"
@@ -202,5 +225,13 @@ const id = (suffix: string) => `alarm-${props.alarm.id}-${suffix}`
 <style scoped>
 .retry {
   margin-left: 0.5rem;
+}
+.alarm-configs {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.alarm-config + .alarm-config {
+  margin-top: 0.25rem;
 }
 </style>

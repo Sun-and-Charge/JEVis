@@ -26,6 +26,7 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 import org.apache.logging.log4j.LogManager;
 import org.jevis.api.JEVisConstants;
 import org.jevis.api.JEVisException;
+import org.jevis.commons.alarm.AlarmAcknowledgements;
 import org.jevis.commons.dataprocessing.AggregationPeriod;
 import org.jevis.commons.dataprocessing.ManipulationMode;
 import org.jevis.commons.utils.Samples;
@@ -720,7 +721,7 @@ public class ResourceSample {
                             logger.debug("Add Notes: {}", sampleList);
                             result += ds.setSamples(id, attribute, type.getPrimitiveType(), sampleList);
                         }
-                    } else if (canExecute && object.getJevisClass().equals(this.executeUpdateExceptions.get(2)) && attribute.equals("Alarm Checked")) {
+                    } else if (canExecute && object.getJevisClass().equals(this.executeUpdateExceptions.get(2)) && (attribute.equals("Alarm Checked") || attribute.equals(AlarmAcknowledgements.ATTRIBUTE))) {
                         logger.debug("canWrite alarm configuration:alarm checked");
                         result = ds.setSamples(id, attribute, type.getPrimitiveType(), samples);
                     }

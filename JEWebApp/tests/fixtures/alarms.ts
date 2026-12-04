@@ -1,14 +1,22 @@
 /* SPDX-License-Identifier: GPL-3.0-only
  * Copyright (C) 2026 Sun and Charge Germany GmbH */
-import type { Alarm, AlarmList } from '../../src/api/alarms'
+import type { Alarm, AlarmConfiguration, AlarmList } from '../../src/api/alarms'
 
-/** Mocked answers of /web/alarms (neutral names, no real data). */
+/** A configuration of an alarm line (open unless overridden). */
+export function alarmConfig(id: number, name: string, overrides: Partial<AlarmConfiguration> = {}): AlarmConfiguration {
+  return { id, name, checked: false, checkedBy: null, checkedAt: null, ...overrides }
+}
+
+/** Mocked answers of /web/alarms (neutral names, no real data); `checked`/`canConfirm` follow the configurations. */
 export function alarm(id: string, overrides: Partial<Alarm> = {}): Alarm {
+  const configurations = overrides.configurations ?? [alarmConfig(9100, 'Strom - Gesamt - Bereinigte Daten')]
   return {
     id,
     timestamp: '2026-11-10T14:15:00.000+01:00',
     logged: '2026-11-10T23:43:00.000+01:00',
-    configuration: { id: 9100, name: 'Strom - Gesamt - Bereinigte Daten', checked: false, checkedBy: null, checkedAt: null },
+    checked: configurations.every((c) => c.checked),
+    canConfirm: configurations.some((c) => !!c.canConfirm),
+    configurations,
     row: { id: 8100, name: 'Strom - Gesamt', className: 'Clean Data', path: 'Daten / Strom', readable: true },
     site: { id: 7100, name: 'Musterwerk' },
     attribute: 'Value',

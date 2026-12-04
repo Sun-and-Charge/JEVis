@@ -1,5 +1,6 @@
 /**
  * Copyright (C) JEVis contributors
+ * Copyright (C) 2026 Sun and Charge Germany GmbH
  * <p>
  * This file is part of JEVisControlCenter.
  * <p>
@@ -24,23 +25,34 @@ import javafx.beans.property.*;
 import javafx.scene.control.Alert;
 import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
+import org.jevis.api.JEVisAttribute;
 import org.jevis.api.JEVisDataSource;
 import org.jevis.api.JEVisObject;
+import org.jevis.api.JEVisSample;
 import org.jevis.commons.alarm.Alarm;
+import org.jevis.commons.alarm.AlarmAcknowledgements;
 import org.jevis.commons.alarm.AlarmConfiguration;
-import org.jevis.commons.dataprocessing.CleanDataObject;
-import org.jevis.commons.datetime.PeriodHelper;
 import org.jevis.commons.i18n.I18n;
 import org.jevis.commons.relationship.ObjectRelations;
 import org.jevis.commons.unit.UnitManager;
 import org.jevis.jeconfig.application.Chart.ChartTools;
 import org.joda.time.DateTime;
-import org.joda.time.Period;
 
+import java.util.*;
+
+import static org.jevis.jeconfig.application.navigation.PluginSidebar.text;
+
+/**
+ * One alarm line of the plugin: the log entries of all shown configurations with the same alarm key
+ * ({@link AlarmLines}), acknowledged per alarm in each of its configurations.
+ */
 public class AlarmRow {
 
     private static final Logger logger = LogManager.getLogger(AlarmRow.class);
     private final AlarmConfiguration alarmConfiguration;
+    /** the configurations that reported the alarm, in the order of {@link AlarmLines.Line#states} */
+    private final List<AlarmConfiguration> configurations;
+    private final AlarmLines.Line line;
     private final ObjectProperty<DateTime> dateTime;
     private final ObjectProperty<Alarm> alarm;
     private final StringProperty location;
@@ -57,10 +69,20 @@ public class AlarmRow {
     private final Boolean isLinkDisabled;
     private final String formatString;
 
-    public AlarmRow(ObjectRelations objectRelations, AlarmConfiguration alarmConfiguration, Alarm alarm) {
+    /**
+     * @param configurations the configurations of the line, in the order of its states (at least one)
+     * @param formatString   date format of the row's period at the alarm time
+     */
+    public AlarmRow(ObjectRelations objectRelations, AlarmLines.Line line, List<AlarmConfiguration> configurations,
+                    Alarm alarm, String formatString) {
+        this.line = line;
+        this.configurations = new ArrayList<>(configurations);
+        AlarmConfiguration alarmConfiguration = configurations.get(0);
         this.alarmConfiguration = alarmConfiguration;
         this.dateTime = new SimpleObjectProperty<>(this, "dateTime", alarm.getTimeStamp());
-        this.configName = new SimpleStringProperty(this, "configName", alarmConfiguration.getName());
+        StringJoiner names = new StringJoiner(", ");
+        for (AlarmConfiguration configuration : configurations) names.add(configuration.getName());
+        this.configName = new SimpleStringProperty(this, "configName", names.toString());
         this.objectName = new SimpleObjectProperty<>(this, "objectName", alarm.getObject());
         this.isLinkDisabled = alarmConfiguration.isLinkDisabled();
 
@@ -108,13 +130,12 @@ public class AlarmRow {
         }
 
         this.alarmType = new SimpleStringProperty(this, "alarmType", alarm.getTranslatedTypeName());
-        this.checked = new SimpleBooleanProperty(this, "confirmation", alarmConfiguration.isChecked());
+        this.checked = new SimpleBooleanProperty(this, "confirmation", line.checked());
         this.alarm = new SimpleObjectProperty<>(this, "alarm", alarm);
 
         JEVisDataSource ds = alarmConfiguration.getDs();
 
-        Period periodForDate = CleanDataObject.getPeriodForDate(alarm.getObject(), alarm.getTimeStamp());
-        this.formatString = PeriodHelper.getFormatString(periodForDate, false);
+        this.formatString = formatString;
 
         String location = "";
 
@@ -232,12 +253,98 @@ public class AlarmRow {
         return checked.get();
     }
 
+    /**
+     * Acknowledges ({@code ack}) or reopens ({@code undo}) this alarm: one sample of "Alarm Acknowledgements" in each
+     * configuration of the line the user may confirm; the others are skipped. Shows a warning if none was written.
+     */
     public void setChecked(Boolean checked) {
-        if (!this.alarmConfiguration.setChecked(checked)) {
-            Platform.runLater(() -> {
-                org.jevis.jeconfig.application.ui.Notify.error(I18n.getInstance().getString("dialog.warning.notallowed"));
-            });
+        boolean value = Boolean.TRUE.equals(checked);
+        JEVisDataSource ds = alarmConfiguration.getDs();
+        DateTime now = new DateTime();
+        String account = account(ds);
+        int written = 0;
+        for (AlarmConfiguration configuration : configurations) {
+            if (acknowledge(ds, configuration, value, Collections.singletonList(line.key), now)) {
+                AlarmLines.ConfigState state = line.states.get(configuration.getId());
+                if (state != null) state.set(value, account, now.getMillis());
+                written++;
+            }
         }
+        this.checked.set(line.checked());
+        if (written == 0) {
+            Platform.runLater(() -> org.jevis.jeconfig.application.ui.Notify.error(I18n.getInstance().getString("dialog.warning.notallowed")));
+        }
+    }
+
+    /** @return true if the user may confirm alarms of the configuration (write or execute right) */
+    static boolean canConfirm(JEVisDataSource ds, AlarmConfiguration configuration) {
+        try {
+            long id = configuration.getId();
+            return ds.getCurrentUser().canWrite(id) || ds.getCurrentUser().canExecute(id);
+        } catch (Exception e) {
+            logger.error("Could not check the rights for {}", configuration.getName(), e);
+            return false;
+        }
+    }
+
+    static String account(JEVisDataSource ds) {
+        try {
+            return ds.getCurrentUser().getAccountName();
+        } catch (Exception e) {
+            return "";
+        }
+    }
+
+    /**
+     * Writes one sample of "Alarm Acknowledgements" ({@link AlarmAcknowledgements#actionJson}) at {@code now}.
+     *
+     * @return false without the right, without the attribute (server without the new class file) or on errors
+     */
+    static boolean acknowledge(JEVisDataSource ds, AlarmConfiguration configuration, boolean ack,
+                               Collection<String> keys, DateTime now) {
+        if (keys.isEmpty() || !canConfirm(ds, configuration)) return false;
+        try {
+            JEVisAttribute attribute = configuration.getObject().getAttribute(AlarmAcknowledgements.ATTRIBUTE);
+            if (attribute == null) {
+                logger.warn("Configuration {} has no attribute '{}'", configuration.getName(), AlarmAcknowledgements.ATTRIBUTE);
+                return false;
+            }
+            JEVisSample sample = attribute.buildSample(now, AlarmAcknowledgements.actionJson(ack, keys),
+                    AlarmAcknowledgements.note(ack, account(ds)));
+            sample.commit();
+            return true;
+        } catch (Exception e) {
+            logger.error("Could not acknowledge alarms of {}:{}", configuration.getName(), configuration.getId(), e);
+            return false;
+        }
+    }
+
+    /** @return per configuration "Quittiert von X am dd.MM.yyyy HH:mm" or "Offen", one per line */
+    public String getConfirmationDetails() {
+        StringBuilder text = new StringBuilder();
+        for (AlarmConfiguration configuration : configurations) {
+            AlarmLines.ConfigState state = line.states.get(configuration.getId());
+            if (text.length() > 0) text.append('\n');
+            text.append(configuration.getName()).append(": ").append(stateText(state, configuration));
+        }
+        return text.toString();
+    }
+
+    private static String stateText(AlarmLines.ConfigState state, AlarmConfiguration configuration) {
+        if (state == null || !state.checked) return text("plugin.alarms.ack.open", "Offen", "Open");
+        String at = state.at != null ? new DateTime(state.at, configuration.getDateTimeZone()).toString("dd.MM.yyyy HH:mm") : "";
+        if (state.by == null || state.by.isEmpty()) {
+            return String.format(text("plugin.alarms.ack.checked", "Quittiert am %s", "Acknowledged on %s"), at);
+        }
+        return String.format(text("plugin.alarms.ack.checkedby", "Quittiert von %s am %s", "Acknowledged by %s on %s"), state.by, at);
+    }
+
+    AlarmLines.Line getLine() {
+        return line;
+    }
+
+    List<AlarmConfiguration> getConfigurations() {
+        return Collections.unmodifiableList(configurations);
     }
 
     public BooleanProperty checkedProperty() {

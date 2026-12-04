@@ -355,6 +355,17 @@
       }
     },
     {
+      "type": "Alarm Acknowledgements",
+      "descriptions": {
+        "de": "Quittierungen einzelner Alarme (wer, wann, welche Alarme); wird von der Alarmliste geschrieben.",
+        "en": "Acknowledgements of single alarms (who, when, which alarms); written by the alarm list."
+      },
+      "names": {
+        "de": "Quittierungen",
+        "en": "Acknowledgements"
+      }
+    },
+    {
       "type": "Bind to Data",
       "descriptions": {
         "de": "Führt den Alarm aus, solange Daten in der Datenreihe vorhanden sind.",

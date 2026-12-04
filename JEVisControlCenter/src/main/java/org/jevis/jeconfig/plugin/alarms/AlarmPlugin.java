@@ -56,12 +56,14 @@ import org.apache.logging.log4j.Logger;
 import org.controlsfx.dialog.ProgressDialog;
 import org.jevis.api.*;
 import org.jevis.commons.alarm.Alarm;
+import org.jevis.commons.alarm.AlarmAcknowledgements;
 import org.jevis.commons.alarm.AlarmConfiguration;
 import org.jevis.commons.alarm.AlarmType;
 import org.jevis.commons.dataprocessing.AggregationPeriod;
 import org.jevis.commons.dataprocessing.CleanDataObject;
 import org.jevis.commons.dataprocessing.ManipulationMode;
 import org.jevis.commons.datetime.DateHelper;
+import org.jevis.commons.datetime.PeriodHelper;
 import org.jevis.commons.i18n.I18n;
 import org.jevis.commons.json.JsonAlarm;
 import org.jevis.commons.json.JsonTools;
@@ -128,6 +130,31 @@ public class AlarmPlugin implements Plugin {
         }
     };
     private final List<AlarmRow> data = Collections.synchronizedList(new ArrayList<>());
+    /** the load in progress; tasks of an older load do not touch the list */
+    private volatile Load currentLoad;
+
+    /** what the tasks of one load collect; merged into lines when all are done */
+    private static final class Load {
+        final List<AlarmConfiguration> configurations;
+        final Map<Long, List<AlarmLines.Entry>> entries = new ConcurrentHashMap<>();
+        final Map<Long, AlarmAcknowledgements> acknowledgements = new ConcurrentHashMap<>();
+        /** per alarm key the alarm with the row's sample, read once even if several configurations logged it */
+        final Map<String, LoadedAlarm> alarms = new ConcurrentHashMap<>();
+
+        Load(List<AlarmConfiguration> configurations) {
+            this.configurations = configurations;
+        }
+    }
+
+    private static final class LoadedAlarm {
+        final Alarm alarm;
+        final String formatString;
+
+        LoadedAlarm(Alarm alarm, String formatString) {
+            this.alarm = alarm;
+            this.formatString = formatString;
+        }
+    }
     private final TableView<AlarmRow> tableView = new TableView<>();
     private final NumberFormat numberFormat = NumberFormat.getNumberInstance(I18n.getInstance().getLocale());
     private final DatePicker startDatePicker = new DatePicker();
@@ -268,9 +295,29 @@ public class AlarmPlugin implements Plugin {
         checkAll.setBorder(new Border(new BorderStroke(Color.BLACK, BorderStrokeStyle.SOLID, CornerRadii.EMPTY, BorderStroke.THIN)));
         GlobalToolBar.changeBackgroundOnHoverUsingBinding(checkAll);
         checkAll.setOnMouseClicked(event -> {
+            /* acknowledges the open alarms of all shown lines, one sample per configuration */
+            List<AlarmRow> rows;
+            synchronized (data) {
+                rows = new ArrayList<>(data);
+            }
+            Map<Long, AlarmConfiguration> configurations = new LinkedHashMap<>();
+            List<AlarmLines.Line> lines = new ArrayList<>();
+            for (AlarmRow row : rows) {
+                lines.add(row.getLine());
+                for (AlarmConfiguration configuration : row.getConfigurations()) {
+                    configurations.putIfAbsent(configuration.getId(), configuration);
+                }
+            }
+            Set<Long> confirmable = new HashSet<>();
+            for (AlarmConfiguration configuration : configurations.values()) {
+                if (AlarmRow.canConfirm(ds, configuration)) confirmable.add(configuration.getId());
+            }
+            Map<Long, List<String>> open = AlarmLines.openKeys(lines, configurations.keySet());
             boolean allowed = true;
-            for (AlarmConfiguration alarmConfiguration : getAllAlarmConfigs()) {
-                if (!alarmConfiguration.setChecked(true)) {
+            DateTime now = new DateTime();
+            for (Map.Entry<Long, List<String>> e : open.entrySet()) {
+                if (!confirmable.contains(e.getKey())
+                        || !AlarmRow.acknowledge(ds, configurations.get(e.getKey()), true, e.getValue(), now)) {
                     allowed = false;
                 }
             }
@@ -337,7 +384,7 @@ public class AlarmPlugin implements Plugin {
         return tableView;
     }    //    private ObservableList<AlarmRow> alarmRows = FXCollections.observableArrayList();    private final ComboBox<TimeFrame> timeFrameComboBox = getTimeFrameComboBox();    //    private ObservableList<AlarmRow> alarmRows = FXCollections.observableArrayList();    private final ComboBox<TimeFrame> timeFrameComboBox = getTimeFrameComboBox();
 
-    private void checkForRunningTasks() throws InterruptedException {
+    private void checkForRunningTasks(Load load) throws InterruptedException {
         AtomicBoolean hasActiveChartTasks = new AtomicBoolean(false);
         ConcurrentHashMap<Task, String> taskList = JEConfig.getStatusBar().getTaskList();
         for (Map.Entry<Task, String> entry : taskList.entrySet()) {
@@ -349,7 +396,13 @@ public class AlarmPlugin implements Plugin {
         }
         if (!hasActiveChartTasks.get()) {
             Platform.runLater(() -> JEConfig.getStatusBar().finishProgressJob("AlarmConfigs", ""));
-            data.sort(Comparator.comparing(AlarmRow::getDateTime).reversed());
+            if (load != currentLoad) return;
+            List<AlarmRow> rows = buildRows(load);
+            synchronized (data) {
+                data.clear();
+                data.addAll(rows);
+                data.sort(Comparator.comparing(AlarmRow::getDateTime).reversed());
+            }
 
             Platform.runLater(() -> {
                 createPage(0);
@@ -357,8 +410,33 @@ public class AlarmPlugin implements Plugin {
             });
         } else {
             Thread.sleep(500);
-            checkForRunningTasks();
+            checkForRunningTasks(load);
         }
+    }
+
+    /** merges the entries of all configurations of a load into one row per alarm, filtered by the state box */
+    private List<AlarmRow> buildRows(Load load) {
+        List<AlarmLines.Entry> entries = new ArrayList<>();
+        Map<Long, AlarmConfiguration> byId = new HashMap<>();
+        for (AlarmConfiguration configuration : load.configurations) {
+            byId.put(configuration.getId(), configuration);
+            List<AlarmLines.Entry> list = load.entries.get(configuration.getId());
+            if (list != null) entries.addAll(list);
+        }
+        List<AlarmRow> rows = new ArrayList<>();
+        for (AlarmLines.Line line : AlarmLines.lines(entries, load.acknowledgements)) {
+            if (!AlarmLines.matches(line, showCheckedAlarms.get())) continue;
+            LoadedAlarm loaded = load.alarms.get(line.key);
+            if (loaded == null) continue;
+            List<AlarmConfiguration> configurations = new ArrayList<>();
+            for (Long id : line.states.keySet()) configurations.add(byId.get(id));
+            try {
+                rows.add(new AlarmRow(objectRelations, line, configurations, loaded.alarm, loaded.formatString));
+            } catch (Exception e) {
+                logger.error("Could not show alarm {}", line.key, e);
+            }
+        }
+        return rows;
     }
 
     private void updateList() {
@@ -374,6 +452,8 @@ public class AlarmPlugin implements Plugin {
         data.clear();
 
         List<AlarmConfiguration> alarms = getAllAlarmConfigs();
+        Load load = new Load(alarms);
+        currentLoad = load;
         outagePane.load(alarms, start != null ? start : DateTime.now().minusDays(7), end != null ? end : DateTime.now());
         JEConfig.getStatusBar().startProgressJob("AlarmConfigs", alarms.size(), I18n.getInstance().getString("plugin.alarms.message.loadingconfigs"));
 
@@ -386,14 +466,17 @@ public class AlarmPlugin implements Plugin {
                     try {
                         Platform.runLater(() -> this.updateTitle("Loading Alarm '" + alarmConfiguration.getName() + "'"));
                         JEVisAttribute fileLog = alarmConfiguration.getFileLogAttribute();
-                        list.addAll(getAlarmRow(fileLog, alarmConfiguration));
+                        List<AlarmLines.Entry> entries = readEntries(fileLog, alarmConfiguration, load);
+                        if (!entries.isEmpty()) {
+                            load.acknowledgements.put(alarmConfiguration.getId(), readAcknowledgements(alarmConfiguration));
+                        }
+                        load.entries.put(alarmConfiguration.getId(), entries);
                         this.succeeded();
                     } catch (Exception e) {
                         logger.error(e);
                         this.failed();
                     } finally {
                         this.done();
-                        data.addAll(list);
 
                         Platform.runLater(() ->
                                 JEConfig.getStatusBar().progressProgressJob(
@@ -416,7 +499,7 @@ public class AlarmPlugin implements Plugin {
             @Override
             protected Object call() throws Exception {
                 try {
-                    checkForRunningTasks();
+                    checkForRunningTasks(load);
                 } catch (Exception e) {
                     failed();
                 } finally {
@@ -737,7 +820,7 @@ public class AlarmPlugin implements Plugin {
         alarmTypeColumn.setMinWidth(100);
 
         TableColumn<AlarmRow, Boolean> confirmationColumn = new TableColumn<>(I18n.getInstance().getString("plugin.alarm.table.confirmation"));
-        confirmationColumn.setCellValueFactory(new PropertyValueFactory<>("confirmation"));
+        confirmationColumn.setCellValueFactory(param -> param.getValue().checkedProperty());
         confirmationColumn.setStyle("-fx-alignment: CENTER;");
         confirmationColumn.setSortable(false);
 //        alarmTypeColumn.setPrefWidth(500);
@@ -763,7 +846,9 @@ public class AlarmPlugin implements Plugin {
                             } else {
                                 checkedButton.setGraphic(notChecked);
                             }
-                            Tooltip checkedTooltip = new Tooltip(I18n.getInstance().getString("plugin.alarms.tooltip.checked"));
+                            AlarmRow row = getTableRow() != null ? (AlarmRow) getTableRow().getItem() : null;
+                            String details = row != null ? "\n\n" + row.getConfirmationDetails() : "";
+                            Tooltip checkedTooltip = new Tooltip(I18n.getInstance().getString("plugin.alarms.tooltip.checked") + details);
                             checkedButton.setTooltip(checkedTooltip);
                             GlobalToolBar.changeBackgroundOnHoverUsingBinding(checkedButton);
                             checkedButton.setSelected(item);
@@ -867,30 +952,78 @@ public class AlarmPlugin implements Plugin {
         });
     }
 
-    private List<AlarmRow> getAlarmRow(JEVisAttribute fileLog, AlarmConfiguration alarmConfiguration) throws JEVisException, IOException {
-        List<AlarmRow> list = new ArrayList<>();
-        if (fileLog.hasSample()) {
-            for (JEVisSample jeVisSample : fileLog.getSamples(start, end)) {
-                JsonAlarm[] jsonAlarmList = JsonTools.objectMapper().readValue(jeVisSample.getValueAsFile().getBytes(), JsonAlarm[].class);
-                for (JsonAlarm jsonAlarm : jsonAlarmList) {
-                    JEVisObject object = ds.getObject(jsonAlarm.getObject());
-                    JEVisAttribute attribute = object.getAttribute(jsonAlarm.getAttribute());
-                    DateTime dateTime = new DateTime(jsonAlarm.getTimeStamp());
-                    List<JEVisSample> samples = attribute.getSamples(dateTime, dateTime);
-                    if (!samples.isEmpty()) {
-                        JEVisSample sample = samples.get(0);
-
-                        Alarm alarm = new Alarm(object, attribute, sample, dateTime, jsonAlarm.getIsValue(), jsonAlarm.getOperator(), jsonAlarm.getShouldBeValue(), jsonAlarm.getAlarmType(), jsonAlarm.getLogValue());
-
-                        AlarmRow alarmRow = new AlarmRow(objectRelations, alarmConfiguration, alarm);
-
-                        list.add(alarmRow);
-                    }
+    /**
+     * @return the entries of the configuration's log file samples in the time frame whose row sample exists (as
+     * before, one read of the row's sample per alarm; an alarm logged by several configurations is read once)
+     */
+    private List<AlarmLines.Entry> readEntries(JEVisAttribute fileLog, AlarmConfiguration alarmConfiguration, Load load) throws JEVisException, IOException {
+        List<AlarmLines.Entry> list = new ArrayList<>();
+        if (fileLog == null || !fileLog.hasSample()) return list;
+        for (JEVisSample jeVisSample : fileLog.getSamples(start, end)) {
+            long logged = jeVisSample.getTimestamp().getMillis();
+            JsonAlarm[] jsonAlarmList = JsonTools.objectMapper().readValue(jeVisSample.getValueAsFile().getBytes(), JsonAlarm[].class);
+            for (JsonAlarm jsonAlarm : jsonAlarmList) {
+                String key = AlarmLines.key(jsonAlarm);
+                if (key == null || jsonAlarm.getObject() == null) continue;
+                if (!load.alarms.containsKey(key)) {
+                    LoadedAlarm loaded = loadAlarm(jsonAlarm);
+                    if (loaded == null) continue;
+                    load.alarms.putIfAbsent(key, loaded);
                 }
+                list.add(new AlarmLines.Entry(alarmConfiguration.getId(), logged, jsonAlarm));
             }
         }
         return list;
-    }    private final ChangeListener<LocalDate> startDateChangeListener = (observable, oldValue, newValue) -> {
+    }
+
+    /** @return the alarm with the row's sample at the alarm time, null if the row or the sample is missing */
+    private LoadedAlarm loadAlarm(JsonAlarm jsonAlarm) {
+        try {
+            JEVisObject object = ds.getObject(jsonAlarm.getObject());
+            if (object == null) return null;
+            JEVisAttribute attribute = object.getAttribute(jsonAlarm.getAttribute());
+            if (attribute == null) return null;
+            DateTime dateTime = new DateTime(jsonAlarm.getTimeStamp());
+            List<JEVisSample> samples = attribute.getSamples(dateTime, dateTime);
+            if (samples.isEmpty()) return null;
+            Alarm alarm = new Alarm(object, attribute, samples.get(0), dateTime, jsonAlarm.getIsValue(), jsonAlarm.getOperator(), jsonAlarm.getShouldBeValue(), jsonAlarm.getAlarmType(), jsonAlarm.getLogValue());
+            Period periodForDate = CleanDataObject.getPeriodForDate(object, dateTime);
+            return new LoadedAlarm(alarm, PeriodHelper.getFormatString(periodForDate, false));
+        } catch (Exception e) {
+            logger.warn("Could not read alarm {}", jsonAlarm.getTimeStamp(), e);
+            return null;
+        }
+    }
+
+    /**
+     * @return the acknowledgements of a configuration from all samples of "Alarm Acknowledgements" (missing on servers
+     * without the new class file: no samples) and "Alarm Checked"
+     */
+    private static AlarmAcknowledgements readAcknowledgements(AlarmConfiguration configuration) {
+        JEVisAttribute acknowledgements = null;
+        try {
+            acknowledgements = configuration.getObject().getAttribute(AlarmAcknowledgements.ATTRIBUTE);
+        } catch (Exception e) {
+            logger.debug("No attribute '{}' in {}", AlarmAcknowledgements.ATTRIBUTE, configuration.getName(), e);
+        }
+        return AlarmAcknowledgements.of(ackSamples(acknowledgements), ackSamples(configuration.getCheckedAttribute()));
+    }
+
+    private static List<AlarmAcknowledgements.Sample> ackSamples(JEVisAttribute attribute) {
+        List<AlarmAcknowledgements.Sample> result = new ArrayList<>();
+        if (attribute == null) return result;
+        try {
+            if (!attribute.hasSample()) return result;
+            for (JEVisSample sample : attribute.getAllSamples()) {
+                result.add(new AlarmAcknowledgements.Sample(sample.getTimestamp().getMillis(), sample.getValueAsString(), sample.getNote()));
+            }
+        } catch (Exception e) {
+            logger.warn("Could not read the samples of {}", attribute.getName(), e);
+        }
+        return result;
+    }
+
+    private final ChangeListener<LocalDate> startDateChangeListener = (observable, oldValue, newValue) -> {
         if (newValue != oldValue) {
             start = new DateTime(newValue.getYear(), newValue.getMonthValue(), newValue.getDayOfMonth(), 0, 0, 0);
             timeFrame = TimeFrame.CUSTOM;
@@ -964,14 +1097,9 @@ public class AlarmPlugin implements Plugin {
             for (JEVisObject object : allObjects) {
                 AlarmConfiguration alarmConfiguration = new AlarmConfiguration(ds, object);
 
+                /* the open/checked filter works per alarm line (AlarmLines.matches), not per configuration */
                 if (alarmConfiguration.isEnabled()) {
-                    if (showCheckedAlarms.get() == 0 && !alarmConfiguration.isChecked()) {
-                        list.add(alarmConfiguration);
-                    } else if (showCheckedAlarms.get() == 1 && alarmConfiguration.isChecked()) {
-                        list.add(alarmConfiguration);
-                    } else if (showCheckedAlarms.get() == 2) {
-                        list.add(alarmConfiguration);
-                    }
+                    list.add(alarmConfiguration);
                 }
             }
         } catch (JEVisException e) {
