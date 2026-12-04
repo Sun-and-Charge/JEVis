@@ -19,9 +19,6 @@
  */
 package org.jevis.jeconfig;
 
-import javafx.scene.control.TextField;
-import atlantafx.base.theme.PrimerDark;
-import atlantafx.base.theme.PrimerLight;
 import javafx.application.Application;
 import javafx.application.Platform;
 import javafx.beans.property.SimpleObjectProperty;
@@ -36,7 +33,6 @@ import javafx.scene.input.KeyCodeCombination;
 import javafx.scene.input.KeyCombination;
 import javafx.scene.layout.VBox;
 import javafx.stage.FileChooser;
-import javafx.stage.Modality;
 import javafx.stage.Stage;
 import org.apache.logging.log4j.Level;
 import org.apache.logging.log4j.LogManager;
@@ -54,14 +50,10 @@ import org.jevis.jeconfig.application.Chart.data.FavoriteAnalysisHandler;
 import org.jevis.jeconfig.application.jevistree.JEVisTree;
 import org.jevis.jeconfig.application.jevistree.JEVisTreeItem;
 import org.jevis.jeconfig.application.login.ApiKeyDialog;
-import org.jevis.jeconfig.dialog.UserLogDialog;
 import org.jevis.jeconfig.application.login.TwoFactorDialogs;
 import org.jevis.jeconfig.application.tools.JEVisHelp;
 import org.jevis.jeconfig.csv.CSVImportDialog;
-import org.jevis.jeconfig.dialog.AboutDialog;
-import org.jevis.jeconfig.dialog.EnterDataDialog;
-import org.jevis.jeconfig.dialog.HiddenConfig;
-import org.jevis.jeconfig.dialog.LicenseDialog;
+import org.jevis.jeconfig.dialog.*;
 import org.jevis.jeconfig.plugin.charts.ChartPlugin;
 import org.jevis.jeconfig.plugin.charts.DataSettings;
 import org.jevis.jeconfig.plugin.object.ObjectPlugin;
@@ -73,12 +65,7 @@ import org.jevis.jeconfig.tool.permission.PermissionMenu;
 import org.joda.time.DateTime;
 
 import java.io.File;
-import java.util.ArrayList;
-import java.util.Arrays;
-import java.util.LinkedHashMap;
-import java.util.List;
-import java.util.Map;
-import java.util.Optional;
+import java.util.*;
 import java.util.prefs.Preferences;
 
 /**
@@ -120,11 +107,11 @@ public class TopMenu extends MenuBar {
     public static void applyUserAgentStylesheet() {
         String userAgent;
         if (THEMES.get("sunchargedark").equals(activeTheme)) {
-            userAgent = new PrimerDark().getUserAgentStylesheet();
+            userAgent = TopMenu.class.getResource("/styles/PrimerDark.css").toExternalForm();
         } else if (THEMES.get(BRIDGE_THEME).equals(activeTheme)) {
             userAgent = Application.STYLESHEET_MODENA;
         } else {
-            userAgent = new PrimerLight().getUserAgentStylesheet();
+            userAgent = TopMenu.class.getResource("/styles/PrimerLight.css").toExternalForm();
         }
         if (!userAgent.equals(Application.getUserAgentStylesheet())) Application.setUserAgentStylesheet(userAgent);
     }

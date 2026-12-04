@@ -72,37 +72,57 @@ public class SampleGraphExtension implements SampleEditorExtension {
         bp.setStyle("-fx-background-color: transparent");
 
         try {
-            if (attribute.getObject().getJEVisClassName().equals(JC.Data.name) || attribute.getObject().getJEVisClassName().equals(JC.Data.CleanData.name)
-                    || attribute.getObject().getJEVisClassName().equals(JC.Data.BaseData.name) || attribute.getObject().getJEVisClassName().equals(JC.Data.ForecastData.name)
-                    || attribute.getObject().getJEVisClassName().equals(JC.Data.MathData.name)) {
+            String className = attribute.getObject().getJEVisClassName();
+            if (JC.Data.name.equals(className) || JC.Data.CleanData.name.equals(className)
+                    || JC.Data.BaseData.name.equals(className) || JC.Data.ForecastData.name.equals(className)
+                    || JC.Data.MathData.name.equals(className)) {
 
                 DateTime firstTS = null;
                 DateTime lastTS = null;
+                boolean hasNonZeroValue = false;
                 DoubleDataSet dataSet = new DoubleDataSet(attribute.getObject().getName());
                 for (JEVisSample jeVisSample : samples) {
                     try {
-                        dataSet.add(jeVisSample.getTimestamp().getMillis() / 1000.0, jeVisSample.getValueAsDouble());
+                        DateTime timestamp = jeVisSample.getTimestamp();
+                        Double value = jeVisSample.getValueAsDouble();
+                        if (timestamp == null || value == null || !Double.isFinite(value)) {
+                            continue;
+                        }
+                        dataSet.add(timestamp.getMillis() / 1000.0, value);
+                        hasNonZeroValue |= value != 0;
 
-                        if (samples.indexOf(jeVisSample) == 0) {
-                            firstTS = jeVisSample.getTimestamp();
-                        } else if (samples.indexOf(jeVisSample) == samples.size() - 1) {
-                            lastTS = jeVisSample.getTimestamp();
+                        if (firstTS == null || timestamp.isBefore(firstTS)) {
+                            firstTS = timestamp;
+                        }
+                        if (lastTS == null || timestamp.isAfter(lastTS)) {
+                            lastTS = timestamp;
                         }
                     } catch (JEVisException e) {
-                        e.printStackTrace();
+                        logger.debug("Could not read sample for graph", e);
                     }
                 }
+                if (dataSet.getDataCount() == 0) {
+                    return;
+                }
 
+                boolean singleTimestamp = firstTS.isEqual(lastTS);
                 DateTimeFormatter dtfOutLegend = DateTimeFormat.forPattern("EE. dd.MM.yyyy HH:mm");
-                String overall = String.format("%s %s %s",
-                        dtfOutLegend.print(firstTS),
-                        I18n.getInstance().getString("plugin.graph.chart.valueaxis.until"),
-                        dtfOutLegend.print(lastTS));
+                String overall = dtfOutLegend.print(firstTS);
+                if (!singleTimestamp) {
+                    overall += " " + I18n.getInstance().getString("plugin.graph.chart.valueaxis.until")
+                            + " " + dtfOutLegend.print(lastTS);
+                }
 
                 final DefaultNumericAxis xAxis = new DefaultNumericAxis(" ", I18n.getInstance().getString("plugin.graph.chart.dateaxis.title") + " " + overall);
                 xAxis.setOverlapPolicy(AxisLabelOverlapPolicy.SKIP_ALT);
                 xAxis.setAutoRangeRounding(false);
                 xAxis.setTimeAxis(true);
+                if (singleTimestamp) {
+                    double timestamp = firstTS.getMillis() / 1000.0;
+                    xAxis.setAutoRanging(false);
+                    xAxis.set(timestamp - 60, timestamp + 60);
+                    xAxis.setTickUnit(30);
+                }
                 DefaultTimeFormatter axisLabelFormatter = (DefaultTimeFormatter) xAxis.getAxisLabelFormatter();
                 Instant instant = Instant.now();
                 ZoneId systemZone = ZoneId.systemDefault();
@@ -112,40 +132,28 @@ public class SampleGraphExtension implements SampleEditorExtension {
                 final DefaultNumericAxis yAxis = new DefaultNumericAxis();
 
                 final XYChart chart = new XYChart(xAxis, yAxis);
-                chart.legendVisibleProperty().set(false);
                 chart.getPlugins().add(new Zoomer(AxisMode.X));
-
-                chart.setStyle("-fx-font-size: " + 12 + "px;");
-
+                chart.setStyle("-fx-font-size: 12px;");
                 chart.setLegendVisible(false);
-//                chart.getPlugins().add(new EditAxis());
-
-//                DataPointTooltip dataPointTooltip = new DataPointTooltip();
-//                try {
-//                    dataPointTooltip.setPickingDistance(attribute.getDisplaySampleRate().toStandardDuration().getMillis() / 1000.0);
-//                } catch (Exception ignored) {
-//                }
-//
-//                chart.getPlugins().add(dataPointTooltip);
-                // set them false to make the plot faster
                 chart.setAnimated(false);
 
                 yAxis.setAutoRangeRounding(true);
                 yAxis.setForceZeroInRange(true);
-                yAxis.setAutoGrowRanging(true);
-                yAxis.setAutoRanging(true);
-                CustomStringConverter tickLabelFormatter1 = new CustomStringConverter(2, 2);
-                Platform.runLater(() -> {
-                    yAxis.setTickLabelFormatter(tickLabelFormatter1);
-                    yAxis.setAnimated(false);
-                    yAxis.setName("");
-                });
+                yAxis.setAutoGrowRanging(hasNonZeroValue);
+                yAxis.setAutoRanging(hasNonZeroValue);
+                if (!hasNonZeroValue) {
+                    yAxis.set(-1, 1);
+                    yAxis.setTickUnit(0.5);
+                }
+                yAxis.setTickLabelFormatter(new CustomStringConverter(2, 2));
+                yAxis.setAnimated(false);
+                yAxis.setName("");
                 yAxis.setUnit(UnitManager.getInstance().format(attribute.getDisplayUnit()));
 
                 ErrorDataSetRenderer renderer = new ErrorDataSetRenderer();
                 renderer.setPolyLineStyle(LineStyle.AREA);
-                renderer.setDrawMarker(false);
-                renderer.getDatasets().add(dataSet);
+                renderer.setDrawMarker(singleTimestamp);
+                chart.getDatasets().add(dataSet);
 
                 chart.getRenderers().set(0, renderer);
 
@@ -153,7 +161,7 @@ public class SampleGraphExtension implements SampleEditorExtension {
                 _view.setCenter(bp);
             }
         } catch (JEVisException e) {
-            e.printStackTrace();
+            logger.error("Could not build sample graph", e);
         }
     }
 
@@ -193,8 +201,8 @@ public class SampleGraphExtension implements SampleEditorExtension {
     public void update() {
         Platform.runLater(() -> {
             if (_dataChanged) {
+                _view.setCenter(null);
                 if (_samples != null && !_samples.isEmpty()) {
-                    _view.setCenter(null);
                     buildGui(_att, _samples);
                 }
                 _dataChanged = false;
