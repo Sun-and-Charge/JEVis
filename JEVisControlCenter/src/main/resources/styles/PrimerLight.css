@@ -1,0 +1,6 @@
+@import "/atlantafx/base/theme/primer-light.css";
+
+/* ChartFX computes its grid strokes in a temporary scene without the JEVis theme. */
+:root.grid-renderer {
+    -fx-background: -color-bg-default;
+}
