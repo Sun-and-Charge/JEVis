@@ -79,6 +79,17 @@ The service start scripts are in `bin/`.
 
 ### Updating the database of an existing server
 
+After every `git pull`, run the migrations with `process-resources` in front: Flyway reads them from
+`mysqldb/target/classes/db/migration`, and only `process-resources` copies new ones there from
+`src/main/resources`. Without it a new migration is not even listed as "Pending".
+
+```bash
+cd mysqldb
+mvn process-resources flyway:info      # new migrations "Pending"
+mvn process-resources flyway:migrate
+mvn flyway:info                        # all migrations "Success"
+```
+
 Two migrations were changed after they had been released:
 - `V3__Create_Base_Classes.sql`: the classes of the removed ISO 50001 module and the standard text in them were
   taken out;
@@ -91,10 +102,10 @@ as usual. `repair` only corrects the checksums in the table `schema_version`, it
 ```bash
 mysqldump --single-transaction jevis > jevis-backup.sql
 cd mysqldb
-mvn flyway:info      # shows applied and pending migrations
-mvn flyway:repair
-mvn flyway:migrate
-mvn flyway:info      # all migrations "Success"
+mvn process-resources flyway:info      # shows applied and pending migrations
+mvn process-resources flyway:repair
+mvn process-resources flyway:migrate
+mvn flyway:info                        # all migrations "Success"
 ```
 
 The database connection is set in `mysqldb/pom.xml` (`database.url`, `database.username`,

@@ -301,6 +301,18 @@ public class WebPushTest {
     }
 
     @Test
+    public void installationIdsAreToldApartFromTokens() {
+        assertTrue(FcmSender.isInstallationId("cXk1Zf9tQ0aBcDeFgHiJkL"));
+        assertTrue(FcmSender.isInstallationId("f_-AbCdEfGhIjKlMnOpQrS"));
+        assertFalse(FcmSender.isInstallationId("aXk1Zf9tQ0aBcDeFgHiJkL"));
+        assertFalse(FcmSender.isInstallationId("cXk1Zf9tQ0aBcDeFgHiJk"));
+        assertFalse(FcmSender.isInstallationId("cXk1Zf9tQ0a:APA91bHPRgkF3JUikC4ENAHEeMrd41Zxv3hVZjC9KtT8OvPVGJ"));
+        assertFalse(FcmSender.isInstallationId(null));
+        assertEquals(WebPush.Outcome.INVALID_TOKEN, FcmSender.outcome(400,
+                "{\"error\":{\"message\":\"Invalid value at 'message.fid' (TYPE_STRING)\"}}"));
+    }
+
+    @Test
     public void readsThePrivateKeyOfAServiceAccount() throws Exception {
         KeyPairGenerator generator = KeyPairGenerator.getInstance("RSA");
         generator.initialize(2048);
