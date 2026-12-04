@@ -13,6 +13,12 @@ import { dashboard, ddata, drow, widget } from './fixtures/dashboard'
 // no canvas in jsdom: the chart component is replaced by a placeholder
 vi.mock('vue-echarts', () => ({ default: defineComponent({ name: 'VChart', props: ['option'], setup: () => () => h('div', { class: 'vchart' }) }) }))
 
+// R18 export: no layout engine in jsdom; the capture returns a fixed canvas
+const capture = vi.hoisted(() => ({
+  domToCanvas: vi.fn(async () => ({ width: 400, height: 200, toDataURL: (type: string) => `data:${type};base64,AAAA` })),
+}))
+vi.mock('modern-screenshot', () => capture)
+
 const Stub = defineComponent({ render: () => h('div') })
 
 describe('DashboardView (mocked API)', () => {
@@ -133,6 +139,49 @@ describe('DashboardView (mocked API)', () => {
     document.dispatchEvent(new Event('visibilitychange'))
     await flushPromises()
     expect(post).toHaveBeenCalledTimes(3)
+    wrapper.unmount()
+  })
+
+  it('exports the dashboard area as PNG, JPEG and PDF', async () => {
+    const { wrapper } = await mountView({ tf: 'P1W' })
+    const names: string[] = []
+    const hrefs: string[] = []
+    const click = vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(function (this: HTMLAnchorElement) {
+      names.push(this.download)
+      hrefs.push(this.href)
+    })
+    const createUrl = vi.fn(() => 'blob:pdf')
+    Object.assign(URL, { createObjectURL: createUrl, revokeObjectURL: vi.fn() })
+    const group = wrapper.find('.db-export')
+    expect(group.attributes('aria-label')).toBe('Dashboard exportieren')
+    expect(group.findAll('button').map((b) => b.text())).toEqual(['PNG', 'JPEG', 'PDF'])
+
+    await wrapper.find('[data-export="png"]').trigger('click')
+    await flushPromises()
+    await wrapper.find('[data-export="jpeg"]').trigger('click')
+    await flushPromises()
+    await wrapper.find('[data-export="pdf"]').trigger('click')
+    await flushPromises()
+
+    expect(capture.domToCanvas).toHaveBeenCalledTimes(3)
+    const [node, options] = capture.domToCanvas.mock.calls[0] as unknown as [HTMLElement, { scale: number; backgroundColor: string }]
+    expect(node.classList.contains('canvas')).toBe(true)
+    expect(options.backgroundColor).toBe('rgb(244, 244, 244)') // the dashboard colour of the fixture
+    expect(names).toHaveLength(3)
+    expect(names[0]).toMatch(/^Dashboard A \(de\) - \d{4}-\d{2}-\d{2}(_\d{4}-\d{2}-\d{2})?\.png$/)
+    expect(names[1]).toMatch(/\.jpg$/)
+    expect(names[2]).toMatch(/\.pdf$/)
+    expect(hrefs[0]).toContain('data:image/png')
+    expect(hrefs[1]).toContain('data:image/jpeg')
+    expect(createUrl).toHaveBeenCalledTimes(1)
+    expect(wrapper.find('.db-export-error').exists()).toBe(false)
+
+    /* a failed capture is reported */
+    capture.domToCanvas.mockRejectedValueOnce(new Error('tainted'))
+    await wrapper.find('[data-export="png"]').trigger('click')
+    await flushPromises()
+    expect(wrapper.find('.db-export-error').text()).toBe('Das Dashboard konnte nicht exportiert werden.')
+    click.mockRestore()
     wrapper.unmount()
   })
 
