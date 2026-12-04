@@ -19,6 +19,8 @@
 package org.jevis.rest.web;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
+import org.jevis.commons.alarm.AlarmAcknowledgements;
+import org.jevis.commons.alarm.AlarmKey;
 import org.jevis.commons.alarm.AlarmType;
 import org.jevis.commons.ws.json.JsonJEVisClass;
 import org.jevis.commons.ws.json.JsonObject;
@@ -244,16 +246,19 @@ public class ResourceWebAlarmsTest {
         /* 101 checked, 102 disabled, 103 not readable, 105 in the recycle bin; LOG_OLD outside the time frame,
            but the old alarm of LOG2 is listed; the broken and the missing file of 104 are skipped */
         assertEquals(Arrays.asList(
-                "100-" + A2.getMillis() + "-1",
-                "100-" + A1.getMillis() + "-0",
-                "104-" + A3.getMillis() + "-0",
-                "110-" + A3.getMillis() + "-0",
-                "100-" + OLD_ALARM.getMillis() + "-0"), ids(json));
+                "20|Value|" + A2.getMillis() + "|L2",
+                "20|Value|" + A1.getMillis() + "|L1",
+                "30|Value|" + A3.getMillis() + "|STATIC",
+                "999|Value|" + A3.getMillis() + "|DYNAMIC",
+                "20|Value|" + OLD_ALARM.getMillis() + "|D1"), ids(json));
 
         Map<String, Object> first = list(json.get("alarms")).get(1);
         assertEquals("2026-11-10T14:15:00.000+01:00", first.get("timestamp"));
         assertEquals("2026-11-10T23:43:00.000+01:00", first.get("logged"));
-        Map<String, Object> config = map(first.get("configuration"));
+        assertEquals(false, first.get("checked"));
+        assertEquals(false, first.get("canConfirm"));
+        assertEquals(1, list(first.get("configurations")).size());
+        Map<String, Object> config = list(first.get("configurations")).get(0);
         assertEquals(100L, config.get("id"));
         assertEquals("Strom - Gesamt Alarm", config.get("name"));
         assertEquals(false, config.get("checked"));
@@ -311,9 +316,10 @@ public class ResourceWebAlarmsTest {
     @Test
     public void checkedAndAllStates() throws Exception {
         Map<String, Object> checked = alarms("checked", "en", store());
-        assertEquals(Collections.singletonList("101-" + A3.getMillis() + "-0"), ids(checked));
+        assertEquals(Collections.singletonList("20|Value|" + A3.getMillis() + "|GAP"), ids(checked));
         Map<String, Object> alarm = list(checked.get("alarms")).get(0);
-        Map<String, Object> config = map(alarm.get("configuration"));
+        assertEquals(true, alarm.get("checked"));
+        Map<String, Object> config = list(alarm.get("configurations")).get(0);
         assertEquals(true, config.get("checked"));
         assertEquals("demo", config.get("checkedBy"));
         assertEquals("2026-11-10T08:00:00.000+01:00", config.get("checkedAt"));
@@ -328,18 +334,71 @@ public class ResourceWebAlarmsTest {
     public void checkedNoteWithoutPrefixIsKept() {
         TestStore store = new TestStore();
         store.add(7, ResourceWebAlarms.ATTRIBUTE_CHECKED, CHECK_TIME, "1", "per e-mail");
-        assertEquals("per e-mail", ResourceWebAlarms.checked(7, store).by);
+        assertEquals("per e-mail", ResourceWebAlarms.acknowledgements(7, store).state("20|Value|0|L1", 0).by);
         store.add(8, ResourceWebAlarms.ATTRIBUTE_CHECKED, CHECK_TIME, "1", null);
-        assertTrue(ResourceWebAlarms.checked(8, store).checked);
-        assertNull(ResourceWebAlarms.checked(8, store).by);
-        assertFalse(ResourceWebAlarms.checked(9, store).checked);
+        assertTrue(ResourceWebAlarms.acknowledgements(8, store).state("20|Value|0|L1", 0).checked);
+        assertNull(ResourceWebAlarms.acknowledgements(8, store).state("20|Value|0|L1", 0).by);
+        assertFalse(ResourceWebAlarms.acknowledgements(9, store).state("20|Value|0|L1", 0).checked);
+    }
+
+    /* the same alarm logged by configurations 100 and 101: one line; open until both acknowledged it */
+    @Test
+    public void sameAlarmOfTwoConfigurationsIsOneLine() throws Exception {
+        TestStore store = new TestStore();
+        for (long id : new long[]{100, 101}) {
+            store.add(id, ResourceWebAlarms.ATTRIBUTE_ENABLED, OLD_ALARM, "1", null);
+            store.log(id, id == 100 ? LOG1 : LOG2, "[" + entry(20, "Value", A1, 812.5, ">", 700.0, "L1", 1, null) + ","
+                    + entry(20, "Value", A2, 650.0, ">", 600.0, "L1", 1, null) + "]");
+        }
+        String key = AlarmKey.of(20, "Value", A1.getMillis(), AlarmType.L1);
+        store.add(101, AlarmAcknowledgements.ATTRIBUTE, CHECK_TIME.plusDays(1),
+                AlarmAcknowledgements.actionJson(true, Collections.singletonList(key)), "Checked by anna");
+
+        Map<String, Object> all = alarms("all", "de", store);
+        assertEquals(2, ids(all).size());
+        Map<String, Object> line = list(all.get("alarms")).get(1);
+        assertEquals(key, line.get("id"));
+        assertEquals("2026-11-09T23:43:00.000+01:00", line.get("logged"));
+        assertEquals(false, line.get("checked"));
+        List<Map<String, Object>> configs = list(line.get("configurations"));
+        assertEquals(2, configs.size());
+        Map<Long, Map<String, Object>> byId = new HashMap<>();
+        for (Map<String, Object> c : configs) byId.put((Long) c.get("id"), c);
+        assertEquals(false, byId.get(100L).get("checked"));
+        assertEquals(true, byId.get(101L).get("checked"));
+        assertEquals("anna", byId.get(101L).get("checkedBy"));
+        assertEquals("2026-11-11T08:00:00.000+01:00", byId.get(101L).get("checkedAt"));
+
+        store.add(100, AlarmAcknowledgements.ATTRIBUTE, CHECK_TIME.plusDays(1),
+                AlarmAcknowledgements.actionJson(true, Collections.singletonList(key)), "Checked by bert");
+        assertEquals(Collections.singletonList(key), ids(alarms("checked", "de", store)));
+        assertEquals(Collections.singletonList(AlarmKey.of(20, "Value", A2.getMillis(), AlarmType.L1)),
+                ids(alarms("open", "de", store)));
+        DateTime now = new DateTime(2026, 11, 11, 12, 0, ZONE);
+        assertEquals(1, ResourceWebAlarms.moduleCounts(lookup(), store, now).get("alarmsOpen"));
+    }
+
+    /* a new alarm (JEAlarm writes "Alarm Checked" false) does not reopen the alarms acknowledged before */
+    @Test
+    public void acknowledgedAlarmsStayAcknowledged() throws Exception {
+        TestStore store = new TestStore();
+        store.add(100, ResourceWebAlarms.ATTRIBUTE_ENABLED, OLD_ALARM, "1", null);
+        store.log(100, LOG2, "[" + entry(20, "Value", A3, 1.0, ">", 0.0, "L1", 1, null) + "]");
+        store.add(100, ResourceWebAlarms.ATTRIBUTE_CHECKED, LOG2.plusMinutes(5), "true", "Checked by demo");
+        store.log(100, LOG1, "[" + entry(20, "Value", A1, 1.0, ">", 0.0, "L1", 1, null) + "]");
+        store.add(100, ResourceWebAlarms.ATTRIBUTE_CHECKED, LOG1, "false", "Unchecked by jealarm");
+        assertEquals(Collections.singletonList(AlarmKey.of(20, "Value", A1.getMillis(), AlarmType.L1)),
+                ids(alarms("open", "de", store)));
+        assertEquals(Collections.singletonList(AlarmKey.of(20, "Value", A3.getMillis(), AlarmType.L1)),
+                ids(alarms("checked", "de", store)));
     }
 
     @Test
     public void readsEachConfigurationOnce() throws Exception {
         TestStore store = store();
         alarms("all", "de", store);
-        assertEquals(1, Collections.frequency(store.calls, "latest 100/" + ResourceWebAlarms.ATTRIBUTE_CHECKED));
+        assertEquals(1, Collections.frequency(store.calls, "samples 100/" + ResourceWebAlarms.ATTRIBUTE_CHECKED));
+        assertEquals(1, Collections.frequency(store.calls, "samples 100/" + AlarmAcknowledgements.ATTRIBUTE));
         assertEquals(1, Collections.frequency(store.calls, "samples 100/" + ResourceWebAlarms.ATTRIBUTE_LOG_FILE));
         assertFalse(store.calls.contains("samples 102/" + ResourceWebAlarms.ATTRIBUTE_LOG_FILE));
         assertFalse(store.calls.contains("samples 103/" + ResourceWebAlarms.ATTRIBUTE_LOG_FILE));
@@ -443,9 +502,8 @@ public class ResourceWebAlarmsTest {
         Map<String, Object> counts = ResourceWebAlarms.moduleCounts(lookup(), store, now);
         /* enabled and readable: 100, 101, 104, 110 */
         assertEquals(4, counts.get("alarms"));
-        /* open within 7 days: 100 (2 + 1), 104 (broken skipped + 1), 110 (1) */
+        /* open lines within 7 days: 100 (2 + 1), 104 (broken skipped + 1), 110 (1); 101 acknowledged */
         assertEquals(5, counts.get("alarmsOpen"));
-        assertFalse(store.calls.contains("samples 101/" + ResourceWebAlarms.ATTRIBUTE_LOG_FILE));
 
         Map<String, Object> modules = ResourceWebModules.moduleCounts(lookup(), store, now);
         assertEquals(4, modules.get("alarms"));

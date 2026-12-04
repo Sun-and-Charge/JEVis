@@ -25,6 +25,8 @@ import jakarta.ws.rs.core.HttpHeaders;
 import jakarta.ws.rs.core.MediaType;
 import jakarta.ws.rs.core.Response;
 import org.jevis.api.JEVisConstants;
+import org.jevis.commons.alarm.AlarmAcknowledgements;
+import org.jevis.commons.alarm.AlarmKey;
 import org.jevis.commons.alarm.AlarmConfiguration;
 import org.jevis.commons.appointment.Appointment;
 import org.jevis.commons.appointment.AppointmentLogic;
@@ -40,7 +42,7 @@ import org.joda.time.DateTimeZone;
 import java.util.*;
 
 /**
- * Write endpoints of the web app (stage E1, see docs/WEB-API.md) for alarms (confirm), appointments (done) and
+ * Write endpoints of the web app (stage E1, see docs/WEB-API.md) for alarms (acknowledge), appointments (done) and
  * maintenance messages (status). The data is written like the Control Center writes it: "Alarm Checked" like
  * {@link AlarmConfiguration#setChecked(Boolean)}, the JSON of an entry as new "Data" sample at now plus the rename of
  * the object to the title like the Control Center's {@code EntryStore}.
@@ -52,9 +54,9 @@ public class ResourceWebEdit {
     static final String ACTION_APPOINTMENT_DONE = "appointment-done";
     static final String ACTION_MAINTENANCE_STATUS = "maintenance-status";
     /**
-     * At most this many configurations per {@code confirm-all}
+     * At most this many alarms per {@code acknowledge}
      */
-    static final int MAX_CONFIRM_IDS = 1000;
+    static final int MAX_ACKNOWLEDGE_ITEMS = 5000;
     /**
      * Longest object name of an entry ({@code EntryStore.objectName})
      */
@@ -63,21 +65,12 @@ public class ResourceWebEdit {
     // ---------------------------------------------------------------- endpoints
 
     @POST
-    @Path("alarms/configurations/{id}/confirm")
+    @Path("alarms/acknowledge")
     @Consumes(MediaType.APPLICATION_JSON)
     @Produces(MediaType.APPLICATION_JSON)
-    public Response confirm(@Context HttpHeaders httpHeaders, @PathParam("id") long id,
-                            @QueryParam("timeZone") String timeZone, String body) {
-        return WebEdit.run(httpHeaders, "confirm the alarm configuration " + id,
-                store -> confirm(store, id, body, ResourceWebNotes.zone(timeZone), DateTime.now()));
-    }
-
-    @POST
-    @Path("alarms/confirm-all")
-    @Consumes(MediaType.APPLICATION_JSON)
-    @Produces(MediaType.APPLICATION_JSON)
-    public Response confirmAll(@Context HttpHeaders httpHeaders, String body) {
-        return WebEdit.run(httpHeaders, "confirm the alarms", store -> confirmAll(store, body, DateTime.now()));
+    public Response acknowledge(@Context HttpHeaders httpHeaders, @QueryParam("timeZone") String timeZone, String body) {
+        return WebEdit.run(httpHeaders, "acknowledge alarms",
+                store -> acknowledge(store, body, ResourceWebNotes.zone(timeZone), DateTime.now()));
     }
 
     @POST
@@ -112,61 +105,53 @@ public class ResourceWebEdit {
     }
 
     /**
-     * {@code POST /alarms/configurations/{id}/confirm} with {@code {checked}}
+     * {@code POST /alarms/acknowledge} with {@code {checked, items: [{alarm, configurations}]}}: one sample of
+     * "Alarm Acknowledgements" per allowed configuration with all its keys; others are listed in {@code refused}.
      */
-    static WebEdit.Reply confirm(WebEdit.Store store, long id, String body, DateTimeZone zone, DateTime now) throws Exception {
-        boolean checked = WebEdit.bool(WebEdit.body(body), "checked");
-        JsonObject configuration = enabledConfiguration(store, id);
-        if (configuration == null) return WebEdit.Reply.notFound("Alarm configuration not found");
-        if (!WebEdit.canConfirmAlarm(store.rights(), configuration)) {
-            return WebEdit.Reply.forbidden("Not allowed to confirm the alarms of this configuration");
+    static WebEdit.Reply acknowledge(WebEdit.Store store, String body, DateTimeZone zone, DateTime now) throws Exception {
+        JsonNode json = WebEdit.body(body);
+        boolean checked = WebEdit.bool(json, "checked");
+        JsonNode items = json.get("items");
+        if (items == null || !items.isArray() || items.size() == 0) return WebEdit.Reply.badRequest("Missing items");
+        if (items.size() > MAX_ACKNOWLEDGE_ITEMS) {
+            return WebEdit.Reply.badRequest("At most " + MAX_ACKNOWLEDGE_ITEMS + " items");
         }
-        writeChecked(store, configuration, checked, now);
-        Map<String, Object> json = new LinkedHashMap<>();
-        json.put("checked", checked);
-        json.put("checkedBy", checked ? store.account() : null);
-        json.put("checkedAt", checked ? WebEdit.iso(now.getMillis(), zone) : null);
-        return WebEdit.Reply.ok(json);
-    }
-
-    /**
-     * {@code POST /alarms/confirm-all} with {@code {ids}}: confirms each allowed configuration, lists the others
-     */
-    static WebEdit.Reply confirmAll(WebEdit.Store store, String body, DateTime now) throws Exception {
-        JsonNode ids = WebEdit.body(body).get("ids");
-        if (ids == null || !ids.isArray()) return WebEdit.Reply.badRequest("Missing ids");
-        if (ids.size() > MAX_CONFIRM_IDS) return WebEdit.Reply.badRequest("At most " + MAX_CONFIRM_IDS + " ids");
-        Set<Long> unique = new LinkedHashSet<>();
-        for (JsonNode id : ids) {
-            if (!id.canConvertToLong() || !id.isIntegralNumber()) return WebEdit.Reply.badRequest("Invalid ids");
-            unique.add(id.asLong());
+        Map<Long, Set<String>> keysByConfiguration = new LinkedHashMap<>();
+        for (JsonNode item : items) {
+            JsonNode alarm = item.get("alarm");
+            JsonNode configurations = item.get("configurations");
+            if (alarm == null || !alarm.isTextual() || !AlarmKey.isValid(alarm.asText())) {
+                return WebEdit.Reply.badRequest("Invalid alarm");
+            }
+            if (configurations == null || !configurations.isArray() || configurations.size() == 0) {
+                return WebEdit.Reply.badRequest("Missing configurations");
+            }
+            for (JsonNode id : configurations) {
+                if (!id.isIntegralNumber() || !id.canConvertToLong()) return WebEdit.Reply.badRequest("Invalid configurations");
+                keysByConfiguration.computeIfAbsent(id.asLong(), k -> new LinkedHashSet<>()).add(alarm.asText());
+            }
         }
-        List<Long> confirmed = new ArrayList<>();
+        List<Long> acknowledged = new ArrayList<>();
         List<Long> refused = new ArrayList<>();
-        for (Long id : unique) {
-            JsonObject configuration = enabledConfiguration(store, id);
+        for (Map.Entry<Long, Set<String>> entry : keysByConfiguration.entrySet()) {
+            JsonObject configuration = enabledConfiguration(store, entry.getKey());
             if (configuration == null || !WebEdit.canConfirmAlarm(store.rights(), configuration)) {
-                refused.add(id);
+                refused.add(entry.getKey());
                 continue;
             }
-            writeChecked(store, configuration, true, now);
-            confirmed.add(id);
+            WebEdit.writeSample(store, configuration.getId(), AlarmAcknowledgements.ATTRIBUTE,
+                    WebEdit.primitiveType(store, configuration, AlarmAcknowledgements.ATTRIBUTE, JEVisConstants.PrimitiveType.STRING),
+                    WebEdit.sample(now, AlarmAcknowledgements.actionJson(checked, entry.getValue()),
+                            AlarmAcknowledgements.note(checked, store.account())), ACTION_ALARM_CONFIRM);
+            acknowledged.add(configuration.getId());
         }
-        Map<String, Object> json = new LinkedHashMap<>();
-        json.put("confirmed", confirmed);
-        json.put("refused", refused);
-        return WebEdit.Reply.ok(json);
-    }
-
-    /**
-     * Like {@link AlarmConfiguration#setChecked(Boolean)}: Boolean sample of "Alarm Checked" at now with the note
-     * {@code Checked by <account>} / {@code Unchecked by <account>}.
-     */
-    static void writeChecked(WebEdit.Store store, JsonObject configuration, boolean checked, DateTime now) throws Exception {
-        String note = (checked ? "Checked by " : "Unchecked by ") + store.account();
-        WebEdit.writeSample(store, configuration.getId(), ResourceWebAlarms.ATTRIBUTE_CHECKED,
-                WebEdit.primitiveType(store, configuration, ResourceWebAlarms.ATTRIBUTE_CHECKED, JEVisConstants.PrimitiveType.BOOLEAN),
-                WebEdit.sample(now, String.valueOf(checked), note), ACTION_ALARM_CONFIRM);
+        Map<String, Object> answer = new LinkedHashMap<>();
+        answer.put("checked", checked);
+        answer.put("acknowledged", acknowledged);
+        answer.put("refused", refused);
+        answer.put("checkedBy", checked && !acknowledged.isEmpty() ? store.account() : null);
+        answer.put("checkedAt", checked && !acknowledged.isEmpty() ? WebEdit.iso(now.getMillis(), zone) : null);
+        return WebEdit.Reply.ok(answer);
     }
 
     // ---------------------------------------------------------------- appointments and maintenance

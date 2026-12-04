@@ -1,7 +1,7 @@
 /* SPDX-License-Identifier: GPL-3.0-only
  * Copyright (C) 2026 Sun and Charge Germany GmbH */
 import { describe, expect, it, vi } from 'vitest'
-import { confirmAlarmConfiguration, confirmAllAlarms } from '../src/api/alarms'
+import { acknowledgeAlarms } from '../src/api/alarms'
 import { deleteValue, loadEntryInfo, saveValue } from '../src/api/entry'
 import { HttpClient, HttpError } from '../src/api/http'
 import { completeAppointment, setMaintenanceStatus } from '../src/api/modules'
@@ -58,14 +58,13 @@ describe('HttpClient write methods', () => {
 })
 
 describe('E1 API functions', () => {
-  it('alarms: confirm one configuration and all shown ones', async () => {
+  it('alarms: acknowledge single alarms with the configurations of their lines', async () => {
     const http = client()
-    await confirmAlarmConfiguration(http, 24202, true)
-    expect(http.post).toHaveBeenLastCalledWith('/web/alarms/configurations/24202/confirm', { checked: true })
-    await confirmAlarmConfiguration(http, 24202, false)
-    expect(http.post).toHaveBeenLastCalledWith('/web/alarms/configurations/24202/confirm', { checked: false })
-    await confirmAllAlarms(http, [1, 2])
-    expect(http.post).toHaveBeenLastCalledWith('/web/alarms/confirm-all', { ids: [1, 2] })
+    const items = [{ alarm: '23673|Value|1793700900000|L1', configurations: [24202, 24203] }]
+    await acknowledgeAlarms(http, true, items, 'Europe/Berlin')
+    expect(http.post).toHaveBeenLastCalledWith('/web/alarms/acknowledge?timeZone=Europe%2FBerlin', { checked: true, items })
+    await acknowledgeAlarms(http, false, items)
+    expect(http.post).toHaveBeenLastCalledWith('/web/alarms/acknowledge', { checked: false, items })
   })
 
   it('notes: create on the row, change and delete with version', async () => {

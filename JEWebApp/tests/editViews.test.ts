@@ -5,7 +5,7 @@ import { createPinia, setActivePinia } from 'pinia'
 import { defineComponent, h, type Component } from 'vue'
 import { createMemoryHistory, createRouter } from 'vue-router'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import type { Alarm } from '../src/api/alarms'
+import type { Alarm, AlarmConfiguration } from '../src/api/alarms'
 import type { Note } from '../src/api/notes'
 import EditDialog from '../src/components/edit/EditDialog.vue'
 import RegisterDetails from '../src/components/registers/RegisterDetails.vue'
@@ -16,7 +16,7 @@ import AnalysisView from '../src/views/AnalysisView.vue'
 import AppointmentsView from '../src/views/AppointmentsView.vue'
 import MaintenanceView from '../src/views/MaintenanceView.vue'
 import NotesView from '../src/views/NotesView.vue'
-import { alarm, alarmList } from './fixtures/alarms'
+import { alarm, alarmConfig, alarmList } from './fixtures/alarms'
 import { at, chart, config, data, row } from './fixtures/analysis'
 import { entryInfo, httpError } from './fixtures/edit'
 import { appointment, maintenanceEntry } from './fixtures/modules'
@@ -106,10 +106,13 @@ describe('EditDialog', () => {
 
 /* ---------------------------------------------------------------- alarms */
 
-describe('alarms: confirming (E1)', () => {
+describe('alarms: acknowledging per alarm (E1)', () => {
   const nav = { user: { id: 1, name: 'admin', sysAdmin: false }, sites: [], other: { analyses: [], dashboards: [] }, modules: {} }
-  const confirmable = (id: string, configId: number, extra: Partial<Alarm> = {}) =>
-    alarm(id, { configuration: { id: configId, name: 'Strom - Gesamt - Grenzwert ' + configId, checked: false, checkedBy: null, checkedAt: null, canConfirm: true }, ...extra })
+  const cfg = (id: number, extra: Partial<AlarmConfiguration> = {}) => alarmConfig(id, 'Strom - Gesamt - Grenzwert ' + id, { canConfirm: true, ...extra })
+  const confirmable = (id: string, configId: number, extra: Partial<Alarm> = {}) => alarm(id, { configurations: [cfg(configId)], ...extra })
+  const ACK = /^\/web\/alarms\/acknowledge\?timeZone=/
+  type Ack = { checked: boolean; acknowledged: number[]; refused: number[]; checkedBy: string | null; checkedAt: string | null }
+  const answer = (over: Partial<Ack> = {}): Ack => ({ checked: true, acknowledged: [9100], refused: [], checkedBy: 'admin', checkedAt: '2026-11-12T10:00:00.000+01:00', ...over })
 
   function api(alarms: Alarm[]) {
     return vi.fn(async (path: string) => {
@@ -127,27 +130,62 @@ describe('alarms: confirming (E1)', () => {
     expect(w.text()).toContain('Nur Ansicht – Alarme werden im Control Center quittiert.')
   })
 
-  it('confirms a configuration in the row, updates the state and the menu badge', async () => {
-    const get = api([confirmable('a1', 9100)])
-    const post = vi.fn(async (): Promise<{ checked: boolean; checkedBy: string | null; checkedAt: string | null }> => ({ checked: true, checkedBy: 'admin', checkedAt: '2026-11-12T10:00:00.000+01:00' }))
+  it('acknowledges one alarm in the row, updates the state and the menu badge', async () => {
+    const get = api([confirmable('8100|Value|1793700900000|L1', 9100), confirmable('8100|Value|1793701800000|L1', 9100)])
+    const post = vi.fn(async (): Promise<Ack> => answer())
     const w = await mountWith(AlarmsView, { get, post })
-    expect(w.text()).toContain('Alarme werden je Alarmkonfiguration quittiert.')
+    expect(w.text()).toContain('Jeder Alarm wird einzeln quittiert')
     const button = w.find('tbody .alarm-confirm')
     expect(button.text()).toBe('Quittieren')
     await button.trigger('click')
     await flushPromises()
-    expect(post).toHaveBeenCalledWith('/web/alarms/configurations/9100/confirm', { checked: true })
-    expect(w.find('tbody tr.alarms-row .alarm-state').text()).toBe('Quittiert')
-    expect(w.find('tbody .alarm-confirm').text()).toBe('Quittierung zurücknehmen')
+    expect(post).toHaveBeenCalledWith(expect.stringMatching(ACK), { checked: true, items: [{ alarm: '8100|Value|1793700900000|L1', configurations: [9100] }] })
+    const states = w.findAll('tbody tr.alarms-row .alarm-state').map((b) => b.text())
+    // only this alarm, not every alarm of the configuration
+    expect(states).toEqual(['Quittiert', 'Offen'])
+    expect(w.find('tbody .alarm-confirm').text()).toBe('Quittierung aufheben')
     expect(w.find('.alarms-message').text()).toContain('wurde quittiert')
     expect(get).toHaveBeenCalledWith('/web/navigation')
 
     // and back
-    post.mockResolvedValueOnce({ checked: false, checkedBy: null, checkedAt: null })
+    post.mockResolvedValueOnce(answer({ checked: false, checkedBy: null, checkedAt: null }))
     await w.find('tbody .alarm-confirm').trigger('click')
     await flushPromises()
-    expect(post).toHaveBeenLastCalledWith('/web/alarms/configurations/9100/confirm', { checked: false })
+    expect(post).toHaveBeenLastCalledWith(expect.stringMatching(ACK), { checked: false, items: [{ alarm: '8100|Value|1793700900000|L1', configurations: [9100] }] })
     expect(w.find('tbody tr.alarms-row .alarm-state').text()).toBe('Offen')
+    expect(w.find('.alarms-message').text()).toContain('aufgehoben')
+  })
+
+  it('a merged line stays open while one configuration has not acknowledged; the detail lists both', async () => {
+    const line = alarm('8100|Value|1793700900000|L1', {
+      configurations: [
+        cfg(9100, { name: 'Strom - Grenzwert', checked: true, checkedBy: 'admin', checkedAt: '2026-11-10T23:50:00.000+01:00' }),
+        alarmConfig(9105, 'Spitzenlast - Wächter'),
+      ],
+    })
+    expect(line.checked).toBe(false)
+    const post = vi.fn(async (): Promise<Ack> => answer({ checked: false, acknowledged: [9100], refused: [9105], checkedBy: null, checkedAt: null }))
+    const w = await mountWith(AlarmsView, { get: api([line]), post })
+    const row = w.find('tbody tr.alarms-row')
+    expect(sp(row.text())).toContain('Strom - Grenzwert, Spitzenlast - Wächter')
+    expect(row.find('.alarm-state').text()).toBe('Offen')
+    // the user's own configuration acknowledged it: the button withdraws
+    expect(row.find('.alarm-confirm').text()).toBe('Quittierung aufheben')
+    // nothing to acknowledge for "alle quittieren" either: the user's configuration has it already
+    await row.trigger('click')
+    await flushPromises()
+    const configs = w.findAll('.alarm-config')
+    expect(configs).toHaveLength(2)
+    expect(w.find('.alarm-details').text()).toContain('Gemeldet von')
+    expect(sp(configs[0].text())).toMatch(/^Strom - Grenzwert: Quittiert von admin am .+2026/)
+    expect(configs[0].find('.alarm-config-noright').exists()).toBe(false)
+    expect(sp(configs[1].text())).toBe('Spitzenlast - Wächter: Offen (keine Berechtigung zum Quittieren)')
+
+    await w.find('.alarm-confirm-detail').trigger('click')
+    await flushPromises()
+    expect(post).toHaveBeenCalledWith(expect.stringMatching(ACK), { checked: false, items: [{ alarm: '8100|Value|1793700900000|L1', configurations: [9100, 9105] }] })
+    expect(sp(w.findAll('.alarm-config')[0].text())).toBe('Strom - Grenzwert: Offen')
+    expect(w.find('.alarms-message').text()).toContain('1 Alarmkonfiguration ohne Berechtigung blieb unverändert.')
   })
 
   it('shows the reason of a 403 and keeps the state', async () => {
@@ -161,32 +199,67 @@ describe('alarms: confirming (E1)', () => {
     expect(w.find('tbody tr.alarms-row .alarm-state').text()).toBe('Offen')
   })
 
-  it('also confirms from the detail panel', async () => {
-    const post = vi.fn(async () => ({ checked: true, checkedBy: 'admin', checkedAt: null }))
+  it('reports when every configuration of the alarm was refused', async () => {
+    const post = vi.fn(async () => answer({ acknowledged: [], refused: [9100], checkedBy: null, checkedAt: null }))
+    const w = await mountWith(AlarmsView, { get: api([confirmable('a1', 9100)]), post })
+    await w.find('tbody .alarm-confirm').trigger('click')
+    await flushPromises()
+    expect(w.find('.alarms-message').text()).toContain('keine Berechtigung')
+    expect(w.find('tbody tr.alarms-row .alarm-state').text()).toBe('Offen')
+  })
+
+  it('also acknowledges from the detail panel', async () => {
+    const post = vi.fn(async () => answer({ checkedAt: null }))
     const w = await mountWith(AlarmsView, { get: api([confirmable('a1', 9100)]), post })
     await w.find('tbody tr.alarms-row').trigger('click')
     await flushPromises()
     await w.find('.alarm-confirm-detail').trigger('click')
     await flushPromises()
-    expect(post).toHaveBeenCalledWith('/web/alarms/configurations/9100/confirm', { checked: true })
+    expect(post).toHaveBeenCalledWith(expect.stringMatching(ACK), { checked: true, items: [{ alarm: 'a1', configurations: [9100] }] })
   })
 
-  it('"Alle angezeigten quittieren" asks first and reports confirmed and refused configurations', async () => {
-    const get = api([confirmable('a1', 9100), confirmable('a2', 9100), confirmable('a3', 9102), alarm('a4')])
-    const post = vi.fn(async () => ({ confirmed: [9100], refused: [9102] }))
+  it('"Alle angezeigten quittieren" asks first, sends the shown open lines and reports acknowledged and refused', async () => {
+    const merged = alarm('a3', { configurations: [cfg(9100), cfg(9102)] })
+    const done = confirmable('a5', 9100, { configurations: [cfg(9100, { checked: true, checkedBy: 'admin', checkedAt: '2026-11-10T23:50:00.000+01:00' })] })
+    const get = api([confirmable('a1', 9100), confirmable('a2', 9100), merged, alarm('a4'), done])
+    const post = vi.fn(async () => answer({ acknowledged: [9100], refused: [9102] }))
     const w = await mountWith(AlarmsView, { get, post })
     const alarmLoads = () => get.mock.calls.filter((c) => String(c[0]).startsWith('/web/alarms?')).length
-    expect(alarmLoads()).toBe(1)
     await w.find('.alarms-confirm-all').trigger('click')
     await flushPromises()
-    expect(sp(dialog(w).text())).toContain('Die 2 Alarmkonfigurationen der angezeigten offenen Alarme quittieren?')
+    expect(sp(dialog(w).text())).toContain('Die 3 angezeigten offenen Alarme quittieren?')
     expect(post).not.toHaveBeenCalled()
     await dialog(w).find('.edit-submit').trigger('click')
     await flushPromises()
-    expect(post).toHaveBeenCalledWith('/web/alarms/confirm-all', { ids: [9100, 9102] })
+    expect(post).toHaveBeenCalledTimes(1)
+    expect(post).toHaveBeenCalledWith(expect.stringMatching(ACK), {
+      checked: true,
+      items: [
+        { alarm: 'a1', configurations: [9100] },
+        { alarm: 'a2', configurations: [9100] },
+        { alarm: 'a3', configurations: [9100, 9102] },
+      ],
+    })
     expect(dialog(w).exists()).toBe(false)
-    expect(w.find('.alarms-message').text()).toBe('1 quittiert, 1 ohne Berechtigung abgelehnt.')
-    expect(alarmLoads()).toBe(2)
+    expect(w.find('.alarms-message').text()).toBe('3 Alarme quittiert, 1 Alarmkonfigurationen ohne Berechtigung abgelehnt.')
+    // updated in place: a1, a2 acknowledged; a3 stays open (9102 refused)
+    const states = w.findAll('tbody tr.alarms-row .alarm-state').map((x) => x.text())
+    expect(states.filter((x) => x === 'Offen')).toHaveLength(2)
+    expect(alarmLoads()).toBe(1)
+    expect(get).toHaveBeenCalledWith('/web/navigation')
+  })
+
+  it('"Alle angezeigten quittieren" only sends the lines the filter shows', async () => {
+    const get = api([confirmable('a1', 9100, { typeName: 'Datenlücke', type: 'GAP' }), confirmable('a2', 9100)])
+    const post = vi.fn(async () => answer())
+    const w = await mountWith(AlarmsView, { get, post })
+    await w.find('#alarms-search').setValue('datenlücke')
+    await w.find('.alarms-confirm-all').trigger('click')
+    await flushPromises()
+    await dialog(w).find('.edit-submit').trigger('click')
+    await flushPromises()
+    expect(post).toHaveBeenCalledWith(expect.stringMatching(ACK), { checked: true, items: [{ alarm: 'a1', configurations: [9100] }] })
+    expect(w.find('.alarms-message').text()).toBe('1 Alarm quittiert.')
   })
 
   it('cancelling the confirm-all dialog sends nothing', async () => {

@@ -3,33 +3,42 @@
 import type { HttpClient } from './http'
 import type { NoteRow } from './notes'
 
-/** Which alarms GET /web/alarms answers: of unconfirmed configurations (default), of confirmed ones or all. */
+/** Which alarms GET /web/alarms answers: open lines (default), acknowledged ones or all. */
 export type AlarmState = 'open' | 'checked' | 'all'
 
 export const ALARM_STATES: readonly AlarmState[] = ['open', 'checked', 'all']
 
-/** The "Alarm Configuration" of an alarm; confirmation is per configuration (latest "Alarm Checked"). */
+/**
+ * An "Alarm Configuration" that reported an alarm, with its acknowledgement of this alarm (docs/ALARMS-OUTAGE.md
+ * "Acknowledgement per alarm").
+ */
 export interface AlarmConfiguration {
   id: number
   name: string
+  /** this configuration acknowledged the alarm */
   checked: boolean
-  /** account that confirmed (latest "Alarm Checked" sample if true), null if unknown or not confirmed */
+  /** account that acknowledged, null if unknown or not acknowledged */
   checkedBy: string | null
-  /** ISO 8601 with offset, null if not confirmed */
+  /** ISO 8601 with offset, null if not acknowledged */
   checkedAt: string | null
-  /** E1: the user may confirm (write or execute right); missing on older servers = no */
+  /** the user may confirm (write or execute right); missing = no */
   canConfirm?: boolean
 }
 
-/** One alarm of GET /web/alarms (one entry of a JEAlarm log file). */
+/** One alarm line of GET /web/alarms: the log entries of all configurations with the same row, attribute, time and type. */
 export interface Alarm {
-  /** `<configuration>-<epoch ms of the alarm>-<index in the file>` */
+  /** alarm key `<object>|<attribute>|<epoch ms>|<type>` */
   id: string
   /** time of the alarm, ISO 8601 with offset */
   timestamp: string
-  /** time of the log file sample */
+  /** time of the earliest log file sample holding the alarm */
   logged: string
-  configuration: AlarmConfiguration
+  /** every configuration acknowledged the alarm */
+  checked: boolean
+  /** at least one configuration may be confirmed by the user; missing = no */
+  canConfirm?: boolean
+  /** the configurations that reported the alarm ("Gemeldet von") */
+  configurations: AlarmConfiguration[]
   /** the object of the alarm (same rules as the notes' row); null if it no longer exists */
   row: NoteRow | null
   site: { id: number; name: string; names?: Record<string, string> } | null
@@ -107,29 +116,39 @@ export function loadAlarms(http: GetClient, query: AlarmQuery): Promise<AlarmLis
   return http.get<AlarmList>(alarmsPath(query))
 }
 
-/* ---- editing (E1) ---- */
+/* ---- editing (E1): acknowledgement per alarm ---- */
 
-/** Answer of POST /web/alarms/configurations/{id}/confirm. */
-export interface AlarmConfirmResult {
+/** At most this many alarms per POST /web/alarms/acknowledge. */
+export const MAX_ACKNOWLEDGE_ITEMS = 5000
+
+/** One alarm of an acknowledge request with the configurations of its line. */
+export interface AlarmAcknowledgeItem {
+  alarm: string
+  configurations: number[]
+}
+
+/** Answer of POST /web/alarms/acknowledge: refused configurations are not an error of the whole request. */
+export interface AlarmAcknowledgeResult {
   checked: boolean
+  acknowledged: number[]
+  refused: number[]
+  /** account and time of the acknowledgement; null when withdrawn or nothing was written */
   checkedBy: string | null
   checkedAt: string | null
 }
 
-/** Answer of POST /web/alarms/confirm-all: refused ids are not an error of the whole request. */
-export interface AlarmConfirmAllResult {
-  confirmed: number[]
-  refused: number[]
-}
-
 type PostClient = Pick<HttpClient, 'post'>
 
-/** Confirms (checked = true) or withdraws the confirmation of an alarm configuration. */
-export function confirmAlarmConfiguration(http: PostClient, id: number, checked: boolean): Promise<AlarmConfirmResult> {
-  return http.post<AlarmConfirmResult>(`/web/alarms/configurations/${id}/confirm`, { checked })
-}
-
-/** Confirms the given configurations (the ones currently shown). */
-export function confirmAllAlarms(http: PostClient, ids: readonly number[]): Promise<AlarmConfirmAllResult> {
-  return http.post<AlarmConfirmAllResult>('/web/alarms/confirm-all', { ids: [...ids] })
+/** Acknowledges (checked = true) or withdraws the acknowledgement of single alarms (at most 5000 items). */
+export function acknowledgeAlarms(
+  http: PostClient,
+  checked: boolean,
+  items: readonly AlarmAcknowledgeItem[],
+  timeZone?: string,
+): Promise<AlarmAcknowledgeResult> {
+  const query = timeZone ? `?${new URLSearchParams({ timeZone }).toString()}` : ''
+  return http.post<AlarmAcknowledgeResult>(`/web/alarms/acknowledge${query}`, {
+    checked,
+    items: items.map((i) => ({ alarm: i.alarm, configurations: [...i.configurations] })),
+  })
 }

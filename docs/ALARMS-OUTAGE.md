@@ -103,6 +103,29 @@ disabled own configuration hands the row back to the site-wide one. Outages a si
 such a row end as "no longer monitored". The outage lists of the web app and the Control Center still merge an outage
 reported by several configurations into one entry.
 
+## Acknowledgement per alarm and one line per alarm (user decision 2026-12-04)
+
+Before, "Alarm Checked" (one Boolean per configuration) was the only acknowledgement: confirming one alarm confirmed
+every alarm of the configuration, and a new alarm (JEAlarm writes `false`) made all old ones of the configuration
+"open" again. A row checked by several configurations was listed once per configuration.
+
+- **Line:** log entries with the same row (`object`), attribute, timestamp and type are one alarm line, whichever
+  configuration logged them (also old duplicate log files). Key `<object>|<attribute>|<epoch ms>|<type>`
+  (`AlarmKey`); the line lists the configurations that reported it ("Gemeldet von").
+- **New attribute** `Alarm Acknowledgements` (String) of "Alarm Configuration": one sample per action at the time of
+  the action, note `Checked by <account>` / `Unchecked by <account>`, value
+  `{"action":"ack"|"undo","alarms":["<key>", …]}`. Writable with the write or execute right of the configuration (as
+  "Alarm Checked").
+- **State of an alarm in a configuration** (`AlarmAcknowledgements`): the latest event concerning it wins; events are
+  the `ack`/`undo` samples listing its key and, for compatibility, every `Alarm Checked` = `true` sample written after
+  the log file that holds the alarm (older Control Centers and the history before this change). `false` samples of
+  "Alarm Checked" are ignored (JEAlarm still writes them when it logs new alarms).
+- **State of a line:** acknowledged when every configuration that reported it acknowledged it; `open` otherwise.
+  Acknowledging a line writes one sample to each of its configurations the user may confirm; the others stay open
+  (shown with their name).
+- The pattern rule option "leave acknowledged alarms out of the learning" uses the acknowledged alarms of the row
+  (plus, as before, the days logged before a legacy `Alarm Checked` = `true`).
+
 ## Mails
 
 - **Start of an outage:** one mail per run with the newly started outages (row/source, since, how long, cause), via the
@@ -120,6 +143,8 @@ reported by several configurations into one entry.
 - Web app: rule kind "Datenausfall", "Gültig" schedule and averaging per rule; outage list (open / ended) in the
   alarms page; daily summary in the configuration editor; badge "keine Daten seit …".
 - Control Center (J25): the alarm editor shows and keeps the new keys; the alarm plugin lists outages.
+- Alarm list (web app and Control Center, 2026-12-04): one line per alarm with "Gemeldet von", acknowledgement per
+  alarm (`POST /web/alarms/acknowledge`; the CC writes "Alarm Acknowledgements" itself), see above.
 
 ## Tests
 
