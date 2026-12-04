@@ -114,6 +114,10 @@ public class Alarm {
                 return I18n.getInstance().getString("plugin.alarm.table.translation.static");
             case ("GAP"):
                 return I18n.getInstance().getString("plugin.alarm.table.translation.gap");
+            case ("PATTERN"):
+                return I18n.getInstance().getString("plugin.alarm.table.translation.pattern");
+            case ("PATTERN_DAY"):
+                return I18n.getInstance().getString("plugin.alarm.table.translation.patternday");
             case ("NONE"):
             default:
                 return I18n.getInstance().getString("plugin.alarm.table.translation.none");

@@ -227,6 +227,36 @@ export function loadAnalysisData(http: JsonClient, id: number, request: Analysis
   return http.post<AnalysisData>(`/web/analyses/${id}/data`, request)
 }
 
+/** [epoch milliseconds, expected, lower, upper, shown value (missing in older answers)] */
+export type ExpectedPoint = [number, number | null, number | null, number | null, (number | null)?]
+
+/** Answer of POST /web/analyses/{id}/expected: the expected band of one row (docs/WEB-API.md "Anomaly detection"). */
+export interface ExpectedBand {
+  row: string
+  status: RowStatus | string
+  /** the rule still learns (too little history) */
+  learning: boolean
+  /** the settings come from an "Erwartungswert" alarm rule of the row (else defaults) */
+  fromRule: boolean
+  settings?: { weeks: number; sensitivity: string } | null
+  points: ExpectedPoint[]
+}
+
+/** Expected band of a row of a saved analysis: body as for `/data` plus the row key (not for the unsaved preview). */
+export function loadExpectedBand(http: Pick<HttpClient, 'post'>, id: number, request: AnalysisDataRequest, row: string): Promise<ExpectedBand> {
+  return http.post<ExpectedBand>(`/web/analyses/${id}/expected`, { ...request, row })
+}
+
+/**
+ * Expected band of a data row's stored values (no aggregation) between two instants, at most 93 days; 404 when the
+ * row is not readable. Used by the alarm detail of "Erwartungswert" alarms.
+ */
+export function loadRowExpectedBand(http: Pick<HttpClient, 'get'>, rowId: number, from: number, to: number, timeZone?: string): Promise<ExpectedBand> {
+  const p = new URLSearchParams({ from: new Date(from).toISOString(), to: new Date(to).toISOString() })
+  if (timeZone) p.set('timeZone', timeZone)
+  return http.get<ExpectedBand>(`/web/rows/${rowId}/expected?${p.toString()}`)
+}
+
 /* ---------------------------------------------------------------- E3: editing */
 
 /** A row of the definition sent to the server (the GET shape without the read-only keys). */

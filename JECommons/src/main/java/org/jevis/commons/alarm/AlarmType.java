@@ -25,5 +25,9 @@ package org.jevis.commons.alarm;
 
 
 public enum AlarmType {
-    L1, NONE, L2, DYNAMIC, STATIC, D1, D2, GAP
+    L1, NONE, L2, DYNAMIC, STATIC, D1, D2, GAP,
+    /** learned pattern: values outside the expected band ("Erwartungswert", curve) */
+    PATTERN,
+    /** learned pattern: daily total outside the expected total */
+    PATTERN_DAY
 }

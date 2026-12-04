@@ -175,6 +175,19 @@ export interface LimitStep {
 /** Silent / standby time: a weekday set with one time range, or a stored cron the web shows only. */
 export type AlarmSchedule = { simple: true; days: string[]; from: string; to: string } | { simple: false; text: string }
 
+/** Sensitivities of a learned pattern rule ("Erwartungswert"). */
+export const PATTERN_SENSITIVITIES = ['LOW', 'MEDIUM', 'HIGH'] as const
+
+/** Settings of a learned pattern rule (docs/ALARMS-OUTAGE.md "Learned pattern"); `slots` 0 = curve check off,
+ * `dailyPercent` 0 = daily total check off. */
+export interface AlarmRulePattern {
+  weeks: number
+  sensitivity: 'LOW' | 'MEDIUM' | 'HIGH' | string
+  slots: number
+  dailyPercent: number
+  excludeAcknowledged: boolean
+}
+
 export interface AlarmRuleLimitData {
   id: number
   attribute: string
@@ -185,7 +198,7 @@ export interface AlarmRuleLimitData {
 export interface AlarmRule {
   id: string | number | null
   name?: string | null
-  kind: 'STATIC' | 'DYNAMIC' | 'NO_DATA' | string
+  kind: 'STATIC' | 'DYNAMIC' | 'NO_DATA' | 'PATTERN' | string
   limit: number | null
   limitData: AlarmRuleLimitData | null
   operator: string
@@ -198,6 +211,8 @@ export interface AlarmRule {
   noData?: number | null
   /** minutes of a moving mean compared instead of the single value */
   average?: number | null
+  /** PATTERN: the learned pattern settings with defaults filled in; null for other rules, missing on older servers */
+  pattern?: AlarmRulePattern | null
   /** false for stored rules JEAlarm cannot evaluate */
   complete?: boolean
 }
@@ -228,6 +243,7 @@ export interface RowAlarmRuleBody {
   valid?: AlarmSchedule | null
   noData?: number
   average?: number | null
+  pattern?: Partial<AlarmRulePattern>
 }
 
 export interface RowAlarmSettingsBody {

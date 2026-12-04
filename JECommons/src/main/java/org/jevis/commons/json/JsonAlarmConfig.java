@@ -47,6 +47,8 @@ public class JsonAlarmConfig {
     private JsonScheduler validTime;
     /** minutes of a moving mean compared instead of the single value; only written when set */
     private String average;
+    /** settings of the rule kind "Erwartungswert" (learned pattern); only written when set */
+    private JsonAlarmPattern pattern;
 
     public JsonAlarmConfig() {
     }
@@ -151,6 +153,16 @@ public class JsonAlarmConfig {
 
     public void setAverage(String average) {
         this.average = average;
+    }
+
+    @XmlElement(name = "pattern")
+    @JsonInclude(JsonInclude.Include.NON_NULL)
+    public JsonAlarmPattern getPattern() {
+        return pattern;
+    }
+
+    public void setPattern(JsonAlarmPattern pattern) {
+        this.pattern = pattern;
     }
 
     @Override
