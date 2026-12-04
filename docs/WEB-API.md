@@ -1082,7 +1082,11 @@ readable has `template.readable: false` (still listed, the result answers `409`)
       "analysis": { "objectId": 23684, "attribute": "Value", "from": "2026-11-01T00:00:00.000+01:00", "to": "2026-11-30T23:59:59.999+01:00" } },
     { "row": 1, "column": 0, "rowSpan": 1, "columnSpan": 3, "kind": "separator", "orientation": "horizontal" }
   ],
-  "warnings": [ "Formel \"Netz\": Eingabe \"leistung\" hat keine Werte im Zeitraum" ]
+  "warnings": [ "Formel \"Netz\": Eingabe \"leistung\" hat keine Werte im Zeitraum" ],
+  "segments": [
+    { "from": "2026-11-01T00:00:00.000+01:00", "to": "2026-11-14T23:59:59.999+01:00", "days": 14, "values": [ 0.25, null ] },
+    { "from": "2026-11-15T00:00:00.000+01:00", "to": "2026-11-30T23:59:59.999+01:00", "days": 16, "values": [ 0.30, null ] }
+  ]
 }
 ```
 
@@ -1093,8 +1097,12 @@ readable has `template.readable: false` (still listed, the result answers `409`)
   Center's analysis button) and its object is readable; `from`/`to` is the time frame of the formula (with its time
   restriction); the web app links to an ad-hoc chart of that row for that time frame.
   Outputs with a manual data link (`link`/`target`) get no editing in the web.
+- `segments` (R06, docs/COST-CALCULATION.md): the price periods when a price changes inside the time frame (at least
+  two), else empty. `values` has one entry per `cells` entry (same order): the number of a `value` cell in that period,
+  `null` for the other kinds. The `cells` values are the sums or day-weighted averages of the periods. The web app
+  shows tabs "Gesamt" and one per period above the grid.
 - `warnings`: formulas that failed (expression error) or depend on themselves, inputs without object, not readable or
-  without values; translated (German/English by the first `Accept-Language`, fallback English).
+  without values, tariff zone (HT/NT) of values coarser than one hour or unreadable "HT Times"; translated (German/English by the first `Accept-Language`, fallback English).
 - Rights: the configuration/template and the bound objects must be readable; an input whose object is not readable
   counts as having no values (warning), it is never read. `404` if `{id}` is not readable, `409` if a configuration's
   template is missing or unreadable.
@@ -2242,7 +2250,8 @@ bodies are plain text as the other E-stage deletes. `version` is `"none"` for an
   consumption; optional PDF/scan → `POST /JEWebService/v1/invoices/manual?directory=`; `409` shows "gibt es schon".
   Details show the format `MANUAL` as "Manuell erfasst".
 - **Invoice check** (R03, 2026-11-27, docs/ENERGY-INVOICES.md "Invoice check"): `GET /web/invoices` and
-  `GET /web/invoices/{id}` carry `check` (the stored result object, null if not checked) and `canCheck` (write right);
+  `GET /web/invoices/{id}` carry `check` (the stored result object, null if not checked; with `segments` `[{from, to,
+  days, measured, expected}]` when a price changed in the billing period, R06) and `canCheck` (write right);
   `POST /web/invoices/{id}/check` checks again and answers the result (`404` no invoice, `403` without write right).
   The import answers (`/invoices/import`, `/invoices/manual`) carry `check` too. Web app: column "Prüfung" with
   badge, filter chips by status, section "Rechnungsprüfung" in the details with "Erneut prüfen".

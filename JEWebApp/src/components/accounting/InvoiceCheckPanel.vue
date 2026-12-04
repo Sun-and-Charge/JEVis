@@ -37,6 +37,14 @@ const checkedAt = computed(() => {
   return Number.isNaN(ms) ? at : new Intl.DateTimeFormat(locale.value, { dateStyle: 'medium', timeStyle: 'short' }).format(ms)
 })
 
+/** R06: price periods of the billing period (a price of the contract changed inside it) */
+const segments = computed(() => (result.value?.segments ?? []).filter((s) => s && s.from))
+const day = (iso: string) => {
+  const ms = Date.parse(iso)
+  return Number.isNaN(ms) ? iso : new Intl.DateTimeFormat(locale.value, { dateStyle: 'medium' }).format(ms)
+}
+const unitOfQuantity = computed(() => result.value?.quantity?.unit ?? '')
+
 const parts = computed(() => {
   const list: { key: string; title: string; unit: string; expected: string; part: InvoiceCheckPart }[] = []
   const r = result.value
@@ -103,6 +111,26 @@ async function recheck() {
         </tr>
       </tbody>
     </table>
+    <table v-if="segments.length > 1" class="mod-table inv-check-segments">
+      <caption>{{ t('invoices.check.segments.title') }}</caption>
+      <thead>
+        <tr>
+          <th scope="col">{{ t('invoices.check.segments.period') }}</th>
+          <th scope="col" class="num">{{ t('invoices.check.segments.days') }}</th>
+          <th scope="col" class="num">{{ t('invoices.check.segments.measured') }}</th>
+          <th scope="col" class="num">{{ t('invoices.check.segments.expected') }}</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr v-for="s in segments" :key="s.from">
+          <th scope="row" class="nowrap">{{ day(s.from) }} – {{ day(s.to) }}</th>
+          <td class="num">{{ s.days }}</td>
+          <td class="num nowrap">{{ num(s.measured) }} {{ unitOfQuantity }}</td>
+          <td class="num nowrap">{{ num(s.expected) }} €</td>
+        </tr>
+      </tbody>
+    </table>
+    <p v-if="segments.length > 1" class="muted inv-check-segments-hint">{{ t('invoices.check.segments.hint') }}</p>
     <p v-if="status === 'NONE'" class="muted">{{ t('invoices.check.none') }}</p>
     <div v-if="editable && invoice.canCheck" class="edit-actions">
       <button type="button" class="edit-btn inv-recheck" :disabled="busy" @click="recheck">{{ busy ? t('invoices.check.busy') : t('invoices.check.recheck') }}</button>

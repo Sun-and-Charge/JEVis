@@ -22,6 +22,7 @@ import {
   orderCells,
   parseCostId,
   periodText,
+  segmentResult,
   separatorOrientation,
   serverMessage,
   singleColumnCells,
@@ -226,5 +227,34 @@ describe('cost errors', () => {
     expect(serverMessage(new HttpError(400, '{"message":"Unknown time frame"}'))).toBe('Unknown time frame')
     expect(serverMessage(new HttpError(400, '<html>…</html>'))).toBe('')
     expect(serverMessage(new Error('x'))).toBe('')
+  })
+})
+
+describe('price periods (R06)', () => {
+  it('segmentResult shows one period, -1 the whole result', () => {
+    const result = {
+      from: '2026-11-01T00:00:00.000+01:00',
+      to: '2026-11-30T23:59:59.999+01:00',
+      previous: '2026-10-15T00:00:00.000+02:00',
+      next: null,
+      rows: 1,
+      columns: 2,
+      cells: [
+        { row: 0, column: 0, rowSpan: 1, columnSpan: 1, kind: 'value', value: 30 },
+        { row: 0, column: 1, rowSpan: 1, columnSpan: 1, kind: 'text', text: 'A' },
+      ],
+      warnings: [],
+      segments: [
+        { from: '2026-11-01T00:00:00.000+01:00', to: '2026-11-14T23:59:59.999+01:00', days: 14, values: [10, null] },
+        { from: '2026-11-15T00:00:00.000+01:00', to: '2026-11-30T23:59:59.999+01:00', days: 16, values: [20, null] },
+      ],
+    }
+    expect(segmentResult(result, -1)).toBe(result)
+    const second = segmentResult(result, 1)
+    expect(second.from).toBe('2026-11-15T00:00:00.000+01:00')
+    expect(second.cells[0].value).toBe(20)
+    expect(second.cells[1].text).toBe('A')
+    expect(second.previous).toBeNull()
+    expect(segmentResult(result, 5)).toBe(result)
   })
 })

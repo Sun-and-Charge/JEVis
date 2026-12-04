@@ -64,6 +64,18 @@ export interface InvoiceCheckResult {
   quantity?: InvoiceCheckPart | null
   amount?: InvoiceCheckPart | null
   partial?: boolean
+  /** R06: per price period when a price of the contract changed inside the billing period */
+  segments?: InvoiceCheckSegment[] | null
+}
+
+export interface InvoiceCheckSegment {
+  from: string
+  to: string
+  days: number
+  /** M_Verbrauch of the period */
+  measured: number | null
+  /** R_Soll of the period (invoiced quantity shared by days) */
+  expected: number | null
 }
 
 /** One line of the parsed "Line Items" JSON as stored (typical keys: description, quantity, unit, unitPrice, net, taxRate, periodStart, periodEnd). */

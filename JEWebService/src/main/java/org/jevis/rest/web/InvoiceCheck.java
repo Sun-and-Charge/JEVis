@@ -24,6 +24,8 @@ import org.joda.time.DateTime;
 import org.joda.time.DateTimeZone;
 import org.joda.time.format.ISODateTimeFormat;
 
+import java.util.ArrayList;
+import java.util.Collections;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
@@ -104,6 +106,13 @@ public final class InvoiceCheck {
 
         /** the formula results of the configuration's cost calculation for the period */
         Map<String, Double> calculate(long configuration, DateTime from, DateTime to) throws Exception;
+
+        /**
+         * @return the formula results by name and, if a price changed in the period, the results per price period (R06)
+         */
+        default Calculation calculation(long configuration, DateTime from, DateTime to) throws Exception {
+            return new Calculation(calculate(configuration, from, to), Collections.<Calculation.Period>emptyList());
+        }
 
         /** time zone of the configuration's site: the invoice period is a range of local dates there */
         default DateTimeZone zone(long configuration) {
@@ -227,8 +236,10 @@ public final class InvoiceCheck {
         result.put("from", ISODateTimeFormat.dateTime().print(from));
         result.put("to", ISODateTimeFormat.dateTime().print(to));
         Map<String, Double> formulas;
+        Calculation calculation;
         try {
-            formulas = env.calculate(contract.id, from, to);
+            calculation = env.calculation(contract.id, from, to);
+            formulas = calculation.formulas;
         } catch (Exception e) {
             notCheckable(result, "calculation");
             result.put("message", e.getMessage());
@@ -246,9 +257,51 @@ public final class InvoiceCheck {
             notCheckable(result, formulas.containsKey(MEASURED) || formulas.containsKey(EXPECTED) ? "noValues" : "noCheckFormulas");
             return;
         }
+        if (calculation.periods.size() > 1) {
+            List<Map<String, Object>> segments = new ArrayList<>();
+            for (Calculation.Period period : calculation.periods) {
+                Map<String, Object> segment = new LinkedHashMap<>();
+                segment.put("from", ISODateTimeFormat.dateTime().print(period.from.withZone(zone)));
+                segment.put("to", ISODateTimeFormat.dateTime().print(period.to.withZone(zone)));
+                segment.put("days", period.days);
+                segment.put("measured", finite(period.formulas.get(MEASURED)));
+                segment.put("expected", finite(period.formulas.get(EXPECTED)));
+                segments.add(segment);
+            }
+            result.put("segments", segments);
+        }
         boolean ok = (quantity == null || Boolean.TRUE.equals(quantity.get("ok"))) && (amount == null || Boolean.TRUE.equals(amount.get("ok")));
         result.put("status", ok ? OK : DEVIATION);
         if (quantity == null || amount == null) result.put("partial", true);
+    }
+
+    private static Double finite(Double value) {
+        return value == null || value.isNaN() || value.isInfinite() ? null : value;
+    }
+
+    /** formula results by name, overall and per price period */
+    static final class Calculation {
+        final Map<String, Double> formulas;
+        final List<Period> periods;
+
+        Calculation(Map<String, Double> formulas, List<Period> periods) {
+            this.formulas = formulas;
+            this.periods = periods;
+        }
+
+        static final class Period {
+            final DateTime from;
+            final DateTime to;
+            final int days;
+            final Map<String, Double> formulas;
+
+            Period(DateTime from, DateTime to, int days, Map<String, Double> formulas) {
+                this.from = from;
+                this.to = to;
+                this.days = days;
+                this.formulas = formulas;
+            }
+        }
     }
 
     private static void notCheckable(Map<String, Object> result, String reason) {

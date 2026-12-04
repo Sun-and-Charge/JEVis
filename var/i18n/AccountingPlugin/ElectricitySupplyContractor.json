@@ -56,6 +56,17 @@
       }
     },
     {
+      "type": "HT Times",
+      "descriptions": {
+        "de": "Zeiten des Hochtarifs (HT), z. B. Mo-Fr 06:00-22:00; Sa 07:00-13:00. Alle anderen Zeiten und die Feiertage des Standorts sind Niedertarif (NT). Leer: Mo-Fr 06:00-22:00.",
+        "en": "High tariff (HT) times, e.g. Mo-Fr 06:00-22:00; Sa 07:00-13:00. All other times and the holidays of the site are low tariff (NT). Empty: Mo-Fr 06:00-22:00."
+      },
+      "names": {
+        "de": "HT-Zeiten",
+        "en": "HT Times"
+      }
+    },
+    {
       "type": "Demand Charge",
       "descriptions": {
         "de": "",

@@ -166,12 +166,22 @@ public class ResourceWebInvoiceCheck {
 
         @Override
         public Map<String, Double> calculate(long configuration, DateTime from, DateTime to) throws Exception {
+            return calculation(configuration, from, to).formulas;
+        }
+
+        @Override
+        public InvoiceCheck.Calculation calculation(long configuration, DateTime from, DateTime to) throws Exception {
             ResourceWebCosts.Subject subject = ResourceWebCosts.subject(lookup(), ResourceWebRegisters.Classes.fromCache(),
                     contractStore(), configuration);
             ResourceWebCosts.bind(subject, new HashMap<>());
             DateTimeZone siteZone = zone(configuration);
             TrcResult result = new ResultCalculator(new LocalDataSource(ds), new TrcTimeFrames(siteZone, null)).calculate(subject.template, from, to);
-            return byName(subject.template, result.getFormulaResults());
+            List<InvoiceCheck.Calculation.Period> periods = new ArrayList<>();
+            for (TrcResult.Segment segment : result.getSegments()) {
+                periods.add(new InvoiceCheck.Calculation.Period(segment.getFrom(), segment.getTo(), segment.getDays(),
+                        byName(subject.template, segment.getFormulaResults())));
+            }
+            return new InvoiceCheck.Calculation(byName(subject.template, result.getFormulaResults()), periods);
         }
 
         @Override

@@ -11,7 +11,7 @@ import { HttpError } from '../src/api/http'
 import { i18n } from '../src/i18n'
 import { useAuthStore } from '../src/stores/auth'
 import CostsView from '../src/views/CostsView.vue'
-import { COST_LIST, configurationDefinition, costResult, NOVEMBER, templateDefinition, YEAR } from './fixtures/costs'
+import { COST_LIST, configurationDefinition, costResult, NOVEMBER, RESULT_CELLS, templateDefinition, YEAR } from './fixtures/costs'
 
 /** Grid placement of an element from its longhands (jsdom 31 writes the shorthands as grid-area). */
 function gridPlace(el: Element) {
@@ -161,6 +161,49 @@ describe('costs view (mocked API)', () => {
     const warnings = w.find('details.cost-warnings')
     expect(warnings.find('summary').text()).toBe('1 Hinweis')
     expect(warnings.text()).toContain('Eingabe "leistung" hat keine Werte')
+    w.unmount()
+  })
+
+  it('shows the price periods as tabs when a price changed (R06)', async () => {
+    const values = RESULT_CELLS.map(() => null as number | null)
+    const first = [...values]
+    first[2] = 500
+    const second = [...values]
+    second[2] = 734.56
+    const client = api({
+      results: {
+        23950: costResult(NOVEMBER, {
+          segments: [
+            { from: '2026-11-01T00:00:00.000+01:00', to: '2026-11-14T23:59:59.999+01:00', days: 14, values: first },
+            { from: '2026-11-15T00:00:00.000+01:00', to: '2026-11-30T23:59:59.999+01:00', days: 16, values: second },
+          ],
+        }),
+      },
+    })
+    const { wrapper: w } = await mountView(client)
+    await items(w)[0].trigger('click')
+    await settle()
+    expect(w.find('.cost-segments-hint').text()).toContain('2 Preisabschnitte')
+    const tabs = w.findAll('.cost-segment-tab')
+    expect(tabs.map((b) => sp(b.text()))).toEqual(['Gesamt', '01.11.2026 – 14.11.2026 (14 Tage)', '15.11.2026 – 30.11.2026 (16 Tage)'])
+    expect(tabs[0].attributes('aria-pressed')).toBe('true')
+    const amount = () => sp(w.find('.cost-grid .cost-cell .cost-amount').text())
+    expect(amount()).toBe('1.234,56 €')
+    await tabs[2].trigger('click')
+    expect(w.findAll('.cost-segment-tab')[2].attributes('aria-pressed')).toBe('true')
+    expect(amount()).toBe('734,56 €')
+    /* text cells keep their text */
+    expect(w.text()).toContain('HT/NT')
+    await w.findAll('.cost-segment-tab')[0].trigger('click')
+    expect(amount()).toBe('1.234,56 €')
+    w.unmount()
+  })
+
+  it('shows no price period tabs without segments', async () => {
+    const { wrapper: w } = await mountView(api())
+    await items(w)[0].trigger('click')
+    await settle()
+    expect(w.find('.cost-segments').exists()).toBe(false)
     w.unmount()
   })
 

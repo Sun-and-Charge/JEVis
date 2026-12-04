@@ -2284,6 +2284,7 @@ public interface JC {
             String a_Contractor = "Contractor";
             String a_EnergyPriceHT = "Energy Price HT";
             String a_EnergyPriceNT = "Energy Price NT";
+            String a_HTTimes = "HT Times";
             String a_DemandCharge = "Demand Charge";
             String a_AdditionalRelativeCost = "Additional Relative Cost";
             String a_AdditionalFixCost = "Additional Fix Cost";

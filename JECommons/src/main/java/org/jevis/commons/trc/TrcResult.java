@@ -67,7 +67,16 @@ public class TrcResult {
         /**
          * the formulas depend on each other in a circle
          */
-        FORMULA_CYCLE
+        FORMULA_CYCLE,
+        /**
+         * an input with a tariff zone (HT/NT) has values coarser than one hour; they cannot be split by the times of
+         * the tariff and count completely to HT
+         */
+        TARIFF_ZONE_COARSE,
+        /**
+         * the tariff times (HT) of an input with a tariff zone cannot be read; the default (Mo-Fr 06:00-22:00) is used
+         */
+        TARIFF_TIMES_INVALID
     }
 
     private final DateTime from;
@@ -75,6 +84,7 @@ public class TrcResult {
     private final List<Cell> cells = new ArrayList<>();
     private final List<Warning> warnings = new ArrayList<>();
     private final Map<String, Double> formulaResults = new LinkedHashMap<>();
+    private final List<Segment> segments = new ArrayList<>();
 
     public TrcResult(DateTime from, DateTime to) {
         this.from = from;
@@ -120,6 +130,60 @@ public class TrcResult {
 
     public void addWarning(Warning warning) {
         if (!warnings.contains(warning)) warnings.add(warning);
+    }
+
+    /**
+     * @return the price periods of the time frame when a price changed inside it (at least two, in time order), else
+     * empty; the cells and formula results are the sums or day-weighted averages of these periods
+     */
+    public List<Segment> getSegments() {
+        return segments;
+    }
+
+    /**
+     * One price period: part of the time frame in which no price of the template changes.
+     */
+    public static class Segment {
+        private final DateTime from;
+        private final DateTime to;
+        private final int days;
+        private final Map<String, Double> values = new LinkedHashMap<>();
+        private final Map<String, Double> formulaResults = new LinkedHashMap<>();
+
+        public Segment(DateTime from, DateTime to, int days) {
+            this.from = from;
+            this.to = to;
+            this.days = days;
+        }
+
+        public DateTime getFrom() {
+            return from;
+        }
+
+        public DateTime getTo() {
+            return to;
+        }
+
+        /**
+         * @return whole days of the period (see {@link ResultCalculator#daysOfInterval})
+         */
+        public int getDays() {
+            return days;
+        }
+
+        /**
+         * @return the number results of the value cells in this period by output id ({@code null} if not calculated)
+         */
+        public Map<String, Double> getValues() {
+            return values;
+        }
+
+        /**
+         * @return the results of all formulas in this period by formula id
+         */
+        public Map<String, Double> getFormulaResults() {
+            return formulaResults;
+        }
     }
 
     /**
