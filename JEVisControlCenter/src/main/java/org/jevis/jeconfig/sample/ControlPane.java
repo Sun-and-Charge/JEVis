@@ -20,8 +20,6 @@
  */
 package org.jevis.jeconfig.sample;
 
-import javafx.scene.control.Button;
-import javafx.scene.control.DatePicker;
 import javafx.concurrent.Service;
 import javafx.concurrent.Task;
 import javafx.event.ActionEvent;
@@ -29,9 +27,7 @@ import javafx.event.EventHandler;
 import javafx.geometry.Insets;
 import javafx.geometry.Orientation;
 import javafx.geometry.Pos;
-import javafx.scene.control.Label;
-import javafx.scene.control.Separator;
-import javafx.scene.control.Tooltip;
+import javafx.scene.control.*;
 import javafx.scene.layout.GridPane;
 import javafx.scene.layout.HBox;
 import javafx.scene.layout.Priority;
@@ -436,7 +432,6 @@ public class ControlPane extends GridPane {
         });
 
         startDate.valueProperty().addListener((observable, oldValue, newValue) -> {
-            logger.error("startDate event");
             if (!updating.get()) {
                 DateTime fromDate = new DateTime(
                         startDate.getValue().getYear(),
