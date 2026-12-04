@@ -200,6 +200,17 @@
         "de": "Rechnungsfälle",
         "en": "Invoice Cases"
       }
+    },
+    {
+      "type": "Anomalies",
+      "descriptions": {
+        "de": "Geplante Abweichungen beim Weiterschreiben als JSON-Liste, damit die Demo die Alarmregel „Erwartungswert“ zeigt: je Eintrag Rohdatenreihe, Faktor, Wochentag, Uhrzeit von/bis und jede wievielte Kalenderwoche, siehe docs/DEMO.md.",
+        "en": "Planned deviations in the replayed data as a JSON list, so the demo shows the alarm rule “Erwartungswert”: per entry raw data row, factor, weekday, time from/to and every how many calendar weeks, see docs/DEMO.md."
+      },
+      "names": {
+        "de": "Geplante Abweichungen",
+        "en": "Anomalies"
+      }
     }
   ]
 }

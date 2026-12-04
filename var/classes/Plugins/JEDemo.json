@@ -157,6 +157,15 @@
       "validity": 0,
       "inherited": false,
       "jevisClass": "JEDemo"
+    },
+    {
+      "name": "Anomalies",
+      "primitiveType": 0,
+      "guiType": "Text Area",
+      "guiposition": 16,
+      "validity": 0,
+      "inherited": false,
+      "jevisClass": "JEDemo"
     }
   ]
 }

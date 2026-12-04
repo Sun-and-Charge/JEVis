@@ -58,6 +58,7 @@ public final class DemoConfig {
     public static final String A_GAS_FEE = "Gas Base Price";
     public static final String A_REPLAY_STATE = "Replay State";
     public static final String A_INVOICE_CASES = "Invoice Cases";
+    public static final String A_ANOMALIES = "Anomalies";
 
     /**
      * Marker every configured organisation name must contain (case-insensitive).
@@ -92,6 +93,10 @@ public final class DemoConfig {
      * the invoice cases of "Invoice Cases"; if empty, the old electricity/gas attributes are used
      */
     List<InvoiceCase> invoiceCases = new ArrayList<>();
+    /**
+     * planned deviations in replayed rows (alarm rule "Erwartungswert" demo), see {@link Anomalies}
+     */
+    List<Anomalies.Anomaly> anomalies = new ArrayList<>();
 
     static DemoConfig read(JEVisObject service) throws JEVisException {
         DemoConfig config = new DemoConfig();
@@ -107,6 +112,7 @@ public final class DemoConfig {
         config.gasFee = decimal(latest(service, A_GAS_FEE), DEFAULT_GAS_FEE);
         config.replayState = parseState(latest(service, A_REPLAY_STATE));
         config.invoiceCases = parseInvoiceCases(latest(service, A_INVOICE_CASES));
+        config.anomalies = Anomalies.parse(latest(service, A_ANOMALIES));
         return config;
     }
 
