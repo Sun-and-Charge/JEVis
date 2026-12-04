@@ -1087,6 +1087,8 @@
       "xlsx": "Download Excel",
       "pdfLabel": "Download “{name}” as PDF",
       "xlsxLabel": "Download “{name}” as Excel file",
+      "docx": "Download Word",
+      "docxLabel": "Download “{name}” as Word document",
       "noXlsx": "There is no Excel file for this output.",
       "busy": "Downloading file …",
       "error": "The download failed.",

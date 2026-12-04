@@ -186,6 +186,7 @@ public class ResourceWebReportsTest {
         store.file(MONTHLY.getId(), ResourceWebReports.ATTRIBUTE_PDF, NOV, "Monatsbericht Energie_202610.pdf", "%PDF-oct");
         /* XLSX 1 s before the newer PDF (matches), 61 s after the older one (does not match) */
         store.file(MONTHLY.getId(), ResourceWebReports.ATTRIBUTE_XLSX, NOV.minusSeconds(1), "Monatsbericht Energie_202610.xlsx", "PK-oct");
+        store.file(MONTHLY.getId(), ResourceWebReports.ATTRIBUTE_DOCX, NOV.minusSeconds(1), "Monatsbericht Energie_202610.docx", "PK-word-oct");
         store.file(MONTHLY.getId(), ResourceWebReports.ATTRIBUTE_XLSX, OCT.plusSeconds(61), "Monatsbericht Energie_202609.xlsx", "PK-sep");
         /* a template must never be given */
         store.file(MONTHLY.getId(), "Template", NOV, "template.xlsx", "PK-template");
@@ -247,6 +248,7 @@ public class ResourceWebReportsTest {
         assertEquals(ISODateTimeFormat.dateTime().print(NOV), latest.get("timestamp"));
         assertEquals(true, latest.get("pdf"));
         assertEquals(true, latest.get("xlsx"));
+        assertEquals(true, latest.get("docx"));
         assertEquals("Monatsbericht Energie_202610.pdf", latest.get("name"));
 
         /* no bytes are read for the list */
@@ -306,6 +308,8 @@ public class ResourceWebReportsTest {
         assertEquals(ISODateTimeFormat.dateTime().print(NOV), files.get(0).get("timestamp"));
         assertEquals("Monatsbericht Energie_202610.pdf", files.get(0).get("name"));
         assertEquals(ISODateTimeFormat.dateTime().print(NOV.minusSeconds(1)), files.get(0).get("xlsx"));
+        assertEquals(ISODateTimeFormat.dateTime().print(NOV.minusSeconds(1)), files.get(0).get("docx"));
+        assertNull(files.get(1).get("docx"));
         assertEquals(ISODateTimeFormat.dateTime().print(OCT), files.get(1).get("timestamp"));
         /* the XLSX 61 s after the older PDF does not belong to it */
         assertNull(files.get(1).get("xlsx"));
@@ -358,6 +362,17 @@ public class ResourceWebReportsTest {
     }
 
     @Test
+    public void fileDocx() throws Exception {
+        Response docx = ResourceWebReports.fileResponse(lookup(), classes(), store(), MONTHLY.getId(), "docx", null, true);
+        assertEquals(200, docx.getStatus());
+        assertEquals("PK-word-oct", body(docx));
+        assertEquals(ResourceWebReports.TYPE_DOCX, docx.getMediaType().toString());
+        assertTrue(docx.getHeaderString("Content-Disposition").startsWith("attachment; "));
+        /* no Word report for the daily report */
+        assertEquals(404, ResourceWebReports.fileResponse(lookup(), classes(), store(), DAILY.getId(), "docx", null, false).getStatus());
+    }
+
+    @Test
     public void fileNotFound() throws Exception {
         TestStore store = store();
         /* not readable, recycle bin, no report, unknown */
@@ -396,7 +411,8 @@ public class ResourceWebReportsTest {
         assertEquals("pdf", ResourceWebReports.format(null));
         assertEquals("pdf", ResourceWebReports.format(" PDF "));
         assertEquals("xlsx", ResourceWebReports.format("xlsx"));
-        for (String bad : new String[]{"docx", "template", "../pdf"}) {
+        assertEquals("docx", ResourceWebReports.format("DOCX"));
+        for (String bad : new String[]{"doc", "template", "../pdf"}) {
             try {
                 ResourceWebReports.format(bad);
                 fail(bad);
@@ -421,7 +437,7 @@ public class ResourceWebReportsTest {
     @Test
     public void endpointAnswersBadRequestBeforeDatabase() {
         ResourceWebReports resource = new ResourceWebReports();
-        assertEquals(400, resource.file(null, 100L, "docx", null, false).getStatus());
+        assertEquals(400, resource.file(null, 100L, "template", null, false).getStatus());
         assertEquals(400, resource.file(null, 100L, "pdf", "gestern", false).getStatus());
     }
 

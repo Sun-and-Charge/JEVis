@@ -41,6 +41,7 @@ public class ReportProperty {
 
     private Boolean enabled;
     private JEVisFile template;
+    private JEVisFile templateDocx;
     private JEVisObject notificationObject;
     private List<ReportLinkProperty> linkProperties;
     private JEVisObject reportObject;
@@ -86,6 +87,10 @@ public class ReportProperty {
 
             enabled = enabledSample.getValueAsBoolean();
             template = templateSample.getValueAsFile();
+            templateDocx = null;
+            JEVisAttribute docxAttribute = reportObject.getAttribute(ReportAttributes.TEMPLATE_DOCX);
+            JEVisSample docxSample = docxAttribute != null ? docxAttribute.getLatestSample() : null;
+            if (docxSample != null) templateDocx = docxSample.getValueAsFile();
 
             if (reportObject.getAttribute(ReportAttributes.PDF) != null && reportObject.getAttribute(ReportAttributes.PDF).getLatestSample() != null) {
                 JEVisSample pdfSample = reportObject.getAttribute(ReportAttributes.PDF).getLatestSample();
@@ -147,6 +152,13 @@ public class ReportProperty {
 
     public JEVisFile getTemplate() {
         return template;
+    }
+
+    /**
+     * @return the Word template (R04), null if the report has none
+     */
+    public JEVisFile getTemplateDocx() {
+        return templateDocx;
     }
 
     public Long getNrOfPdfPages() {

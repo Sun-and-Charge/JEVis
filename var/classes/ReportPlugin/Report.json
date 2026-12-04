@@ -112,6 +112,33 @@
       "validity": 0,
       "inherited": false,
       "jevisClass": "Report"
+    },
+    {
+      "name": "Template DOCX",
+      "primitiveType": 3,
+      "guiType": "File Selector",
+      "guiposition": 0,
+      "validity": 0,
+      "inherited": false,
+      "jevisClass": "Report"
+    },
+    {
+      "name": "Last Report DOCX",
+      "primitiveType": 3,
+      "guiType": "File Selector",
+      "guiposition": 0,
+      "validity": 0,
+      "inherited": false,
+      "jevisClass": "Report"
+    },
+    {
+      "name": "On Demand Report DOCX",
+      "primitiveType": 3,
+      "guiType": "File Selector",
+      "guiposition": 0,
+      "validity": 0,
+      "inherited": false,
+      "jevisClass": "Report"
     }
   ]
 }

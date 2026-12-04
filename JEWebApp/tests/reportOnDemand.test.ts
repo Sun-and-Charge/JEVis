@@ -57,6 +57,7 @@ describe('report on demand requests', () => {
 
   it('offers the files of a finished request', () => {
     expect(formats({ status: 'DONE', pdf: true, xlsx: true })).toEqual(['pdf', 'xlsx'])
+    expect(formats({ status: 'DONE', pdf: true, xlsx: true, docx: true })).toEqual(['pdf', 'docx', 'xlsx'])
     expect(formats({ status: 'DONE', pdf: false, xlsx: true })).toEqual(['xlsx'])
     expect(formats({ status: 'RUNNING', pdf: true, xlsx: true })).toEqual([])
     expect(onDemandFileName('Energiebericht Monat', 'Oktober 2026', 'pdf')).toBe('Energiebericht_Monat_Oktober_2026.pdf')

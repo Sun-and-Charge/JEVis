@@ -48,12 +48,12 @@ import java.util.*;
 /**
  * R04 report on demand (docs/WEB-API.md "Report on demand"): the web app asks for a report of a chosen period; the
  * request is stored as a sample of "On Demand Request" at the report and JEReport ({@code OnDemandRunner}) renders it,
- * writes its progress to "On Demand Status" and the files to "On Demand Report" / "On Demand Report PDF" with the
- * request id as note.
+ * writes its progress to "On Demand Status" and the files to "On Demand Report" / "On Demand Report PDF" (and with a
+ * Word template "On Demand Report DOCX") with the request id as note.
  * <ul>
  *     <li>{@code GET reports/{id}/on-demand}: periods to choose from, the latest requests and their status</li>
  *     <li>{@code POST reports/{id}/on-demand} {@code {start, mail}}: a new request (write right on the report)</li>
- *     <li>{@code GET reports/{id}/on-demand/{requestId}/file?format=pdf|xlsx}: the file of a finished request</li>
+ *     <li>{@code GET reports/{id}/on-demand/{requestId}/file?format=pdf|xlsx|docx}: the file of a finished request</li>
  * </ul>
  */
 @Path("/JEWebService/v1/web")
@@ -63,6 +63,7 @@ public class ResourceWebReportOnDemand {
     static final String ATTRIBUTE_STATUS = "On Demand Status";
     static final String ATTRIBUTE_XLSX = "On Demand Report";
     static final String ATTRIBUTE_PDF = "On Demand Report PDF";
+    static final String ATTRIBUTE_DOCX = "On Demand Report DOCX";
     static final String ATTRIBUTE_START_RECORD = "Start Record";
     static final String ATTRIBUTE_TIME_ZONE = "Time Zone";
 
@@ -186,13 +187,13 @@ public class ResourceWebReportOnDemand {
             JsonObject report = env.report(id);
             if (report == null) throw new Problem(404, "Report not found");
             boolean pdf = ResourceWebReports.FORMAT_PDF.equals(normalized);
-            String attribute = pdf ? ATTRIBUTE_PDF : ATTRIBUTE_XLSX;
+            String attribute = pdf ? ATTRIBUTE_PDF : ResourceWebReports.FORMAT_DOCX.equals(normalized) ? ATTRIBUTE_DOCX : ATTRIBUTE_XLSX;
             JsonSample sample = fileSample(env, id, attribute, normalized, requestId, DateTime.now());
             byte[] bytes = sample != null ? env.file(id, attribute, sample) : null;
             if (bytes == null) throw new Problem(404, "File not found");
             String name = sample.getValue() != null && !sample.getValue().trim().isEmpty() ? sample.getValue() : report.getName() + "." + normalized;
             boolean showInline = pdf && inline;
-            Response.ResponseBuilder response = Response.ok(bytes).type(pdf ? ResourceWebReports.TYPE_PDF : ResourceWebReports.TYPE_XLSX)
+            Response.ResponseBuilder response = Response.ok(bytes).type(ResourceWebReports.type(normalized))
                     .header("Content-Disposition", ResourceWebIso.contentDisposition(name, showInline))
                     .header("X-Content-Type-Options", "nosniff")
                     .header("Cache-Control", "private, no-store");
@@ -304,6 +305,7 @@ public class ResourceWebReportOnDemand {
         DateTime statusAt;
         boolean pdf;
         boolean xlsx;
+        boolean docx;
     }
 
     static List<Entry> entries(Env env, long id, DateTime now) throws Exception {
@@ -335,6 +337,7 @@ public class ResourceWebReportOnDemand {
                 entry.statusAt = time(sample.getTs());
                 entry.pdf = node.hasNonNull("pdf");
                 entry.xlsx = node.hasNonNull("xlsx");
+                entry.docx = node.hasNonNull("docx");
             } catch (Exception e) {
                 /* not a status */
             }
@@ -380,6 +383,7 @@ public class ResourceWebReportOnDemand {
             json.put("statusAt", entry.statusAt != null ? print(entry.statusAt.withZone(zone)) : null);
             json.put("pdf", entry.pdf);
             json.put("xlsx", entry.xlsx);
+            json.put("docx", entry.docx);
             requests.add(json);
         }
         result.put("requests", requests);
@@ -442,6 +446,7 @@ public class ResourceWebReportOnDemand {
         answer.put("status", PENDING);
         answer.put("pdf", false);
         answer.put("xlsx", false);
+        answer.put("docx", false);
         return answer;
     }
 
@@ -450,7 +455,7 @@ public class ResourceWebReportOnDemand {
      * replaces the note of a file sample on upload ("Uploaded by …"); so the file is found by the name in the DONE
      * status of the request: the newest sample with that name written up to one minute after that status.
      *
-     * @param format {@code pdf} or {@code xlsx} (the key of the file name in the status)
+     * @param format {@code pdf}, {@code xlsx} or {@code docx} (the key of the file name in the status)
      */
     static JsonSample fileSample(Env env, long id, String attribute, String format, String requestId, DateTime now) throws Exception {
         if (requestId == null || requestId.trim().isEmpty()) return null;

@@ -103,14 +103,48 @@ Anforderung"); JEReport renders it at once instead of waiting for the schedule.
   restart, is run again). `ReportExecutor.executeOnDemand` uses the report's template and links with the requested
   period as start ("Start Record" stays as it is); no precondition, end-of-period or new-data check, no finisher
   and no notification of the scheduled run.
-- **Result:** the files go to **"On Demand Report"** (XLSX) and **"On Demand Report PDF"** with the request id as
-  note; the progress to **"On Demand Status"** (JSON `{id, status RUNNING|DONE|FAILED, message, xlsx, pdf, at}`).
+- **Result:** the files go to **"On Demand Report"** (XLSX), **"On Demand Report DOCX"** (only with a Word
+  template, see below) and **"On Demand Report PDF"** with the request id as note; the progress to **"On Demand
+  Status"** (JSON `{id, status RUNNING|DONE|FAILED, message, xlsx, docx, pdf, at}`).
   "Last Report" / "Last Report PDF" of the scheduled runs are not touched.
-- **Mail:** with `mail` the PDF (else the XLSX) is mailed to the requesting user only: the web service stores the
+- **Mail:** with `mail` the PDF (else the DOCX, else the XLSX) is mailed to the requesting user only: the web service stores the
   e-mail addresses of the user's JEVis account in the request (`mailTo`; the JEReport service user may not read user
   accounts, a request with `mail` but without address is refused), JEReport sends with `POST /mail/send`.
 - **Rights:** request = write right on the report; list and download = read right. The JEReport service user needs
   write right on the reports (as for scheduled runs).
+
+## Word template (R04 DOCX, 2026-12-04)
+
+A report can also be written as a Word document. User decisions: the Word template is filled from the computed
+workbook (the XLSX template stays the place where data, formulas and links are defined); with a Word template the
+PDF is made from the Word document, otherwise from the workbook as before.
+
+- **Attributes** (`Periodic Report`, File Selector): **"Template DOCX"** (optional Word template), **"Last Report
+  DOCX"** (scheduled runs), **"On Demand Report DOCX"** (requests, request id as note).
+- **Flow:** JEReport fills the XLSX template as before, evaluates the formulas, then `DocxFiller` (Apache POI XWPF,
+  no extra library) fills the Word template from that workbook. The PDF is converted from the DOCX by LibreOffice
+  (no page splitting); without a Word template nothing changes. The notification mail attaches the PDF, else the
+  DOCX, else the XLSX.
+- **Placeholders** (in body, tables, headers and footers; Word may split them into several runs, they are found
+  anyway; the replacement takes the formatting of the run where the placeholder starts):
+  - `{{Sheet!B4}}`, `{{'Sheet 1'!B4}}`, `{{DefinedName}}`: the value of the cell as the workbook shows it (number
+    format of the cell, cached formula result). Numbers and dates use the language of the Word document (document
+    default language `w:lang`, default de-DE); booleans WAHR/FALSCH or TRUE/FALSE.
+  - `{{#tabelle Sheet!A1:F12}}` (or `#table`), alone in a paragraph: replaced by a table of the range; first row bold
+    and repeated as header row, numbers right-aligned, font and size of the placeholder, style "TableGrid" if the
+    template has it, else light grey borders.
+  - `{{#zeilen Sheet!A2:C13}}` (or `#rows`) in a cell of a Word table row: the row is repeated for every row of the
+    range, its cells get the range's columns in order (formatting of the template row kept).
+  - Charts: a Word chart whose alternative text (description or title) is `{{#diagramm Sheet!A4:C16}}` (or
+    `#chart`) gets its data from the range: first column = categories, first row = series names, one series per
+    further column; type, colours and axes stay as designed in Word. The chart's embedded workbook is updated too
+    (Word "Daten bearbeiten" shows the new values).
+  - An unknown sheet, cell or name gives `#REF!`; ranges are limited to 20 000 cells.
+- **Web app / Control Center:** report details show a "Word" download when a DOCX exists (web: latest output and
+  requests; CC report plugin: toolbar button next to PDF/Excel).
+- **Demo:** `Energiebericht-Vorlage.docx` for the EnPI report (cover facts from "Deckblatt", tables EnPI!A6:F12 and
+  EnPI!A14:E20, line chart Verlauf!A4:B16, baseline text); it needs the current `EnPI-Bericht.xlsx` with the
+  "Deckblatt" sheet.
 
 ## Formulas
 

@@ -282,6 +282,36 @@ public class ReportPlugin implements Plugin {
         });
 
 
+        /* R04: Word report, only for outputs of reports with a Word template */
+        ToggleButton docxButton = new ToggleButton("", JEConfig.getSVGImage(Icon.REPORT_WORD, iconSize, iconSize));
+        docxButton.setTooltip(new Tooltip(I18n.getInstance().getString("plugin.reports.toolbar.tooltip.docx")));
+        GlobalToolBar.changeBackgroundOnHoverUsingBinding(docxButton);
+        docxButton.setDisable(true);
+        docxButton.setOnAction(event -> {
+            JEVisFileWithSample selected = sampleMap.get(fileComboBox.getSelectionModel().getSelectedItem());
+            JEVisFile docxFile = selected != null ? selected.getDocxFile() : null;
+            if (docxFile == null) return;
+            FileChooser fileChooser = new FileChooser();
+            fileChooser.setTitle("DOCX File Destination");
+            FileChooser.ExtensionFilter docxFilter = new FileChooser.ExtensionFilter("Word Files (*.docx)", ".docx");
+            fileChooser.getExtensionFilters().addAll(docxFilter);
+            fileChooser.setSelectedExtensionFilter(docxFilter);
+            fileChooser.setInitialFileName(docxFile.getFilename());
+            File selectedFile = fileChooser.showSaveDialog(JEConfig.getStage());
+            if (selectedFile != null) {
+                JEConfig.setLastPath(selectedFile);
+                try {
+                    docxFile.saveToFile(selectedFile);
+                } catch (IOException e) {
+                    logger.error("Could not save docx file", e);
+                }
+            }
+        });
+        fileComboBox.getSelectionModel().selectedItemProperty().addListener((observable, oldValue, newValue) -> {
+            JEVisFileWithSample selected = newValue != null ? sampleMap.get(newValue) : null;
+            docxButton.setDisable(selected == null || !selected.hasDocx());
+        });
+
         ToggleButton printButton = new ToggleButton("", JEConfig.getSVGImage(Icon.PRINT, iconSize, iconSize));
         Tooltip printTooltip = new Tooltip(I18n.getInstance().getString("plugin.reports.toolbar.tooltip.print"));
         printButton.setTooltip(printTooltip);
@@ -373,7 +403,7 @@ public class ReportPlugin implements Plugin {
         ToggleButton infoButton = JEVisHelp.getInstance().buildInfoButtons(iconSize, iconSize);
 
         toolBar.getItems().setAll(reload, new Separator(),
-                pdfButton, xlsxButton, new Separator(),
+                pdfButton, xlsxButton, docxButton, new Separator(),
                 printButton, new Separator(),
                 zoomIn, zoomOut, new Separator(),
                 labelDateTimeComboBox, prevButton, fileComboBox, nextButton);
@@ -610,6 +640,14 @@ public class ReportPlugin implements Plugin {
                         for (JEVisSample sample : lastReportXLSXAttribute.getAllSamples()) {
                             xlsxByTime.put(sample.getTimestamp(), sample);
                         }
+                        /* R04: Word reports the same way */
+                        TreeMap<DateTime, JEVisSample> docxByTime = new TreeMap<>();
+                        JEVisAttribute lastReportDocxAttribute = reportObject.getAttribute("Last Report DOCX");
+                        if (lastReportDocxAttribute != null) {
+                            for (JEVisSample sample : lastReportDocxAttribute.getAllSamples()) {
+                                docxByTime.put(sample.getTimestamp(), sample);
+                            }
+                        }
                         if (allPDFSamples.size() > 0) {
                             JEVisFile lastSampleValueAsFile = allPDFSamples.get(allPDFSamples.size() - 1).getValueAsFile();
                             Task loadLastReport = new Task() {
@@ -649,7 +687,10 @@ public class ReportPlugin implements Plugin {
                                     Map.Entry<DateTime, JEVisSample> xlsx = xlsxByTime.ceilingEntry(pdfTs.minusMinutes(1));
                                     JEVisSample xlsxSample = xlsx != null && xlsx.getKey().isBefore(pdfTs.plusMinutes(1)) ? xlsx.getValue() : null;
 
-                                    sampleMap.put(name, new JEVisFileWithSample(pdfSample, xlsxSample));
+                                    Map.Entry<DateTime, JEVisSample> docx = docxByTime.ceilingEntry(pdfTs.minusMinutes(1));
+                                    JEVisSample docxSample = docx != null && docx.getKey().isBefore(pdfTs.plusMinutes(1)) ? docx.getValue() : null;
+
+                                    sampleMap.put(name, new JEVisFileWithSample(pdfSample, xlsxSample).withDocx(docxSample));
                                     names.add(name);
                                 } catch (JEVisException e) {
                                     logger.error("Could not add date to date list.");

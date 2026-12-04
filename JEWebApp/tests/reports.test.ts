@@ -116,12 +116,16 @@ describe('report details', () => {
     expect(outputTs(o, 'pdf')).toBe('P')
     expect(outputTs(o, 'xlsx')).toBe('X')
     expect(outputTs(output('P', 'n.pdf'), 'xlsx')).toBeNull()
+    expect(outputTs({ ...o, docx: 'W' }, 'docx')).toBe('W')
+    expect(outputTs(o, 'docx')).toBeNull()
   })
 
   it('names downloads after the stored file', () => {
     const o = output('2026-11-01T06:00:12.000+01:00', 'Monatsbericht Energie_202610.pdf')
     expect(outputFileName(o, 'pdf', 'Monatsbericht')).toBe('Monatsbericht Energie_202610.pdf')
     expect(outputFileName(o, 'xlsx', 'Monatsbericht')).toBe('Monatsbericht Energie_202610.xlsx')
+    expect(outputFileName(o, 'docx', 'Monatsbericht')).toBe('Monatsbericht Energie_202610.docx')
+    expect(outputFileName(output('2026-11-01T06:00:12+01:00', 'Bericht.docx'), 'pdf', 'R')).toBe('Bericht.pdf')
     expect(outputFileName(output('2026-11-01T06:00:12+01:00', '../x/Bericht.PDF'), 'pdf', 'R')).toBe('Bericht.pdf')
     expect(outputFileName(output('2026-11-01T06:00:12+01:00', ''), 'xlsx', 'Monatsbericht Energie')).toBe('Monatsbericht Energie_2026-11-01.xlsx')
     expect(outputFileName(null, 'pdf', '')).toBe('report.pdf')
