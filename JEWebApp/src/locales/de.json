@@ -1242,7 +1242,15 @@
       "result": "Ergebnis",
       "none": "Diese Rechnung wurde noch nicht geprüft.",
       "recheck": "Erneut prüfen",
-      "busy": "Wird geprüft …"
+      "busy": "Wird geprüft …",
+      "segments": {
+        "title": "Preisabschnitte im Abrechnungszeitraum",
+        "period": "Abschnitt",
+        "days": "Tage",
+        "measured": "Menge (Messung)",
+        "expected": "Soll (Vertrag)",
+        "hint": "Ein Vertragspreis hat sich im Abrechnungszeitraum geändert; das Soll ist je Abschnitt mit dem dort gültigen Preis gerechnet, die Rechnungsmenge nach Tagen aufgeteilt."
+      }
     },
     "title": "Energierechnungen",
     "readOnly": "Nur Ansicht – Verträge und Rechnungen werden im Control Center gepflegt bzw. importiert.",
@@ -1667,7 +1675,13 @@
       "empty": "Die Vorlage hat keine Ausgaben.",
       "warnings": "{n} Hinweise | 1 Hinweis | {n} Hinweise",
       "csv": "CSV",
-      "print": "Drucken"
+      "print": "Drucken",
+      "segments": {
+        "hint": "Im Zeitraum hat sich ein Preis geändert: tagesgenau in {n} Preisabschnitte aufgeteilt. „Gesamt“ ist die Summe bzw. der nach Tagen gewichtete Mittelwert.",
+        "label": "Preisabschnitte",
+        "total": "Gesamt",
+        "days": "{n} Tage | 1 Tag | {n} Tage"
+      }
     },
     "error": {
       "notFound": "Die Berechnung ist nicht vorhanden oder Sie dürfen sie nicht lesen.",

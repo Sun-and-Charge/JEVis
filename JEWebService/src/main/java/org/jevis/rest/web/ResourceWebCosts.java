@@ -682,6 +682,21 @@ public class ResourceWebCosts {
             if (!warnings.contains(text)) warnings.add(text);
         }
         json.put("warnings", warnings);
+        List<Map<String, Object>> segments = new ArrayList<>();
+        for (TrcResult.Segment segment : result.getSegments()) {
+            Map<String, Object> s = new LinkedHashMap<>();
+            s.put("from", iso(segment.getFrom(), request.zone));
+            s.put("to", iso(segment.getTo(), request.zone));
+            s.put("days", segment.getDays());
+            List<Double> values = new ArrayList<>();
+            for (TrcResult.Cell cell : result.getCells()) {
+                Double value = cell.getKind() == TrcResult.Kind.VALUE ? segment.getValues().get(cell.getOutput().getId()) : null;
+                values.add(value != null && !value.isNaN() && !value.isInfinite() ? value : null);
+            }
+            s.put("values", values);
+            segments.add(s);
+        }
+        json.put("segments", segments);
         return json;
     }
 
@@ -753,6 +768,12 @@ public class ResourceWebCosts {
             case INPUT_NOT_READABLE:
                 return de ? "Formel \"" + formula + "\": Eingabe \"" + input + "\" ist nicht lesbar"
                         : "Formula \"" + formula + "\": input \"" + input + "\" is not readable";
+            case TARIFF_ZONE_COARSE:
+                return de ? "Formel \"" + formula + "\": Eingabe \"" + input + "\" hat gröbere Werte als eine Stunde, HT/NT kann nicht aufgeteilt werden (alles HT)"
+                        : "Formula \"" + formula + "\": input \"" + input + "\" has values coarser than one hour, HT/NT cannot be split (all HT)";
+            case TARIFF_TIMES_INVALID:
+                return de ? "Formel \"" + formula + "\": HT-Zeiten der Eingabe \"" + input + "\" sind nicht lesbar, es gilt Mo-Fr 06:00-22:00"
+                        : "Formula \"" + formula + "\": HT times of input \"" + input + "\" cannot be read, Mo-Fr 06:00-22:00 is used";
             case INPUT_NO_VALUES:
             default:
                 return de ? "Formel \"" + formula + "\": Eingabe \"" + input + "\" hat keine Werte im Zeitraum"

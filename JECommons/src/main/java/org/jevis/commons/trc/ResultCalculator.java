@@ -29,15 +29,18 @@ import org.jevis.api.JEVisObject;
 import org.jevis.api.JEVisSample;
 import org.jevis.commons.calculation.CalcExpressions;
 import org.jevis.commons.chart.TimeRange;
+import org.jevis.commons.datetime.HolidayCalendar;
 import org.jevis.commons.datetime.PeriodHelper;
 import org.jevis.commons.object.plugin.RangingValues;
 import org.jevis.commons.unit.ChartUnits.QuantityUnits;
 import org.joda.time.DateTime;
 import org.joda.time.Days;
 import org.joda.time.LocalDate;
+import org.joda.time.LocalDateTime;
 import org.joda.time.Period;
 
 import java.util.*;
+import java.util.function.Predicate;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
@@ -79,6 +82,30 @@ import java.util.regex.Pattern;
  * frames of the selector); now a fixed time frame with reducing time frame {@link TrcTimeFrames#NONE} runs from the
  * start of the fixed time frame to the end of the requested one (e.g. the peak of the year up to the end of the
  * month).
+ *
+ * <h2>Price periods (R06)</h2>
+ * When a {@code NON_PERIODIC} or {@code YEARLY_VALUE} input changes its value inside the time frame (a sample with a
+ * different value, valid from the start of its day in the time zone of the time frame) or a time frame with
+ * {@code YEARLY_VALUE} inputs crosses a new year, the time frame is split at these days into price periods
+ * ({@link #segmentBounds}). The whole template is evaluated per period as above, prices and yearly values with the
+ * value valid at the start of the period ({@code YEARLY_VALUE}: the last value at or before it, else the first of its
+ * year; prorated by the days of the period and of its year). Inside a period:
+ * <ul>
+ *     <li>{@code SUM}/{@code AVG} inputs with values of at most one day apart use the values of the period; coarser
+ *     values (e.g. one invoice value or monthly readings) are taken for the whole time frame, sums of quantity inputs
+ *     shared by days ({@code days of the period / days of the time frame});</li>
+ *     <li>{@code MIN}/{@code MAX} inputs and inputs or formulas with a time restriction use the whole time frame.</li>
+ * </ul>
+ * The cells and formula results are then combined: formulas with a time restriction keep their value; formulas that
+ * depend on a quantity {@code SUM} or a {@code YEARLY_VALUE} input (directly or through summed formulas) and whose
+ * output has a quantity unit (e.g. kWh, €) or no unit are summed; all others (prices such as ct/kWh or €/a, peaks in
+ * kW, constant values) are averaged weighted by days. The periods are in {@link TrcResult#getSegments()}.
+ *
+ * <h2>Tariff zones (HT/NT)</h2>
+ * A {@code SUM} input with {@link TemplateInput#getTariffZone()} sums only the values in the high (HT) or the low (NT)
+ * tariff times ({@link TariffTimes}, from its dependency, e.g. "HT Times" of the contract); holidays of the site of the
+ * input's object are NT. A value counts to the time just before its time stamp (values are stamped at the end of their
+ * interval). Values coarser than one hour cannot be split and count to HT ({@link TrcResult.WarningType#TARIFF_ZONE_COARSE}).
  */
 public class ResultCalculator {
     /**
@@ -159,7 +186,205 @@ public class ResultCalculator {
      * @param end      end of the time frame
      */
     public TrcResult calculate(RCTemplate template, DateTime start, DateTime end) {
-        return new Run(template, start, end).execute();
+        if (template == null || start == null || end == null || !end.isAfter(start)) {
+            return new Run(template, start, end, start, end).execute();
+        }
+        List<DateTime> bounds = segmentBounds(template, start, end);
+        if (bounds.isEmpty()) return new Run(template, start, end, start, end).execute();
+        List<DateTime[]> periods = new ArrayList<>();
+        DateTime from = start;
+        for (DateTime bound : bounds) {
+            periods.add(new DateTime[]{from, bound.minusMillis(1)});
+            from = bound;
+        }
+        periods.add(new DateTime[]{from, end});
+        List<TrcResult> parts = new ArrayList<>();
+        for (DateTime[] period : periods) {
+            parts.add(new Run(template, period[0], period[1], start, end).execute());
+        }
+        return combine(template, start, end, parts);
+    }
+
+    /**
+     * @return the starts of the price periods after the first one (days at which a {@code NON_PERIODIC} or
+     * {@code YEARLY_VALUE} input without time restriction changes its value, and new years if there is a
+     * {@code YEARLY_VALUE} input), in time order; empty if nothing changes inside the time frame
+     */
+    List<DateTime> segmentBounds(RCTemplate template, DateTime start, DateTime end) {
+        TreeSet<DateTime> bounds = new TreeSet<>();
+        boolean yearly = false;
+        for (TemplateInput input : template.getTemplateInputs()) {
+            String type = input.getVariableType();
+            boolean nonPeriodic = is(type, InputVariableType.NON_PERIODIC);
+            boolean yearlyValue = is(type, InputVariableType.YEARLY_VALUE);
+            if (!nonPeriodic && !yearlyValue) continue;
+            if (Boolean.TRUE.equals(input.getTimeRestrictionEnabled())) continue;
+            yearly |= yearlyValue;
+            JEVisAttribute attribute = readableAttribute(input);
+            if (attribute == null) continue;
+            try {
+                List<JEVisSample> samples = attribute.getSamples(new DateTime(1990, 1, 1, 0, 0, 0, start.getZone()), end);
+                Double previous = null;
+                for (JEVisSample sample : samples) {
+                    Double value = sample.getValueAsDouble();
+                    if (value == null) continue;
+                    DateTime day = sample.getTimestamp().withZone(start.getZone()).withTimeAtStartOfDay();
+                    if (day.isAfter(start) && day.isBefore(end) && previous != null && Math.abs(previous - value) > 1e-12) {
+                        bounds.add(day);
+                    }
+                    previous = value;
+                }
+            } catch (Exception e) {
+                logger.debug("Could not read the price changes of {}", input.getVariableName(), e);
+            }
+        }
+        if (yearly) {
+            DateTime year = new DateTime(start.getYear() + 1, 1, 1, 0, 0, 0, 0, start.getZone());
+            while (year.isBefore(end)) {
+                bounds.add(year);
+                year = year.plusYears(1);
+            }
+        }
+        return new ArrayList<>(bounds);
+    }
+
+    private JEVisAttribute readableAttribute(TemplateInput input) {
+        Long id = input.getObjectID();
+        if (id == null || id <= 0 || input.getAttributeName() == null || NAME_ATTRIBUTE.equals(input.getAttributeName())) {
+            return null;
+        }
+        try {
+            JEVisObject object = ds.getObject(id);
+            return object != null ? object.getAttribute(input.getAttributeName()) : null;
+        } catch (Exception e) {
+            return null;
+        }
+    }
+
+    /**
+     * Combines the results of the price periods (see the class description).
+     */
+    private TrcResult combine(RCTemplate template, DateTime start, DateTime end, List<TrcResult> parts) {
+        TrcResult result = new TrcResult(start, end);
+        double[] weights = new double[parts.size()];
+        boolean allZero = true;
+        for (int i = 0; i < parts.size(); i++) {
+            TrcResult part = parts.get(i);
+            int days = daysOfInterval(part.getFrom(), part.getTo());
+            weights[i] = days;
+            if (days > 0) allZero = false;
+            TrcResult.Segment segment = new TrcResult.Segment(part.getFrom(), part.getTo(), days);
+            for (TrcResult.Cell cell : part.getCells()) {
+                if (cell.getKind() == TrcResult.Kind.VALUE) segment.getValues().put(cell.getOutput().getId(), cell.getValue());
+            }
+            segment.getFormulaResults().putAll(part.getFormulaResults());
+            result.getSegments().add(segment);
+            for (TrcResult.Warning warning : part.getWarnings()) result.addWarning(warning);
+        }
+        if (allZero) {
+            for (int i = 0; i < parts.size(); i++) {
+                weights[i] = parts.get(i).getTo().getMillis() - parts.get(i).getFrom().getMillis();
+            }
+        }
+        Map<String, Mode> modes = new HashMap<>();
+        TrcResult first = parts.get(0);
+        TrcResult last = parts.get(parts.size() - 1);
+        for (int c = 0; c < first.getCells().size(); c++) {
+            TrcResult.Cell model = first.getCells().get(c);
+            TrcResult.Cell cell = new TrcResult.Cell(model.getOutput(), model.getKind());
+            if (model.getKind() == TrcResult.Kind.TEXT) {
+                cell.setText(model.getText());
+            } else if (model.getKind() == TrcResult.Kind.VALUE) {
+                TemplateFormula formula = formulaOf(template, model.getOutput());
+                Mode mode = formula != null ? mode(template, formula, modes, new HashSet<>()) : Mode.AVERAGE;
+                List<Double> values = new ArrayList<>();
+                for (TrcResult part : parts) values.add(part.getCells().get(c).getValue());
+                cell.setValue(combine(mode, values, weights));
+                if (model.getAnalysisObjectId() != null) {
+                    TrcResult.Cell lastCell = last.getCells().get(c);
+                    cell.setAnalysis(model.getAnalysisObjectId(), model.getAnalysisAttribute(), model.getAnalysisFrom(),
+                            lastCell.getAnalysisTo() != null ? lastCell.getAnalysisTo() : model.getAnalysisTo());
+                }
+            }
+            result.getCells().add(cell);
+        }
+        for (TemplateFormula formula : template.getTemplateFormulas()) {
+            String id = formula.getId();
+            if (id == null || !first.getFormulaResults().containsKey(id)) continue;
+            List<Double> values = new ArrayList<>();
+            for (TrcResult part : parts) values.add(part.getFormulaResults().get(id));
+            Double value = combine(mode(template, formula, modes, new HashSet<>()), values, weights);
+            result.getFormulaResults().put(id, value != null ? value : 0d);
+        }
+        return result;
+    }
+
+    private enum Mode {SUM, AVERAGE, WHOLE}
+
+    private static Double combine(Mode mode, List<Double> values, double[] weights) {
+        if (mode == Mode.WHOLE) {
+            for (Double value : values) if (value != null) return value;
+            return null;
+        }
+        double sum = 0d;
+        double weight = 0d;
+        boolean any = false;
+        for (int i = 0; i < values.size(); i++) {
+            Double value = values.get(i);
+            if (value == null) continue;
+            any = true;
+            if (mode == Mode.SUM) {
+                sum += value;
+            } else {
+                sum += value * weights[i];
+                weight += weights[i];
+            }
+        }
+        if (!any) return null;
+        if (mode == Mode.SUM) return sum;
+        return weight > 0 ? sum / weight : null;
+    }
+
+    private Mode mode(RCTemplate template, TemplateFormula formula, Map<String, Mode> known, Set<String> visiting) {
+        String key = formula.getId();
+        Mode mode = key != null ? known.get(key) : null;
+        if (mode != null) return mode;
+        if (Boolean.TRUE.equals(formula.getTimeRestrictionEnabled())) {
+            mode = Mode.WHOLE;
+        } else {
+            String unit = null;
+            for (TemplateOutput output : template.getTemplateOutputs()) {
+                if (formula.getOutput() != null && formula.getOutput().equals(output.getId())) {
+                    unit = output.getUnit();
+                    break;
+                }
+            }
+            boolean quantityOrNone = unit == null || unit.trim().isEmpty() || quantityUnits.isQuantityUnit(unit.trim());
+            mode = quantityOrNone && periodDependent(template, formula, known, visiting) ? Mode.SUM : Mode.AVERAGE;
+        }
+        if (key != null) known.put(key, mode);
+        return mode;
+    }
+
+    /**
+     * @return true if the formula uses a quantity {@code SUM} or a {@code YEARLY_VALUE} input without time restriction,
+     * directly or through a summed formula (its value grows with the length of the period)
+     */
+    private boolean periodDependent(RCTemplate template, TemplateFormula formula, Map<String, Mode> known, Set<String> visiting) {
+        if (formula.getId() != null && !visiting.add(formula.getId())) return false;
+        List<String> ids = formula.getInputIds() != null ? formula.getInputIds() : Collections.<String>emptyList();
+        for (TemplateInput input : template.getTemplateInputs()) {
+            if (!ids.contains(input.getId()) || Boolean.TRUE.equals(input.getTimeRestrictionEnabled())) continue;
+            String type = input.getVariableType();
+            if ((is(type, InputVariableType.SUM) && Boolean.TRUE.equals(input.isQuantity()))
+                    || is(type, InputVariableType.YEARLY_VALUE)) {
+                return true;
+            }
+        }
+        for (TemplateFormula other : template.getTemplateFormulas()) {
+            if (ids.contains(other.getId()) && mode(template, other, known, visiting) == Mode.SUM) return true;
+        }
+        return false;
     }
 
     /**
@@ -271,15 +496,24 @@ public class ResultCalculator {
         private final RCTemplate template;
         private final DateTime start;
         private final DateTime end;
+        /**
+         * the whole time frame when this run is one price period of it, else {@link #start}/{@link #end}
+         */
+        private final DateTime outerStart;
+        private final DateTime outerEnd;
+        private final boolean segmented;
         private final TrcResult result;
         private final List<String> enabled;
         private final Map<String, Outcome> outcomes = new HashMap<>();
         private final Set<String> inProgress = new HashSet<>();
 
-        Run(RCTemplate template, DateTime start, DateTime end) {
+        Run(RCTemplate template, DateTime start, DateTime end, DateTime outerStart, DateTime outerEnd) {
             this.template = template;
             this.start = start;
             this.end = end;
+            this.outerStart = outerStart;
+            this.outerEnd = outerEnd;
+            this.segmented = start != null && end != null && (!start.equals(outerStart) || !end.equals(outerEnd));
             this.result = new TrcResult(start, end);
             this.enabled = TrcTimeFrames.enabled(template);
         }
@@ -539,9 +773,10 @@ public class ResultCalculator {
         }
 
         private DateTime[] restrictFormula(TemplateFormula formula) {
-            DateTime from = start;
-            DateTime to = end;
-            if (!Boolean.TRUE.equals(formula.getTimeRestrictionEnabled())) return new DateTime[]{from, to};
+            if (!Boolean.TRUE.equals(formula.getTimeRestrictionEnabled())) return new DateTime[]{start, end};
+            DateTime start = outerStart;
+            DateTime from = outerStart;
+            DateTime to = outerEnd;
             String[] restriction = restriction(formula.getFixedTimeFrame(), formula.getReducingTimeFrame());
             if (restriction == null) return new DateTime[]{from, to};
             TimeRange fixedRange = timeFrames.interval(restriction[0], start);
@@ -646,6 +881,11 @@ public class ResultCalculator {
          */
         private Map<DateTime, Double> createValues(TemplateInput input, TemplateFormula formula, DateTime from, DateTime to) {
             Map<DateTime, Double> values = new TreeMap<>();
+            boolean restricted = Boolean.TRUE.equals(input.getTimeRestrictionEnabled());
+            if (segmented && restricted) {
+                from = outerStart;
+                to = outerEnd;
+            }
             DateTime[] range = restrictInput(input, from, to);
             from = range[0];
             to = range[1];
@@ -655,7 +895,21 @@ public class ResultCalculator {
             String type = input.getVariableType();
             try {
                 if (isPeriodic(type)) {
-                    List<JEVisSample> samples = attribute.getSamples(from, to);
+                    DateTime key = from;
+                    double share = 1d;
+                    List<JEVisSample> samples;
+                    if (segmented && !restricted) {
+                        boolean whole = is(type, InputVariableType.MIN) || is(type, InputVariableType.MAX);
+                        List<JEVisSample> all = attribute.getSamples(outerStart, outerEnd);
+                        if (!whole && !finerThan(all, 24L * 3600 * 1000)) {
+                            whole = true;
+                            if (is(type, InputVariableType.SUM) && Boolean.TRUE.equals(input.isQuantity())) share = share();
+                        }
+                        samples = whole ? all : attribute.getSamples(from, to);
+                    } else {
+                        samples = attribute.getSamples(from, to);
+                    }
+                    samples = tariffZone(input, formula, samples);
                     double sum = 0d;
                     double min = Double.MAX_VALUE;
                     double max = -Double.MAX_VALUE;
@@ -671,33 +925,26 @@ public class ResultCalculator {
                     if (count == 0) warn(TrcResult.WarningType.INPUT_NO_VALUES, formula, input);
                     if ((!Boolean.TRUE.equals(input.isQuantity()) || is(type, InputVariableType.AVG)) && count > 0) {
                         sum = sum / count;
+                    } else {
+                        sum = sum * share;
                     }
                     if (is(type, InputVariableType.AVG) || is(type, InputVariableType.SUM)) {
-                        values.put(from, sum);
+                        values.put(key, sum);
                     } else if (is(type, InputVariableType.MIN)) {
-                        values.put(from, min == Double.MAX_VALUE ? 0d : min);
+                        values.put(key, min == Double.MAX_VALUE ? 0d : min);
                     } else {
-                        values.put(from, max == -Double.MAX_VALUE ? 0d : max);
+                        values.put(key, max == -Double.MAX_VALUE ? 0d : max);
                     }
                 } else if (is(type, InputVariableType.NON_PERIODIC)) {
-                    List<JEVisSample> samples = attribute.getSamples(new DateTime(1990, 1, 1, 0, 0, 0, from.getZone()), to);
-                    for (int i = samples.size() - 1; i > -1; i--) {
-                        JEVisSample sample = samples.get(i);
-                        if (!sample.getTimestamp().isAfter(from)) {
-                            values.put(sample.getTimestamp(), sample.getValueAsDouble());
-                            break;
-                        }
-                    }
+                    JEVisSample sample = validAt(attribute, from);
+                    if (sample != null) values.put(sample.getTimestamp(), sample.getValueAsDouble());
                 } else if (is(type, InputVariableType.LAST)) {
                     JEVisSample sample = attribute.getLatestSample();
                     if (sample != null) values.put(from, sample.getValueAsDouble());
                 } else if (is(type, InputVariableType.YEARLY_VALUE)) {
                     DateTime ydt = new DateTime(from.getYear(), 1, 1, 0, 0, 0, 0, from.getZone());
-                    List<JEVisSample> samples = attribute.getSamples(ydt, ydt.plusYears(1).minusMillis(1));
-                    if (!samples.isEmpty()) {
-                        JEVisSample sample = samples.get(samples.size() - 1);
-                        values.put(ydt, prorate(sample.getValueAsDouble(), from, to));
-                    }
+                    JEVisSample sample = yearlyValue(attribute, from);
+                    if (sample != null) values.put(ydt, prorate(sample.getValueAsDouble(), from, to));
                 }
             } catch (Exception e) {
                 logger.error("Could not get template input value for {}", input.getVariableName(), e);
@@ -705,6 +952,119 @@ public class ResultCalculator {
             values.values().removeIf(Objects::isNull);
             if (values.isEmpty() && !isPeriodic(type)) warn(TrcResult.WarningType.INPUT_NO_VALUES, formula, input);
             return values;
+        }
+
+        /**
+         * @return share of this price period in the whole time frame by days (by time if the time frame is shorter
+         * than a day)
+         */
+        private double share() {
+            int days = daysOfInterval(outerStart, outerEnd);
+            if (days > 0) return (double) daysOfInterval(start, end) / days;
+            long whole = outerEnd.getMillis() - outerStart.getMillis();
+            return whole > 0 ? (double) (end.getMillis() - start.getMillis() + 1) / whole : 1d;
+        }
+
+        /**
+         * @return the last sample valid at {@code from}: at or before it, or, if {@code from} is the start of a day, on
+         * that day (a price changed during a day is valid for the whole day); {@code null} if there is none
+         */
+        private JEVisSample validAt(JEVisAttribute attribute, DateTime from) throws Exception {
+            DateTime cutoff = from.equals(from.withTimeAtStartOfDay()) ? from.plusDays(1).minusMillis(1) : from;
+            List<JEVisSample> samples = attribute.getSamples(new DateTime(1990, 1, 1, 0, 0, 0, from.getZone()), cutoff);
+            for (int i = samples.size() - 1; i > -1; i--) {
+                JEVisSample sample = samples.get(i);
+                if (sample.getValueAsDouble() != null && !sample.getTimestamp().isAfter(cutoff)) return sample;
+            }
+            return null;
+        }
+
+        /**
+         * @return the yearly value valid at {@code from} ({@link #validAt}), else the first value of the year of
+         * {@code from} (a value dated later in the first year of a contract)
+         */
+        private JEVisSample yearlyValue(JEVisAttribute attribute, DateTime from) throws Exception {
+            JEVisSample sample = validAt(attribute, from);
+            if (sample != null) return sample;
+            DateTime ydt = new DateTime(from.getYear(), 1, 1, 0, 0, 0, 0, from.getZone());
+            for (JEVisSample s : attribute.getSamples(ydt, ydt.plusYears(1).minusMillis(1))) {
+                if (s.getValueAsDouble() != null) return s;
+            }
+            return null;
+        }
+
+        /**
+         * @return true if the values are at most {@code millis} apart (median distance; at least two values)
+         */
+        private boolean finerThan(List<JEVisSample> samples, long millis) {
+            if (samples.size() < 2) return false;
+            List<Long> gaps = new ArrayList<>();
+            try {
+                for (int i = 1; i < samples.size(); i++) {
+                    gaps.add(samples.get(i).getTimestamp().getMillis() - samples.get(i - 1).getTimestamp().getMillis());
+                }
+            } catch (Exception e) {
+                return false;
+            }
+            Collections.sort(gaps);
+            return gaps.get(gaps.size() / 2) <= millis;
+        }
+
+        private final Map<Long, Predicate<java.time.LocalDate>> holidays = new HashMap<>();
+
+        /**
+         * @return the samples of the input's tariff zone (all samples if it has none)
+         */
+        private List<JEVisSample> tariffZone(TemplateInput input, TemplateFormula formula, List<JEVisSample> samples) {
+            String zone = input.getTariffZone();
+            boolean ht = TemplateInput.TARIFF_HT.equalsIgnoreCase(zone);
+            boolean nt = TemplateInput.TARIFF_NT.equalsIgnoreCase(zone);
+            if ((!ht && !nt) || !is(input.getVariableType(), InputVariableType.SUM)) return samples;
+            if (!samples.isEmpty() && !finerThan(samples, 3600L * 1000)) {
+                warn(TrcResult.WarningType.TARIFF_ZONE_COARSE, formula, input);
+                return ht ? samples : Collections.<JEVisSample>emptyList();
+            }
+            TariffTimes times = null;
+            TemplateInput dependency = input(input.getDependency());
+            if (dependency != null) {
+                String text = null;
+                try {
+                    JEVisAttribute attribute = attribute(dependency, formula);
+                    JEVisSample latest = attribute != null ? attribute.getLatestSample() : null;
+                    text = latest != null ? latest.getValueAsString() : null;
+                } catch (Exception e) {
+                    logger.debug("Could not read the tariff times of {}", input.getVariableName(), e);
+                }
+                times = TariffTimes.tryParse(text);
+                if (times == null) warn(TrcResult.WarningType.TARIFF_TIMES_INVALID, formula, input);
+            }
+            if (times == null) times = TariffTimes.parse(TariffTimes.DEFAULT);
+            Predicate<java.time.LocalDate> holiday = holidays(input);
+            List<JEVisSample> zoneSamples = new ArrayList<>();
+            for (JEVisSample sample : samples) {
+                try {
+                    LocalDateTime local = sample.getTimestamp().minusMillis(1).withZone(start.getZone()).toLocalDateTime();
+                    if (times.isHighTariff(local, holiday) == ht) zoneSamples.add(sample);
+                } catch (Exception e) {
+                    logger.debug("Could not classify a sample of {}", input.getVariableName(), e);
+                }
+            }
+            return zoneSamples;
+        }
+
+        private Predicate<java.time.LocalDate> holidays(TemplateInput input) {
+            Long id = input.getObjectID();
+            if (id == null) return null;
+            if (holidays.containsKey(id)) return holidays.get(id);
+            Predicate<java.time.LocalDate> calendar = null;
+            try {
+                JEVisObject object = ds.getObject(id);
+                if (object != null) calendar = HolidayCalendar.forObject(object);
+            } catch (Exception e) {
+                logger.debug("Could not read the holidays of {}", id, e);
+            }
+            holidays.put(id, calendar);
+            return calendar;
         }
 
         /**
@@ -744,12 +1104,11 @@ public class ResultCalculator {
                         returnValue = String.valueOf(max == -Double.MAX_VALUE ? 0d : max);
                     }
                 } else if (is(type, InputVariableType.NON_PERIODIC)) {
-                    List<JEVisSample> samples = attribute.getSamples(new DateTime(1990, 1, 1, 0, 0, 0, from.getZone()), from);
-                    returnValue = String.valueOf(samples.get(samples.size() - 1).getValueAsDouble());
+                    returnValue = String.valueOf(validAt(attribute, from).getValueAsDouble());
                 } else if (is(type, InputVariableType.LAST)) {
                     returnValue = String.valueOf(attribute.getLatestSample().getValueAsDouble());
                 } else if (is(type, InputVariableType.YEARLY_VALUE)) {
-                    JEVisSample sample = attribute.getLatestSample();
+                    JEVisSample sample = yearlyValue(attribute, from);
                     returnValue = String.valueOf(prorate(sample.getValueAsDouble(), from, to));
                 } else if (is(type, InputVariableType.STRING)) {
                     returnValue = attribute.getLatestSample().getValueAsString();

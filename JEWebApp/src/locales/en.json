@@ -1242,7 +1242,15 @@
       "result": "Result",
       "none": "This invoice has not been checked yet.",
       "recheck": "Check again",
-      "busy": "Checking …"
+      "busy": "Checking …",
+      "segments": {
+        "title": "Price periods in the billing period",
+        "period": "Period",
+        "days": "Days",
+        "measured": "Quantity (measured)",
+        "expected": "Expected (contract)",
+        "hint": "A contract price changed inside the billing period; the expected amount is calculated per period with the price valid there, the invoiced quantity shared by days."
+      }
     },
     "title": "Energy invoices",
     "readOnly": "View only – contracts and invoices are maintained or imported in the Control Center.",
@@ -1667,7 +1675,13 @@
       "empty": "The template has no outputs.",
       "warnings": "{n} notes | 1 note | {n} notes",
       "csv": "CSV",
-      "print": "Print"
+      "print": "Print",
+      "segments": {
+        "hint": "A price changed inside the period: split exactly by day into {n} price periods. \"Total\" is the sum or the day-weighted average.",
+        "label": "Price periods",
+        "total": "Total",
+        "days": "{n} days | 1 day | {n} days"
+      }
     },
     "error": {
       "notFound": "The calculation does not exist or you may not read it.",

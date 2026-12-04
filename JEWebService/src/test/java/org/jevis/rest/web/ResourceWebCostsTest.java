@@ -164,6 +164,7 @@ public class ResourceWebCostsTest {
         RCTemplate template;
         DateTime from;
         DateTime to;
+        boolean periods;
 
         @Override
         public TrcResult calculate(RCTemplate template, DateTime from, DateTime to, DateTimeZone zone) {
@@ -185,6 +186,15 @@ public class ResourceWebCostsTest {
                 result.getCells().add(cell);
             }
             result.addWarning(new TrcResult.Warning(TrcResult.WarningType.INPUT_NO_VALUES, "Kosten", "price"));
+            if (periods) {
+                DateTime middle = from.plusDays(14);
+                TrcResult.Segment first = new TrcResult.Segment(from, middle.minusMillis(1), 14);
+                first.getValues().put("out-1", 5.0);
+                TrcResult.Segment second = new TrcResult.Segment(middle, to, 16);
+                second.getValues().put("out-1", 7.5);
+                result.getSegments().add(first);
+                result.getSegments().add(second);
+            }
             return result;
         }
 
@@ -391,7 +401,22 @@ public class ResourceWebCostsTest {
 
         assertEquals(Collections.singletonList("Formel \"Kosten\": Eingabe \"price\" hat keine Werte im Zeitraum"),
                 answer.get("warnings"));
+        assertEquals(Collections.emptyList(), answer.get("segments"));
         new ObjectMapper().writeValueAsString(answer);
+    }
+
+    @Test
+    public void resultWithPricePeriods() throws Exception {
+        FakeCalculator calculator = new FakeCalculator();
+        calculator.periods = true;
+        Map<String, Object> answer = result(50, "{\"timeFrame\":\"P1M\",\"timeZone\":\"Europe/Berlin\"}", calculator);
+        List<Map<String, Object>> segments = get(answer, "segments");
+        assertEquals(2, segments.size());
+        assertEquals("2026-11-01T00:00:00.000+01:00", segments.get(0).get("from"));
+        assertEquals("2026-11-14T23:59:59.999+01:00", segments.get(0).get("to"));
+        assertEquals(16, segments.get(1).get("days"));
+        /* one entry per cell: the value cell first, null for separator, label, text */
+        assertEquals(Arrays.asList(7.5, null, null, null, null), segments.get(1).get("values"));
     }
 
     @Test
