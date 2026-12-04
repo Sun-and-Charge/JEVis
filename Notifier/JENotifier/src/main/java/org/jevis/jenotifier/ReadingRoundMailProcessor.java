@@ -44,6 +44,8 @@ import java.util.ArrayList;
 import java.util.Collections;
 import java.util.LinkedHashSet;
 import java.util.List;
+import java.util.Map;
+import java.util.LinkedHashMap;
 import java.util.Objects;
 import java.util.Set;
 
@@ -88,11 +90,33 @@ public class ReadingRoundMailProcessor {
          * @return the e-mail addresses of the users and groups ({@link MailRecipients#resolve})
          */
         Set<String> addresses(List<Long> usersOrGroups);
+
+        /**
+         * Sends a push message to the app devices of the users and groups (R10, docs/PUSH.md).
+         *
+         * @return the number of devices reached; 0 if push is off or not available
+         * @throws Exception if the web service could not be asked
+         */
+        default int push(List<Long> usersOrGroups, String kind, long id, Map<String, String> params) throws Exception {
+            return 0;
+        }
+
+        /**
+         * Asks the web service for the daily reading summary push (it sends at most once per user and day).
+         */
+        default void readingSummary() throws Exception {
+        }
     }
+
+    /**
+     * From this hour on the JENotifier asks for the daily reading summary push.
+     */
+    static final int SUMMARY_HOUR = 7;
 
     public static class Result {
         private int sent;
         private int failed;
+        private int pushed;
 
         public int getSent() {
             return sent;
@@ -102,9 +126,16 @@ public class ReadingRoundMailProcessor {
             return failed;
         }
 
+        /**
+         * @return the number of app devices reached by push messages
+         */
+        public int getPushed() {
+            return pushed;
+        }
+
         @Override
         public String toString() {
-            return sent + " mail(s) sent, " + failed + " failed";
+            return sent + " mail(s) sent, " + failed + " failed, " + pushed + " push message(s)";
         }
     }
 
@@ -147,6 +178,13 @@ public class ReadingRoundMailProcessor {
                 logger.error("Could not process reading round {}", round != null ? round.id : node.path("id").asText(), e);
             }
         }
+        if (now.getHourOfDay() >= SUMMARY_HOUR) {
+            try {
+                source.readingSummary();
+            } catch (Exception e) {
+                logger.warn("Daily reading summary push failed: {}", e.getMessage());
+            }
+        }
         return result;
     }
 
@@ -170,6 +208,15 @@ public class ReadingRoundMailProcessor {
         }
         Set<String> to = source.addresses(toIds);
         if (to.isEmpty()) {
+            /* readers with the app only: notified when the push reached a device */
+            int pushed = push(round, kind, toIds);
+            if (pushed > 0) {
+                result.pushed += pushed;
+                RoundMailLogic.markSent(kind, round.due, state, now);
+                writeState(round, state);
+                logger.info("Reading round {} ({}): no e-mail address, {} notified by push only", round.name, round.id, kind);
+                return;
+            }
             logger.warn("No recipients with an e-mail address for reading round {} ({})", round.name, round.id);
             recordError(round, state, NO_RECIPIENTS);
             result.failed++;
@@ -208,7 +255,25 @@ public class ReadingRoundMailProcessor {
         result.sent++;
         RoundMailLogic.markSent(kind, round.due, state, now);
         writeState(round, state);
+        result.pushed += push(round, kind, toIds);
         logger.info("Reading round mail {} sent for {} ({}), due {}", kind, round.name, round.id, round.due);
+    }
+
+    /**
+     * @return the devices reached by the push of the mail kind; failures are logged, never thrown
+     */
+    private int push(RoundMailInfo round, RoundMailLogic.MailKind kind, List<Long> toIds) {
+        if (toIds.isEmpty()) return 0;
+        Map<String, String> params = new LinkedHashMap<>();
+        params.put("name", round.name != null ? round.name : "");
+        params.put("count", Integer.toString(round.open()));
+        params.put("due", round.due != null ? round.due.toString() : "");
+        try {
+            return source.push(toIds, "READING_" + kind.name(), round.id, params);
+        } catch (Exception e) {
+            logger.warn("Push for reading round {} ({}) failed: {}", round.name, round.id, e.getMessage());
+            return 0;
+        }
     }
 
     private void recordError(RoundMailInfo round, MailState state, String error) {
@@ -362,6 +427,33 @@ public class ReadingRoundMailProcessor {
         @Override
         public Set<String> addresses(List<Long> usersOrGroups) {
             return resolve(ds, usersOrGroups);
+        }
+
+        @Override
+        public int push(List<Long> usersOrGroups, String kind, long id, Map<String, String> params) throws Exception {
+            Map<String, Object> body = new LinkedHashMap<>();
+            body.put("to", usersOrGroups);
+            body.put("kind", kind);
+            body.put("id", id);
+            body.put("params", params);
+            JsonNode answer;
+            try {
+                answer = ds.postJson("web/push/send", body);
+            } catch (org.jevis.api.JEVisException e) {
+                if (e.getCode() == 404 || e.getCode() == 503) return 0; /* older web service or no table: no push */
+                throw e;
+            }
+            return answer.path("sent").asInt(0);
+        }
+
+        @Override
+        public void readingSummary() throws Exception {
+            try {
+                JsonNode answer = ds.postJson("web/push/reading-summary", Collections.emptyMap());
+                if (answer.path("sent").asInt(0) > 0) logger.info("Daily reading summary pushed to {} device(s)", answer.path("sent").asInt());
+            } catch (org.jevis.api.JEVisException e) {
+                if (e.getCode() != 404 && e.getCode() != 503) throw e;
+            }
         }
     }
 

@@ -129,6 +129,11 @@ public class Config {
      */
     private static int userLogRetentionDays = 365;
     /**
+     * Service account JSON of Firebase Cloud Messaging ({@code webservice.push.fcm.credentials}, R10, docs/PUSH.md);
+     * empty = push off.
+     */
+    private static String pushCredentials = "";
+    /**
      * Old data archive ({@code webservice.archive.*}, OpenJEVis #1440), disabled by default.
      */
     private static ArchiveSettings archiveSettings = new ArchiveSettings();
@@ -373,6 +378,7 @@ public class Config {
                         logger.error("Invalid webservice.userlog.retentiondays, using 365 days");
                         userLogRetentionDays = 365;
                     }
+                    pushCredentials = getParameter(config, "webservice.push.fcm.credentials", "").trim();
                     archiveSettings = readArchiveSettings(config, homeDir);
                     AuthConfig.read(config);
 
@@ -420,6 +426,13 @@ public class Config {
     }
 
     /** @return days the user activity log is kept, {@code <= 0} keeps it forever (OpenJEVis #2341). */
+    /**
+     * @return the path of the FCM service account JSON, empty if push is off
+     */
+    public static String getPushCredentials() {
+        return pushCredentials;
+    }
+
     public static int getUserLogRetentionDays() {
         return userLogRetentionDays;
     }

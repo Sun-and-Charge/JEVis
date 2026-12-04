@@ -1091,6 +1091,37 @@ public class JEVisDataSourceWS implements JEVisDataSource {
         return getResource(resource, null).getBody();
     }
 
+    /**
+     * Sends JSON to a resource of the web service with the connection and credentials of this data source, e.g.
+     * {@code postJson("web/push/send", body)}.
+     *
+     * @param resource the path below {@code JEWebService/v1/} including the query
+     * @param body     the body, written with Jackson
+     * @return the answer as JSON, an empty object for an empty answer
+     * @throws JEVisException with the HTTP status as code and the server's {@code message} (or body) if the answer
+     *                        is not {@code 2xx}, code 402 if the request failed
+     */
+    public com.fasterxml.jackson.databind.JsonNode postJson(String resource, Object body) throws JEVisException {
+        HTTPConnection.HttpResult result;
+        try {
+            result = this.con.postJson(REQUEST.API_PATH_V1 + resource, this.objectMapper.writeValueAsString(body), true);
+        } catch (IOException ex) {
+            logger.error("Request failed: {}", resource, ex);
+            throw new JEVisException(ex.getMessage() != null ? ex.getMessage() : ex.toString(), 402, ex);
+        }
+        String answer = result.getBody() != null ? result.getBody().trim() : "";
+        if (result.getCode() < 200 || result.getCode() > 299) {
+            String message = answer.isEmpty() ? "HTTP " + result.getCode() : messageOf(answer);
+            logger.warn("Request {} answered HTTP {}: {}", resource, result.getCode(), message);
+            throw new JEVisException("[" + result.getCode() + "] " + message, result.getCode());
+        }
+        try {
+            return answer.isEmpty() ? this.objectMapper.createObjectNode() : this.objectMapper.readTree(answer);
+        } catch (IOException ex) {
+            throw new JEVisException("Invalid answer of " + resource + ": " + ex.getMessage(), result.getCode(), ex);
+        }
+    }
+
     private HTTPConnection.HttpBytes getResource(String resource, String accept) throws JEVisException {
         HTTPConnection.HttpBytes result;
         try {

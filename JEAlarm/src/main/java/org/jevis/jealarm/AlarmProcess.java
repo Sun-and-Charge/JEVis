@@ -50,6 +50,7 @@ import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.HashMap;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
@@ -328,15 +329,20 @@ public class AlarmProcess {
         return sources;
     }
 
-    /** a mail with the configuration's notification and its own subject; false if it has no notification */
-    private boolean mail(String subject, String html) {
+    /** a mail with the configuration's notification and its own subject, and its push; false if it has no notification */
+    private boolean mail(String pushKind, String subject, String html) {
         try {
+            JEVisObject notificationObject = getNotificationObject();
             EmailNotification notification = new EmailNotification();
-            notification.setNotificationObject(getNotificationObject());
+            notification.setNotificationObject(notificationObject);
             notification.setIsHTML(true);
             notification.setSubject(subject);
             notification.setMessage(html);
             sendNotification(notification);
+            Map<String, String> params = new LinkedHashMap<>();
+            params.put("name", alarmConfiguration.getName());
+            params.put("subject", subject);
+            AlarmPush.push(ds, notificationObject, pushKind, alarmConfiguration.getObject().getID(), params);
             return true;
         } catch (Exception e) {
             logger.warn("No notification for {}: {}", alarmConfiguration.getObject().getID(), e.getMessage());
@@ -366,8 +372,9 @@ public class AlarmProcess {
         }
 
         try {
+            JEVisObject notificationObject = getNotificationObject();
             EmailNotification emailNotification = new EmailNotification();
-            emailNotification.setNotificationObject(getNotificationObject());
+            emailNotification.setNotificationObject(notificationObject);
             emailNotification.setIsHTML(true);
 
             StringBuilder sb = new StringBuilder();
@@ -403,6 +410,10 @@ public class AlarmProcess {
             emailNotification.setMessage(sb.toString());
 
             sendNotification(emailNotification);
+            Map<String, String> params = new LinkedHashMap<>();
+            params.put("name", alarmConfiguration.getName());
+            params.put("count", Integer.toString(alarmTable.size()));
+            AlarmPush.push(ds, notificationObject, "ALARM", alarmConfiguration.getObject().getID(), params);
             return true;
         } catch (Exception e) {
             logger.warn("No notification object.");
