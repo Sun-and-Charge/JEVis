@@ -13,7 +13,7 @@ import { checkRange, isoDay, rowFullName, rowName, type RangeCheck } from '../no
  */
 
 /** Order of the type chips (AlarmType of JEAlarm); unknown types follow. */
-export const ALARM_TYPE_ORDER = ['L1', 'L2', 'D1', 'D2', 'DYNAMIC', 'STATIC', 'GAP', 'NONE'] as const
+export const ALARM_TYPE_ORDER = ['L1', 'L2', 'D1', 'D2', 'DYNAMIC', 'STATIC', 'PATTERN', 'PATTERN_DAY', 'GAP', 'NONE'] as const
 
 export interface AlarmFilter {
   /** search in configuration, data point (name and path) and type name */

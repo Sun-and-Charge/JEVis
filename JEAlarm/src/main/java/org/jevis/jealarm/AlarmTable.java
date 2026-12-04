@@ -319,10 +319,11 @@ public class AlarmTable extends org.jevis.commons.alarm.AlarmTable {
     }
 
     /**
-     * @return whether an alarm is listed in the mail: STATIC/DYNAMIC outside silent times, gaps and deltas
+     * @return whether an alarm is listed in the mail: STATIC/DYNAMIC/PATTERN outside silent times, gaps and deltas
      */
     static boolean listedInMail(AlarmType type, int logValue) {
-        if (type == AlarmType.DYNAMIC || type == AlarmType.STATIC) return logValue == 1;
+        if (type == AlarmType.DYNAMIC || type == AlarmType.STATIC || type == AlarmType.PATTERN
+                || type == AlarmType.PATTERN_DAY) return logValue == 1;
         return type == AlarmType.GAP || type == AlarmType.D1 || type == AlarmType.D2;
     }
 

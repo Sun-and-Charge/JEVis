@@ -627,6 +627,12 @@ public class ResourceWebAlarms {
             case GAP:
                 key = "gap";
                 break;
+            case PATTERN:
+                key = "pattern";
+                break;
+            case PATTERN_DAY:
+                key = "patternday";
+                break;
             case NONE:
             default:
                 key = "none";

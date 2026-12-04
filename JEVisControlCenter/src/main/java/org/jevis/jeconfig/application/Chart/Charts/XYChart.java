@@ -138,6 +138,9 @@ public class XYChart implements Chart {
     private List<UserLimitLine> userLimitLines = new ArrayList<>();
     /* shown in the panel header of the chart instead of a "[Zeitbereich: ...]" label under the date axis (J25.5) */
     private final javafx.beans.property.StringProperty periodText = new javafx.beans.property.SimpleStringProperty("");
+    /* "Erwartungsbereich anzeigen" per row (view option, docs/ALARMS-OUTAGE.md "Learned pattern") */
+    private final org.jevis.jeconfig.application.Chart.ChartElements.ExpectedBandController expectedBands =
+            new org.jevis.jeconfig.application.Chart.ChartElements.ExpectedBandController(this);
 
     public XYChart(JEVisDataSource ds, ChartModel chartModel) {
         this.ds = ds;
@@ -2060,6 +2063,10 @@ public class XYChart implements Chart {
 
     public DefaultDateAxis getPrimaryDateAxis() {
         return primaryDateAxis;
+    }
+
+    public org.jevis.jeconfig.application.Chart.ChartElements.ExpectedBandController getExpectedBands() {
+        return expectedBands;
     }
 
     public Boolean getShowIcons() {

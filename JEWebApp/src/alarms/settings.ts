@@ -8,8 +8,10 @@ import {
   type AlarmConfigSettings,
   type AlarmNotificationBody,
   type AlarmObjectRef,
+  PATTERN_SENSITIVITIES,
   type AlarmRule,
   type AlarmRuleLimitData,
+  type AlarmRulePattern,
   type AlarmSchedule,
   type LimitStep,
   type PersonRef,
@@ -353,9 +355,41 @@ export interface RuleForm {
   noDataUnit: 'MINUTES' | 'HOURS'
   /** moving mean in minutes, empty = single values */
   average: string
+  /** PATTERN ("Erwartungswert"): learning weeks (1–52) */
+  patternWeeks: string
+  patternSensitivity: string
+  /** curve check on ("Verlauf prüfen") with {@link patternSlots} values in a row (1–96) */
+  patternCurve: boolean
+  patternSlots: string
+  /** daily total check on ("Tagessumme prüfen") with ± {@link patternPercent} % */
+  patternDaily: boolean
+  patternPercent: string
+  /** confirmed alarms are not learned */
+  patternExcludeAck: boolean
 }
 
-export const RULE_KINDS = ['STATIC', 'DYNAMIC', 'NO_DATA'] as const
+export const RULE_KINDS = ['STATIC', 'DYNAMIC', 'NO_DATA', 'PATTERN'] as const
+
+/** Defaults of a learned pattern rule (`PatternCheck`). */
+export const PATTERN_DEFAULTS = { weeks: 4, sensitivity: 'MEDIUM', slots: 4, dailyPercent: 25 } as const
+
+type PatternFields = Pick<RuleForm, 'patternWeeks' | 'patternSensitivity' | 'patternCurve' | 'patternSlots' | 'patternDaily' | 'patternPercent' | 'patternExcludeAck'>
+
+/** Form fields of the pattern settings (defaults for a rule without them). */
+export function patternFields(p: AlarmRulePattern | null | undefined, locale: string): PatternFields {
+  const whole = (n: unknown, min: number, max: number) => typeof n === 'number' && Number.isInteger(n) && n >= min && n <= max
+  const slots = typeof p?.slots === 'number' ? p.slots : PATTERN_DEFAULTS.slots
+  const daily = typeof p?.dailyPercent === 'number' ? p.dailyPercent : PATTERN_DEFAULTS.dailyPercent
+  return {
+    patternWeeks: String(whole(p?.weeks, 1, 52) ? p!.weeks : PATTERN_DEFAULTS.weeks),
+    patternSensitivity: typeof p?.sensitivity === 'string' && p.sensitivity ? p.sensitivity : PATTERN_DEFAULTS.sensitivity,
+    patternCurve: slots > 0,
+    patternSlots: String(slots > 0 ? slots : PATTERN_DEFAULTS.slots),
+    patternDaily: daily > 0,
+    patternPercent: numberText(daily > 0 ? daily : PATTERN_DEFAULTS.dailyPercent, locale),
+    patternExcludeAck: p?.excludeAcknowledged === true,
+  }
+}
 
 export interface RowForm {
   limitsEnabled: boolean
@@ -403,7 +437,7 @@ export function ruleForm(r: AlarmRule, locale: string): RuleForm {
     uid: newRuleUid(),
     id: r.id ?? null,
     name: r.name ?? null,
-    kind: r.kind === 'DYNAMIC' || r.kind === 'NO_DATA' ? r.kind : 'STATIC',
+    kind: r.kind === 'DYNAMIC' || r.kind === 'NO_DATA' || r.kind === 'PATTERN' ? r.kind : 'STATIC',
     limit: numberText(r.limit, locale),
     limitData: r.limitData ? { ...r.limitData } : null,
     operator: r.operator ?? '',
@@ -414,6 +448,7 @@ export function ruleForm(r: AlarmRule, locale: string): RuleForm {
     noData: minutes == null ? '' : String(hours ? minutes / 60 : minutes),
     noDataUnit: minutes == null || hours ? 'HOURS' : 'MINUTES',
     average: typeof r.average === 'number' && r.average > 0 ? String(r.average) : '',
+    ...patternFields(r.pattern, locale),
   }
 }
 
@@ -433,12 +468,18 @@ export function newRule(): RuleForm {
     noData: '',
     noDataUnit: 'HOURS',
     average: '',
+    ...patternFields(null, 'en'),
   }
 }
 
 /** A new data outage rule ("Datenausfall"), default 2 hours. */
 export function newOutageRule(): RuleForm {
   return { ...newRule(), kind: 'NO_DATA', operator: '', noData: '2', noDataUnit: 'HOURS' }
+}
+
+/** A new learned pattern rule ("Erwartungswert") with the defaults. */
+export function newPatternRule(): RuleForm {
+  return { ...newRule(), kind: 'PATTERN', operator: '' }
 }
 
 /** Minutes of the outage rule, null if empty, NaN if not a whole positive number. */
@@ -593,6 +634,28 @@ export function checkRow(form: RowForm, changes: { limits: boolean; alarms: bool
         })
         continue
       }
+      if (r.kind === 'PATTERN') {
+        const pattern = patternBody(r, locale, p, problems)
+        const silent = scheduleProblem(r.silent)
+        if (silent) problems[p + 'silent'] = silent
+        const standby = scheduleProblem(r.standby)
+        if (standby) problems[p + 'standby'] = standby
+        const valid = scheduleProblem(r.valid)
+        if (valid) problems[p + 'valid'] = valid
+        rules.push({
+          id: r.id,
+          ...(r.name != null ? { name: r.name } : {}),
+          kind: 'PATTERN',
+          limit: null,
+          limitData: null,
+          tolerance: 0,
+          silent: scheduleBody(r.silent),
+          standby: scheduleBody(r.standby),
+          valid: scheduleBody(r.valid),
+          pattern,
+        })
+        continue
+      }
       let limit: number | null = null
       if (r.kind === 'STATIC') {
         const n = num(r.limit, locale)
@@ -634,6 +697,32 @@ export function checkRow(form: RowForm, changes: { limits: boolean; alarms: bool
   }
 
   return { problems, body: Object.keys(problems).length ? null : body }
+}
+
+/** Pattern settings of a rule as the server checks them; problems under `<prefix>pattern…`. */
+export function patternBody(r: PatternFields, locale: string, prefix: string, problems: Record<string, Problem>): AlarmRulePattern {
+  const out: AlarmRulePattern = {
+    weeks: PATTERN_DEFAULTS.weeks,
+    sensitivity: (PATTERN_SENSITIVITIES as readonly string[]).includes(r.patternSensitivity) ? r.patternSensitivity : PATTERN_DEFAULTS.sensitivity,
+    slots: 0,
+    dailyPercent: 0,
+    excludeAcknowledged: r.patternExcludeAck,
+  }
+  const weeks = num(r.patternWeeks, locale)
+  if (weeks == null || Number.isNaN(weeks) || !Number.isInteger(weeks) || weeks < 1 || weeks > 52) problems[prefix + 'patternWeeks'] = { key: 'alarmSettings.problem.patternWeeks' }
+  else out.weeks = weeks
+  if (r.patternCurve) {
+    const slots = num(r.patternSlots, locale)
+    if (slots == null || Number.isNaN(slots) || !Number.isInteger(slots) || slots < 1 || slots > 96) problems[prefix + 'patternSlots'] = { key: 'alarmSettings.problem.patternSlots' }
+    else out.slots = slots
+  }
+  if (r.patternDaily) {
+    const percent = num(r.patternPercent, locale)
+    if (percent == null || Number.isNaN(percent) || !(percent > 0) || percent > 1000) problems[prefix + 'patternPercent'] = { key: 'alarmSettings.problem.patternPercent' }
+    else out.dailyPercent = percent
+  }
+  if (!r.patternCurve && !r.patternDaily) problems[prefix + 'patternChecks'] = { key: 'alarmSettings.problem.patternChecks' }
+  return out
 }
 
 /** The settings of an answer (save, 409), null if they are none. */

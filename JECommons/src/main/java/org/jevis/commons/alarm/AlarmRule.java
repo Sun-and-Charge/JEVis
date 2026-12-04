@@ -32,11 +32,11 @@ import java.util.function.Predicate;
 
 /**
  * One entry of a row's "Alarm Config" (docs/ALARMS-OUTAGE.md): a fixed limit (STATIC), a comparison row (DYNAMIC) or
- * a data outage rule (NO_DATA), each with its own silent, standby and validity times and an optional moving mean.
+ * a data outage rule (NO_DATA) or a learned pattern (PATTERN, {@link PatternCheck}), each with its own silent, standby and validity times and an optional moving mean.
  */
 public final class AlarmRule {
 
-    public enum Kind {STATIC, DYNAMIC, NO_DATA}
+    public enum Kind {STATIC, DYNAMIC, NO_DATA, PATTERN}
 
     private static final Logger logger = LogManager.getLogger(AlarmRule.class);
 
@@ -50,6 +50,7 @@ public final class AlarmRule {
     private double tolerance;
     private Integer noDataMinutes;
     private Integer averageMinutes;
+    private PatternCheck.Settings pattern;
     private Predicate<DateTime> silent;
     private Predicate<DateTime> standby;
     private Predicate<DateTime> valid;
@@ -64,6 +65,13 @@ public final class AlarmRule {
         r.limit = limit;
         r.operator = operator;
         r.tolerance = tolerance;
+        return r;
+    }
+
+    public static AlarmRule pattern(PatternCheck.Settings settings) {
+        AlarmRule r = new AlarmRule();
+        r.kind = Kind.PATTERN;
+        r.pattern = settings;
         return r;
     }
 
@@ -120,7 +128,11 @@ public final class AlarmRule {
         AlarmRule r = new AlarmRule();
         r.id = e.getId();
         r.name = e.getName();
-        if (notBlank(e.getNoData())) {
+        if (e.getPattern() != null) {
+            r.kind = Kind.PATTERN;
+            r.pattern = settings(e.getPattern());
+            r.valid = schedule(e.getValidTime());
+        } else if (notBlank(e.getNoData())) {
             r.kind = Kind.NO_DATA;
             r.noDataMinutes = (int) Math.round(Double.parseDouble(e.getNoData().trim()));
             if (r.noDataMinutes <= 0) return null;
@@ -133,7 +145,7 @@ public final class AlarmRule {
         } else {
             return null;
         }
-        if (r.kind != Kind.NO_DATA) {
+        if (r.kind == Kind.STATIC || r.kind == Kind.DYNAMIC) {
             if (!notBlank(e.getOperator())) return null;
             r.operator = AlarmConstants.Operator.parse(e.getOperator());
             if (r.operator == null) return null;
@@ -147,6 +159,20 @@ public final class AlarmRule {
         r.silent = schedule(e.getSilentTime());
         r.standby = schedule(e.getStandbyTime());
         return r;
+    }
+
+    /** the stored settings with the defaults for missing values */
+    public static PatternCheck.Settings settings(org.jevis.commons.json.JsonAlarmPattern json) {
+        PatternCheck.Settings s = new PatternCheck.Settings();
+        if (json == null) return s;
+        if (json.getWeeks() != null && json.getWeeks() > 0) s.weeks = json.getWeeks();
+        s.sensitivity = ExpectedProfile.Sensitivity.parse(json.getSensitivity());
+        if (json.getSlots() != null && json.getSlots() >= 0) s.slots = json.getSlots();
+        if (json.getDailyPercent() != null) s.dailyPercent = json.getDailyPercent() > 0 ? json.getDailyPercent() : null;
+        s.excludeAcknowledged = Boolean.TRUE.equals(json.getExcludeAcknowledged());
+        /* with fewer learning weeks than the minimum the rule would never leave "learning" */
+        s.minHistoryWeeks = Math.min(PatternCheck.MIN_HISTORY_WEEKS, s.weeks);
+        return s;
     }
 
     private static Predicate<DateTime> schedule(JsonScheduler json) throws Exception {
@@ -214,6 +240,10 @@ public final class AlarmRule {
 
     public Integer getNoDataMinutes() {
         return noDataMinutes;
+    }
+
+    public PatternCheck.Settings getPattern() {
+        return pattern;
     }
 
     public Integer getAverageMinutes() {

@@ -156,6 +156,72 @@ public class ResourceWebAnalysis {
         }
     }
 
+    /**
+     * Expected band ("Erwartungsbereich") of one row: body as {@code /data} plus {@code row} (the row key);
+     * docs/WEB-API.md "Anomaly detection".
+     */
+    @POST
+    @Path("{id}/expected")
+    @Consumes(MediaType.APPLICATION_JSON)
+    @Produces(MediaType.APPLICATION_JSON)
+    public Response expected(@Context HttpHeaders httpHeaders, @PathParam("id") long id, String body) {
+        EvaluationSettings settings;
+        String key;
+        try {
+            settings = parseSettings(body);
+            JsonNode root = body == null || body.trim().isEmpty() ? null : MAPPER.readTree(body);
+            key = root != null ? text(root, "row") : null;
+            if (key == null || key.trim().isEmpty()) throw new IllegalArgumentException("row expected");
+        } catch (IllegalArgumentException ex) {
+            return Response.status(Response.Status.BAD_REQUEST).entity(ex.getMessage()).type(MediaType.TEXT_PLAIN).build();
+        } catch (Exception ex) {
+            return Response.status(Response.Status.BAD_REQUEST).entity("Invalid JSON").type(MediaType.TEXT_PLAIN).build();
+        }
+
+        SQLDataSource sql = null;
+        try {
+            sql = new SQLDataSource(httpHeaders::getRequestHeader);
+            LocalDataSource ds = new LocalDataSource(sql);
+            JEVisObject analysis = findAnalysis(ds, id);
+            if (analysis == null) return notFound();
+            AnalysisDefinition definition = new AnalysisReader().read(analysis);
+            AnalysisEvaluator evaluator = new AnalysisEvaluator(ds);
+            org.jevis.commons.chart.ExpectedBand.Result band = evaluator.expectedBand(definition, key,
+                    evaluator.resolveTimeFrame(analysis, settings), settings);
+            if (band == null) {
+                return Response.status(Response.Status.NOT_FOUND).entity("Row not found").type(MediaType.TEXT_PLAIN).build();
+            }
+            return json(expectedJson(key, band));
+        } catch (AuthenticationException ex) {
+            return Response.status(Response.Status.UNAUTHORIZED).entity(ex.getMessage()).build();
+        } catch (Exception ex) {
+            logger.error("Could not compute the expected band of analysis {}", id, ex);
+            return Response.serverError().build();
+        } finally {
+            Config.CloseDS(sql);
+        }
+    }
+
+    static Map<String, Object> expectedJson(String key, org.jevis.commons.chart.ExpectedBand.Result band) {
+        Map<String, Object> json = new java.util.LinkedHashMap<>();
+        json.put("row", key);
+        json.put("status", band.status.name());
+        json.put("learning", band.learning);
+        json.put("fromRule", band.fromRule);
+        if (band.settings != null) {
+            Map<String, Object> settings = new java.util.LinkedHashMap<>();
+            settings.put("weeks", band.settings.weeks);
+            settings.put("sensitivity", band.settings.sensitivity.name());
+            json.put("settings", settings);
+        }
+        List<Object[]> points = new ArrayList<>();
+        for (org.jevis.commons.alarm.PatternCheck.BandPoint p : band.points) {
+            points.add(new Object[]{p.ts.getMillis(), p.expected, p.lower, p.upper, p.value});
+        }
+        json.put("points", points);
+        return json;
+    }
+
     private static JEVisObject findAnalysis(LocalDataSource ds, long id) throws Exception {
         JEVisObject object = ds.getObject(id);
         if (object == null || !ResourceWebNavigation.CLASS_ANALYSIS.equals(object.getJEVisClassName())) return null;

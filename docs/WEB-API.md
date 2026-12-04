@@ -2527,6 +2527,41 @@ today; the web writes them in the Control Center's formats. Rules of E1–E8 (se
     configuration, not with the step's `typeOfSubstituteValue`; the web reads and writes that key like the CC
     `LimitEditor` (no effect on processing today).
 
+### Anomaly detection: rule "Erwartungswert" and expected band (tender point 10, decided 2026-12-03)
+
+Rule semantics in docs/ALARMS-OUTAGE.md "Learned pattern".
+
+- `GET /web/rows/{rowId}/alarm-settings`: rules carry `kind: "PATTERN"` and `pattern: { weeks, sensitivity:
+  "LOW"|"MEDIUM"|"HIGH", slots, dailyPercent, excludeAcknowledged }` with the defaults filled in (`dailyPercent` 0 =
+  daily check off, `slots` 0 = curve check off); other rules have `pattern: null`. A pattern rule is always `complete`.
+- `PUT /web/rows/{rowId}/alarm-settings`: a rule `{ kind: "PATTERN", pattern?: {…} }`; only the sent pattern fields
+  are stored (`weeks` 1–52 whole, `slots` 0–96 whole, `dailyPercent` 0–1000, `excludeAcknowledged` boolean; curve and
+  daily check not both off), `400` otherwise. `limit`, `limitData`, `operator`, `average`, `noData` are dropped; `valid`,
+  `silent`, `standby`, `tolerance` as for other rules (tolerance is not used). New pattern rules get id 3 if free and
+  the name "Erwartungswert". Switching a pattern rule to another kind removes `pattern`.
+- Alarm lists: new types `PATTERN` ("Erwartungswert (Verlauf)") and `PATTERN_DAY` ("Erwartungswert (Tagessumme)").
+- `POST /web/analyses/{id}/expected` — body as `POST /web/analyses/{id}/data` plus `row` (row key) →
+  `{ row, status: "OK"|"NO_DATA"|"NO_PERMISSION"|"ERROR", learning, fromRule, settings: { weeks, sensitivity },
+  points: [[millis, expected, lower, upper, value], …] }` for the shown time stamps of the row (same aggregation,
+  manipulation and unit as `/data`); `404` for an unknown row key. Not available for the unsaved preview. Day types
+  and time of day always in the site's time zone (as JEAlarm).
+  `value` is the shown value (null if none); the charts mark values above `upper` or below `lower` with a red
+  point (web app and CC, added 2026-12-04).
+- `GET /web/rows/{rowId}/expected?from=<ISO>&to=<ISO>&timeZone=<optional>` → the same answer for the stored values of
+  one row (no aggregation), at most 93 days; read right on the row, `404` otherwise. Used by the alarm detail.
+
+Web app:
+- Row alarm settings: kind "Erwartungswert" next to fester Wert / Vergleichsreihe / Datenausfall with learning weeks,
+  sensitivity (niedrig/mittel/hoch), "Verlauf prüfen" (values in a row), "Tagessumme prüfen" (± %), "Bestätigte
+  Alarme nicht lernen"; explanation text; silent/standby/validity as for the others.
+- Analysis: per row (legend/row menu) "Erwartungsbereich anzeigen": expected line (dashed) and band (light fill in the
+  row colour) behind the values; hint "lernt noch" or "zu wenig Verlauf" when there is no band; not saved with the
+  analysis (view option).
+- Alarm list: for PATTERN/PATTERN_DAY alarms the detail shows the row with its band for the day of the alarm.
+
+Control Center: alarm editor of a row gets the same kind and fields; the analysis gets "Erwartungsbereich anzeigen"
+per row (row context menu / legend), computed with `ExpectedBand` through the web service data source.
+
 ## Administration, stage E10 (decided 2026-11-27)
 
 Administration in the web app instead of the Control Center "Konfiguration": E10.0 security fixes, E10.1 users,

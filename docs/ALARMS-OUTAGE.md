@@ -33,6 +33,41 @@ Compatibility: Control Centers before this change reject unknown keys; a row usi
 the web app or the new Control Center. Rows without them stay as they were. `JsonAlarmConfig` and `JsonAlarm` ignore
 unknown keys from now on.
 
+## Learned pattern ("Erwartungswert", tender point 10, user decisions 2026-12-03)
+
+Rule kind PATTERN: the rule holds a `pattern` object instead of `limit`/`limitData`/`operator`. JEAlarm learns the
+usual curve of the row from its own history and alarms when the values leave it. Nothing is stored or trained: the
+expected values are computed from the history at every check (`ExpectedProfile`, `PatternCheck` in
+`org.jevis.commons.alarm`), so corrections and recalculations count immediately.
+
+| `pattern` key | Default | Meaning |
+|---|---|---|
+| `weeks` | 4 | learning weeks before the start (Monday 00:00 local) of the checked week |
+| `sensitivity` | MEDIUM | LOW / MEDIUM / HIGH: band = median ± max(k × 1.4826 × MAD, r × median, 2 % of the largest median of the profile) with k = 4.5 / 3.5 / 2.5 and r = 20 / 10 / 5 %; the lower limit stays at 0 if no reference value of the slot was negative |
+| `slots` | 4 | curve check: so many values in a row above (or below) the band give one alarm; 0 = off |
+| `dailyPercent` | 25 | daily total check: allowed deviation of a completed day's sum from the sum of its expected values; 0 = off |
+| `excludeAcknowledged` | false | days with an alarm of the row up to the last acknowledgement of the configuration are not learned from |
+
+- **Profile:** per day type (working day, Saturday, Sunday/holiday; holidays of the site calendar,
+  `HolidayCalendar.forObject`) and local time of day (site time zone). A slot needs at least 3 reference values,
+  otherwise it is not checked.
+- **Learning:** while the history before a week covers less than 4 weeks (or `weeks`, if smaller), the rule checks
+  nothing; JEAlarm logs "still learning".
+- **Curve alarm** (type `PATTERN`): one alarm per run of values outside the band, at the value that completes the run
+  (operator `>`/`<`, set value = band limit); a run that already alarmed in an earlier JEAlarm run does not alarm again.
+  At most one curve alarm per row and local day (decided 2026-12-03: a level change such as the start of the heating
+  season would otherwise alarm many times a day for weeks); a run completed earlier that day, also in an earlier JEAlarm
+  run, blocks the later ones. A run dropped by standby time does not count.
+  Silent, standby and validity times apply as for the other rules.
+- **Daily total alarm** (type `PATTERN_DAY`): days with at least 90 % of their expected values whose sum deviates by
+  more than `dailyPercent`; the alarm sits on the day's last value (JEAlarm continues after the last alarm, so the day
+  is not checked again). Silent/standby/validity times do not apply to the total.
+- **Charts:** the band of the same computation is shown in the web analysis and the Control Center analysis
+  ("Erwartungsbereich", `ExpectedBand` in `org.jevis.commons.chart`): the row is loaded with the chart's aggregation
+  over the learning weeks before the shown period, so hourly or daily views get their own matching band; with a
+  PATTERN rule on the row (or its clean data) its weeks and sensitivity are used.
+- Later (decided): adjustment to the outside temperature for heat and gas.
+
 ## Data outage
 
 Checked in every JEAlarm run, independent of the alarm period, for the rows of the configuration with a `noData` rule

@@ -2,6 +2,7 @@
  * Copyright (C) 2026 Sun and Charge Germany GmbH */
 import type { EChartsOption } from 'echarts'
 import { escapeHtml, formatDate, formatDateTime, formatMonth, formatNumber, formatValue } from './format'
+import { expectedSeries, type BandPoint } from './expected'
 import { buildHeatMap, colorScale } from './heatmap'
 import type { LimitLine } from '../api/analysis'
 import { lastValue, numericSamples, rowTotal, type ChartView, type RowView, type XyType } from './model'
@@ -21,6 +22,8 @@ export interface OptionContext {
     note?: string
     /** "Modell" (modelled values of a regression chart) */
     model?: string
+    /** "Erwartet" (tooltip of the expected band) */
+    expected?: string
   }
   /** name of a note tag id (default: the id) */
   tagName?: (id: string) => string
@@ -28,6 +31,8 @@ export interface OptionContext {
   noteClicks?: boolean
   /** load duration curve: the values are sorted (manipulation SORTED_MIN/MAX), the x axis shows hours instead of dates */
   duration?: { label: string }
+  /** expected bands per row key (view option of a saved analysis, charts with a time axis) */
+  bands?: Record<string, BandPoint[]>
 }
 
 /**
@@ -97,6 +102,15 @@ function valueLine(row: RowView, value: unknown, note: string | null, ctx: Optio
   const unit = row.unit ? ' ' + escapeHtml(row.unit) : ''
   const noteText = note ? `<div style="color:${MUTED};margin-left:14px">${escapeHtml(note)}</div>` : ''
   return `<div>${marker}${escapeHtml(row.name)}: <b>${escapeHtml(v)}</b>${unit}</div>${noteText}`
+}
+
+/** Tooltip line of the expected band: "Erwartet: 12,3 kWh (10,1 – 14,5)". */
+function expectedLine(row: RowView, value: unknown[] | undefined, ctx: OptionContext): string {
+  const [, expected, lower, upper] = value ?? []
+  if (typeof expected !== 'number') return ''
+  const f = (v: unknown) => (typeof v === 'number' ? escapeHtml(formatValue(v, ctx.locale, row.decimals)) : '')
+  const unit = row.unit ? ' ' + escapeHtml(row.unit) : ''
+  return `<div style="color:${MUTED};margin-left:14px">${escapeHtml(ctx.labels.expected ?? 'Expected')}: <b>${f(expected)}</b>${unit} (${f(lower)} – ${f(upper)})</div>`
 }
 
 interface TooltipParam {
@@ -282,6 +296,17 @@ export function xyOption(chart: ChartView, ctx: OptionContext): EChartsOption {
     }
   })
   series.push(...limits.series)
+  /* expected bands (behind the values); the dashed expected line shows its band in the tooltip */
+  const bandRows = new Map<number, RowView>()
+  if (!duration && ctx.bands) {
+    for (const row of rows) {
+      const points = ctx.bands[row.key]
+      if (!points?.length) continue
+      const added = expectedSeries(row, points)
+      series.push(...added)
+      bandRows.set(series.length - 1, row)
+    }
+  }
   const byIndex = rows
   return {
     animation: false,
@@ -319,6 +344,8 @@ export function xyOption(chart: ChartView, ctx: OptionContext): EChartsOption {
         const first = params[0].value as unknown[] | undefined
         const ts = Number(params[0].axisValue ?? first?.[0])
         const lines = params.map((p) => {
+          const bandRow = bandRows.get(p.seriesIndex ?? -1)
+          if (bandRow) return expectedLine(bandRow, p.value as unknown[] | undefined, ctx)
           const row = byIndex[p.seriesIndex ?? -1]
           const value = p.value as unknown[] | undefined
           return row ? valueLine(row, value?.[1], (value?.[2] as string | null) ?? null, ctx, markerOf(p)) : ''
@@ -604,7 +631,7 @@ export function regressionOption(chart: ChartView, ctx: OptionContext): EChartsO
       samples: result.fit.points.map(([t, , modelled]) => [t, modelled, null]),
     })
   }
-  const option = xyOption({ ...chart, rows, limitLines: [] }, { ...ctx, noteClicks: false })
+  const option = xyOption({ ...chart, rows, limitLines: [] }, { ...ctx, noteClicks: false, bands: undefined })
   const series = option.series as Record<string, unknown>[]
   if (series[1]) series[1].lineStyle = { width: 2, type: 'dashed' }
   return option

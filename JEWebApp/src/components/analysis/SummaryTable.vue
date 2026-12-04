@@ -4,12 +4,15 @@ import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { formatNumber } from '../../analysis/format'
 import type { ChartView, RowView } from '../../analysis/model'
+import { rowOffersBand } from '../../analysis/expected'
 import { stateText, type OptionContext } from '../../analysis/options'
 
-const props = defineProps<{ chart: ChartView; ctx: OptionContext }>()
-/* E1: note / manual value for a row (the view opens the dialog) */
-const emit = defineEmits<{ addNote: [row: RowView]; entry: [row: RowView] }>()
-const hasActions = computed(() => props.chart.rows.some((r) => r.canEnter || (r.canAddNote && props.chart.kind === 'xy')))
+/* `bandable`: the chart offers the expected band per row; `banded`: row keys whose band is switched on */
+const props = defineProps<{ chart: ChartView; ctx: OptionContext; bandable?: boolean; banded?: readonly string[] }>()
+/* E1: note / manual value for a row (the view opens the dialog); expected band on / off */
+const emit = defineEmits<{ addNote: [row: RowView]; entry: [row: RowView]; band: [row: RowView] }>()
+const canBand = (row: RowView) => props.bandable === true && rowOffersBand(row)
+const hasActions = computed(() => props.chart.rows.some((r) => r.canEnter || (r.canAddNote && props.chart.kind === 'xy') || canBand(r)))
 const { t, locale } = useI18n()
 
 const hasSum = computed(() => props.chart.rows.some((r) => r.stats?.sum != null))
@@ -48,6 +51,18 @@ const hasSum = computed(() => props.chart.rows.some((r) => r.stats?.sum != null)
             <span role="group" class="row-actions" :aria-label="t('noteEdit.actionsFor', { name: row.name })">
               <button v-if="row.canAddNote && chart.kind === 'xy'" type="button" class="act row-note" :aria-label="t('noteEdit.addHere') + ': ' + row.name" @click="emit('addNote', row)">
                 {{ t('noteEdit.addHere') }}
+              </button>
+              <button
+                v-if="canBand(row)"
+                type="button"
+                class="act row-band"
+                :class="{ on: banded?.includes(row.key) }"
+                :aria-pressed="banded?.includes(row.key) ? 'true' : 'false'"
+                :aria-label="t('analysis.band.actionLabel', { name: row.name })"
+                :title="t('analysis.band.actionLabel', { name: row.name })"
+                @click="emit('band', row)"
+              >
+                {{ t('analysis.band.action') }}
               </button>
               <button v-if="row.canEnter" type="button" class="act row-entry" :aria-label="t('entry.actionLabel', { name: row.name })" @click="emit('entry', row)">
                 {{ t('entry.action') }}
@@ -148,6 +163,12 @@ td.state.error {
 }
 
 .act:hover {
+  border-color: var(--blueberry);
+}
+
+.act.on {
+  color: var(--surface);
+  background: var(--blueberry);
   border-color: var(--blueberry);
 }
 

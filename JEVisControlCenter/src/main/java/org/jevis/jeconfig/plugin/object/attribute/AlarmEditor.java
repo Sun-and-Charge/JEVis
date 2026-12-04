@@ -274,11 +274,21 @@ public class AlarmEditor implements AttributeEditor {
             fillTab(tab, outage);
             tabPane.getSelectionModel().select(tab);
         });
+        /* learned pattern "Erwartungswert" (docs/ALARMS-OUTAGE.md): the usual curve of the row from its history */
+        Button addPattern = new Button(org.jevis.jeconfig.application.navigation.PluginSidebar.text("plugin.alarmeditor.pattern", "Erwartungswert", "Expected value"), JEConfig.getSVGImage(Icon.PLUS, 14, 14));
+        addPattern.setOnAction(event -> {
+            JsonAlarmConfig pattern = PatternRuleSettings.newRule(_listConfig, org.jevis.jeconfig.application.navigation.PluginSidebar.text("plugin.alarmeditor.pattern", "Erwartungswert", "Expected value"));
+            _listConfig.add(pattern);
+            Tab tab = new Tab(pattern.getName());
+            tabPane.getTabs().add(tab);
+            fillTab(tab, pattern);
+            tabPane.getSelectionModel().select(tab);
+        });
         /* R16: the rules shown here to other rows (added to their rules, or instead of them) */
         Button copyRules = new Button(org.jevis.jeconfig.application.navigation.PluginSidebar.text("plugin.alarmeditor.copy", "Auf andere Datenreihen übertragen …", "Copy to other data rows …"), JEConfig.getSVGImage(Icon.COPY, 14, 14));
         copyRules.disableProperty().bind(javafx.beans.binding.Bindings.isEmpty(tabPane.getTabs()));
         copyRules.setOnAction(event -> chooseCopyTargets());
-        HBox ruleButtons = new HBox(6, addStatic, addDynamic, addOutage, removeRule, copyRules);
+        FlowPane ruleButtons = new FlowPane(6, 6, addStatic, addDynamic, addOutage, addPattern, removeRule, copyRules);
 
         /* J25.5: "Speichern" in Sun, no default button (Enter in a field must not save), "Abbrechen" */
         ButtonType okType = dialog.addFormPrimary(org.jevis.jeconfig.application.navigation.PluginSidebar.text("dialog.ui.save", "Speichern", "Save"));
@@ -292,6 +302,20 @@ public class AlarmEditor implements AttributeEditor {
         VBox.setVgrow(tabPane, Priority.ALWAYS);
         dialog.getDialogPane().setContent(vBox);
 
+        /* pattern rules: the same limits as the web service; a filter, so that the dialog stays open */
+        okButton.addEventFilter(javafx.event.ActionEvent.ACTION, event -> {
+            for (JsonAlarmConfig rule : _listConfig) {
+                if (rule.getPattern() == null) continue;
+                String[] problem = PatternRuleSettings.of(rule.getPattern()).problem();
+                if (problem != null) {
+                    event.consume();
+                    org.jevis.jeconfig.application.ui.SucDialog.result(rule.getName(),
+                            "de".equals(I18n.getInstance().getLocale().getLanguage()) ? problem[0] : problem[1],
+                            org.jevis.jeconfig.application.ui.SucDialog.Size.M).open();
+                    return;
+                }
+            }
+        });
         okButton.setOnAction(event -> {
             try {
                 _newSample = _attribute.buildSample(new DateTime(), _listConfig.toString());
@@ -504,8 +528,9 @@ public class AlarmEditor implements AttributeEditor {
         return String.valueOf(max + 1);
     }
 
-    /** kind of a rule as JEAlarm reads it: outage, comparison row, fixed limit; without either by id (1 = row) */
+    /** kind of a rule as JEAlarm reads it: learned pattern, outage, comparison row, fixed limit; without either by id (1 = row) */
     static String kindOf(JsonAlarmConfig config) {
+        if (config.getPattern() != null) return "PATTERN";
         if (config.getNoData() != null && !config.getNoData().trim().isEmpty()) return "NO_DATA";
         if (config.getLimitData() != null && !config.getLimitData().trim().isEmpty()) return "DYNAMIC";
         if (config.getLimit() != null && !config.getLimit().trim().isEmpty()) return "STATIC";
@@ -735,6 +760,10 @@ public class AlarmEditor implements AttributeEditor {
          * Create layout
          */
         int row = 0;
+        if ("PATTERN".equals(kind)) {
+            fillPatternTab(tab, config, gridPane, silentTimeLabel, silentTime, standbyLabel, standbyTime);
+            return;
+        }
         if ("NO_DATA".equals(kind)) {
             /* data outage: minutes without a new raw value, no operator, tolerance, mean or validity time */
             Label noDataLabel = new Label(org.jevis.jeconfig.application.navigation.PluginSidebar.text("plugin.alarmeditor.nodata", "Keine neuen Werte seit (Minuten)", "No new values for (minutes)"));
@@ -833,6 +862,210 @@ public class AlarmEditor implements AttributeEditor {
         gridPane.add(validTime.getEditor(), 1, row);
 
         tab.setContent(fitted(gridPane));
+    }
+
+    private static String text(String key, String german, String english) {
+        return org.jevis.jeconfig.application.navigation.PluginSidebar.text(key, german, english);
+    }
+
+    /**
+     * Rule "Erwartungswert" (learned pattern, docs/ALARMS-OUTAGE.md): learning weeks, sensitivity, curve and daily
+     * total check, acknowledged alarms; silent, standby and validity time as for the other rules. The pattern is only
+     * written when a field is changed, so an unchanged rule is saved as it was read.
+     */
+    private void fillPatternTab(Tab tab, JsonAlarmConfig config, GridPane gridPane, Label silentTimeLabel, ScheduleEditor silentTime,
+                                Label standbyLabel, ScheduleEditor standbyTime) {
+        PatternRuleSettings model = PatternRuleSettings.of(config.getPattern());
+        Runnable store = () -> PatternRuleSettings.applyTo(config, model.toJson());
+        int row = 0;
+
+        Label kindLabel = new Label(text("plugin.alarmeditor.kind", "Art", "Kind"));
+        Label kindValue = new Label(text("plugin.alarmeditor.pattern", "Erwartungswert", "Expected value") + " – "
+                + text("plugin.alarmeditor.kind.pattern", "gelernter üblicher Verlauf der Datenreihe", "learned usual curve of the data row"));
+        kindValue.setStyle("-fx-font-weight: bold;");
+        gridPane.add(kindLabel, 0, row);
+        gridPane.add(kindValue, 1, row, 2, 1);
+        row++;
+
+        Label hint = new Label(text("plugin.alarmeditor.pattern.hint",
+                "JEAlarm lernt aus dem Verlauf der letzten Wochen, welche Werte zu Wochentag (Werktag, Samstag, Sonn- und Feiertag) und Uhrzeit üblich sind, und meldet Werte außerhalb dieses Erwartungsbereichs. Solange weniger als 4 Wochen Verlauf vorliegen, wird nichts geprüft.",
+                "JEAlarm learns from the last weeks which values are usual for the type of day (working day, Saturday, Sunday and holiday) and the time of day, and reports values outside this expected band. Nothing is checked while there are less than 4 weeks of history."));
+        hint.setWrapText(true);
+        hint.setMaxWidth(560);
+        gridPane.add(hint, 0, row, 3, 1);
+        row++;
+
+        Label weeksLabel = new Label(text("plugin.alarmeditor.pattern.weeks", "Lernzeitraum", "Learning period"));
+        Spinner<Integer> weeks = intSpinner(PatternRuleSettings.MIN_WEEKS, PatternRuleSettings.MAX_WEEKS, model.weeks);
+        weeks.valueProperty().addListener((o, a, b) -> {
+            if (b == null) return;
+            model.weeks = b;
+            store.run();
+        });
+        gridPane.add(weeksLabel, 0, row);
+        gridPane.add(weeks, 1, row);
+        gridPane.add(new Label(text("plugin.alarmeditor.pattern.weeks.unit", "Wochen", "weeks")), 2, row);
+        row++;
+
+        Label sensitivityLabel = new Label(text("plugin.alarmeditor.pattern.sensitivity", "Empfindlichkeit", "Sensitivity"));
+        ComboBox<org.jevis.commons.alarm.ExpectedProfile.Sensitivity> sensitivity = new ComboBox<>(FXCollections.observableArrayList(org.jevis.commons.alarm.ExpectedProfile.Sensitivity.values()));
+        Callback<ListView<org.jevis.commons.alarm.ExpectedProfile.Sensitivity>, ListCell<org.jevis.commons.alarm.ExpectedProfile.Sensitivity>> sensitivityCells = list -> new ListCell<org.jevis.commons.alarm.ExpectedProfile.Sensitivity>() {
+            @Override
+            protected void updateItem(org.jevis.commons.alarm.ExpectedProfile.Sensitivity item, boolean empty) {
+                super.updateItem(item, empty);
+                setText(empty || item == null ? "" : sensitivityName(item));
+            }
+        };
+        sensitivity.setCellFactory(sensitivityCells);
+        sensitivity.setButtonCell(sensitivityCells.call(null));
+        sensitivity.getSelectionModel().select(model.sensitivity);
+        sensitivity.valueProperty().addListener((o, a, b) -> {
+            if (b == null) return;
+            model.sensitivity = b;
+            store.run();
+        });
+        gridPane.add(sensitivityLabel, 0, row);
+        gridPane.add(sensitivity, 1, row);
+        row++;
+
+        Separator separator1 = new Separator();
+        separator1.setPadding(new Insets(4));
+        gridPane.add(separator1, 0, row, 3, 1);
+        row++;
+
+        CheckBox curve = new CheckBox(text("plugin.alarmeditor.pattern.curve", "Verlauf prüfen", "Check the curve"));
+        curve.setSelected(model.curve);
+        Label slotsLabel = new Label(text("plugin.alarmeditor.pattern.slots", "Werte in Folge", "Values in a row"));
+        Spinner<Integer> slots = intSpinner(PatternRuleSettings.MIN_SLOTS, PatternRuleSettings.MAX_SLOTS, model.slots);
+        slots.disableProperty().bind(curve.selectedProperty().not());
+        slotsLabel.disableProperty().bind(curve.selectedProperty().not());
+        slots.valueProperty().addListener((o, a, b) -> {
+            if (b == null) return;
+            model.slots = b;
+            store.run();
+        });
+        gridPane.add(curve, 0, row, 3, 1);
+        row++;
+        gridPane.add(slotsLabel, 0, row);
+        gridPane.add(slots, 1, row);
+        row++;
+        Label curveHint = new Label(text("plugin.alarmeditor.pattern.curve.hint",
+                "So viele Werte nacheinander über oder unter dem Erwartungsbereich ergeben einen Alarm.",
+                "So many values in a row above or below the expected band give one alarm."));
+        curveHint.setWrapText(true);
+        curveHint.setMaxWidth(560);
+        curveHint.getStyleClass().add("suc-hint");
+        gridPane.add(curveHint, 0, row, 3, 1);
+        row++;
+
+        CheckBox daily = new CheckBox(text("plugin.alarmeditor.pattern.daily", "Tagessumme prüfen", "Check the daily total"));
+        daily.setSelected(model.daily);
+        Label percentLabel = new Label(text("plugin.alarmeditor.pattern.percent", "Abweichung ±", "Deviation ±"));
+        Spinner<Double> percent = new Spinner<>(new SpinnerValueFactory.DoubleSpinnerValueFactory(PatternRuleSettings.MIN_PERCENT,
+                PatternRuleSettings.MAX_PERCENT, model.dailyPercent, 5));
+        percent.setEditable(true);
+        commitTyped(percent, value -> {
+            double parsed = Double.parseDouble(value.trim().replace(',', '.'));
+            return parsed >= PatternRuleSettings.MIN_PERCENT && parsed <= PatternRuleSettings.MAX_PERCENT ? parsed : null;
+        });
+        percent.disableProperty().bind(daily.selectedProperty().not());
+        percentLabel.disableProperty().bind(daily.selectedProperty().not());
+        percent.valueProperty().addListener((o, a, b) -> {
+            if (b == null) return;
+            model.dailyPercent = b;
+            store.run();
+        });
+        gridPane.add(daily, 0, row, 3, 1);
+        row++;
+        gridPane.add(percentLabel, 0, row);
+        gridPane.add(percent, 1, row);
+        gridPane.add(new Label("%"), 2, row);
+        row++;
+
+        /* not both checks off: the last switched on check cannot be switched off */
+        curve.disableProperty().bind(curve.selectedProperty().and(daily.selectedProperty().not()));
+        daily.disableProperty().bind(daily.selectedProperty().and(curve.selectedProperty().not()));
+        curve.selectedProperty().addListener((o, a, b) -> {
+            model.curve = b;
+            store.run();
+        });
+        daily.selectedProperty().addListener((o, a, b) -> {
+            model.daily = b;
+            store.run();
+        });
+
+        CheckBox acknowledged = new CheckBox(text("plugin.alarmeditor.pattern.acknowledged", "Bestätigte Alarme nicht lernen", "Do not learn from acknowledged alarms"));
+        acknowledged.setSelected(model.excludeAcknowledged);
+        acknowledged.setTooltip(new Tooltip(text("plugin.alarmeditor.pattern.acknowledged.hint",
+                "Tage mit einem bestätigten Alarm der Datenreihe zählen nicht zum gelernten Verlauf.",
+                "Days with an acknowledged alarm of the row are not learned from.")));
+        acknowledged.selectedProperty().addListener((o, a, b) -> {
+            model.excludeAcknowledged = b;
+            store.run();
+        });
+        gridPane.add(acknowledged, 0, row, 3, 1);
+        row++;
+
+        Separator separator2 = new Separator();
+        separator2.setPadding(new Insets(4));
+        gridPane.add(separator2, 0, row, 3, 1);
+        row++;
+        gridPane.add(silentTimeLabel, 0, row);
+        gridPane.add(silentTime.getEditor(), 1, row);
+        row++;
+        gridPane.add(standbyLabel, 0, row);
+        gridPane.add(standbyTime.getEditor(), 1, row);
+        row++;
+        Label validLabel = new Label(text("plugin.alarmeditor.valid", "Gilt nur zu", "Applies only at"));
+        ScheduleEditor validTime = config.getValidTime() != null ? new ScheduleEditor(config.getValidTime()) : new ScheduleEditor();
+        validTime.getValueChangedProperty().addListener((o, a, b) -> {
+            JsonScheduler value = validTime.getInputValue();
+            config.setValidTime(value != null && value.getRules() != null && !value.getRules().isEmpty() ? value : null);
+        });
+        gridPane.add(validLabel, 0, row);
+        gridPane.add(validTime.getEditor(), 1, row);
+
+        tab.setContent(fitted(gridPane));
+    }
+
+    static String sensitivityName(org.jevis.commons.alarm.ExpectedProfile.Sensitivity sensitivity) {
+        switch (sensitivity) {
+            case LOW:
+                return text("plugin.alarmeditor.pattern.sensitivity.low", "niedrig (breiter Bereich)", "low (wide band)");
+            case HIGH:
+                return text("plugin.alarmeditor.pattern.sensitivity.high", "hoch (enger Bereich)", "high (narrow band)");
+            case MEDIUM:
+            default:
+                return text("plugin.alarmeditor.pattern.sensitivity.medium", "mittel", "medium");
+        }
+    }
+
+    private static Spinner<Integer> intSpinner(int min, int max, int value) {
+        Spinner<Integer> spinner = new Spinner<>(min, max, Math.max(min, Math.min(max, value)));
+        spinner.setEditable(true);
+        commitTyped(spinner, text -> {
+            int parsed = Integer.parseInt(text.trim());
+            return parsed >= min && parsed <= max ? parsed : null;
+        });
+        return spinner;
+    }
+
+    /** a typed value counts without Enter when the field is left (the dialog is saved with the mouse); invalid input is reset */
+    private static <T> void commitTyped(Spinner<T> spinner, java.util.function.Function<String, T> parse) {
+        spinner.focusedProperty().addListener((o, a, focused) -> {
+            if (focused) return;
+            T value = null;
+            try {
+                value = parse.apply(spinner.getEditor().getText());
+            } catch (Exception e) {
+                /* not a number */
+            }
+            if (value != null) {
+                if (!value.equals(spinner.getValue())) spinner.getValueFactory().setValue(value);
+            } else {
+                spinner.getEditor().setText(spinner.getValueFactory().getConverter().toString(spinner.getValue()));
+            }
+        });
     }
 
     @Override

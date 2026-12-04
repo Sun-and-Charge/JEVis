@@ -606,6 +606,15 @@ public class AlarmProcess {
                     for (AlarmRule rule : cleanDataAlarm.getRules()) {
                         if (rule.getKind() == AlarmRule.Kind.NO_DATA) continue;
                         try {
+                            if (rule.getKind() == AlarmRule.Kind.PATTERN) {
+                                for (AlarmRuleEvaluator.Hit hit : patternHits(rule, cleanData, valueAtt, alarmLogAttribute, valueSamples, from)) {
+                                    JEVisSample alarmSample = new VirtualSample(hit.ts, (long) hit.logValue);
+                                    alarmLogs.add(alarmSample);
+                                    activeAlarms.add(new Alarm(cleanData, valueAtt, alarmSample, hit.ts, hit.value, hit.operator,
+                                            hit.setValue, hit.type, hit.logValue));
+                                }
+                                continue;
+                            }
                             List<AlarmRuleEvaluator.Point> points = new ArrayList<>();
                             if (rule.getAverageMinutes() != null) {
                                 addPoints(points, valueAtt.getSamples(from.minusMinutes(rule.getAverageMinutes()), from.minusMillis(1)));
@@ -639,6 +648,55 @@ public class AlarmProcess {
         return activeAlarms;
     }
 
+
+    /**
+     * Rule "Erwartungswert" (docs/ALARMS-OUTAGE.md): the values of the check plus the learning history before them,
+     * in the time zone and with the holidays of the row's site. With "excludeAcknowledged", days with an alarm of
+     * the row up to the last acknowledgement of the configuration are not learned from.
+     */
+    private List<AlarmRuleEvaluator.Hit> patternHits(AlarmRule rule, JEVisObject cleanData, JEVisAttribute valueAtt,
+                                                     JEVisAttribute alarmLogAttribute, List<JEVisSample> valueSamples,
+                                                     DateTime from) throws JEVisException {
+        DateTimeZone zone = CommonMethods.getTimeZone(cleanData);
+        DateTime historyStart = PatternCheck.historyStart(from, rule.getPattern(), zone);
+        List<AlarmRuleEvaluator.Point> points = new ArrayList<>();
+        addPoints(points, valueAtt.getSamples(historyStart, from.minusMillis(1)));
+        addPoints(points, valueSamples);
+        java.util.function.Predicate<DateTime> excluded = null;
+        if (rule.getPattern().excludeAcknowledged) {
+            excluded = acknowledgedDays(alarmLogAttribute, zone, historyStart, from);
+        }
+        PatternCheck.Result result = PatternCheck.evaluate(rule, points, from, end.plusMillis(1), zone,
+                org.jevis.commons.datetime.HolidayCalendar.forObject(cleanData), excluded);
+        if (result.learning) {
+            logger.info("Alarm rule '{}' of {}:{} is still learning (less than {} weeks of values)", rule.getName(),
+                    cleanData.getName(), cleanData.getID(), rule.getPattern().minHistoryWeeks);
+        }
+        return result.hits;
+    }
+
+    /** local days with an alarm log entry of the row up to the last acknowledgement of the configuration */
+    private java.util.function.Predicate<DateTime> acknowledgedDays(JEVisAttribute alarmLog, DateTimeZone zone,
+                                                                    DateTime from, DateTime to) {
+        Set<org.joda.time.LocalDate> days = new HashSet<>();
+        try {
+            JEVisAttribute checked = alarmConfiguration.getCheckedAttribute();
+            JEVisSample last = null;
+            if (checked != null) {
+                for (JEVisSample sample : checked.getAllSamples()) {
+                    if (Boolean.TRUE.equals(sample.getValueAsBoolean())) last = sample;
+                }
+            }
+            if (last == null || alarmLog == null) return ts -> false;
+            DateTime until = last.getTimestamp().isBefore(to) ? last.getTimestamp() : to;
+            for (JEVisSample sample : alarmLog.getSamples(from, until)) {
+                days.add(sample.getTimestamp().withZone(zone).toLocalDate());
+            }
+        } catch (Exception e) {
+            logger.error("Could not read the acknowledged alarms", e);
+        }
+        return ts -> days.contains(ts.withZone(zone).toLocalDate());
+    }
 
     private static void addPoints(List<AlarmRuleEvaluator.Point> points, List<JEVisSample> samples) {
         for (JEVisSample sample : samples) {
