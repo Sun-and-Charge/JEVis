@@ -34,8 +34,10 @@ public class JEVisFileWithSample {
     private static final Logger logger = LogManager.getLogger(JEVisFileWithSample.class);
     private final JEVisSample jeVisSample;
     private final JEVisSample xlsxSample;
+    private JEVisSample docxSample;
     private JEVisFile pdfFile;
     private JEVisFile xlsxFile;
+    private JEVisFile docxFile;
 
     public JEVisFileWithSample(JEVisSample jeVisSample, JEVisFile pdfFile, JEVisFile xlsxFile) {
         this.jeVisSample = jeVisSample;
@@ -68,6 +70,26 @@ public class JEVisFileWithSample {
             pdfFile = load(jeVisSample);
         }
         return pdfFile;
+    }
+
+    /**
+     * @param docxSample sample of the Word report (R04, Word template), may be {@code null}
+     * @return this
+     */
+    public JEVisFileWithSample withDocx(JEVisSample docxSample) {
+        this.docxSample = docxSample;
+        return this;
+    }
+
+    public boolean hasDocx() {
+        return docxSample != null || docxFile != null;
+    }
+
+    public synchronized JEVisFile getDocxFile() {
+        if (docxFile == null && docxSample != null) {
+            docxFile = load(docxSample);
+        }
+        return docxFile;
     }
 
     public synchronized JEVisFile getXlsxFile() {

@@ -72,6 +72,7 @@ public class Icon {
     public static final String VISIBILITY_OFF = "/icons/MaterialDesignSVG/outlined/visibility_off.svg";
 
     public static final String FILE_DOWNLOAD = "/icons/MaterialDesignSVG/outlined/file_download.svg";
+    public static final String REPORT_WORD = "/icons/MaterialDesignSVG/outlined/article.svg";
 
     public static final String PRINT = "/icons/MaterialDesignSVG/outlined/print.svg";
 

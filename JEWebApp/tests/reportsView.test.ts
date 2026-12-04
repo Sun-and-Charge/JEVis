@@ -10,7 +10,7 @@ import type { ReportFiles, ReportList } from '../src/api/reports'
 import { i18n } from '../src/i18n'
 import { useAuthStore } from '../src/stores/auth'
 import ReportsView from '../src/views/ReportsView.vue'
-import { monthlyFiles, report } from './fixtures/reports'
+import { monthlyFiles, output, report, reportFiles } from './fixtures/reports'
 
 const saveBlob = vi.hoisted(() => vi.fn())
 vi.mock('../src/iso/download', async (importOriginal) => ({ ...(await importOriginal<typeof import('../src/iso/download')>()), saveBlob }))
@@ -149,6 +149,26 @@ describe('reports view (mocked API)', () => {
     expect(w.text()).toContain('keine Excel-Datei')
     w.unmount()
     expect(revoked).toEqual(['blob:test/1', 'blob:test/2'])
+  })
+
+  it('offers the Word report only for outputs that have one', async () => {
+    const files = reportFiles(23801, [
+      { ...output('2026-11-01T06:00:12.000+01:00', 'Monatsbericht Energie_202610.pdf', '2026-11-01T06:00:11.000+01:00'), docx: '2026-11-01T06:00:11.500+01:00' },
+      output('2026-10-01T06:00:09.000+02:00', 'Monatsbericht Energie_202609.pdf'),
+    ])
+    const client = api(LIST, { 23801: files })
+    const { wrapper: w } = await mountView(client, { id: '23801' })
+    client.getBlob.mockClear()
+    const word = w.find('.rep-download[data-format="docx"]')
+    expect(word.text()).toBe('Word herunterladen')
+    await word.trigger('click')
+    await flushPromises()
+    expect(blobCalls(client.getBlob)).toEqual(['/web/reports/23801/file?format=docx&ts=2026-11-01T06%3A00%3A11.500%2B01%3A00'])
+    expect(saveBlob.mock.calls.at(-1)?.[1]).toBe('Monatsbericht Energie_202610.docx')
+    await w.find('.rep-output select').setValue('2026-10-01T06:00:09.000+02:00')
+    await flushPromises()
+    expect(w.find('.rep-download[data-format="docx"]').exists()).toBe(false)
+    w.unmount()
   })
 
   it('downloads PDF and Excel of the selected output with the right format and ts', async () => {
