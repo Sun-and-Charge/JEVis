@@ -110,7 +110,11 @@ public class MailRecipients {
         return resolve(ds, objects);
     }
 
-    static List<Long> parseIds(String ids) {
+    /**
+     * @return the object ids of an object target value ("Recipient Users"/"Recipient Groups": ids separated by
+     * {@code ;}, {@code ,} or blanks, each optionally followed by {@code :attribute})
+     */
+    public static List<Long> parseIds(String ids) {
         List<Long> result = new ArrayList<>();
         if (ids == null) {
             return result;

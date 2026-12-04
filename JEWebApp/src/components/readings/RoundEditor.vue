@@ -19,6 +19,7 @@ import {
   changedRoundFields,
   cloneRoundForm,
   mergeRoundForm,
+  meterOverlaps,
   newRoundForm,
   roundBody,
   roundForm,
@@ -124,6 +125,15 @@ const peopleIds = computed(() => {
   for (const p of [...(current.value?.readers ?? []), ...(current.value?.supervisor ?? [])]) ids.add(p.id)
   return ids
 })
+const overlaps = computed(() =>
+  meterOverlaps(form.value.meters, props.rounds, current.value?.id ?? null, form.value.site, locale.value).map((o) => ({
+    ...o,
+    name:
+      options.value?.meters.find((m) => m.id === o.meter)?.name ??
+      current.value?.meters.find((m) => m.id === o.meter)?.name ??
+      `#${o.meter}`,
+  })),
+)
 const otherNames = computed(() =>
   props.rounds.filter((r) => r.id !== current.value?.id && r.site?.id != null && r.site.id === form.value.site).map((r) => r.name),
 )
@@ -437,6 +447,14 @@ const siteName = computed(() => current.value?.site?.name ?? props.sites.find((s
           :error="problemText('meters')"
           :disabled="busy || optionsState !== 'ready'"
         />
+        <div v-if="overlaps.length" class="rd-overlap" role="status">
+          <p>{{ t('readings.rounds.meters.overlap.title', overlaps.length) }}</p>
+          <ul>
+            <li v-for="o in overlaps" :key="o.meter">
+              {{ t('readings.rounds.meters.overlap.item', { name: o.name, rounds: o.rounds.join(', ') }) }}
+            </li>
+          </ul>
+        </div>
       </section>
 
       <section class="iso-edit-section">

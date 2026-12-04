@@ -512,4 +512,24 @@ describe('reading rounds view', () => {
     expect(sp(cards[1].find('.rd-round-mail-error').text())).toBe('E-Mail-Versand fehlgeschlagen: Keine Empfänger mit E-Mail-Adresse')
     expect(w.find('.rd-round-table').exists()).toBe(false)
   })
+
+  it('warns when meters are also in another active round of the site (R10)', async () => {
+    const { wrapper: w } = await mountView('/readings?view=rounds')
+    await byLabel(w, '„Monatsablesung Musterwerk“ bearbeiten')!.trigger('click')
+    await flushPromises()
+    const box = dialog(w).find('.rd-overlap')
+    expect(box.exists()).toBe(true)
+    expect(box.attributes('role')).toBe('status')
+    expect(sp(box.find('p').text())).toBe('Diese Zähler sind auch in anderen aktiven Runden des Standorts. Speichern ist trotzdem möglich.')
+    expect(box.findAll('li').map((li) => sp(li.text()))).toEqual([
+      'Wasser Kantine: auch in Wasser Quartal',
+      'Hauptzähler Strom: auch in Wasser Quartal',
+      'Unterzähler Halle 2: auch in Wasser Quartal',
+    ])
+    /* removing two meters leaves one */
+    await byLabel(dialog(w), '„Unterzähler Halle 2“ aus der Runde entfernen')!.trigger('click')
+    await byLabel(dialog(w), '„Hauptzähler Strom“ aus der Runde entfernen')!.trigger('click')
+    expect(sp(dialog(w).find('.rd-overlap p').text())).toBe('Dieser Zähler ist auch in einer anderen aktiven Runde des Standorts. Speichern ist trotzdem möglich.')
+    expect(dialog(w).findAll('.rd-overlap li')).toHaveLength(1)
+  })
 })

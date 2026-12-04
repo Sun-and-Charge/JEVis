@@ -144,7 +144,7 @@ public class OutageMonitorTest {
     }
 
     private OutageMonitor monitor() {
-        return new OutageMonitor(ds, configuration, (subject, html) -> {
+        return new OutageMonitor(ds, configuration, (kind, subject, html) -> {
             mails.add(new String[]{subject, html});
             return true;
         });

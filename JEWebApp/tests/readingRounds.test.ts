@@ -8,6 +8,7 @@ import {
   defaultRoundFilter,
   filterRounds,
   mergeRoundForm,
+  meterOverlaps,
   moveItem,
   newRoundForm,
   nextRoundMeter,
@@ -261,5 +262,22 @@ describe('round pickers', () => {
     ]
     expect(searchMeters(meters, [5101], 'keller', 'de').map((m) => m.id)).toEqual([5104])
     expect(searchMeters(meters, [], '', 'de').map((m) => m.id)).toEqual([5101, 5102, 5104])
+  })
+
+  it('lists meters that other enabled rounds of the site also contain (R10)', () => {
+    const rounds = [
+      round(1, 'Monatsrunde'),
+      round(2, 'Zusatzrunde', { meters: [{ id: 5102, readable: true }, { id: 5199, readable: true }] }),
+      round(3, 'Alte Runde', { enabled: false, meters: [{ id: 5101, readable: true }] }),
+      round(4, 'Lager', { site: { id: 1002, name: 'Lager Nord' }, meters: [{ id: 5101, readable: true }] }),
+      round(5, 'Andere Runde', { meters: [{ id: 5102, readable: true }] }),
+    ]
+    expect(meterOverlaps([5101, 5102, 5300], rounds, 1, 1001)).toEqual([
+      { meter: 5102, rounds: ['Andere Runde', 'Zusatzrunde'] },
+    ])
+    /* a new round: all other rounds count */
+    expect(meterOverlaps([5101], rounds, null, 1001)).toEqual([{ meter: 5101, rounds: ['Monatsrunde'] }])
+    expect(meterOverlaps([5101], rounds, null, null)).toEqual([])
+    expect(meterOverlaps([], rounds, 1, 1001)).toEqual([])
   })
 })

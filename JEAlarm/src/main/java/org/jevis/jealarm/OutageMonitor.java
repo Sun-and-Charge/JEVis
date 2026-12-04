@@ -55,10 +55,13 @@ final class OutageMonitor {
     private static final Logger logger = LogManager.getLogger(OutageMonitor.class);
     private static final ObjectMapper MAPPER = new ObjectMapper().configure(DeserializationFeature.FAIL_ON_UNKNOWN_PROPERTIES, false);
 
-    /** sends a mail with the configuration's notification; false if it has none */
+    /** sends a mail with the configuration's notification (and the push of the kind, docs/PUSH.md); false if it has none */
     interface Mailer {
-        boolean send(String subject, String html);
+        boolean send(String pushKind, String subject, String html);
     }
+
+    static final String PUSH_OUTAGE = "OUTAGE";
+    static final String PUSH_SUMMARY = "ALARM_SUMMARY";
 
     private final JEVisDataSource ds;
     private final AlarmConfiguration configuration;
@@ -150,7 +153,7 @@ final class OutageMonitor {
                 logAttribute.buildSample(now, MAPPER.writeValueAsString(events)).commit();
             }
             if (!started.isEmpty()) {
-                boolean sent = mailer.send(OutageMails.startSubject(configuration.getName(), started.size()), OutageMails.startHtml(ds, started, zone()));
+                boolean sent = mailer.send(PUSH_OUTAGE, OutageMails.startSubject(configuration.getName(), started.size()), OutageMails.startHtml(ds, started, zone()));
                 logger.info("{} outage(s) started for alarm configuration {}, mail {}", started.size(), cfg.getID(), sent ? "sent" : "not sent");
             }
             if (!state.toJson().equals(before)) stateAttribute.buildSample(now, state.toJson()).commit();
@@ -230,7 +233,7 @@ final class OutageMonitor {
                 for (JEVisSample s : logAttribute.getSamples(from, now)) events.addAll(events(s.getValueAsString()));
             }
             if (!alarms.isEmpty() || !events.isEmpty() || !state.getOpen().isEmpty()) {
-                boolean sent = mailer.send(OutageMails.summarySubject(configuration.getName()),
+                boolean sent = mailer.send(PUSH_SUMMARY, OutageMails.summarySubject(configuration.getName()),
                         OutageMails.summaryHtml(ds, alarms, events, new ArrayList<>(state.getOpen().values()), zone()));
                 logger.info("Daily summary of alarm configuration {}: {}", cfg.getID(), sent ? "sent" : "not sent");
             }
