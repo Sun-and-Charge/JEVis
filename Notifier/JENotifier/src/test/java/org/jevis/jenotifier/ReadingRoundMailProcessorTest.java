@@ -50,6 +50,22 @@ public class ReadingRoundMailProcessorTest {
         final List<String> sheets = new ArrayList<>();
         boolean sheetFails;
         boolean listFails;
+        final List<String> pushes = new ArrayList<>();
+        int pushDevices = 1;
+        boolean pushFails;
+        int summaries;
+
+        @Override
+        public int push(List<Long> usersOrGroups, String kind, long id, Map<String, String> params) throws Exception {
+            if (pushFails) throw new Exception("HTTP 500");
+            pushes.add(kind + " " + id + " " + usersOrGroups + " " + new TreeMap<>(params));
+            return pushDevices;
+        }
+
+        @Override
+        public void readingSummary() {
+            summaries++;
+        }
 
         @Override
         public JsonNode rounds() throws Exception {
@@ -254,6 +270,7 @@ public class ReadingRoundMailProcessorTest {
     @Test
     public void noRecipientsRecordsTheErrorAndRetries() {
         source.addresses.clear();
+        source.pushDevices = 0;
         ReadingRoundMailProcessor.Result result = run("2026-11-01", round(7001, "OPEN", READERS, SUPERVISOR));
         assertTrue(sent.isEmpty());
         assertEquals(1, result.getFailed());
@@ -310,5 +327,76 @@ public class ReadingRoundMailProcessorTest {
         ReadingRoundMailProcessor.Result result = new ReadingRoundMailProcessor(source, sent::add, null).run(NOW);
         assertEquals(1, result.getFailed());
         assertTrue(sent.isEmpty());
+    }
+
+    // ---------------------------------------------------------------- push (R10)
+
+    @Test
+    public void orderIsAlsoPushedToTheReaders() {
+        ReadingRoundMailProcessor.Result result = run("2026-11-01", round(7001, "OPEN", READERS, SUPERVISOR));
+        assertEquals(1, result.getSent());
+        assertEquals(1, result.getPushed());
+        assertEquals(Collections.singletonList("READING_ORDER 7001 [41, 44] {count=2, due=2026-11-01, name=Runde 7001}"),
+                source.pushes);
+        run("2026-11-02", round(7001, "OPEN", READERS, SUPERVISOR));
+        assertEquals("not again", 1, source.pushes.size());
+    }
+
+    @Test
+    public void escalationIsPushedToTheSupervisor() {
+        MailState state = new MailState();
+        state.setDueMailSentFor("2026-11-01");
+        state.setReminderSentFor("2026-11-01");
+        source.states.put(7001L, EntryFormat.toJson(state));
+        run("2026-11-08", round(7001, "ESCALATED", READERS, SUPERVISOR));
+        assertEquals(Collections.singletonList("READING_ESCALATION 7001 [42] {count=2, due=2026-11-01, name=Runde 7001}"),
+                source.pushes);
+    }
+
+    @Test
+    public void readersWithTheAppOnlyAreNotifiedByPush() {
+        source.addresses.clear();
+        ReadingRoundMailProcessor.Result result = run("2026-11-01", round(7001, "OPEN", READERS, SUPERVISOR));
+        assertTrue(sent.isEmpty());
+        assertEquals(0, result.getFailed());
+        assertEquals(1, result.getPushed());
+        assertEquals("2026-11-01", source.state(7001).getDueMailSentFor());
+        assertNull(source.state(7001).getLastError());
+    }
+
+    @Test
+    public void withoutAddressAndDeviceTheErrorIsRecorded() {
+        source.addresses.clear();
+        source.pushDevices = 0;
+        ReadingRoundMailProcessor.Result result = run("2026-11-01", round(7001, "OPEN", READERS, SUPERVISOR));
+        assertEquals(1, result.getFailed());
+        assertEquals(ReadingRoundMailProcessor.NO_RECIPIENTS, source.state(7001).getLastError());
+        assertNull(source.state(7001).getDueMailSentFor());
+    }
+
+    @Test
+    public void noPushWhenTheMailFailed() {
+        sendFails = true;
+        run("2026-11-01", round(7001, "OPEN", READERS, SUPERVISOR));
+        assertTrue(source.pushes.isEmpty());
+    }
+
+    @Test
+    public void aPushFailureDoesNotStopTheMail() {
+        source.pushFails = true;
+        ReadingRoundMailProcessor.Result result = run("2026-11-01", round(7001, "OPEN", READERS, SUPERVISOR));
+        assertEquals(1, result.getSent());
+        assertEquals(0, result.getFailed());
+        assertEquals(0, result.getPushed());
+        assertEquals("2026-11-01", source.state(7001).getDueMailSentFor());
+    }
+
+    @Test
+    public void dailySummaryIsAskedFromSevenOClock() {
+        source.list = "{\"today\":\"2026-11-13\",\"rounds\":[]}";
+        new ReadingRoundMailProcessor(source, sent::add, null).run(new LocalDateTime(2026, 11, 13, 6, 59));
+        assertEquals(0, source.summaries);
+        new ReadingRoundMailProcessor(source, sent::add, null).run(new LocalDateTime(2026, 11, 13, 7, 0));
+        assertEquals(1, source.summaries);
     }
 }

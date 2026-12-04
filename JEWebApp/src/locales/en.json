@@ -3081,6 +3081,10 @@
         "allAdded": "All meters of the site are in the round.",
         "noMatch": "No further meters match the search.",
         "noneAtSite": "There are no meters you may read at this site.",
+        "overlap": {
+          "title": "This meter is also in another active round of the site. You can still save. | These meters are also in other active rounds of the site. You can still save.",
+          "item": "{name}: also in {rounds}"
+        },
         "full": "A round can contain at most {max} meters.",
         "automatic": "automatic",
         "unavailable": "not available",

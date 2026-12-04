@@ -327,6 +327,13 @@ public class AlarmTable extends org.jevis.commons.alarm.AlarmTable {
         return type == AlarmType.GAP || type == AlarmType.D1 || type == AlarmType.D2;
     }
 
+    /**
+     * @return the number of alarms of the table
+     */
+    public int size() {
+        return alarms != null ? alarms.size() : 0;
+    }
+
     public String getAlarmTable() throws JEVisException {
         StringBuilder sb = new StringBuilder();
 
