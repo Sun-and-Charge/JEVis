@@ -64,6 +64,25 @@ describe('invoice check in the register', () => {
     expect(w.emitted('checked')).toHaveLength(1)
   })
 
+  it('panel lists the price periods of the billing period (R06)', () => {
+    const check: InvoiceCheckResult = {
+      ...deviation,
+      segments: [
+        { from: '2026-10-01T00:00:00.000+02:00', to: '2026-10-14T23:59:59.999+02:00', days: 14, measured: 19000, expected: 5000 },
+        { from: '2026-10-15T00:00:00.000+02:00', to: '2026-10-31T23:59:59.999+01:00', days: 17, measured: 22000, expected: 6000 },
+      ],
+    }
+    const w = mount(InvoiceCheckPanel, { props: { invoice: invoice(1, { check }) }, global: { plugins: [i18n] } })
+    const rows = w.findAll('.inv-check-segments tbody tr')
+    expect(rows).toHaveLength(2)
+    expect(rows[0].text()).toContain('01.10.2026 – 14.10.2026')
+    expect(rows[1].text()).toContain('22.000 kWh')
+    expect(rows[1].text()).toContain('6.000 €')
+    expect(w.find('.inv-check-segments-hint').exists()).toBe(true)
+    const plain = mount(InvoiceCheckPanel, { props: { invoice: invoice(1, { check: deviation }) }, global: { plugins: [i18n] } })
+    expect(plain.find('.inv-check-segments').exists()).toBe(false)
+  })
+
   it('not checkable with reason; without write right no button; errors shown', async () => {
     const w = mount(InvoiceCheckPanel, {
       props: { invoice: invoice(2, { check: { status: 'NOT_CHECKABLE', reason: 'noContract' }, canCheck: false }), editable: true },

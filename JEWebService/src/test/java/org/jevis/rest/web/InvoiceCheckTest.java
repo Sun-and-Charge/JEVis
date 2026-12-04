@@ -44,6 +44,12 @@ public class InvoiceCheckTest {
         int mails;
         DateTime from, to;
         boolean failCalculation;
+        List<InvoiceCheck.Calculation.Period> periods = new ArrayList<>();
+
+        @Override
+        public InvoiceCheck.Calculation calculation(long configuration, DateTime from, DateTime to) {
+            return new InvoiceCheck.Calculation(calculate(configuration, from, to), periods);
+        }
 
         Fake() {
             invoice.id = 7;
@@ -119,6 +125,32 @@ public class InvoiceCheckTest {
         assertEquals(new DateTime(2026, 9, 1, 0, 0, Z), fake.from);
         assertEquals(new DateTime(2026, 9, 30, 23, 59, 59, 999, Z), fake.to);
         assertEquals(0, fake.mails);
+    }
+
+    @Test
+    public void pricePeriodsAreStored() throws Exception {
+        Fake fake = new Fake();
+        Map<String, Double> first = new HashMap<>();
+        first.put(InvoiceCheck.MEASURED, 2000.0);
+        first.put(InvoiceCheck.EXPECTED, 600.0);
+        Map<String, Double> second = new HashMap<>();
+        second.put(InvoiceCheck.MEASURED, 2300.0);
+        second.put(InvoiceCheck.EXPECTED, 855.0);
+        fake.periods.add(new InvoiceCheck.Calculation.Period(new DateTime(2026, 9, 1, 0, 0, Z),
+                new DateTime(2026, 9, 15, 0, 0, Z).minusMillis(1), 14, first));
+        fake.periods.add(new InvoiceCheck.Calculation.Period(new DateTime(2026, 9, 15, 0, 0, Z),
+                new DateTime(2026, 9, 30, 23, 59, 59, 999, Z), 16, second));
+        InvoiceCheck.check(fake, 7, NOW);
+        JsonNode segments = stored(fake).get("segments");
+        assertEquals(2, segments.size());
+        assertEquals(14, segments.get(0).get("days").asInt());
+        assertEquals(600.0, segments.get(0).get("expected").asDouble(), 1e-9);
+        assertEquals(2300.0, segments.get(1).get("measured").asDouble(), 1e-9);
+        assertTrue(segments.get(1).get("from").asText().startsWith("2026-09-15T00:00:00.000"));
+        /* one period: no segments */
+        fake.periods.remove(1);
+        InvoiceCheck.check(fake, 7, NOW);
+        assertNull(stored(fake).get("segments"));
     }
 
     @Test

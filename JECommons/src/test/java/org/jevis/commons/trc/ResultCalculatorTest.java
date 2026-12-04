@@ -284,9 +284,13 @@ public class ResultCalculatorTest {
                         formula("f3", "F3", "year", "o3", "y")),
                 Arrays.asList(output("o1", "Last", "kWh", 0), output("o2", "Price", "€/kWh", 1), output("o3", "Yearly", "€", 2)));
         TrcResult result = calculate(template);
-        assertEquals("latest value", 7d, value(result, "o1"), 1e-9);
-        assertEquals("last value at or before the start", 0.25, value(result, "o2"), 1e-9);
-        /* 3650 / 365 days * 30 days of November (the old Control Center counted 29) */
+        assertEquals("latest value, not summed over the price periods", 7d, value(result, "o1"), 1e-9);
+        /* R06: 0.25 for 1-10 November, 0.5 from the 11th (20 days), averaged by days */
+        assertEquals((0.25 * 10 + 0.5 * 20) / 30, value(result, "o2"), 1e-9);
+        assertEquals(2, result.getSegments().size());
+        assertEquals(0.25, result.getSegments().get(0).getValues().get("o2"), 1e-9);
+        assertEquals(0.5, result.getSegments().get(1).getValues().get("o2"), 1e-9);
+        /* 3650 / 365 days * 30 days of November (the old Control Center counted 29), 100 + 200 over the periods */
         assertEquals(300d, value(result, "o3"), 1e-9);
     }
 
@@ -498,17 +502,162 @@ public class ResultCalculatorTest {
     }
 
     @Test
-    public void yearlyValueOnlyFromTheYearOfTheTimeFrame() throws Exception {
-        /* as in the Control Center: a sample of the previous year is not carried into the next one */
+    public void yearlyValueValidFromItsDate() throws Exception {
+        /* R06: a yearly value is valid from its date on, also in later years (the old Control Center used only the
+         * last sample of the year of the time frame) */
         object(1, "Yearly", "Value", sample(new DateTime(2025, 1, 1, 0, 0, ZONE), 3650));
         object(2, "Yearly 2", "Value", sample(new DateTime(2025, 1, 1, 0, 0, ZONE), 3650),
                 sample(new DateTime(2026, 1, 1, 0, 0, ZONE), 7300), sample(new DateTime(2027, 1, 1, 0, 0, ZONE), 1));
-        RCTemplate template = template(Arrays.asList(input("y", "year", "YEARLY_VALUE", 1), input("z", "year2", "YEARLY_VALUE", 2)),
-                Arrays.asList(formula("f1", "F1", "year", "o1", "y"), formula("f2", "F2", "year2", "o2", "z")),
-                Arrays.asList(output("o1", "Old year only", "€", 0), output("o2", "This year", "€", 1)));
+        object(3, "Yearly 3", "Value", sample(new DateTime(2026, 12, 1, 0, 0, ZONE), 3650));
+        RCTemplate template = template(Arrays.asList(input("y", "year", "YEARLY_VALUE", 1), input("z", "year2", "YEARLY_VALUE", 2),
+                        input("w", "year3", "YEARLY_VALUE", 3)),
+                Arrays.asList(formula("f1", "F1", "year", "o1", "y"), formula("f2", "F2", "year2", "o2", "z"),
+                        formula("f3", "F3", "year3", "o3", "w")),
+                Arrays.asList(output("o1", "From 2025", "€", 0), output("o2", "This year", "€", 1), output("o3", "Later this year", "€", 2)));
         TrcResult result = calculate(template);
-        assertTrue(result.getWarnings().contains(new TrcResult.Warning(TrcResult.WarningType.INPUT_NO_VALUES, "F1", "year")));
+        assertEquals("the sample of 2025 is still valid", 300d, value(result, "o1"), 1e-9);
         assertEquals("the sample of 2026 prorated to November", 600d, value(result, "o2"), 1e-9);
+        assertEquals("first value of the year when none is valid yet", 300d, value(result, "o3"), 1e-9);
+        assertTrue(result.getSegments().isEmpty());
+    }
+
+    // ---------------------------------------------------------------- R06 price periods and tariff zones
+
+    private static JEVisSample[] daily(DateTime from, DateTime to, double value) {
+        List<JEVisSample> list = new ArrayList<>();
+        for (DateTime ts = from; ts.isBefore(to); ts = ts.plusDays(1)) list.add(sample(ts, value));
+        return list.toArray(new JEVisSample[0]);
+    }
+
+    private RCTemplate costTemplate() {
+        TemplateInput consumption = input("c", "consumption", "SUM", 1);
+        consumption.setQuantity(true);
+        TemplateInput invoiced = input("i", "invoiced", "SUM", 3);
+        invoiced.setQuantity(true);
+        return template(Arrays.asList(consumption, input("p", "price", "NON_PERIODIC", 2), invoiced,
+                        input("b", "base", "YEARLY_VALUE", 4)),
+                Arrays.asList(formula("fc", "M_Consumption", "consumption", "oc", "c"),
+                        formula("fp", "Rate", "price", "op", "p"),
+                        formula("fe", "M_Energy", "M_Consumption*Rate", "oe", "fc", "fp"),
+                        formula("fi", "R_Energy", "invoiced*Rate", "oi", "i", "fp"),
+                        formula("fb", "M_Base", "base", "ob", "b"),
+                        formula("fn", "M_Net", "M_Energy+M_Base", "on", "fe", "fb")),
+                Arrays.asList(output("oc", "Consumption", "kWh", 0), output("op", "Price", "€/kWh", 1),
+                        output("oe", "Energy", "€", 2), output("ob", "Base", "€", 3), output("on", "Net", null, 4),
+                        output("oi", "Invoiced energy", "€", 5)));
+    }
+
+    @Test
+    public void priceChangeInsideTheMonthIsSplitByDay() throws Exception {
+        /* 10 kWh per day; 0.20 €/kWh, 0.30 €/kWh from 15 November 08:00 (valid for the whole day); one invoice value
+         * of 300 kWh; base price 3650 €/a */
+        object(1, "Meter", "Value", daily(START, END, 10));
+        object(2, "Contract", "Value", sample(new DateTime(2026, 1, 1, 0, 0, ZONE), 0.2),
+                sample(new DateTime(2026, 11, 15, 8, 0, ZONE), 0.3));
+        object(3, "Invoice", "Value", sample(START, 300));
+        object(4, "Base", "Value", sample(new DateTime(2026, 1, 1, 0, 0, ZONE), 3650));
+        TrcResult result = calculate(costTemplate());
+        assertEquals(2, result.getSegments().size());
+        TrcResult.Segment first = result.getSegments().get(0);
+        assertEquals(START, first.getFrom());
+        assertEquals(new DateTime(2026, 11, 15, 0, 0, ZONE).minusMillis(1), first.getTo());
+        assertEquals(14, first.getDays());
+        assertEquals(16, result.getSegments().get(1).getDays());
+        assertEquals(140d, first.getValues().get("oc"), 1e-9);
+        assertEquals(300d, value(result, "oc"), 1e-9);
+        assertEquals(14 * 10 * 0.2 + 16 * 10 * 0.3, value(result, "oe"), 1e-9);
+        assertEquals((0.2 * 14 + 0.3 * 16) / 30, value(result, "op"), 1e-9);
+        /* the single invoice value is shared by days: 140 kWh at 0.20, 160 kWh at 0.30 */
+        assertEquals(140 * 0.2 + 160 * 0.3, result.getFormulaResults().get("fi"), 1e-9);
+        assertEquals(300d, value(result, "ob"), 1e-9);
+        /* no unit: summed because it depends on the consumption */
+        assertEquals(76d + 300d, value(result, "on"), 1e-9);
+    }
+
+    @Test
+    public void unchangedPriceSamplesDoNotSplit() throws Exception {
+        object(1, "Meter", "Value", daily(START, END, 10));
+        object(2, "Contract", "Value", sample(new DateTime(2026, 1, 1, 0, 0, ZONE), 0.2), sample(START.plusDays(9), 0.2));
+        object(3, "Invoice", "Value", sample(START, 300));
+        object(4, "Base", "Value", sample(new DateTime(2026, 1, 1, 0, 0, ZONE), 3650));
+        TrcResult result = calculate(costTemplate());
+        assertTrue(result.getSegments().isEmpty());
+        assertEquals(60d, value(result, "oe"), 1e-9);
+    }
+
+    @Test
+    public void periodAcrossTheNewYearUsesTheDaysOfEachYear() throws Exception {
+        DateTime from = new DateTime(2026, 12, 15, 0, 0, ZONE);
+        DateTime to = new DateTime(2027, 1, 15, 0, 0, ZONE).minusMillis(1);
+        object(1, "Meter", "Value", daily(from, to, 10));
+        object(2, "Contract", "Value", sample(new DateTime(2026, 1, 1, 0, 0, ZONE), 0.2));
+        object(3, "Invoice", "Value", sample(from, 310));
+        object(4, "Base", "Value", sample(new DateTime(2026, 1, 1, 0, 0, ZONE), 3650),
+                sample(new DateTime(2027, 1, 1, 0, 0, ZONE), 7300));
+        TrcResult result = new ResultCalculator(ds, timeFrames).calculate(costTemplate(), from, to);
+        assertEquals(2, result.getSegments().size());
+        assertEquals(17 * 10d + 14 * 20d, value(result, "ob"), 1e-9);
+    }
+
+    @Test
+    public void maximumAndTimeRestrictedFormulasUseTheWholeTimeFrame() throws Exception {
+        object(1, "Power", "Value", sample(START.plusDays(2), 40), sample(START.plusDays(20), 37));
+        object(2, "Demand price", "Value", sample(new DateTime(2026, 1, 1, 0, 0, ZONE), 36500),
+                sample(START.plusDays(10), 73000));
+        TemplateInput peak = input("m", "peak", "MAX", 1);
+        RCTemplate template = template(Arrays.asList(peak, input("d", "demand", "YEARLY_VALUE", 2)),
+                Arrays.asList(formula("fm", "Peak", "peak", "om", "m"),
+                        formula("fd", "Demand", "Peak*demand", "od", "fm", "d")),
+                Arrays.asList(output("om", "Peak", "kW", 0), output("od", "Demand charge", "€", 1)));
+        TrcResult result = calculate(template);
+        assertEquals(2, result.getSegments().size());
+        assertEquals("peak of the month in both periods", 40d, value(result, "om"), 1e-9);
+        assertEquals(40 * (100d * 10 + 200d * 20), value(result, "od"), 1e-9);
+    }
+
+    @Test
+    public void highAndLowTariffByTheTimesOfTheContract() throws Exception {
+        /* hourly values of 1 kWh, end-stamped (the value at 00:00 Monday belongs to Sunday), 2 to 8 November 2026 */
+        DateTime from = new DateTime(2026, 11, 2, 0, 0, ZONE);
+        DateTime to = new DateTime(2026, 11, 9, 0, 0, ZONE).minusMillis(1);
+        List<JEVisSample> hours = new ArrayList<>();
+        for (DateTime ts = from; ts.isBefore(to); ts = ts.plusHours(1)) hours.add(sample(ts, 1));
+        object(1, "Meter", "Value", hours.toArray(new JEVisSample[0]));
+        object(9, "Contract", "HT Times", text(new DateTime(2026, 1, 1, 0, 0, ZONE), "Mo-Fr 06:00-22:00; Sa 08:00-12:00"));
+        TemplateInput ht = input("h", "ht", "SUM", 1);
+        ht.setQuantity(true);
+        ht.setTariffZone("HT");
+        ht.setDependency("t");
+        TemplateInput nt = input("n", "nt", "SUM", 1);
+        nt.setQuantity(true);
+        nt.setTariffZone("NT");
+        nt.setDependency("t");
+        TemplateInput times = input("t", "times", "STRING", 9);
+        times.setAttributeName("HT Times");
+        RCTemplate template = template(Arrays.asList(ht, nt, times),
+                Arrays.asList(formula("fh", "HT", "ht", "oh", "h"), formula("fn", "NT", "nt", "on", "n")),
+                Arrays.asList(output("oh", "HT", "kWh", 0), output("on", "NT", "kWh", 1)));
+        TrcResult result = new ResultCalculator(ds, timeFrames).calculate(template, from, to);
+        assertEquals(5 * 16 + 4, value(result, "oh"), 1e-9);
+        assertEquals(168 - 84, value(result, "on"), 1e-9);
+        assertTrue(result.getWarnings().isEmpty());
+    }
+
+    @Test
+    public void tariffZoneOfCoarseValuesCountsToHighTariff() throws Exception {
+        object(1, "Meter", "Value", sample(START.plusDays(1), 100), sample(START.plusDays(15), 50));
+        TemplateInput ht = input("h", "ht", "SUM", 1);
+        ht.setQuantity(true);
+        ht.setTariffZone("HT");
+        TemplateInput nt = input("n", "nt", "SUM", 1);
+        nt.setQuantity(true);
+        nt.setTariffZone("NT");
+        RCTemplate template = template(Arrays.asList(ht, nt),
+                Arrays.asList(formula("fh", "HT", "ht", "oh", "h"), formula("fn", "NT", "nt", "on", "n")),
+                Arrays.asList(output("oh", "HT", "kWh", 0), output("on", "NT", "kWh", 1)));
+        TrcResult result = calculate(template);
+        assertEquals(150d, value(result, "oh"), 1e-9);
+        assertTrue(result.getWarnings().contains(new TrcResult.Warning(TrcResult.WarningType.TARIFF_ZONE_COARSE, "NT", "nt")));
     }
 
     @Test

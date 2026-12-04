@@ -122,7 +122,9 @@ After every import (`POST /invoices/import`, `/invoices/manual`; answer field `c
    folder up the tree: "Check Tolerance Quantity" (default 2 %) and "Check Tolerance Amount" (default 1 %).
 4. **Result** in the new attribute "Check Result" (JSON, latest sample): `{checkedAt, status OK|DEVIATION|NOT_CHECKABLE,
    reason?, message?, contract {id, name}, from, to, quantity {expected, invoiced, difference, deviationPercent,
-   tolerancePercent, ok, unit}, amount {…}, partial?}`. Reasons for NOT_CHECKABLE: `noMeterPoint`, `noContract`,
+   tolerancePercent, ok, unit}, amount {…}, partial?, segments?}`. `segments` (R06) when a price of the contract
+   changed inside the billing period: `[{from, to, days, measured, expected}]` per price period (`M_Verbrauch`,
+   `R_Soll` of the period; the invoiced quantity is shared by days, see docs/COST-CALCULATION.md). Reasons for NOT_CHECKABLE: `noMeterPoint`, `noContract`,
    `noPeriod`, `calculation`, `noCheckFormulas`, `noValues`, `error`. `partial` when only one of the two comparisons
    was possible. A failed check never fails the import. The invoice's `version` (delete conflict check) ignores
    "Check Result".
@@ -132,7 +134,7 @@ After every import (`POST /invoices/import`, `/invoices/manual`; answer field `c
    mail server or recipients (`mailed: false` in the answer).
 
 Web app: column and filter chips "Prüfung" (In Ordnung, Abweichung, Nicht prüfbar, Ungeprüft) in the register; in the
-details a section "Rechnungsprüfung" with contract, both comparisons and "Erneut prüfen". Control Center: "Check
+details a section "Rechnungsprüfung" with contract, both comparisons, the price periods (if any) and "Erneut prüfen". Control Center: "Check
 Result" is shown read-only in the object editor.
 
 ## Unattended import (R02, 2026-11-27)
