@@ -2092,6 +2092,16 @@ people, and write right on the rounds (as for appointments). Logged per mail; a 
 - Rounds view and editor show "Letzte Mail: Erinnerung am 05.11.2026" and a warning with the error if `lastError` is set
   (e.g. "Keine Empfänger mit E-Mail-Adresse").
 
+## Push messages to the app (R10)
+
+Contract in docs/PUSH.md: `PUT /web/push/token` and `DELETE /web/push/token?token=` (every user, the app registers its
+FCM token), `GET /web/push/status`, and for the services (Sys Admin) `POST /web/push/send` (kinds READING_ORDER /
+READING_REMINDER / READING_ESCALATION / ALARM / OUTAGE / ALARM_SUMMARY to users and groups) and
+`POST /web/push/reading-summary` (daily summary for readers, once per user and day). The JENotifier pushes with the
+round mails of E8.3, the JEAlarm with its alarm, outage and summary mails. Configuration `webservice.push.fcm.credentials`,
+table `push_token` (migration V17). The round editor warns when a meter is also in another enabled round of the site;
+saving stays allowed.
+
 ## Editing, stage E8.5: review of contradictory readings
 
 Tender requirement 14.17 ("Widersprüchliche Stände ignorieren/korrigieren, mit Information"). User decision

@@ -279,6 +279,42 @@ function validDate(text: string): boolean {
   return d.getUTCFullYear() === Number(m[1]) && d.getUTCMonth() === Number(m[2]) - 1 && d.getUTCDate() === Number(m[3])
 }
 
+/** A meter of the form that is also in other enabled rounds of the same site (R10: warning, saving allowed). */
+export interface MeterOverlap {
+  meter: number
+  /** names of the other rounds, sorted */
+  rounds: string[]
+}
+
+/**
+ * The meters of the form that other enabled rounds of the site also contain, in the order of the form.
+ * @param self the round being edited (null when creating), left out
+ */
+export function meterOverlaps(
+  meters: readonly number[],
+  rounds: readonly ReadingRound[],
+  self: number | null,
+  site: number | null,
+  locale = 'de',
+): MeterOverlap[] {
+  if (site == null || meters.length === 0) return []
+  const byMeter = new Map<number, string[]>()
+  for (const round of rounds) {
+    if (round.id === self || !round.enabled || round.site?.id !== site) continue
+    for (const m of round.meters) {
+      const names = byMeter.get(m.id) ?? []
+      if (!names.includes(round.name)) names.push(round.name)
+      byMeter.set(m.id, names)
+    }
+  }
+  const result: MeterOverlap[] = []
+  for (const meter of meters) {
+    const names = byMeter.get(meter)
+    if (names?.length) result.push({ meter, rounds: [...names].sort((a, b) => a.localeCompare(b, locale)) })
+  }
+  return result
+}
+
 export interface RoundValidationContext {
   /** names of the other rounds of the same directory (site), for the uniqueness check */
   otherNames: readonly string[]

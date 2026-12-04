@@ -3081,6 +3081,10 @@
         "allAdded": "Alle Zähler des Standorts sind in der Runde.",
         "noMatch": "Keine weiteren Zähler passen zur Suche.",
         "noneAtSite": "An diesem Standort gibt es keine Zähler, die Sie lesen dürfen.",
+        "overlap": {
+          "title": "Dieser Zähler ist auch in einer anderen aktiven Runde des Standorts. Speichern ist trotzdem möglich. | Diese Zähler sind auch in anderen aktiven Runden des Standorts. Speichern ist trotzdem möglich.",
+          "item": "{name}: auch in {rounds}"
+        },
         "full": "Eine Runde kann höchstens {max} Zähler enthalten.",
         "automatic": "automatisch",
         "unavailable": "nicht verfügbar",

@@ -593,6 +593,23 @@ p.rd-round-mail-error {
   color: var(--muted);
 }
 
+.rd-overlap {
+  margin: 0.6rem 0 0;
+  padding: 0.5rem 0.75rem;
+  border-left: 4px solid var(--sun);
+  background: color-mix(in srgb, var(--sun) 12%, transparent);
+  font-size: 0.85rem;
+}
+
+.rd-overlap p {
+  margin: 0;
+}
+
+.rd-overlap ul {
+  margin: 0.3rem 0 0;
+  padding-left: 1.2rem;
+}
+
 .rd-conflict p {
   margin: 0.35rem 0 0;
 }
