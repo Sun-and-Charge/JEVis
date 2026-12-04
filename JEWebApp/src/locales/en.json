@@ -3623,6 +3623,15 @@
         "tooMany": "At most {max} entries."
       }
     },
+    "origin": {
+      "calculation": "Calculated row",
+      "channel": "From data acquisition (data source)",
+      "calculatedBy": "Calculated by",
+      "usedIn": "Used in",
+      "via": "via “{name}”",
+      "variable": "as {name}",
+      "open": "Open “{name}”"
+    },
     "calc": {
       "noOutput": "No output set.",
       "moreOutputs": "This calculation has {n} outputs; only the first one is edited here.",

@@ -715,7 +715,8 @@ fieldset.obj-section > legend {
 
 /* ---------- E10.4 data sources and CSV import ---------- */
 
-.obj-source {
+.obj-source,
+.obj-calc-link {
   display: block;
 }
 

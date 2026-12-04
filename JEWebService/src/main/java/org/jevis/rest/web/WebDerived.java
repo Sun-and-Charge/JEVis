@@ -63,6 +63,8 @@ final class WebDerived {
         final Map<Long, List<Long>> inputs = new LinkedHashMap<>();
         /** all output targets */
         final Set<Long> outputTargets = new HashSet<>();
+        /** Input object id -> target id of its "Input Data" */
+        final Map<Long, Long> inputTargets = new LinkedHashMap<>();
 
         boolean derived(long id) {
             JsonObject object = objects.get(id);
@@ -215,7 +217,9 @@ final class WebDerived {
         }
         for (Long id : inputIds) {
             Long target = firstTarget(inputValues.get(id));
-            if (target != null) model.inputs.computeIfAbsent(model.parents.get(id), k -> new ArrayList<>()).add(target);
+            if (target == null) continue;
+            model.inputs.computeIfAbsent(model.parents.get(id), k -> new ArrayList<>()).add(target);
+            model.inputTargets.put(id, target);
         }
         return model;
     }
