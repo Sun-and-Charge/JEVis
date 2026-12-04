@@ -40,11 +40,11 @@ import java.util.*;
 
 /**
  * Reports for the web app, view only (see docs/WEB-API.md, W4.6), like the Control Center's "Report Plugin": JEReport
- * writes one file sample per run into "Last Report PDF" (PDF) and "Last Report" (XLSX); an XLSX belongs to the PDF
- * written within one minute of it.
+ * writes one file sample per run into "Last Report PDF" (PDF) and "Last Report" (XLSX), with a Word template (R04)
+ * also into "Last Report DOCX"; an XLSX or DOCX belongs to the PDF written within one minute of it.
  * <p>
  * Only reports ("Report" and subclasses) the user may read and that are not in the recycle bin are used. Only the files
- * of "Last Report PDF" and "Last Report" are given, never the template or any other attribute.
+ * of "Last Report PDF", "Last Report" and "Last Report DOCX" are given, never the templates or any other attribute.
  */
 @Path("/JEWebService/v1/web")
 public class ResourceWebReports {
@@ -55,10 +55,13 @@ public class ResourceWebReports {
     static final String ATTRIBUTE_SCHEDULE = "Schedule";
     static final String ATTRIBUTE_PDF = "Last Report PDF";
     static final String ATTRIBUTE_XLSX = "Last Report";
+    static final String ATTRIBUTE_DOCX = "Last Report DOCX";
     static final String FORMAT_PDF = "pdf";
     static final String FORMAT_XLSX = "xlsx";
+    static final String FORMAT_DOCX = "docx";
     static final String TYPE_PDF = "application/pdf";
     static final String TYPE_XLSX = "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet";
+    static final String TYPE_DOCX = "application/vnd.openxmlformats-officedocument.wordprocessingml.document";
     /**
      * An XLSX belongs to the PDF written within this time of it (as {@code ReportPlugin.loadReport})
      */
@@ -145,14 +148,21 @@ public class ResourceWebReports {
     // ---------------------------------------------------------------- parameters
 
     /**
-     * @return {@code pdf} (default) or {@code xlsx}
+     * @return {@code pdf} (default), {@code xlsx} or {@code docx}
      * @throws IllegalArgumentException for other values
      */
     static String format(String format) {
         if (format == null || format.trim().isEmpty()) return FORMAT_PDF;
         String value = format.trim().toLowerCase(Locale.ROOT);
-        if (FORMAT_PDF.equals(value) || FORMAT_XLSX.equals(value)) return value;
+        if (FORMAT_PDF.equals(value) || FORMAT_XLSX.equals(value) || FORMAT_DOCX.equals(value)) return value;
         throw new IllegalArgumentException("Invalid format");
+    }
+
+    /**
+     * @return the content type of the format
+     */
+    static String type(String format) {
+        return FORMAT_PDF.equals(format) ? TYPE_PDF : FORMAT_DOCX.equals(format) ? TYPE_DOCX : TYPE_XLSX;
     }
 
     /**
@@ -243,17 +253,23 @@ public class ResourceWebReports {
     }
 
     /**
-     * One output of a report: a PDF sample and the XLSX sample written within one minute of it (or null).
+     * One output of a report: a PDF sample and the XLSX and DOCX samples written within one minute of it (or null).
      */
     static final class Output {
         final long millis;
         final String name;
         final Long xlsxMillis;
+        final Long docxMillis;
 
         Output(long millis, String name, Long xlsxMillis) {
+            this(millis, name, xlsxMillis, null);
+        }
+
+        Output(long millis, String name, Long xlsxMillis, Long docxMillis) {
             this.millis = millis;
             this.name = name;
             this.xlsxMillis = xlsxMillis;
+            this.docxMillis = docxMillis;
         }
     }
 
@@ -266,11 +282,17 @@ public class ResourceWebReports {
             Long millis = ResourceWebNotes.millis(sample.getTs());
             if (millis != null) xlsxByTime.put(millis, sample);
         }
+        TreeMap<Long, JsonSample> docxByTime = new TreeMap<>();
+        for (JsonSample sample : store.all(id, ATTRIBUTE_DOCX)) {
+            Long millis = ResourceWebNotes.millis(sample.getTs());
+            if (millis != null) docxByTime.put(millis, sample);
+        }
         List<Output> outputs = new ArrayList<>();
         for (JsonSample sample : store.all(id, ATTRIBUTE_PDF)) {
             Long millis = ResourceWebNotes.millis(sample.getTs());
             if (millis == null) continue;
-            outputs.add(new Output(millis, sample.getValue(), matchingXlsx(xlsxByTime, millis)));
+            outputs.add(new Output(millis, sample.getValue(), matchingXlsx(xlsxByTime, millis),
+                    matchingXlsx(docxByTime, millis)));
         }
         outputs.sort(Comparator.comparingLong((Output o) -> o.millis).reversed());
         return outputs;
@@ -322,6 +344,7 @@ public class ResourceWebReports {
                 latest.put("timestamp", print(newest.millis, zone));
                 latest.put("pdf", true);
                 latest.put("xlsx", newest.xlsxMillis != null);
+                latest.put("docx", newest.docxMillis != null);
                 latest.put("name", newest.name);
             }
             json.put("latest", latest);
@@ -364,6 +387,7 @@ public class ResourceWebReports {
             json.put("timestamp", print(output.millis, zone));
             json.put("name", output.name);
             json.put("xlsx", output.xlsxMillis != null ? print(output.xlsxMillis, zone) : null);
+            json.put("docx", output.docxMillis != null ? print(output.docxMillis, zone) : null);
             files.add(json);
         }
         Map<String, Object> result = new LinkedHashMap<>();
@@ -374,9 +398,9 @@ public class ResourceWebReports {
     }
 
     /**
-     * {@code GET /reports/{id}/file}: the bytes of one output (only "Last Report PDF" or "Last Report").
+     * {@code GET /reports/{id}/file}: the bytes of one output (only "Last Report PDF", "Last Report" or "Last Report DOCX").
      *
-     * @param format {@code pdf} or {@code xlsx}
+     * @param format {@code pdf}, {@code xlsx} or {@code docx}
      * @param millis time of the sample, null for the newest
      */
     static Response fileResponse(ResourceWebModules.Lookup lookup, ResourceWebRegisters.Classes classes, Store store,
@@ -384,14 +408,14 @@ public class ResourceWebReports {
         JsonObject report = report(lookup, classes, id);
         if (report == null) return notFound("Report not found");
         boolean pdf = FORMAT_PDF.equals(format);
-        String attribute = pdf ? ATTRIBUTE_PDF : ATTRIBUTE_XLSX;
+        String attribute = pdf ? ATTRIBUTE_PDF : FORMAT_DOCX.equals(format) ? ATTRIBUTE_DOCX : ATTRIBUTE_XLSX;
         JsonSample sample = millis != null ? store.at(id, attribute, millis) : store.latest(id, attribute);
         byte[] bytes = sample != null ? store.file(id, attribute, sample) : null;
         if (bytes == null) return notFound("File not found");
         String name = sample.getValue();
         if (name == null || name.trim().isEmpty()) name = report.getName() + "." + format;
         boolean showInline = pdf && inline;
-        Response.ResponseBuilder response = Response.ok(bytes).type(pdf ? TYPE_PDF : TYPE_XLSX)
+        Response.ResponseBuilder response = Response.ok(bytes).type(type(format))
                 .header("Content-Disposition", ResourceWebIso.contentDisposition(name, showInline))
                 .header("X-Content-Type-Options", "nosniff")
                 .header("Cache-Control", "private, no-store");

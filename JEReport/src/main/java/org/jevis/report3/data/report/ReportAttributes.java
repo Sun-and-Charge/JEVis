@@ -30,6 +30,9 @@ public interface ReportAttributes {
     String TEMPLATE = "Template";
     String LAST_REPORT = "Last Report";
     String LAST_REPORT_PDF = "Last Report PDF";
+    /** R04: optional Word template, filled from the computed workbook */
+    String TEMPLATE_DOCX = "Template DOCX";
+    String LAST_REPORT_DOCX = "Last Report DOCX";
     String ENABLED = "Enabled";
     String START_RECORD = "Start Record";
     String PDF = "PDF";

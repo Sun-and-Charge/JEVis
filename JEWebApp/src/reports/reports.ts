@@ -100,12 +100,12 @@ export function sortOutputs(files: readonly ReportOutput[]): ReportOutput[] {
     .map((x) => x.f)
 }
 
-/** The ts of a format: the PDF timestamp or the XLSX timestamp (null: this output has no such file). */
+/** The ts of a format: the PDF, XLSX or Word timestamp (null: this output has no such file). */
 export function outputTs(output: ReportOutput, format: ReportFormat): string | null {
-  return format === 'pdf' ? output.timestamp : output.xlsx
+  return format === 'pdf' ? output.timestamp : format === 'docx' ? (output.docx ?? null) : output.xlsx
 }
 
-const EXTENSION = /\.(pdf|xlsx?)$/i
+const EXTENSION = /\.(pdf|xlsx?|docx)$/i
 
 /**
  * File name of a download: the stored PDF name; the XLSX gets the same name with ".xlsx" (the blob download cannot

@@ -788,7 +788,7 @@ to the PDF written within one minute of it (as `ReportPlugin.loadReport`).
       "site": { "id": 23053, "name": "Musterwerk" },
       "enabled": true,
       "schedule": "MONTHLY",
-      "latest": { "timestamp": "2026-11-01T06:00:12.000+01:00", "pdf": true, "xlsx": true, "name": "Monatsbericht Energie_202610.pdf" },
+      "latest": { "timestamp": "2026-11-01T06:00:12.000+01:00", "pdf": true, "xlsx": true, "docx": false, "name": "Monatsbericht Energie_202610.pdf" },
       "count": 24
     }
   ]
@@ -801,7 +801,7 @@ to the PDF written within one minute of it (as `ReportPlugin.loadReport`).
   `row.path`), `null` if empty. `site`: next readable building above the report, else `null`.
 - `enabled`: latest `Enabled` sample is true. `schedule`: latest `Schedule` sample as stored (`null` if none or not a
   periodic report).
-- `latest`: newest PDF output (`timestamp` of its sample, `name` = file name, `xlsx` = an XLSX within one minute
+- `latest`: newest PDF output (`timestamp` of its sample, `name` = file name, `xlsx` / `docx` = an XLSX / Word output within one minute
   exists), `null` if the report has no PDF output yet (the Control Center shows such reports disabled).
 - `count`: number of PDF outputs.
 
@@ -814,19 +814,21 @@ All outputs of a readable report, newest first:
   "id": 23801,
   "name": "Monatsbericht Energie",
   "files": [
-    { "timestamp": "2026-11-01T06:00:12.000+01:00", "name": "Monatsbericht Energie_202610.pdf", "xlsx": "2026-11-01T06:00:11.000+01:00" }
+    { "timestamp": "2026-11-01T06:00:12.000+01:00", "name": "Monatsbericht Energie_202610.pdf", "xlsx": "2026-11-01T06:00:11.000+01:00", "docx": null }
   ]
 }
 ```
 
-- `timestamp`: of the PDF sample; `xlsx`: timestamp of the matching XLSX sample (`null` if none). 404 if the report
+- `timestamp`: of the PDF sample; `xlsx` / `docx`: timestamp of the matching XLSX / "Last Report DOCX" sample within
+  one minute (`null` if none; DOCX only for reports with a Word template, see docs/REPORTS-ENMS.md "Word template"). 404 if the report
   is not readable or not a report.
 
-### `GET /web/reports/{id}/file?format=pdf|xlsx&ts=<timestamp>`
+### `GET /web/reports/{id}/file?format=pdf|xlsx|docx&ts=<timestamp>`
 
-The bytes of one output. `ts`: the PDF `timestamp` (format `pdf`) or the `xlsx` timestamp (format `xlsx`) from the
+The bytes of one output. `ts`: the PDF `timestamp` (format `pdf`) or the `xlsx` / `docx` timestamp (format `xlsx` / `docx`) from the
 list, ISO 8601; without `ts` the newest; without `format` `pdf`. Content type `application/pdf` or
-`application/vnd.openxmlformats-officedocument.spreadsheetml.sheet`, `Content-Disposition` with the stored file name
+`application/vnd.openxmlformats-officedocument.spreadsheetml.sheet` or
+`application/vnd.openxmlformats-officedocument.wordprocessingml.document`, `Content-Disposition` with the stored file name
 (`inline` for PDF when `?inline=true`, else `attachment`), nosniff, `Cache-Control: private, no-store`, and for
 attachments `Content-Security-Policy: default-src 'none'; sandbox` (not for inline PDFs, the browsers' PDF viewers
 do not run in a sandbox). 404 if the
@@ -838,7 +840,7 @@ report is not readable or the output does not exist; 400 for an unknown `format`
 (custom / none: cannot be requested, `reason` `schedule`); `canRequest` needs write right on the report (else
 `reason` `rights`). `periods`: `{start, end, current}` in the report's time zone, the running period first, then
 twelve before it. `requests` (last four weeks, newest first, at most 20): `{id, start, end, requestedAt,
-requestedByName, mine, mail, status, message, statusAt, pdf, xlsx}`, `status` PENDING, RUNNING, DONE, FAILED or
+requestedByName, mine, mail, status, message, statusAt, pdf, xlsx, docx}`, `status` PENDING, RUNNING, DONE, FAILED or
 EXPIRED (pending and older than seven days). 404 if the report is not readable.
 
 `POST` `{start, mail}`: `start` must be the start of a period of the schedule and not in the future; stores the
@@ -847,8 +849,8 @@ invalid JSON / start / schedule or `mail` without an e-mail address in the user'
 not readable, 429 three requests of the report are open. With `mail` the addresses of the user's account are stored
 in the request (`mailTo`).
 
-`GET /web/reports/{id}/on-demand/{requestId}/file?format=pdf|xlsx[&inline=true]`: the file of a finished request
-(sample of "On Demand Report PDF" / "On Demand Report" with the request id as note); headers as for
+`GET /web/reports/{id}/on-demand/{requestId}/file?format=pdf|xlsx|docx[&inline=true]`: the file of a finished request
+(sample of "On Demand Report PDF" / "On Demand Report" / "On Demand Report DOCX" with the request id as note); headers as for
 `/web/reports/{id}/file`; 404 if there is none.
 
 ### Dashboards

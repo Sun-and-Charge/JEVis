@@ -47,6 +47,7 @@ import org.jevis.report3.data.report.intervals.IntervalCalculator;
 import org.jevis.report3.data.report.intervals.Precondition;
 import org.jevis.report3.data.reportlink.ReportData;
 import org.jevis.report3.data.reportlink.ReportLinkFactory;
+import org.jevis.report3.docx.DocxFiller;
 import org.joda.time.DateTime;
 import org.joda.time.DateTimeZone;
 import org.joda.time.format.DateTimeFormat;
@@ -155,16 +156,19 @@ public class ReportExecutor {
                 logger.info("Uploaded report file to JEVis System");
 
                 JEVisFile fileForNotification = jeVisFileImp;
+                byte[] wordBytes = wordReport(property, outputBytes);
+                if (wordBytes != null) {
+                    JEVisFile wordFile = new JEVisFileImp(reportName + ".docx", wordBytes);
+                    JEVisAttribute lastReportDocx = reportObject.getAttribute(ReportAttributes.LAST_REPORT_DOCX);
+                    if (lastReportDocx != null) lastReportDocx.buildSample(new DateTime(), wordFile).commit();
+                    fileForNotification = wordFile;
+                    logger.info("Uploaded Word report to JEVis System");
+                }
                 if (property.getToPdf()) {
                     File pdfFile = null;
                     try {
                         logger.info("Creating pdf file.");
-                        File wholePdfFile = new PdfConverter(reportName, outputBytes).runPdfConverter();
-                        wholePdfFile.deleteOnExit();
-                        PdfFileSplitter pdfFileSplitter = new PdfFileSplitter(property.getNrOfPdfPages(), wholePdfFile);
-                        pdfFileSplitter.splitPDF();
-                        pdfFile = pdfFileSplitter.getOutputFile();
-                        pdfFile.deleteOnExit();
+                        pdfFile = pdf(reportName, outputBytes, wordBytes, property);
                         JEVisFile jeVisFilePDFImp = new JEVisFileImp(reportName + ".pdf", pdfFile);
                         lastReportPDFAttribute.buildSample(new DateTime(), jeVisFilePDFImp).commit();
 
@@ -199,6 +203,41 @@ public class ReportExecutor {
     public static final class OnDemandFiles {
         public JEVisFile xlsx;
         public JEVisFile pdf;
+        /** R04: the Word report, null without Word template */
+        public JEVisFile docx;
+    }
+
+    /**
+     * R04: the Word report filled from the computed workbook, null if the report has no Word template or it fails
+     * (the workbook and its PDF are made anyway).
+     */
+    static byte[] wordReport(ReportProperty property, byte[] workbook) {
+        JEVisFile template = property.getTemplateDocx();
+        if (template == null) return null;
+        try {
+            return DocxFiller.fill(template.getBytes(), workbook);
+        } catch (Exception e) {
+            logger.error("Could not fill the Word template of report {}", property.getReportObject().getID(), e);
+            return null;
+        }
+    }
+
+    /**
+     * The PDF: from the Word report if there is one, else from the workbook (cut to "PDF Pages" as before).
+     */
+    private static File pdf(String reportName, byte[] workbook, byte[] word, ReportProperty property) throws Exception {
+        if (word != null) {
+            File pdf = new PdfConverter(reportName, word, ".docx").runPdfConverter();
+            pdf.deleteOnExit();
+            return pdf;
+        }
+        File wholePdf = new PdfConverter(reportName, workbook).runPdfConverter();
+        wholePdf.deleteOnExit();
+        PdfFileSplitter splitter = new PdfFileSplitter(property.getNrOfPdfPages(), wholePdf);
+        splitter.splitPDF();
+        File pdf = splitter.getOutputFile();
+        pdf.deleteOnExit();
+        return pdf;
     }
 
     /**
@@ -227,13 +266,14 @@ public class ReportExecutor {
         OnDemandFiles files = new OnDemandFiles();
         files.xlsx = new JEVisFileImp(reportName + ".xlsx", outputBytes);
         reportObject.getAttribute(ON_DEMAND_REPORT).buildSample(now, files.xlsx, requestId).commit();
+        byte[] wordBytes = wordReport(property, outputBytes);
+        if (wordBytes != null) {
+            files.docx = new JEVisFileImp(reportName + ".docx", wordBytes);
+            JEVisAttribute docx = reportObject.getAttribute(ON_DEMAND_REPORT_DOCX);
+            if (docx != null) docx.buildSample(now, files.docx, requestId).commit();
+        }
         try {
-            File wholePdf = new PdfConverter(reportName, outputBytes).runPdfConverter();
-            wholePdf.deleteOnExit();
-            PdfFileSplitter splitter = new PdfFileSplitter(property.getNrOfPdfPages(), wholePdf);
-            splitter.splitPDF();
-            File pdf = splitter.getOutputFile();
-            pdf.deleteOnExit();
+            File pdf = pdf(reportName, outputBytes, wordBytes, property);
             files.pdf = new JEVisFileImp(reportName + ".pdf", pdf);
             reportObject.getAttribute(ON_DEMAND_REPORT_PDF).buildSample(now, files.pdf, requestId).commit();
         } catch (Exception e) {
@@ -245,6 +285,7 @@ public class ReportExecutor {
 
     public static final String ON_DEMAND_REPORT = "On Demand Report";
     public static final String ON_DEMAND_REPORT_PDF = "On Demand Report PDF";
+    public static final String ON_DEMAND_REPORT_DOCX = "On Demand Report DOCX";
 
     private boolean isEnabled(JEVisObject jeVisObject) {
         JEVisAttribute enabledAtt = null;
