@@ -10,7 +10,7 @@ import { HttpError } from '../src/api/http'
 import { i18n } from '../src/i18n'
 import { useAuthStore } from '../src/stores/auth'
 import AlarmsView from '../src/views/AlarmsView.vue'
-import { alarm, alarmList } from './fixtures/alarms'
+import { alarm, alarmConfig, alarmList } from './fixtures/alarms'
 
 vi.mock('vue-echarts', () => ({ default: defineComponent({ name: 'VChart', props: ['option'], setup: () => () => h('div', { class: 'vchart' }) }) }))
 
@@ -64,7 +64,7 @@ describe('alarms view (mocked API)', () => {
         isValue: null,
         shouldBeValue: null,
         operator: null,
-        configuration: { id: 9101, name: 'Gas - Lücken', checked: true, checkedBy: 'admin', checkedAt: '2026-11-09T10:00:00.000+01:00' },
+        configurations: [alarmConfig(9101, 'Gas - Lücken', { checked: true, checkedBy: 'admin', checkedAt: '2026-11-09T10:00:00.000+01:00' })],
         row: { id: 8101, readable: false },
         site: { id: 7101, name: 'Zweigwerk' },
       }),
@@ -118,6 +118,32 @@ describe('alarms view (mocked API)', () => {
     await w.find('#alarms-search').setValue('nichts davon')
     expect(rows(w)).toHaveLength(0)
     expect(w.text()).toContain('Kein Alarm passt')
+    w.unmount()
+  })
+
+  it('shows one line per alarm with all reporting configurations; open until all acknowledged; search finds the second name', async () => {
+    const merged = alarm('8100|Value|1793700900000|L1', {
+      configurations: [
+        alarmConfig(9100, 'Strom - Grenzwert', { checked: true, checkedBy: 'admin', checkedAt: '2026-11-10T23:50:00.000+01:00' }),
+        alarmConfig(9105, 'Spitzenlast - Wächter'),
+      ],
+    })
+    const w = await mountView(api(alarmList([merged, alarm('other', { configurations: [alarmConfig(9101, 'Gas - Lücken')] })])))
+    expect(rows(w)).toHaveLength(2)
+    expect(w.find('thead').text()).toContain('Gemeldet von')
+    const line = rows(w)[0]
+    expect(sp(line.text())).toContain('Strom - Grenzwert, Spitzenlast - Wächter')
+    expect(line.find('.alarm-state').text()).toBe('Offen')
+    await w.find('#alarms-search').setValue('wächter')
+    expect(rows(w)).toHaveLength(1)
+    await rows(w)[0].trigger('click')
+    await flushPromises()
+    const configs = w.findAll('.alarm-config').map((c) => sp(c.text()))
+    expect(configs[0]).toMatch(/^Strom - Grenzwert: Quittiert von admin am /)
+    expect(configs[1]).toBe('Spitzenlast - Wächter: Offen')
+    // the detail panel's ids work with the "|" of the key
+    const toggle = rows(w)[0].find('.mod-toggle')
+    expect(document.getElementById(toggle.attributes('aria-controls')!)).not.toBeNull()
     w.unmount()
   })
 

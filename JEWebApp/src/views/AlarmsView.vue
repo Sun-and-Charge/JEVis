@@ -4,22 +4,30 @@ import { computed, nextTick, reactive, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import {
   DEFAULT_ALARM_SORT,
+  acknowledgeItem,
   alarmColumns,
+  alarmDomId,
   alarmOperator,
   alarmSites,
   alarmTypeOptions,
   alarmsCsv,
+  applyAcknowledgement,
+  canConfirmLine,
   checkAlarmRange,
   checkedTitle,
+  chunks,
+  configurationText,
   defaultAlarmFilter,
   defaultAlarmRange,
   filterAlarms,
+  isLineChecked,
+  ownChecked,
   valueWithUnit,
   type AlarmFilter,
 } from '../alarms/alarms'
 import { formatDateTime } from '../analysis/format'
 import { browserTimeZone } from '../analysis/settings'
-import { ALARM_STATES, confirmAlarmConfiguration, confirmAllAlarms, loadAlarms, type Alarm, type AlarmConfirmResult, type AlarmState } from '../api/alarms'
+import { ALARM_STATES, MAX_ACKNOWLEDGE_ITEMS, acknowledgeAlarms, loadAlarms, type Alarm, type AlarmAcknowledgeResult, type AlarmState } from '../api/alarms'
 import AlarmDetails from '../components/alarms/AlarmDetails.vue'
 import AlarmSettingsTab from '../components/alarms/AlarmSettingsTab.vue'
 import AlarmOutages from '../components/alarms/AlarmOutages.vue'
@@ -42,8 +50,8 @@ import '../styles/alarms.css'
 import '../styles/alarmSettings.css'
 
 /*
- * Alarms (W4.5; confirming E1) like the Control Center's Alarm Plugin: alarms logged by JEAlarm in a time frame, open /
- * confirmed / all, search, type and site filter, sortable table (cards on phone width), CSV export and a detail
+ * Alarms (W4.5; confirming E1) like the Control Center's Alarm Plugin: alarms logged by JEAlarm in a time frame (one
+ * line per alarm, merged across the configurations that reported it), open / acknowledged / all, search, type and site filter, sortable table (cards on phone width), CSV export and a detail
  * panel with the curve of the data row around the alarm and its limit.
  * E7: tab "Einstellungen" with the alarm configurations; "Einstellungen der Datenreihe" of an alarm opens the row's
  * limits and alarm rules.
@@ -193,68 +201,74 @@ function exportCsv() {
 
 const cell = (id: string, a: Alarm) => columns.value.find((c) => c.id === id)?.text(a, ctx.value) ?? ''
 const rowText = (a: Alarm) => rowFullName(a, noAccess.value)
-const showDetails = (a: Alarm) => t('modules.showDetails', { title: `${cell('date', a)} ${a.configuration?.name ?? ''}`.trim() })
-const domId = (a: Alarm, suffix: string) => `alarm-${a.id}-${suffix}`
-const isChecked = (a: Alarm) => !!a.configuration?.checked
+const showDetails = (a: Alarm) => t('modules.showDetails', { title: `${cell('date', a)} ${configurationText(a)}`.trim() })
+const domId = alarmDomId
+const isChecked = (a: Alarm) => isLineChecked(a)
 const statusTitle = (a: Alarm) => checkedTitle(a, formatTime) || undefined
 const withUnit = (v: number | null, a: Alarm) => valueWithUnit(v, a.unit, locale.value)
 const tableColumns = ['date', 'site', 'configuration', 'row', 'isValue', 'operator', 'shouldBeValue', 'tolerance', 'type', 'alarm', 'status'] as const
 const numericColumns = new Set(['isValue', 'shouldBeValue', 'tolerance'])
 
-/* ---- E1: confirm per configuration, confirm all shown ---- */
+/* ---- E1: acknowledge per alarm (in all its configurations), acknowledge all shown open alarms ---- */
 
 const nav = useNavigationStore()
-const canConfirm = (a: Alarm) => !!a.configuration?.canConfirm
+const canConfirm = (a: Alarm) => canConfirmLine(a)
 const anyConfirmable = computed(() => all.value.some(canConfirm))
 const message = ref<{ ok: boolean; text: string } | null>(null)
-/** configurations with a running request */
-const pending = ref(new Set<number>())
-const isPending = (a: Alarm) => !!a.configuration && pending.value.has(a.configuration.id)
+/** alarm keys with a running request */
+const pending = ref(new Set<string>())
+const isPending = (a: Alarm) => pending.value.has(a.id)
+/** the line's button withdraws when the user's configurations acknowledged it */
+const buttonUndo = (a: Alarm) => ownChecked(a)
+const lineLabel = (a: Alarm) =>
+  t(buttonUndo(a) ? 'alarmEdit.unconfirmLabel' : 'alarmEdit.confirmLabel', { date: cell('date', a), name: rowText(a) || configurationText(a) })
 
-/** Takes the new state of configurations into the shown list (no reload; the state filter applies on the next load). */
-function applyChecked(ids: readonly number[], result: AlarmConfirmResult) {
+/** Takes the answer into the shown list (no reload; the state filter applies on the next load). */
+function applyResult(keys: readonly string[], result: AlarmAcknowledgeResult) {
   if (!data.value) return
-  const set = new Set(ids)
-  data.value = {
-    ...data.value,
-    alarms: data.value.alarms.map((a) =>
-      a.configuration && set.has(a.configuration.id)
-        ? { ...a, configuration: { ...a.configuration, checked: result.checked, checkedBy: result.checkedBy ?? null, checkedAt: result.checkedAt ?? null } }
-        : a,
-    ),
+  data.value = { ...data.value, alarms: applyAcknowledgement(data.value.alarms, keys, result) }
+}
+
+/** The answer with only well-formed ids (older or broken answers must not break the list). */
+function cleanResult(result: Partial<AlarmAcknowledgeResult> | undefined, checked: boolean): AlarmAcknowledgeResult {
+  const ids = (v: unknown) => (Array.isArray(v) ? v.filter((id): id is number => typeof id === 'number') : [])
+  return {
+    checked: typeof result?.checked === 'boolean' ? result.checked : checked,
+    acknowledged: ids(result?.acknowledged),
+    refused: ids(result?.refused),
+    checkedBy: result?.checkedBy ?? (checked ? (auth.user?.name ?? null) : null),
+    checkedAt: result?.checkedAt ?? (checked ? new Date().toISOString() : null),
   }
 }
 
 async function setConfirmed(a: Alarm, checked: boolean) {
-  const config = a.configuration
-  if (!config || pending.value.has(config.id)) return
+  if (pending.value.has(a.id)) return
   message.value = null
-  pending.value = new Set(pending.value).add(config.id)
+  pending.value = new Set(pending.value).add(a.id)
+  const date = cell('date', a)
   try {
-    const result = await confirmAlarmConfiguration(auth.http, config.id, checked)
-    applyChecked([config.id], {
-      checked: result?.checked ?? checked,
-      checkedBy: result?.checkedBy ?? null,
-      checkedAt: result?.checkedAt ?? null,
-    })
-    message.value = { ok: true, text: t(checked ? 'alarmEdit.confirmed' : 'alarmEdit.unconfirmed', { name: config.name }) }
-    void nav.load()
+    const result = cleanResult(await acknowledgeAlarms(auth.http, checked, [acknowledgeItem(a)], browserTimeZone()), checked)
+    applyResult([a.id], result)
+    if (!result.acknowledged.length) {
+      message.value = { ok: false, text: t('alarmEdit.nothingWritten') }
+    } else {
+      const done = t(checked ? 'alarmEdit.confirmed' : 'alarmEdit.unconfirmed', { date })
+      const refused = new Set(result.refused).size
+      message.value = { ok: true, text: refused ? `${done} ${t('alarmEdit.refusedConfigs', refused)}` : done }
+      void nav.load()
+    }
   } catch (e) {
     message.value = { ok: false, text: writeErrorText(e, t) }
     if (writeErrorKind(e) === 'notFound' || writeErrorKind(e) === 'conflict') void reload()
   } finally {
     const next = new Set(pending.value)
-    next.delete(config.id)
+    next.delete(a.id)
     pending.value = next
   }
 }
 
-/** Configurations of the shown (filtered) open alarms the user may confirm. */
-const confirmAllIds = computed(() => {
-  const ids = new Set<number>()
-  for (const a of rows.value) if (a.configuration && !a.configuration.checked && canConfirm(a)) ids.add(a.configuration.id)
-  return [...ids]
-})
+/** The shown (filtered) open alarms the user may acknowledge. */
+const confirmAllLines = computed(() => rows.value.filter((a) => !isLineChecked(a) && canConfirm(a)))
 const askAll = ref(false)
 const allError = ref<string | null>(null)
 const { busy: allBusy, run: runAll } = useBusy()
@@ -266,26 +280,30 @@ function openConfirmAll() {
 }
 
 async function confirmAll() {
-  const ids = confirmAllIds.value
-  if (!ids.length) return
+  const lines = confirmAllLines.value
+  if (!lines.length) return
   await runAll(async () => {
+    let confirmed = 0
+    const refused = new Set<number>()
     try {
-      const result = await confirmAllAlarms(auth.http, ids)
-      const confirmed = (result?.confirmed ?? []).filter((id) => typeof id === 'number')
-      const refused = (result?.refused ?? []).filter((id) => typeof id === 'number')
-      applyChecked(confirmed, { checked: true, checkedBy: auth.user?.name ?? null, checkedAt: new Date().toISOString() })
+      for (const part of chunks(lines, MAX_ACKNOWLEDGE_ITEMS)) {
+        const keys = part.map((a) => a.id)
+        const result = cleanResult(await acknowledgeAlarms(auth.http, true, part.map(acknowledgeItem), browserTimeZone()), true)
+        applyResult(keys, result)
+        const done = new Set(result.acknowledged)
+        confirmed += part.filter((a) => a.configurations.some((c) => done.has(c.id))).length
+        for (const id of result.refused) refused.add(id)
+      }
       askAll.value = false
       message.value = {
-        ok: !refused.length,
-        text: refused.length
-          ? t('alarmEdit.confirmAllResult', { confirmed: confirmed.length, refused: refused.length })
-          : t('alarmEdit.confirmAllDone', confirmed.length),
+        ok: !refused.size,
+        text: refused.size ? t('alarmEdit.confirmAllResult', { confirmed, refused: refused.size }) : t('alarmEdit.confirmAllDone', confirmed),
       }
       void nav.load()
-      // the confirming account and time come from the server
-      if (confirmed.length) void reload()
     } catch (e) {
       allError.value = writeErrorText(e, t)
+      // parts sent before the error are already in the list; the badge follows them
+      if (confirmed) void nav.load()
     }
   })
 }
@@ -413,14 +431,14 @@ async function confirmAll() {
           <button type="button" class="notes-btn" :disabled="!rows.length" :aria-label="t('alarms.export.csvLabel')" @click="exportCsv">
             {{ t('alarms.export.csv') }}
           </button>
-          <button v-if="confirmAllIds.length" type="button" class="notes-btn alarms-confirm-all" :disabled="allBusy" @click="openConfirmAll">
+          <button v-if="confirmAllLines.length" type="button" class="notes-btn alarms-confirm-all" :disabled="allBusy" @click="openConfirmAll">
             {{ t('alarmEdit.confirmAll') }}
           </button>
         </div>
         <ConfirmDialog
           v-if="askAll"
           :title="t('alarmEdit.confirmAllTitle')"
-          :message="t('alarmEdit.confirmAllQuestion', confirmAllIds.length)"
+          :message="t('alarmEdit.confirmAllQuestion', confirmAllLines.length)"
           :confirm-label="t('alarmEdit.confirmAllButton')"
           :busy="allBusy"
           :error="allError"
@@ -435,7 +453,7 @@ async function confirmAll() {
           <li v-for="a in sorted" :key="a.id" class="mod-card notes-card alarms-card">
             <h2>{{ cell('date', a) }}</h2>
             <p class="alarms-card-config">
-              {{ a.configuration?.name }}
+              {{ configurationText(a) }}
               <span class="mod-badge alarm-state" :class="isChecked(a) ? 'is-checked' : 'is-open'" :title="statusTitle(a)">{{ stateName(isChecked(a)) }}</span>
             </p>
             <dl class="mod-dl">
@@ -464,10 +482,10 @@ async function confirmAll() {
                 type="button"
                 class="edit-btn alarm-confirm"
                 :disabled="isPending(a)"
-                :aria-label="t(isChecked(a) ? 'alarmEdit.unconfirmLabel' : 'alarmEdit.confirmLabel', { name: a.configuration.name })"
-                @click="setConfirmed(a, !isChecked(a))"
+                :aria-label="lineLabel(a)"
+                @click="setConfirmed(a, !buttonUndo(a))"
               >
-                {{ t(isChecked(a) ? 'alarmEdit.unconfirm' : 'alarmEdit.confirm') }}
+                {{ t(buttonUndo(a) ? 'alarmEdit.unconfirm' : 'alarmEdit.confirm') }}
               </button>
             </div>
             <button
@@ -518,7 +536,7 @@ async function confirmAll() {
                   </td>
                   <td class="nowrap">{{ cell('date', a) }}</td>
                   <td class="iso-text">{{ a.site?.name ?? '' }}</td>
-                  <td class="iso-text">{{ a.configuration?.name ?? '' }}</td>
+                  <td class="iso-text">{{ configurationText(a) }}</td>
                   <td class="iso-text notes-row-name" :class="{ muted: a.row && !a.row.readable }">
                     <template v-if="a.row?.readable">
                       <span class="notes-path">{{ a.row.path }}</span>
@@ -541,11 +559,11 @@ async function confirmAll() {
                       type="button"
                       class="edit-btn is-small alarm-confirm"
                       :disabled="isPending(a)"
-                      :aria-label="t(isChecked(a) ? 'alarmEdit.unconfirmLabel' : 'alarmEdit.confirmLabel', { name: a.configuration.name })"
-                      :title="t(isChecked(a) ? 'alarmEdit.unconfirmLabel' : 'alarmEdit.confirmLabel', { name: a.configuration.name })"
-                      @click.stop="setConfirmed(a, !isChecked(a))"
+                      :aria-label="lineLabel(a)"
+                      :title="lineLabel(a)"
+                      @click.stop="setConfirmed(a, !buttonUndo(a))"
                     >
-                      {{ t(isChecked(a) ? 'alarmEdit.unconfirm' : 'alarmEdit.confirm') }}
+                      {{ t(buttonUndo(a) ? 'alarmEdit.unconfirm' : 'alarmEdit.confirm') }}
                     </button>
                   </td>
                 </tr>

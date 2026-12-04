@@ -2,27 +2,35 @@
  * Copyright (C) 2026 Sun and Charge Germany GmbH */
 import { describe, expect, it } from 'vitest'
 import {
+  acknowledgeItem,
   alarmColumns,
+  alarmDomId,
   alarmOperator,
   alarmSites,
   alarmsCsv,
   alarmTypeOptions,
+  applyAcknowledgement,
+  canConfirmLine,
   checkAlarmRange,
   checkedTitle,
+  chunks,
+  configurationText,
   defaultAlarmFilter,
   defaultAlarmRange,
   filterAlarms,
   formatAlarmNumber,
+  isLineChecked,
+  ownChecked,
   valueWithUnit,
   type AlarmCsvHeaders,
   type AlarmFilter,
 } from '../src/alarms/alarms'
 import { localTimestamp } from '../src/analysis/format'
-import { alarmsPath } from '../src/api/alarms'
+import { alarmsPath, type AlarmConfiguration } from '../src/api/alarms'
 import { sortRows } from '../src/iso/columns'
 import { DAY_MS, noteChartOption } from '../src/notes/chart'
 import { checkNoteRange, notesCsvName } from '../src/notes/notes'
-import { alarm } from './fixtures/alarms'
+import { alarm, alarmConfig } from './fixtures/alarms'
 
 const filter = (overrides: Partial<AlarmFilter> = {}): AlarmFilter => ({ ...defaultAlarmFilter(), ...overrides })
 const ids = (list: { id: string }[]) => list.map((a) => a.id)
@@ -32,7 +40,7 @@ const env = { noAccess: 'Kein Leserecht', formatTime: (ms: number) => String(ms)
 describe('alarm filters', () => {
   const alarms = [
     alarm('a'),
-    alarm('b', { type: 'GAP', typeName: 'Datenlücke', configuration: { id: 9101, name: 'Gas - Lücken', checked: true, checkedBy: 'admin', checkedAt: '2026-11-10T23:50:00.000+01:00' } }),
+    alarm('b', { type: 'GAP', typeName: 'Datenlücke', configurations: [alarmConfig(9101, 'Gas - Lücken', { checked: true, checkedBy: 'admin', checkedAt: '2026-11-10T23:50:00.000+01:00' })] }),
     alarm('c', { type: 'L1', row: { id: 8102, readable: false }, site: { id: 7101, name: 'Zweigwerk' } }),
     alarm('d', { type: 'CUSTOM', typeName: 'Eigen', site: null }),
   ]
@@ -96,11 +104,69 @@ describe('alarm values', () => {
     expect(valueWithUnit(null, 'kWh', 'de')).toBe('')
   })
 
+  it('finds a merged line by the name of any of its configurations', () => {
+    const merged = alarm('m', { configurations: [alarmConfig(9100, 'Strom - Grenzwert'), alarmConfig(9105, 'Spitzenlast - Wächter')] })
+    expect(ids(filterAlarms([alarm('a'), merged], filter({ text: 'wächter' }), 'de'))).toEqual(['m'])
+    expect(configurationText(merged)).toBe('Strom - Grenzwert, Spitzenlast - Wächter')
+  })
+
   it('names who confirmed and when', () => {
-    const c = { id: 1, name: 'X', checked: true, checkedBy: 'admin', checkedAt: '2026-11-10T23:50:00.000+01:00' }
-    expect(checkedTitle({ configuration: c }, () => 'T')).toBe('admin · T')
-    expect(checkedTitle({ configuration: { ...c, checkedBy: null } }, () => 'T')).toBe('T')
-    expect(checkedTitle({ configuration: { ...c, checked: false } }, () => 'T')).toBe('')
+    const c = alarmConfig(1, 'X', { checked: true, checkedBy: 'admin', checkedAt: '2026-11-10T23:50:00.000+01:00' })
+    const line = (...configurations: AlarmConfiguration[]) => ({ checked: configurations.every((x) => x.checked), configurations })
+    expect(checkedTitle(line(c), () => 'T')).toBe('admin · T')
+    expect(checkedTitle(line({ ...c, checkedBy: null }), () => 'T')).toBe('T')
+    expect(checkedTitle(line({ ...c, checked: false }), () => 'T')).toBe('')
+    expect(checkedTitle(line(c, { ...c, id: 2 }), () => 'T')).toBe('admin · T')
+    expect(checkedTitle(line(c, { ...c, id: 2, checkedBy: 'other' }), () => 'T')).toBe('admin · T; other · T')
+    expect(checkedTitle(line(c, alarmConfig(2, 'Y')), () => 'T')).toBe('')
+  })
+})
+
+describe('alarm lines merged across configurations', () => {
+  const acked = alarmConfig(9100, 'Strom - Grenzwert', { checked: true, checkedBy: 'admin', checkedAt: '2026-11-10T23:50:00.000+01:00', canConfirm: true })
+  const open = alarmConfig(9105, 'Spitzenlast - Wächter')
+
+  it('a line is open until every configuration acknowledged it', () => {
+    expect(isLineChecked({ checked: false, configurations: [acked, open] })).toBe(false)
+    expect(isLineChecked({ checked: false, configurations: [acked] })).toBe(true)
+    expect(canConfirmLine({ configurations: [acked, open] })).toBe(true)
+    expect(canConfirmLine({ configurations: [open] })).toBe(false)
+    // the user's own configurations acknowledged it: the button withdraws, although the line stays open
+    expect(ownChecked({ checked: false, configurations: [acked, open] })).toBe(true)
+    expect(ownChecked({ checked: false, configurations: [{ ...acked, checked: false }, open] })).toBe(false)
+  })
+
+  it('builds the request item with all configurations of the line and splits large requests', () => {
+    expect(acknowledgeItem(alarm('8100|Value|1793700900000|L1', { configurations: [acked, open] }))).toEqual({
+      alarm: '8100|Value|1793700900000|L1',
+      configurations: [9100, 9105],
+    })
+    expect(chunks([1, 2, 3, 4, 5], 2)).toEqual([[1, 2], [3, 4], [5]])
+    expect(chunks([], 2)).toEqual([])
+  })
+
+  it('takes the answer into the sent lines only and recomputes the line state', () => {
+    const a = alarm('k1', { configurations: [{ ...acked, checked: false, checkedBy: null, checkedAt: null }, open] })
+    const b = alarm('k2', { configurations: [alarmConfig(9100, 'Strom - Grenzwert')] })
+    const at = '2026-11-12T10:00:00.000+01:00'
+    const next = applyAcknowledgement([a, b], ['k1'], { checked: true, acknowledged: [9100, 9105], checkedBy: 'admin', checkedAt: at })
+    expect(next[0].checked).toBe(true)
+    expect(next[0].configurations.map((c) => [c.checked, c.checkedBy, c.checkedAt])).toEqual([
+      [true, 'admin', at],
+      [true, 'admin', at],
+    ])
+    expect(next[1]).toBe(b)
+    const partly = applyAcknowledgement([a], ['k1'], { checked: true, acknowledged: [9100], checkedBy: 'admin', checkedAt: at })
+    expect(partly[0].checked).toBe(false)
+    const undone = applyAcknowledgement(next, ['k1'], { checked: false, acknowledged: [9100], checkedBy: null, checkedAt: null })
+    expect(undone[0].configurations[0]).toMatchObject({ checked: false, checkedBy: null, checkedAt: null })
+    expect(undone[0].configurations[1].checked).toBe(true)
+    expect(undone[0].checked).toBe(false)
+  })
+
+  it('makes DOM ids from alarm keys', () => {
+    expect(alarmDomId({ id: 'a1' }, 'd')).toBe('alarm-a1-d')
+    expect(alarmDomId({ id: '8100|Value 2|1793700900000|L1' }, 'd')).toMatch(/^alarm-[A-Za-z0-9_-]+-d$/)
   })
 })
 
@@ -144,7 +210,7 @@ describe('alarm columns and CSV', () => {
   it('writes a CSV with BOM, the separators of the locale, plain numbers and escaped texts', () => {
     const checkedAt = '2026-11-10T23:50:00.000+01:00'
     const list = [
-      alarm('a', { isValue: 1234.5, configuration: { id: 1, name: '=Formel; mit Trenner', checked: true, checkedBy: 'admin', checkedAt } }),
+      alarm('a', { isValue: 1234.5, configurations: [alarmConfig(1, '=Formel; mit Trenner', { checked: true, checkedBy: 'admin', checkedAt })] }),
       alarm('b', { row: { id: 2, readable: false }, isValue: null, operator: '>=', site: null }),
     ]
     const csv = alarmsCsv(list, headers, env, 'de')
@@ -160,6 +226,17 @@ describe('alarm columns and CSV', () => {
     const en = alarmsCsv(list.slice(0, 1), headers, env, 'en').slice(1).split('\r\n')
     expect(en[0].startsWith('Datum,Standort,')).toBe(true)
     expect(en[1]).toContain(',1234.5,>,700,5,kWh,')
+  })
+
+  it('lists all configurations of a merged line; acknowledged only if all are', () => {
+    const at1 = '2026-11-10T23:50:00.000+01:00'
+    const at2 = '2026-11-11T08:00:00.000+01:00'
+    const both = [alarmConfig(1, 'Strom', { checked: true, checkedBy: 'admin', checkedAt: at1 }), alarmConfig(2, 'Gas', { checked: true, checkedBy: 'meister', checkedAt: at2 })]
+    const done = alarmsCsv([alarm('a', { configurations: both })], headers, env, 'de').slice(1).split('\r\n')[1].split(';')
+    expect(done[2]).toBe('Strom, Gas')
+    expect(done.slice(-3)).toEqual(['Quittiert', 'admin, meister', localTimestamp(Date.parse(at2))])
+    const partly = alarmsCsv([alarm('a', { configurations: [both[0], alarmConfig(2, 'Gas')] })], headers, env, 'de').slice(1).split('\r\n')[1]
+    expect(partly.endsWith(';Offen;;')).toBe(true)
   })
 
   it('names the CSV after the time frame', () => {

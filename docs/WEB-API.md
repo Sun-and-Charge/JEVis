@@ -699,8 +699,8 @@ configurations the user may read, that are enabled (`Enabled`) and not in the re
 - `from`/`to`: days (`yyyy-MM-dd`, both inclusive) in `timeZone`. Default: the last 7 days up to today. `to` before
   `from` or more than 1 year answers `400`, as does an unknown `state`. Like the Control Center, the time frame selects the **log file samples**
   (when JEAlarm logged the alarms); every alarm of a selected file is returned, also if its own timestamp is older.
-- `state`: `open` (default; configurations whose latest `Alarm Checked` is not true), `checked` or `all`. Confirmation
-  is per configuration (latest sample of `Alarm Checked`), as in the Control Center.
+- `state`: `open` (default; lines not acknowledged by every configuration that reported them), `checked` or `all`.
+  Acknowledgement is per alarm (docs/ALARMS-OUTAGE.md "Acknowledgement per alarm", attribute `Alarm Acknowledgements`).
 - `lang`: language of the type and log value names (fallback English).
 
 ```json
@@ -710,10 +710,14 @@ configurations the user may read, that are enabled (`Enabled`) and not in the re
   "state": "open",
   "alarms": [
     {
-      "id": "24202-1793700900000-0",
+      "id": "23673|Value|1793700900000|L1",
       "timestamp": "2026-11-10T14:15:00.000+01:00",
       "logged": "2026-11-10T23:43:00.000+01:00",
-      "configuration": { "id": 24202, "name": "Strom - Gesamt - Bereinigte Daten", "checked": false, "checkedBy": null, "checkedAt": null },
+      "checked": false,
+      "canConfirm": true,
+      "configurations": [
+        { "id": 24202, "name": "Strom - Gesamt - Bereinigte Daten", "checked": false, "checkedBy": null, "checkedAt": null, "canConfirm": true }
+      ],
       "row": { "id": 23673, "name": "Strom - Gesamt - Bereinigte Daten", "className": "Clean Data", "path": "Daten / Strom / Strom - Gesamt", "readable": true },
       "site": { "id": 23053, "name": "Musterwerk" },
       "attribute": "Value",
@@ -733,11 +737,13 @@ configurations the user may read, that are enabled (`Enabled`) and not in the re
 ```
 
 - `alarms`: newest `timestamp` first, at most 5000 (`truncated: true` if there are more).
-- `id`: `<configuration>-<epoch milliseconds of the alarm>-<index in the file>`, unique per alarm.
-- `logged`: timestamp of the log file sample.
-- `configuration.checkedBy`/`checkedAt`: note and timestamp of the latest `Alarm Checked` sample if it is true
-  (the Control Center writes the note "Checked by <account>"; `checkedBy` is then only `<account>`, other notes
-  unchanged, `null` without note), else `null`.
+- One entry per alarm line: log entries of all configurations with the same row, attribute, timestamp and type are
+  merged. `id`: the alarm key `<object>|<attribute>|<epoch milliseconds>|<type>`.
+- `logged`: timestamp of the earliest log file sample holding the alarm.
+- `configurations`: the configurations that reported the alarm (by name), each with its state for this alarm:
+  `checked`, `checkedBy` (account from the note "Checked by <account>", other notes unchanged, `null` without note),
+  `checkedAt` (time of the acknowledging sample) and `canConfirm` (write or execute right). `checked` of the line:
+  every configuration acknowledged it; `canConfirm` of the line: at least one configuration can be confirmed.
 - `row`: the object of the alarm (`JsonAlarm.object`), same shape and rules as the notes' `row` (`name`,
   `className`, `path` only if readable). `site`: next readable building above the row, else above the
   configuration, else `null`.
@@ -759,8 +765,7 @@ The web app shows the curve of the alarm's row one day before and after the alar
 ### Navigation
 
 `modules` additionally holds `alarms`: number of readable, enabled "Alarm Configuration" objects, and
-`alarmsOpen`: number of alarms in the log file samples of the last 7 days of those configurations that are not
-confirmed (the menu badge).
+`alarmsOpen`: number of open alarm lines in the log file samples of the last 7 days (the menu badge).
 
 ## Reports (W4.6)
 
@@ -1122,15 +1127,16 @@ interchangeable.
 
 ### Alarms
 
-- `GET /web/alarms`: each `configuration` additionally has `canConfirm` (write or execute right on the
+- `GET /web/alarms`: each line and each of its `configurations` has `canConfirm` (write or execute right on the
   configuration).
-- `POST /web/alarms/configurations/{id}/confirm` with `{ "checked": true|false }` → `{ "checked": true, "checkedBy":
-  "<account>", "checkedAt": "…" }`. Writes a Boolean sample of `Alarm Checked` at now with the note
-  `Checked by <account>` / `Unchecked by <account>` (as `AlarmConfiguration.setChecked`). `404` if not an enabled,
-  readable "Alarm Configuration".
-- `POST /web/alarms/confirm-all` with `{ "ids": [24202, …] }` (the configurations currently shown) →
-  `{ "confirmed": [ids], "refused": [ids] }`. Each id is confirmed if allowed; refused ones are listed (no `403` for
-  the whole request).
+- `POST /web/alarms/acknowledge` with `{ "checked": true|false, "items": [ { "alarm": "<key>", "configurations":
+  [24202, …] }, … ] }` (at most 5000 items; the configurations as listed for the line) → `{ "acknowledged": [ids],
+  "refused": [ids], "checkedBy": "<account>", "checkedAt": "…" }`. Writes one sample of `Alarm Acknowledgements` per
+  allowed configuration with all its keys of the request (`ack` for `checked: true`, else `undo`) and the note
+  `Checked by <account>` / `Unchecked by <account>`. Configurations that are not readable, enabled "Alarm
+  Configuration" objects or that the user may not confirm are listed in `refused` (no `403` for the whole request);
+  an invalid key or body answers `400`. Logged `web:alarm-confirm`. (Replaces `POST /web/alarms/configurations/{id}/confirm`
+  and `/web/alarms/confirm-all` of stage E1, which confirmed whole configurations.)
 
 ### Notes
 

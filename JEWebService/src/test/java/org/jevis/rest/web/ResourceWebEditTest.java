@@ -27,6 +27,9 @@ import org.jevis.commons.ws.json.JsonObject;
 import org.jevis.commons.ws.json.JsonSample;
 import org.joda.time.DateTime;
 import org.joda.time.LocalDateTime;
+import org.jevis.commons.alarm.AlarmAcknowledgements;
+import org.jevis.commons.alarm.AlarmKey;
+import org.jevis.commons.alarm.AlarmType;
 import org.junit.Test;
 
 import java.util.Map;
@@ -62,6 +65,7 @@ public class ResourceWebEditTest {
                 obj(400, "Something", "Data Directory", 1));
         store.hidden.add(102L);
         store.type(CONFIG, null, ResourceWebAlarms.ATTRIBUTE_CHECKED, JEVisConstants.PrimitiveType.BOOLEAN,
+                AlarmAcknowledgements.ATTRIBUTE, JEVisConstants.PrimitiveType.STRING,
                 ResourceWebAlarms.ATTRIBUTE_ENABLED, JEVisConstants.PrimitiveType.BOOLEAN);
         store.type(Appointment.CLASS_NAME, null, EntryFormat.ATTRIBUTE_DATA, JEVisConstants.PrimitiveType.STRING);
         for (long id : new long[]{100, 102, 103}) store.sample(id, ResourceWebAlarms.ATTRIBUTE_ENABLED, EARLIER, "true", null);
@@ -71,93 +75,102 @@ public class ResourceWebEditTest {
 
     // ---------------------------------------------------------------- alarms
 
-    @Test
-    public void confirmWritesCheckedLikeTheControlCenter() throws Exception {
-        FakeEditStore store = store();
-        store.write.add(100L);
-        WebEdit.Reply reply = WebEdit.call(store, s -> ResourceWebEdit.confirm(s, 100, "{\"checked\":true}", ZONE, NOW));
-        assertEquals(200, reply.status);
-        JsonNode json = FakeEditStore.json(reply);
-        assertTrue(json.get("checked").asBoolean());
-        assertEquals(FakeEditStore.ACCOUNT, json.get("checkedBy").asText());
-        assertEquals("2026-11-12T10:30:15.000+01:00", json.get("checkedAt").asText());
+    private static final String KEY_A = AlarmKey.of(20, "Value", 1_000, AlarmType.L1);
+    private static final String KEY_B = AlarmKey.of(20, "Value", 2_000, AlarmType.L2);
 
-        JsonSample sample = store.at(100, ResourceWebAlarms.ATTRIBUTE_CHECKED, NOW);
-        assertEquals("true", sample.getValue());
-        assertEquals("Checked by " + FakeEditStore.ACCOUNT, sample.getNote());
-        assertTrue(store.writes.get(0).startsWith("100/Alarm Checked " + JEVisConstants.PrimitiveType.BOOLEAN + " true"));
-        assertEquals("CREATE_SAMPLE 100:Alarm Checked|1|web:alarm-confirm", store.logs.get(0));
+    private static String items(String... keyAndIds) {
+        StringBuilder b = new StringBuilder("[");
+        for (int i = 0; i < keyAndIds.length; i += 2) {
+            if (i > 0) b.append(',');
+            b.append("{\"alarm\":\"").append(keyAndIds[i]).append("\",\"configurations\":").append(keyAndIds[i + 1]).append('}');
+        }
+        return b.append(']').toString();
     }
 
     @Test
-    public void unconfirmWithExecuteRight() throws Exception {
+    public void acknowledgeWritesOneSamplePerConfiguration() throws Exception {
         FakeEditStore store = store();
-        store.execute.add(100L);
-        WebEdit.Reply reply = WebEdit.call(store, s -> ResourceWebEdit.confirm(s, 100, "{\"checked\":false}", ZONE, NOW));
+        store.write.add(100L);
+        String body = "{\"checked\":true,\"items\":" + items(KEY_A, "[100]", KEY_B, "[100]") + "}";
+        WebEdit.Reply reply = WebEdit.call(store, s -> ResourceWebEdit.acknowledge(s, body, ZONE, NOW));
         assertEquals(200, reply.status);
         JsonNode json = FakeEditStore.json(reply);
-        assertFalse(json.get("checked").asBoolean());
-        assertTrue(json.get("checkedBy").isNull());
-        JsonSample sample = store.at(100, ResourceWebAlarms.ATTRIBUTE_CHECKED, NOW);
-        assertEquals("false", sample.getValue());
+        assertEquals("[100]", json.get("acknowledged").toString());
+        assertEquals("[]", json.get("refused").toString());
+        assertEquals(FakeEditStore.ACCOUNT, json.get("checkedBy").asText());
+        assertEquals("2026-11-12T10:30:15.000+01:00", json.get("checkedAt").asText());
+
+        JsonSample sample = store.at(100, AlarmAcknowledgements.ATTRIBUTE, NOW);
+        assertEquals("{\"action\":\"ack\",\"alarms\":[\"" + KEY_A + "\",\"" + KEY_B + "\"]}", sample.getValue());
+        assertEquals("Checked by " + FakeEditStore.ACCOUNT, sample.getNote());
+        assertEquals(1, store.writes.size());
+        assertEquals("CREATE_SAMPLE 100:Alarm Acknowledgements|1|web:alarm-confirm", store.logs.get(0));
+        assertNull(store.at(100, ResourceWebAlarms.ATTRIBUTE_CHECKED, NOW));
+    }
+
+    @Test
+    public void undoWithExecuteRight() throws Exception {
+        FakeEditStore store = store();
+        store.execute.add(100L);
+        String body = "{\"checked\":false,\"items\":" + items(KEY_A, "[100]") + "}";
+        WebEdit.Reply reply = WebEdit.call(store, s -> ResourceWebEdit.acknowledge(s, body, ZONE, NOW));
+        assertEquals(200, reply.status);
+        assertTrue(FakeEditStore.json(reply).get("checkedBy").isNull());
+        JsonSample sample = store.at(100, AlarmAcknowledgements.ATTRIBUTE, NOW);
+        assertEquals("{\"action\":\"undo\",\"alarms\":[\"" + KEY_A + "\"]}", sample.getValue());
         assertEquals("Unchecked by " + FakeEditStore.ACCOUNT, sample.getNote());
     }
 
     @Test
-    public void confirmRefusedWithoutRight() throws Exception {
+    public void acknowledgeListsRefusedConfigurations() throws Exception {
+        FakeEditStore store = store();
+        for (long id : new long[]{100, 101, 102, 103, 400}) store.write.add(id);
+        store.delete.add(104L);
+        String body = "{\"checked\":true,\"items\":" + items(KEY_A, "[100,101,102]", KEY_B, "[103,400,999,100]") + "}";
+        WebEdit.Reply reply = WebEdit.call(store, s -> ResourceWebEdit.acknowledge(s, body, ZONE, NOW));
+        assertEquals(200, reply.status);
+        JsonNode json = FakeEditStore.json(reply);
+        assertEquals("[100]", json.get("acknowledged").toString());
+        assertEquals("[101,102,103,400,999]", json.get("refused").toString());
+        assertEquals(1, store.writes.size());
+    }
+
+    @Test
+    public void acknowledgeRefusedWithoutRight() throws Exception {
         FakeEditStore store = store();
         store.delete.add(100L);
-        WebEdit.Reply reply = WebEdit.call(store, s -> ResourceWebEdit.confirm(s, 100, "{\"checked\":true}", ZONE, NOW));
-        assertEquals(403, reply.status);
+        String body = "{\"checked\":true,\"items\":" + items(KEY_A, "[100]") + "}";
+        WebEdit.Reply reply = WebEdit.call(store, s -> ResourceWebEdit.acknowledge(s, body, ZONE, NOW));
+        assertEquals(200, reply.status);
+        assertEquals("[100]", FakeEditStore.json(reply).get("refused").toString());
+        assertTrue(FakeEditStore.json(reply).get("checkedBy").isNull());
         assertTrue(store.writes.isEmpty());
         assertTrue(store.logs.isEmpty());
     }
 
     @Test
-    public void confirmOnlyEnabledReadableConfigurations() throws Exception {
-        FakeEditStore store = store();
-        for (long id : new long[]{100, 101, 102, 103, 400}) store.write.add(id);
-        for (long id : new long[]{101, 102, 103, 400, 999}) {
-            WebEdit.Reply reply = WebEdit.call(store, s -> ResourceWebEdit.confirm(s, id, "{\"checked\":true}", ZONE, NOW));
-            assertEquals("id " + id, 404, reply.status);
-        }
-        assertTrue(store.writes.isEmpty());
-    }
-
-    @Test
-    public void confirmValidatesTheBody() throws Exception {
+    public void acknowledgeValidatesTheBody() throws Exception {
         FakeEditStore store = store();
         store.write.add(100L);
-        for (String body : new String[]{null, "", "[]", "{}", "{\"checked\":\"yes\"}", "{nope"}) {
-            WebEdit.Reply reply = WebEdit.call(store, s -> ResourceWebEdit.confirm(s, 100, body, ZONE, NOW));
+        for (String body : new String[]{null, "", "[]", "{}", "{nope", "{\"checked\":true}",
+                "{\"checked\":true,\"items\":[]}",
+                "{\"checked\":\"yes\",\"items\":" + items(KEY_A, "[100]") + "}",
+                "{\"checked\":true,\"items\":" + items("100|Value|x|L1", "[100]") + "}",
+                "{\"checked\":true,\"items\":" + items(KEY_A, "[]") + "}",
+                "{\"checked\":true,\"items\":" + items(KEY_A, "[\"a\"]") + "}",
+                "{\"checked\":true,\"items\":[{\"configurations\":[100]}]}"}) {
+            WebEdit.Reply reply = WebEdit.call(store, s -> ResourceWebEdit.acknowledge(s, body, ZONE, NOW));
             assertEquals(String.valueOf(body), 400, reply.status);
         }
         assertTrue(store.writes.isEmpty());
     }
 
     @Test
-    public void confirmAllListsRefusedIds() throws Exception {
-        FakeEditStore store = store();
-        store.write.add(100L);
-        store.write.add(101L);
-        WebEdit.Reply reply = WebEdit.call(store, s -> ResourceWebEdit.confirmAll(s, "{\"ids\":[100,101,102,999,100]}", NOW));
-        assertEquals(200, reply.status);
-        JsonNode json = FakeEditStore.json(reply);
-        assertEquals("[100]", json.get("confirmed").toString());
-        assertEquals("[101,102,999]", json.get("refused").toString());
-        assertEquals(1, store.writes.size());
-        assertEquals("true", store.at(100, ResourceWebAlarms.ATTRIBUTE_CHECKED, NOW).getValue());
-
-        assertEquals(400, WebEdit.call(store, s -> ResourceWebEdit.confirmAll(s, "{\"ids\":[\"a\"]}", NOW)).status);
-        assertEquals(400, WebEdit.call(store, s -> ResourceWebEdit.confirmAll(s, "{}", NOW)).status);
-    }
-
-    @Test
     public void alarmsAnswerHasCanConfirm() {
         JsonObject configuration = obj(100, "Alarm A", CONFIG, 5);
-        Map<String, Object> json = ResourceWebAlarms.configurationJson(configuration,
-                new ResourceWebAlarms.Checked(false, null, null), ZONE, true);
+        Map<String, Object> json = ResourceWebAlarms.configurationJson(configuration, AlarmAcknowledgements.State.OPEN, ZONE, true);
         assertEquals(Boolean.TRUE, json.get("canConfirm"));
+        assertEquals(Boolean.FALSE, json.get("checked"));
         FakeEditStore store = store();
         assertFalse(WebEdit.canConfirmAlarm(store.rights(), configuration));
         store.execute.add(100L);

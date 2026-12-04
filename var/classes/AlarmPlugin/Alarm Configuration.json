@@ -110,6 +110,15 @@
       "jevisClass": "Alarm Configuration"
     },
     {
+      "name": "Alarm Acknowledgements",
+      "primitiveType": 0,
+      "guiType": "Text Area",
+      "guiposition": 0,
+      "validity": 0,
+      "inherited": false,
+      "jevisClass": "Alarm Configuration"
+    },
+    {
       "name": "Bind to Data",
       "primitiveType": 4,
       "guiType": "Check Box",

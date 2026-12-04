@@ -29,6 +29,8 @@ import jakarta.ws.rs.core.MediaType;
 import jakarta.ws.rs.core.Response;
 import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
+import org.jevis.commons.alarm.AlarmAcknowledgements;
+import org.jevis.commons.alarm.AlarmKey;
 import org.jevis.commons.alarm.AlarmConfiguration;
 import org.jevis.commons.alarm.AlarmType;
 import org.jevis.commons.alarm.OutageEvent;
@@ -56,7 +58,8 @@ import java.util.*;
 /**
  * Alarms for the web app, view only (see docs/WEB-API.md, W4.5), like the Control Center's "Alarm Plugin": JEAlarm
  * writes the alarms it finds as JSON files ({@link JsonAlarm}[]) into the attribute "Log File" of an "Alarm
- * Configuration"; an alarm is one entry of such a file. Confirmation is per configuration (latest "Alarm Checked").
+ * Configuration"; entries of several configurations with the same {@link AlarmKey} are one alarm line, acknowledged
+ * per alarm ({@link AlarmAcknowledgements}).
  * <p>
  * Only configurations the user may read, that are enabled and not in the recycle bin are used; names and paths of rows
  * and sites are only given if the user may read them.
@@ -229,21 +232,6 @@ public class ResourceWebAlarms {
 
     // ---------------------------------------------------------------- configurations
 
-    /**
-     * State of one configuration: latest "Alarm Checked".
-     */
-    static final class Checked {
-        final boolean checked;
-        final String by;
-        final Long at;
-
-        Checked(boolean checked, String by, Long at) {
-            this.checked = checked;
-            this.by = by;
-            this.at = at;
-        }
-    }
-
     static boolean isTrue(JsonSample sample) {
         if (sample == null || sample.getValue() == null) return false;
         String value = sample.getValue().trim();
@@ -251,24 +239,27 @@ public class ResourceWebAlarms {
     }
 
     /**
-     * @return whether the latest sample of "Alarm Checked" is true and, then, its note (without
-     * {@code "Checked by "}) and timestamp
+     * @return the acknowledgements of one configuration: all samples of "Alarm Acknowledgements" and "Alarm Checked"
      */
-    static Checked checked(long configuration, Store store) {
+    static AlarmAcknowledgements acknowledgements(long configuration, Store store) {
         try {
-            JsonSample sample = store.latest(configuration, ATTRIBUTE_CHECKED);
-            if (!isTrue(sample)) return new Checked(false, null, null);
-            String note = sample.getNote();
-            if (note != null) {
-                note = note.trim();
-                if (note.startsWith(CHECKED_BY_PREFIX)) note = note.substring(CHECKED_BY_PREFIX.length()).trim();
-                if (note.isEmpty()) note = null;
-            }
-            return new Checked(true, note, ResourceWebNotes.millis(sample.getTs()));
+            DateTime from = new DateTime(0L, DateTimeZone.UTC), to = new DateTime(9999, 1, 1, 0, 0, DateTimeZone.UTC);
+            return AlarmAcknowledgements.of(ackSamples(store.samples(configuration, AlarmAcknowledgements.ATTRIBUTE, from, to, FETCH_LIMIT)),
+                    ackSamples(store.samples(configuration, ATTRIBUTE_CHECKED, from, to, FETCH_LIMIT)));
         } catch (Exception e) {
-            logger.warn("Could not read {} of {}", ATTRIBUTE_CHECKED, configuration, e);
-            return new Checked(false, null, null);
+            logger.warn("Could not read the acknowledgements of {}", configuration, e);
+            return AlarmAcknowledgements.of(null, null);
         }
+    }
+
+    private static List<AlarmAcknowledgements.Sample> ackSamples(List<JsonSample> samples) {
+        List<AlarmAcknowledgements.Sample> result = new ArrayList<>();
+        if (samples == null) return result;
+        for (JsonSample sample : samples) {
+            Long millis = ResourceWebNotes.millis(sample.getTs());
+            if (millis != null) result.add(new AlarmAcknowledgements.Sample(millis, sample.getValue(), sample.getNote()));
+        }
+        return result;
     }
 
     /**
@@ -359,10 +350,82 @@ public class ResourceWebAlarms {
         }
     }
 
+    // ---------------------------------------------------------------- lines
+
+    /**
+     * One alarm line: the log entries of all configurations with the same {@link AlarmKey}.
+     */
+    static final class Line {
+        final String key;
+        final long millis;
+        final JsonAlarm json;
+        long logged;
+        /** per configuration id its state for this alarm, in the order of the configurations */
+        final Map<Long, AlarmAcknowledgements.State> states = new LinkedHashMap<>();
+
+        Line(String key, long millis, long logged, JsonAlarm json) {
+            this.key = key;
+            this.millis = millis;
+            this.logged = logged;
+            this.json = json;
+        }
+
+        boolean checked() {
+            for (AlarmAcknowledgements.State state : states.values()) if (!state.checked) return false;
+            return true;
+        }
+    }
+
+    /**
+     * @return the alarm lines of the log file samples in the time frame of the configurations (newest first), each
+     * with the state per configuration; entries without object get the object 0 in the key
+     */
+    static List<Line> lines(List<JsonObject> configurations, Store store, DateTime from, DateTime to) {
+        Map<String, Line> lines = new LinkedHashMap<>();
+        for (JsonObject configuration : configurations) {
+            List<Alarm> alarms;
+            try {
+                alarms = alarmsOf(configuration.getId(), from, to, store);
+            } catch (Exception e) {
+                logger.warn("Could not read the alarms of {}", configuration.getId(), e);
+                continue;
+            }
+            if (alarms.isEmpty()) continue;
+            AlarmAcknowledgements acks = acknowledgements(configuration.getId(), store);
+            for (Alarm alarm : alarms) {
+                JsonAlarm entry = alarm.json;
+                String key = AlarmKey.of(entry.getObject() != null ? entry.getObject() : 0L, entry.getAttribute(),
+                        alarm.millis, entry.getAlarmType());
+                Line line = lines.get(key);
+                if (line == null) {
+                    line = new Line(key, alarm.millis, alarm.logged, entry);
+                    lines.put(key, line);
+                } else if (alarm.logged < line.logged) {
+                    line.logged = alarm.logged;
+                }
+                AlarmAcknowledgements.State state = acks.state(key, alarm.logged);
+                AlarmAcknowledgements.State previous = line.states.get(alarm.configuration);
+                /* logged several times by one configuration: open if any of them is open */
+                if (previous == null || (previous.checked && !state.checked)) line.states.put(alarm.configuration, state);
+            }
+        }
+        List<Line> result = new ArrayList<>(lines.values());
+        result.sort(Comparator.comparingLong((Line l) -> l.millis).reversed()
+                .thenComparing(Comparator.comparingLong((Line l) -> l.logged).reversed())
+                .thenComparing(l -> l.key));
+        return result;
+    }
+
+    static boolean matches(Line line, String state) {
+        if (STATE_OPEN.equals(state)) return !line.checked();
+        if (STATE_CHECKED.equals(state)) return line.checked();
+        return true;
+    }
+
     // ---------------------------------------------------------------- answer
 
     /**
-     * {@code GET /alarms}: the alarms of the log file samples in the time frame of the readable, enabled
+     * {@code GET /alarms}: the alarm lines of the log file samples in the time frame of the readable, enabled
      * configurations in the state, newest first.
      */
     static Map<String, Object> alarmsJson(ResourceWebModules.Lookup lookup, ResourceWebRegisters.Classes classes,
@@ -377,49 +440,45 @@ public class ResourceWebAlarms {
     static Map<String, Object> alarmsJson(ResourceWebModules.Lookup lookup, ResourceWebRegisters.Classes classes,
                                           Store store, DateTime from, DateTime to, String state, DateTimeZone zone,
                                           String language, WebEdit.Rights rights) throws Exception {
-        Map<Long, Checked> checkedById = new HashMap<>();
-        List<Alarm> alarms = new ArrayList<>();
-        for (JsonObject configuration : configurations(lookup, store)) {
-            Checked checked = checked(configuration.getId(), store);
-            if (STATE_OPEN.equals(state) && checked.checked) continue;
-            if (STATE_CHECKED.equals(state) && !checked.checked) continue;
-            checkedById.put(configuration.getId(), checked);
-            try {
-                alarms.addAll(alarmsOf(configuration.getId(), from, to, store));
-            } catch (Exception e) {
-                logger.warn("Could not read the alarms of {}", configuration.getId(), e);
-            }
-        }
-        alarms.sort(Comparator.comparingLong((Alarm a) -> a.millis).reversed()
-                .thenComparing(Comparator.comparingLong((Alarm a) -> a.logged).reversed())
-                .thenComparingLong(a -> a.configuration).thenComparingInt(a -> a.index));
-        boolean truncated = alarms.size() > MAX_ALARMS;
-        if (truncated) alarms = new ArrayList<>(alarms.subList(0, MAX_ALARMS));
+        List<JsonObject> configurations = configurations(lookup, store);
+        List<Line> lines = new ArrayList<>();
+        for (Line line : lines(configurations, store, from, to)) if (matches(line, state)) lines.add(line);
+        boolean truncated = lines.size() > MAX_ALARMS;
+        if (truncated) lines = new ArrayList<>(lines.subList(0, MAX_ALARMS));
 
         Set<String> buildingClasses = classes.withHeirs(ResourceWebNavigation.CLASS_BUILDING);
-        Map<Long, Map<String, Object>> configurationJson = new HashMap<>();
+        Map<Long, Boolean> canConfirm = new HashMap<>();
         Map<Long, Map<String, Object>> rows = new HashMap<>();
         Map<String, Map<String, Object>> sites = new HashMap<>();
         Map<String, String> units = new HashMap<>();
         List<Map<String, Object>> list = new ArrayList<>();
-        for (Alarm alarm : alarms) {
-            JsonAlarm entry = alarm.json;
+        for (Line line : lines) {
+            JsonAlarm entry = line.json;
             Long rowId = entry.getObject();
-            Map<String, Object> config = configurationJson.computeIfAbsent(alarm.configuration,
-                    id -> configurationJson(lookup.object(id), checkedById.get(id), zone,
-                            WebEdit.canConfirmAlarm(rights, lookup.object(id))));
+            long firstConfiguration = line.states.keySet().iterator().next();
             Map<String, Object> row = rowId != null
                     ? rows.computeIfAbsent(rowId, id -> ResourceWebNotes.rowJson(id, lookup, buildingClasses)) : null;
-            Map<String, Object> site = sites.computeIfAbsent(rowId + "/" + alarm.configuration,
-                    k -> site(rowId, alarm.configuration, lookup, buildingClasses));
+            Map<String, Object> site = sites.computeIfAbsent(rowId + "/" + firstConfiguration,
+                    k -> site(rowId, firstConfiguration, lookup, buildingClasses));
             String attribute = entry.getAttribute();
             String unit = units.computeIfAbsent(rowId + "/" + attribute, k -> unit(rowId, attribute, lookup, store));
 
+            List<Map<String, Object>> configs = new ArrayList<>();
+            boolean lineCanConfirm = false;
+            for (Map.Entry<Long, AlarmAcknowledgements.State> e : line.states.entrySet()) {
+                boolean allowed = canConfirm.computeIfAbsent(e.getKey(),
+                        id -> WebEdit.canConfirmAlarm(rights, lookup.object(id)));
+                lineCanConfirm |= allowed;
+                configs.add(configurationJson(lookup.object(e.getKey()), e.getValue(), zone, allowed));
+            }
+
             Map<String, Object> json = new LinkedHashMap<>();
-            json.put("id", alarm.configuration + "-" + alarm.millis + "-" + alarm.index);
-            json.put("timestamp", ISODateTimeFormat.dateTime().print(new DateTime(alarm.millis, zone)));
-            json.put("logged", ISODateTimeFormat.dateTime().print(new DateTime(alarm.logged, zone)));
-            json.put("configuration", config);
+            json.put("id", line.key);
+            json.put("timestamp", ISODateTimeFormat.dateTime().print(new DateTime(line.millis, zone)));
+            json.put("logged", ISODateTimeFormat.dateTime().print(new DateTime(line.logged, zone)));
+            json.put("checked", line.checked());
+            json.put("canConfirm", lineCanConfirm);
+            json.put("configurations", configs);
             json.put("row", row);
             json.put("site", site);
             json.put("attribute", attribute);
@@ -533,16 +592,16 @@ public class ResourceWebAlarms {
         return t != null ? ISODateTimeFormat.dateTime().print(t.withZone(zone)) : null;
     }
 
-    static Map<String, Object> configurationJson(JsonObject configuration, Checked checked, DateTimeZone zone,
-                                                 boolean canConfirm) {
+    static Map<String, Object> configurationJson(JsonObject configuration, AlarmAcknowledgements.State state,
+                                                 DateTimeZone zone, boolean canConfirm) {
         Map<String, Object> json = new LinkedHashMap<>();
         json.put("id", configuration.getId());
         json.put("name", configuration.getName());
-        boolean isChecked = checked != null && checked.checked;
+        boolean isChecked = state != null && state.checked;
         json.put("checked", isChecked);
-        json.put("checkedBy", isChecked ? checked.by : null);
-        json.put("checkedAt", isChecked && checked.at != null
-                ? ISODateTimeFormat.dateTime().print(new DateTime(checked.at, zone)) : null);
+        json.put("checkedBy", isChecked ? state.by : null);
+        json.put("checkedAt", isChecked && state.at != null
+                ? ISODateTimeFormat.dateTime().print(new DateTime(state.at, zone)) : null);
         json.put("canConfirm", canConfirm);
         return json;
     }
@@ -668,23 +727,14 @@ public class ResourceWebAlarms {
     // ---------------------------------------------------------------- navigation
 
     /**
-     * @return {@code alarms}: number of readable, enabled configurations; {@code alarmsOpen}: number of alarms in the
-     * log file samples of the last {@link #DEFAULT_DAYS} days of those that are not confirmed
+     * @return {@code alarms}: number of readable, enabled configurations; {@code alarmsOpen}: number of open alarm
+     * lines in the log file samples of the last {@link #DEFAULT_DAYS} days
      */
     static Map<String, Object> moduleCounts(ResourceWebModules.Lookup lookup, Store store, DateTime now) {
         List<JsonObject> configurations = configurations(lookup, store);
         int open = 0;
-        DateTime from = now.minusDays(DEFAULT_DAYS);
-        for (JsonObject configuration : configurations) {
-            if (checked(configuration.getId(), store).checked) continue;
-            try {
-                for (JsonSample sample : store.samples(configuration.getId(), ATTRIBUTE_LOG_FILE, from, now, FETCH_LIMIT)) {
-                    JsonAlarm[] entries = read(configuration.getId(), sample, store);
-                    if (entries != null) open += entries.length;
-                }
-            } catch (Exception e) {
-                logger.warn("Could not count the alarms of {}", configuration.getId(), e);
-            }
+        for (Line line : lines(configurations, store, now.minusDays(DEFAULT_DAYS), now)) {
+            if (!line.checked()) open++;
         }
         Map<String, Object> modules = new LinkedHashMap<>();
         modules.put("alarms", configurations.size());

@@ -25,6 +25,8 @@ import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
 import org.jevis.api.*;
 import org.jevis.commons.JEVisFileImp;
+import org.jevis.commons.alarm.AlarmAcknowledgements;
+import org.jevis.commons.alarm.AlarmKey;
 import org.jevis.commons.alarm.*;
 import org.jevis.commons.constants.AlarmConstants;
 import org.jevis.commons.constants.NoteConstants;
@@ -664,7 +666,7 @@ public class AlarmProcess {
         addPoints(points, valueSamples);
         java.util.function.Predicate<DateTime> excluded = null;
         if (rule.getPattern().excludeAcknowledged) {
-            excluded = acknowledgedDays(alarmLogAttribute, zone, historyStart, from);
+            excluded = acknowledgedDays(cleanData.getID(), alarmLogAttribute, zone, historyStart, from);
         }
         PatternCheck.Result result = PatternCheck.evaluate(rule, points, from, end.plusMillis(1), zone,
                 org.jevis.commons.datetime.HolidayCalendar.forObject(cleanData), excluded);
@@ -675,27 +677,45 @@ public class AlarmProcess {
         return result.hits;
     }
 
-    /** local days with an alarm log entry of the row up to the last acknowledgement of the configuration */
-    private java.util.function.Predicate<DateTime> acknowledgedDays(JEVisAttribute alarmLog, DateTimeZone zone,
+    /**
+     * local days with an acknowledged alarm of the row (docs/ALARMS-OUTAGE.md "Acknowledgement per alarm"): the alarms
+     * acknowledged one by one, plus the days with an alarm log entry up to the last "Alarm Checked" = true of the
+     * configuration (acknowledgements before per-alarm acknowledgement)
+     */
+    private java.util.function.Predicate<DateTime> acknowledgedDays(long row, JEVisAttribute alarmLog, DateTimeZone zone,
                                                                     DateTime from, DateTime to) {
         Set<org.joda.time.LocalDate> days = new HashSet<>();
         try {
-            JEVisAttribute checked = alarmConfiguration.getCheckedAttribute();
-            JEVisSample last = null;
-            if (checked != null) {
-                for (JEVisSample sample : checked.getAllSamples()) {
-                    if (Boolean.TRUE.equals(sample.getValueAsBoolean())) last = sample;
+            AlarmAcknowledgements acks = AlarmAcknowledgements.of(
+                    ackSamples(alarmConfiguration.getObject().getAttribute(AlarmAcknowledgements.ATTRIBUTE)),
+                    ackSamples(alarmConfiguration.getCheckedAttribute()));
+            for (String key : acks.acknowledgedKeys()) {
+                Long time = AlarmKey.time(key);
+                if (time != null && Long.valueOf(row).equals(AlarmKey.object(key))) {
+                    days.add(new DateTime(time, zone).toLocalDate());
                 }
             }
-            if (last == null || alarmLog == null) return ts -> false;
-            DateTime until = last.getTimestamp().isBefore(to) ? last.getTimestamp() : to;
-            for (JEVisSample sample : alarmLog.getSamples(from, until)) {
-                days.add(sample.getTimestamp().withZone(zone).toLocalDate());
+            Long last = acks.lastLegacyCheck();
+            if (last != null && alarmLog != null) {
+                DateTime until = last < to.getMillis() ? new DateTime(last) : to;
+                for (JEVisSample sample : alarmLog.getSamples(from, until)) {
+                    days.add(sample.getTimestamp().withZone(zone).toLocalDate());
+                }
             }
         } catch (Exception e) {
             logger.error("Could not read the acknowledged alarms", e);
         }
         return ts -> days.contains(ts.withZone(zone).toLocalDate());
+    }
+
+    private static List<AlarmAcknowledgements.Sample> ackSamples(JEVisAttribute attribute) throws JEVisException {
+        List<AlarmAcknowledgements.Sample> result = new ArrayList<>();
+        if (attribute == null) return result;
+        for (JEVisSample sample : attribute.getAllSamples()) {
+            result.add(new AlarmAcknowledgements.Sample(sample.getTimestamp().getMillis(), sample.getValueAsString(),
+                    sample.getNote()));
+        }
+        return result;
     }
 
     private static void addPoints(List<AlarmRuleEvaluator.Point> points, List<JEVisSample> samples) {
