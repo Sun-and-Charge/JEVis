@@ -276,6 +276,8 @@ final class WebObjects {
         final Map<String, JsonJEVisClass> classes;
         private Map<String, JsonI18nClass> labels;
         private List<JsonClassRelationship> classRelationships;
+        /** origin of rows ({@link WebOrigin}), built on first use */
+        WebOrigin origin;
 
         Ctx(Env env, String lang) {
             this.env = env;
@@ -586,6 +588,7 @@ final class WebObjects {
         json.put("icon", target != null ? target.getJevisClass() : object.getJevisClass());
         json.put("isDirectory", ctx.isDirectory(object.getJevisClass()));
         json.put("isLink", isLink);
+        json.put("origin", WebOrigin.of(ctx).origin(target != null ? target : object));
         if (target != null) {
             Map<String, Object> link = new LinkedHashMap<>();
             link.put("id", target.getId());
@@ -736,6 +739,7 @@ final class WebObjects {
     /** {@code GET objects/{id}} */
     static Map<String, Object> object(Ctx ctx, long id) throws Exception {
         Env env = ctx.env;
+        ctx.origin = null; /* the detail is read after changes of the same request (create, save) */
         JsonObject object = require(env, id);
         Map<String, Object> json = item(ctx, object);
         json.put("localNames", localNames(object));
@@ -762,6 +766,8 @@ final class WebObjects {
         WebDataSettings.addBlocks(ctx, form, result);
         /* E10.4: the data source channels that write into a data row */
         WebDataSources.addBlocks(ctx, form, result);
+        /* where the values come from and which calculations use them */
+        WebOrigin.addBlocks(ctx, form, result);
         return result;
     }
 

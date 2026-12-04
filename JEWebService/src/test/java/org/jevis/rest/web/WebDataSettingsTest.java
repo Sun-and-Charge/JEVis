@@ -258,6 +258,85 @@ public class WebDataSettingsTest {
         assertEquals(before, env.count(CLEAN, "Limits Configuration"));
     }
 
+    // ---------------------------------------------------------------- origin of rows
+
+    @SuppressWarnings("unchecked")
+    private static List<Map<String, Object>> rows(Object value) {
+        return (List<Map<String, Object>>) value;
+    }
+
+    @SuppressWarnings("unchecked")
+    private static Long viaId(Map<String, Object> entry) {
+        Map<String, Object> via = (Map<String, Object>) entry.get("via");
+        return via == null ? null : ((Number) via.get("id")).longValue();
+    }
+
+    private static long idOf(Map<String, Object> entry) {
+        return ((Number) entry.get("id")).longValue();
+    }
+
+    @Test
+    public void originOfCalculatedRows() throws Exception {
+        assertEquals("calculation", WebObjects.item(ctx, env.object(OUT)).get("origin"));
+        assertEquals("calculation", WebObjects.item(ctx, env.object(OUT2)).get("origin"));
+        assertNull("measured row", WebObjects.item(ctx, env.object(METER)).get("origin"));
+        assertNull("clean data of a calculated row keeps its class icon", WebObjects.item(ctx, env.object(OUT_CLEAN)).get("origin"));
+        assertNull("no value attribute", WebObjects.item(ctx, env.object(CALC)).get("origin"));
+
+        List<Map<String, Object>> by = rows(WebObjects.object(ctx, OUT).get("calculatedBy"));
+        assertEquals(1, by.size());
+        assertEquals(CALC, idOf(by.get(0)));
+        assertEquals("Summe", by.get(0).get("name"));
+        assertEquals(Arrays.asList("System", "Musterwerk", "Berechnungen"), by.get(0).get("path"));
+        assertNull(viaId(by.get(0)));
+
+        by = rows(WebObjects.object(ctx, OUT_CLEAN).get("calculatedBy"));
+        assertEquals(CALC, idOf(by.get(0)));
+        assertEquals(Long.valueOf(OUT), viaId(by.get(0)));
+
+        assertTrue(rows(WebObjects.object(ctx, METER).get("calculatedBy")).isEmpty());
+        assertTrue("clean data of a measured row", rows(WebObjects.object(ctx, CLEAN).get("calculatedBy")).isEmpty());
+        assertFalse("no value attribute", WebObjects.object(ctx, CALC).containsKey("calculatedBy"));
+
+        /* an unreadable calculation is neither shown nor marks the row */
+        env.unreadable.add(CALC);
+        WebObjects.Ctx other = new WebObjects.Ctx(env, "de");
+        assertNull(WebObjects.item(other, env.object(OUT)).get("origin"));
+        assertTrue(rows(WebObjects.object(other, OUT).get("calculatedBy")).isEmpty());
+    }
+
+    @Test
+    public void calculationsUsingARow() throws Exception {
+        /* the input points to the clean data below the meter */
+        List<Map<String, Object>> used = rows(WebObjects.object(ctx, METER).get("usedIn"));
+        assertEquals(1, used.size());
+        assertEquals(CALC, idOf(used.get(0)));
+        assertEquals("a", used.get(0).get("variable"));
+        assertEquals(Long.valueOf(CLEAN), viaId(used.get(0)));
+        assertEquals(Arrays.asList("System", "Musterwerk", "Berechnungen"), used.get(0).get("path"));
+
+        used = rows(WebObjects.object(ctx, CLEAN).get("usedIn"));
+        assertEquals(CALC, idOf(used.get(0)));
+        assertNull(viaId(used.get(0)));
+
+        /* a calculated row used by the next calculation */
+        used = rows(WebObjects.object(ctx, OUT).get("usedIn"));
+        assertEquals(1, used.size());
+        assertEquals(CALC2, idOf(used.get(0)));
+        assertEquals("b", used.get(0).get("variable"));
+        assertEquals(Long.valueOf(OUT_CLEAN), viaId(used.get(0)));
+
+        assertTrue(rows(WebObjects.object(ctx, RAW).get("usedIn")).isEmpty());
+        assertTrue(rows(WebObjects.object(ctx, OUT2).get("usedIn")).isEmpty());
+
+        /* without the identifier the name of the input object */
+        env.sample(INPUT, "Identifier", T0.plusDays(1), "");
+        assertEquals("a", rows(WebObjects.object(ctx, CLEAN).get("usedIn")).get(0).get("variable"));
+
+        env.unreadable.add(CALC2);
+        assertTrue(rows(WebObjects.object(new WebObjects.Ctx(env, "de"), OUT).get("usedIn")).isEmpty());
+    }
+
     // ---------------------------------------------------------------- calculation and progress
 
     @Test

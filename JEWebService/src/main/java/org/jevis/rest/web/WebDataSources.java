@@ -463,6 +463,11 @@ final class WebDataSources {
      * attribute: {@code [{id, name, className, classLabel, dataSource: {id, name}|null, attribute, targetAttribute}]}.
      */
     static List<Map<String, Object>> sources(WebObjects.Ctx ctx, long row) throws Exception {
+        return new ArrayList<>(WebOrigin.of(ctx).channels().getOrDefault(row, Collections.emptyList()));
+    }
+
+    /** row id -> {@link #sources} of the row, for all rows at once (target attributes in batches) */
+    static Map<Long, List<Map<String, Object>>> sourceIndex(WebObjects.Ctx ctx) throws Exception {
         WebObjects.Env env = ctx.env;
         Map<String, List<Long>> byAttribute = new LinkedHashMap<>();
         Map<String, String> attributeOfClass = new HashMap<>();
@@ -472,22 +477,22 @@ final class WebDataSources {
                 String a = targetAttribute(ctx, c);
                 return a != null ? a : "";
             });
-            if (attribute.isEmpty()) attribute = null;
-            if (attribute != null) byAttribute.computeIfAbsent(attribute, k -> new ArrayList<>()).add(object.getId());
+            if (!attribute.isEmpty()) byAttribute.computeIfAbsent(attribute, k -> new ArrayList<>()).add(object.getId());
         }
-        List<Map<String, Object>> result = new ArrayList<>();
+        Map<Long, List<Map<String, Object>>> result = new HashMap<>();
         for (Map.Entry<String, List<Long>> e : byAttribute.entrySet()) {
             Map<Long, String> values = env.latestValues(e.getValue(), e.getKey());
             List<Long> ids = new ArrayList<>(values.keySet());
             Collections.sort(ids);
             for (Long id : ids) {
                 List<WebObjects.Target> targets = WebObjects.parseTargets(values.get(id));
-                if (targets == null) continue;
+                if (targets == null || targets.isEmpty()) continue;
+                JsonObject object = WebObjects.readable(env, id);
+                JsonObject source = object != null ? dataSourceOf(ctx, id) : null;
+                if (source == null) continue;
+                Set<Long> rows = new HashSet<>();
                 for (WebObjects.Target t : targets) {
-                    if (t.id != row) continue;
-                    JsonObject object = WebObjects.readable(env, id);
-                    JsonObject source = object != null ? dataSourceOf(ctx, id) : null;
-                    if (source == null) break;
+                    if (!rows.add(t.id)) continue;
                     Map<String, Object> json = new LinkedHashMap<>();
                     json.put("id", object.getId());
                     json.put("name", WebObjects.localName(object, ctx.lang));
@@ -496,8 +501,7 @@ final class WebDataSources {
                     json.put("dataSource", env.canRead(source) ? ref(ctx, source) : null);
                     json.put("attribute", t.attribute != null ? t.attribute : WebObjects.ATTRIBUTE_VALUE);
                     json.put("targetAttribute", e.getKey());
-                    result.add(json);
-                    break;
+                    result.computeIfAbsent(t.id, k -> new ArrayList<>()).add(json);
                 }
             }
         }

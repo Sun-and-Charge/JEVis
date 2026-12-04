@@ -29,6 +29,8 @@ export interface TreeNode {
   isDirectory?: boolean
   isLink?: boolean
   link?: ObjectRef | null
+  /** where the values come from: output of a calculation, target of a data source object, else none */
+  origin?: RowOrigin | null
   hasChildren: boolean
   canWrite: boolean
   canCreate: boolean
@@ -192,6 +194,23 @@ export interface ObjectDetail {
   progress?: ProgressInfo | null
   /** Data and String Data (E10.4): the target objects (channels, data points) that write into this row */
   sources?: RowSource[] | null
+  /** rows with a value: the calculations writing into the row (or into the row it belongs to, `via`) */
+  calculatedBy?: CalculationLink[] | null
+  /** rows with a value: the calculations with an input on the row or on a row below it (`via`) */
+  usedIn?: CalculationLink[] | null
+}
+
+export type RowOrigin = 'calculation' | 'channel'
+
+/** A calculation linked to a row (`calculatedBy` / `usedIn` of GET objects/{id}). */
+export interface CalculationLink {
+  id: number
+  name: string
+  path?: string[] | null
+  /** `usedIn`: the identifier of the input */
+  variable?: string | null
+  /** the row below (usedIn) or above (calculatedBy) through which the link runs, null = the object itself */
+  via?: { id: number; name: string } | null
 }
 
 /** A target object whose target references a data row (E10.4, `sources` of GET objects/{id}). */

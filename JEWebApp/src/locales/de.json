@@ -3623,6 +3623,15 @@
         "tooMany": "Höchstens {max} Einträge."
       }
     },
+    "origin": {
+      "calculation": "Berechnete Datenreihe",
+      "channel": "Aus der Erfassung (Datenquelle)",
+      "calculatedBy": "Berechnet von",
+      "usedIn": "Verwendet in",
+      "via": "über „{name}“",
+      "variable": "als {name}",
+      "open": "„{name}“ öffnen"
+    },
     "calc": {
       "noOutput": "Keine Ausgabe festgelegt.",
       "moreOutputs": "Diese Berechnung hat {n} Ausgaben; hier wird nur die erste bearbeitet.",

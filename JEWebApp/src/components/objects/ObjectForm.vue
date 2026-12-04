@@ -83,6 +83,10 @@ const appRouter = getCurrentInstance()?.appContext.config.globalProperties.$rout
 const hasRoute = (name: string) => !!appRouter && typeof appRouter.hasRoute === 'function' && appRouter.hasRoute(name)
 const hasRouter = hasRoute('adminObjects') && hasRoute('adminDataSources')
 const sources = computed(() => (Array.isArray(detail.value?.sources) ? detail.value!.sources! : []))
+/* origin of a row: the calculations writing into it and the calculations using it (links like the Control Center's "Gehe zu") */
+const canLinkObjects = hasRoute('adminObjects')
+const calculatedBy = computed(() => (Array.isArray(detail.value?.calculatedBy) ? detail.value!.calculatedBy! : []))
+const usedIn = computed(() => (Array.isArray(detail.value?.usedIn) ? detail.value!.usedIn! : []))
 const canImport = computed(() => hasRoute('adminImport') && className.value === 'Data' && canWrite.value && !linkGone.value && !linkMissing.value)
 
 function onRecalcFromBulk() {
@@ -267,6 +271,27 @@ defineExpose({ dirty, reload: () => load(new Set(dirtyNames.value)), reset })
               </span>
             </dd>
           </template>
+          <template v-if="calculatedBy.length">
+            <dt>{{ t('objects.origin.calculatedBy') }}</dt>
+            <dd class="obj-calculated-by">
+              <span v-for="c in calculatedBy" :key="c.id" class="obj-calc-link">
+                <RouterLink v-if="canLinkObjects" :to="{ name: 'adminObjects', params: { id: c.id } }" :title="pathText(c.path ?? [])">{{ c.name }}</RouterLink>
+                <template v-else>{{ c.name }}</template>
+                <span v-if="c.via" class="muted">{{ ' · ' + t('objects.origin.via', { name: c.via.name }) }}</span>
+              </span>
+            </dd>
+          </template>
+          <template v-if="usedIn.length">
+            <dt>{{ t('objects.origin.usedIn') }}</dt>
+            <dd class="obj-used-in">
+              <span v-for="(c, i) in usedIn" :key="c.id + '-' + i" class="obj-calc-link">
+                <RouterLink v-if="canLinkObjects" :to="{ name: 'adminObjects', params: { id: c.id } }" :title="pathText(c.path ?? [])">{{ c.name }}</RouterLink>
+                <template v-else>{{ c.name }}</template>
+                <span v-if="c.variable" class="muted">{{ ' ' + t('objects.origin.variable', { name: c.variable }) }}</span>
+                <span v-if="c.via" class="muted">{{ ' · ' + t('objects.origin.via', { name: c.via.name }) }}</span>
+              </span>
+            </dd>
+          </template>
         </dl>
         <p v-if="linkGone" class="obj-link-note is-gone" role="note">
           {{ t('objects.linkTargetDeleted', { name: detail.object.link!.name, id: detail.object.link!.id }) }}
@@ -292,7 +317,8 @@ defineExpose({ dirty, reload: () => load(new Set(dirtyNames.value)), reset })
           <!-- the output of a calculation (first Output child) -->
           <template v-if="s.key === 'calcOutput'">
             <p v-if="calc?.output" class="obj-calc-output">
-              {{ calc.output.name }} <span class="muted">({{ calc.output.id }}{{ calc.output.attribute ? ' · ' + calc.output.attribute : '' }})</span>
+              <RouterLink v-if="canLinkObjects" :to="{ name: 'adminObjects', params: { id: calc.output.id } }">{{ calc.output.name }}</RouterLink
+              ><template v-else>{{ calc.output.name }}</template> <span class="muted">({{ calc.output.id }}{{ calc.output.attribute ? ' · ' + calc.output.attribute : '' }})</span>
               <span v-if="pathText(calc.output.path)" class="muted obj-recalc-path">{{ pathText(calc.output.path) }}</span>
             </p>
             <p v-else class="muted obj-calc-output">{{ t('objects.calc.noOutput') }}</p>
