@@ -299,9 +299,18 @@ public class DemoJob {
         }
         if (planned.isEmpty()) return 0;
 
-        String what = String.format("%s [%d]: %d samples %s .. %s (offset %s%s)", row.getName(), row.getID(),
+        /* planned deviations of this row (demo of the alarm rule "Erwartungswert") */
+        List<Anomalies.Anomaly> anomalies = new ArrayList<>();
+        for (Anomalies.Anomaly a : config.anomalies) {
+            if (a.row == row.getID()) anomalies.add(a);
+        }
+        List<Sample> deviated = Anomalies.apply(planned, latest.getValue(), counter[0], anomalies);
+        boolean withAnomaly = deviated != planned;
+        planned = deviated;
+
+        String what = String.format("%s [%d]: %d samples %s .. %s (offset %s%s%s)", row.getName(), row.getID(),
                 planned.size(), planned.get(0).getTimestamp(), planned.get(planned.size() - 1).getTimestamp(),
-                offset, counter[0] ? ", counter" : "");
+                offset, counter[0] ? ", counter" : "", withAnomaly ? ", with planned deviation" : "");
         if (dryRun) {
             logger.info("[dry run] would write {}", what);
             return planned.size();

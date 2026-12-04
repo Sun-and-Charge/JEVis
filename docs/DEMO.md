@@ -108,6 +108,7 @@ Create an object of class **JEDemo** in the Service Directory:
 | Electricity Row / Gas Row | clean data rows in kWh whose monthly sums are billed |
 | Electricity Price / Gas Price | net EUR/kWh (default 0.28 / 0.09) |
 | Electricity Base Price / Gas Base Price | net EUR per month (default 12.50 / 15.00, 0 = no line) |
+| Anomalies | optional: JSON list of planned deviations in replayed rows (below) |
 | Replay State | leave empty, written by the job |
 
 An invoice case (all object references are ids; the setup plan of the demo cost cases writes them with `"@key"` until
@@ -182,3 +183,26 @@ java -Dlog4j.configurationFile=etc/log4j2_service.xml -DserviceLogFile=var/log/j
 one cycle for the configured ones, `-sm service` (systemd) runs every Cycle Time while the service object is enabled.
 `-sm single -jid <organisation id> -o costSetup=dryrun|apply` runs the one-time setup of the demo cost cases instead of
 a cycle (report in `var/log/costdemo-setup-*.md`, backup in `var/backup/`), see docs/DEMO-COSTS.md, "Setup on live".
+
+## Anomalies (demo of the alarm rule "Erwartungswert")
+
+The attribute **Anomalies** plans deviations into the replayed raw data, so the learned pattern alarm
+(docs/ALARMS-OUTAGE.md "Learned pattern") has something to find in new data. JSON list, one entry per deviation:
+
+```json
+[{"row": 23682, "factor": 1.6, "weekday": 3, "from": "01:00", "to": "04:00", "everyWeeks": 4, "weekOffset": 2}]
+```
+
+| Key | Default | Meaning |
+|---|---|---|
+| `row` | (required) | raw data row (class Data) replayed by the job |
+| `factor` | 1.6 | interval values in the window are multiplied by it; for counter readings the increments in the window (the reading keeps rising) |
+| `weekday` | 3 | ISO weekday, 1 = Monday |
+| `from` / `to` | 01:00 / 04:00 | local time window (Europe/Berlin), `to` exclusive |
+| `everyWeeks` / `weekOffset` | 4 / 0 | only in ISO calendar weeks whose number modulo `everyWeeks` is `weekOffset` (4 / 2: weeks 2, 6, …, 50) |
+
+Keep `everyWeeks` at 4 or more with the default 4 learning weeks of the rule: then at most one of the learned weeks
+contains the deviation and the median of the profile ignores it.
+
+The deviation is written only into new copies (it changes nothing already written). Clean data, calculations and
+alarms follow through the normal pipeline. Invalid entries are ignored with a warning in the log.
