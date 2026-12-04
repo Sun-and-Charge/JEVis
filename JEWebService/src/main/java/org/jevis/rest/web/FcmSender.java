@@ -102,7 +102,8 @@ public class FcmSender implements WebPush.Transport {
             String access = accessToken();
             ObjectNode message = MAPPER.createObjectNode();
             ObjectNode inner = message.putObject("message");
-            inner.put("token", token);
+            /* the app registers a Firebase Installation ID (firebase-messaging 25.1+); older apps an FCM token */
+            inner.put(isInstallationId(token) ? "fid" : "token", token);
             ObjectNode notification = inner.putObject("notification");
             notification.put("title", title);
             notification.put("body", body);
@@ -136,6 +137,16 @@ public class FcmSender implements WebPush.Transport {
         }
     }
 
+    private static final java.util.regex.Pattern FID = java.util.regex.Pattern.compile("[cdef][A-Za-z0-9_-]{21}");
+
+    /**
+     * @return true for a Firebase Installation ID (22 characters base64url, first character c-f), sent as
+     * {@code message.fid}; FCM registration tokens are much longer and contain a colon
+     */
+    static boolean isInstallationId(String id) {
+        return id != null && FID.matcher(id).matches();
+    }
+
     /**
      * @return the result of an FCM answer: invalid token for {@code 404 UNREGISTERED} and for {@code 400} naming the
      * token, else failed
@@ -144,7 +155,9 @@ public class FcmSender implements WebPush.Transport {
         if (status == 200) return WebPush.Outcome.SENT;
         String text = body != null ? body : "";
         if (status == 404 || text.contains("UNREGISTERED")) return WebPush.Outcome.INVALID_TOKEN;
-        if (status == 400 && text.contains("registration token")) return WebPush.Outcome.INVALID_TOKEN;
+        if (status == 400 && (text.contains("registration token") || text.contains("'message.fid'"))) {
+            return WebPush.Outcome.INVALID_TOKEN;
+        }
         logger.warn("FCM answered HTTP {}: {}", status, text.length() > 300 ? text.substring(0, 300) : text);
         return WebPush.Outcome.FAILED;
     }
