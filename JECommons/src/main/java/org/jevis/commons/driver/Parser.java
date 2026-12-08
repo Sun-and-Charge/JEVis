@@ -54,6 +54,13 @@ public interface Parser {
      */
     List<Result> getResult();
 
+    /**
+     * Whether the last parse completed a response that can advance a bounded readout.
+     */
+    default boolean isReadoutWindowConfirmed() {
+        return false;
+    }
+
     ParserReport getReport();
 
 //    public void resetResult(); oder neuen parser?

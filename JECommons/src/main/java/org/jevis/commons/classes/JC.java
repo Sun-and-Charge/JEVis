@@ -2801,6 +2801,7 @@ public interface JC {
 
             String a_dateTimeFormat = "Date Time Format";
             String a_dateTimePath = "Date Time Path";
+            String a_recordFilter = "Record Filter";
         }
 
         interface XMLParser {

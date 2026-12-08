@@ -29,10 +29,7 @@ import org.apache.http.StatusLine;
 import org.apache.http.client.ClientProtocolException;
 import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
-import org.jevis.api.JEVisAttribute;
-import org.jevis.api.JEVisClass;
-import org.jevis.api.JEVisObject;
-import org.jevis.api.JEVisType;
+import org.jevis.api.*;
 import org.jevis.commons.DatabaseHelper;
 import org.jevis.commons.driver.*;
 import org.jevis.commons.utils.CommonMethods;
@@ -66,6 +63,25 @@ public class JEVisHTTPDataSource implements DataSource {
                 _httpdatasource.close();
             }
         }
+    }
+
+    static boolean finishHistoricalReadout(JEVisObject channel, List<Result> results,
+                                           Importer importer, DateTime windowEnd) throws JEVisException {
+        if (!results.isEmpty() && importer.importResult(results) == null) {
+            logger.error("Result import failed or was incomplete for channel {} - Last Readout unchanged", channel.getID());
+            return false;
+        }
+        JEVisType lastReadoutType = channel.getJEVisClass().getType(HTTPChannelTypes.LAST_READOUT);
+        DateTime storedReadout = DatabaseHelper.getObjectAsDate(channel, lastReadoutType);
+        if (!windowEnd.isAfter(storedReadout)) {
+            logger.info("Readout window for channel {} ends at {} - Last Readout remains at {}",
+                    channel.getID(), windowEnd, storedReadout);
+            return false;
+        }
+        logger.info("Completed readout window for channel {}:{} with {} values - advancing Last Readout to {}",
+                channel.getID(), channel.getName(), results.size(), windowEnd);
+        JEVisImporterAdapter.setLastReadout(channel, windowEnd);
+        return true;
     }
 
     private void runChannel(JEVisObject channel) {
@@ -114,8 +130,16 @@ public class JEVisHTTPDataSource implements DataSource {
                     results.addAll(parser.getResult());
                 }
 
-                if (!results.isEmpty()) {
+                DateTime confirmedWindowEnd = parser.isReadoutWindowConfirmed()
+                        ? _httpdatasource.getCompletedHistoricalWindowEnd() : null;
+                if (confirmedWindowEnd != null) {
+                    finishHistoricalReadout(channel, results, _importer, confirmedWindowEnd);
+                } else if (!results.isEmpty()) {
                     JEVisImporterAdapter.importResultsWithLastReadoutOffset(results, _importer, channel, 0);
+                } else {
+                    logger.info("No results for channel {}:{} - Last Readout unchanged", channel.getID(), channel.getName());
+                }
+                if (!results.isEmpty()) {
                     for (InputStream inputStream : input) {
                         try {
                             inputStream.close();
@@ -123,8 +147,6 @@ public class JEVisHTTPDataSource implements DataSource {
                             logger.warn("could not close input stream: {}", ex.getMessage());
                         }
                     }
-                } else {
-                    logger.info("No results for channel {}:{} - Last Readout unchanged", channel.getID(), channel.getName());
                 }
             } catch (MalformedURLException ex) {
                 logger.error("MalformedURLException. For channel {}:{}. {}", channel.getID(), channel.getName(), ex.getMessage());
@@ -264,6 +286,7 @@ public class JEVisHTTPDataSource implements DataSource {
             }
 
             httpChannel.setLastReadout(lastReadout);
+            httpChannel.setMaxReadoutSeconds(DatabaseHelper.getObjectAsLong(channel, channelClass.getType(HTTPChannelTypes.MAX_READOUT)));
             httpChannel.setPath(path);
             httpChannel.setGetRequestBody(getRequestBody);
             httpChannel.setChannelObject(channel);
