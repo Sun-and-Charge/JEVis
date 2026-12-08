@@ -17,10 +17,12 @@
  * <p>
  * JSONParser is part of the JEVis project, see <https://github.com/Sun-and-Charge/JEVis>.
  */
+
 import org.jevis.api.*;
 import org.jevis.commons.DatabaseHelper;
 import org.jevis.commons.classes.JC;
 import org.jevis.commons.driver.DataCollectorTypes;
+import org.jevis.commons.driver.Result;
 import org.jevis.jsonparser.JEVisJSONParser;
 import org.joda.time.DateTime;
 import org.joda.time.DateTimeZone;
@@ -32,16 +34,12 @@ import org.mockito.Mockito;
 import org.mockito.MockitoAnnotations;
 import org.mockito.Spy;
 
-import java.io.File;
-import java.io.FileInputStream;
-import java.io.FileNotFoundException;
-import java.io.InputStream;
-import java.util.ArrayList;
-import java.util.List;
+import java.io.*;
+import java.nio.charset.StandardCharsets;
+import java.util.*;
 import java.util.stream.Collectors;
 
-import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.Mockito.mockStatic;
 import static org.mockito.Mockito.when;
 
@@ -124,6 +122,24 @@ public class JsonParserTest {
     mockStatic(DatabaseHelper.class);
     when(DatabaseHelper.getObjectAsString(Mockito.any(JEVisObject.class), Mockito.any(JEVisType.class))).thenReturn("test");
     }
+    private static void setting(JEVisObject object, String name, String value) throws JEVisException {
+        JEVisAttribute attribute = Mockito.mock(JEVisAttribute.class);
+        JEVisSample sample = Mockito.mock(JEVisSample.class);
+        when(object.getAttribute(name)).thenReturn(attribute);
+        when(attribute.hasSample()).thenReturn(true);
+        when(attribute.getLatestSample()).thenReturn(sample);
+        when(sample.getValueAsString()).thenReturn(value);
+    }
+
+    private static long millis(String timestamp) {
+        return DateTime.parse(timestamp).getMillis();
+    }
+
+    private static Map<Long, Double> samplesFor(List<Result> results, String target) {
+        return results.stream().filter(result -> target.equals(result.getTargetStr()))
+                .collect(Collectors.toMap(result -> result.getDate().getMillis(), result -> (Double) result.getValue()));
+    }
+
     @BeforeEach
 
     public void initMockParserObject() throws JEVisException {
@@ -141,8 +157,7 @@ public class JsonParserTest {
         List<JEVisObject> channels = new ArrayList<>();
         channels.add(jevisObejctChannel);
 
-        Mockito.when(jsonParser.getChannels(parserJEVisObject)).thenReturn(channels);
-        Mockito.when(jsonParser.getChannels(parserJEVisObject)).thenReturn(channels);
+        Mockito.doReturn(channels).when(jsonParser).getChannels(parserJEVisObject);
 
 
         Mockito.when(jevisObejctChannel.getAttribute(DataCollectorTypes.Channel.JSONChannel.STATUS_PATH)).thenReturn(a_stausPath);
@@ -173,6 +188,94 @@ public class JsonParserTest {
 
 
 
+    }
+
+    @Test
+    void filtersRecordsAndKeepsValuesWithTheirTimestamps() throws JEVisException, IOException {
+        JEVisObject quantity = jevisObejctChannel;
+        JEVisObject power = jevisObjectChannel2;
+        Mockito.doReturn(Arrays.asList(quantity, power)).when(jsonParser).getChannels(parserJEVisObject);
+        setting(parserJEVisObject, JC.Parser.JSONParser.a_recordFilter,
+                "{\"press no\":[1],\"matrice.hole diameter\":[2.2,3.2]}");
+        setting(parserJEVisObject, JC.Parser.JSONParser.a_dateTimeFormat, "ISO8601");
+        setting(quantity, DataCollectorTypes.Channel.JSONChannel.DATA_POINT_PATH, "access (kg)");
+        setting(quantity, DataCollectorTypes.Channel.JSONChannel.DATE_TIME_PATH, "end");
+        setting(quantity, DataCollectorTypes.Channel.JSONChannel.RECORD_MAPPING,
+                "{\"arrayPath\":\"target cells\",\"sumAtSameTime\":true,\"timeZone\":\"Europe/Berlin\"}");
+        setting(power, DataCollectorTypes.Channel.JSONChannel.DATA_POINT_PATH, "power consumption kwh");
+        setting(power, DataCollectorTypes.Channel.JSONChannel.DATE_TIME_PATH, "press end");
+        setting(power, DataCollectorTypes.Channel.JSONChannel.VALUE_FORMAT, "Double");
+        setting(power, DataCollectorTypes.Channel.JSONChannel.RECORD_MAPPING,
+                "{\"arrayPath\":\"power consumption\",\"filter\":{\"press\":[1]},\"parentTimestamp\":true,\"sumAtSameTime\":true,\"timeZone\":\"Europe/Berlin\"}");
+        when(power.getDataSource()).thenReturn(jeVisDataSource);
+        when(DatabaseHelper.getObjectAsString(quantity, targetIdType)).thenReturn("1001:Value");
+        when(DatabaseHelper.getObjectAsString(power, targetIdType)).thenReturn("1002:Value");
+
+        jsonParser.initialize(parserJEVisObject);
+        try (InputStream input = getClass().getResourceAsStream("/record-filter.json")) {
+            jsonParser.parse(Collections.singletonList(input), DateTimeZone.UTC);
+        }
+
+        List<Result> results = jsonParser.getResult();
+        assertEquals(5, results.size());
+        Map<Long, Double> quantities = samplesFor(results, "1001:Value");
+        assertEquals(3, quantities.size());
+        assertEquals(Double.valueOf(10), quantities.get(millis("2020-07-01T08:01:00Z")));
+        assertEquals(Double.valueOf(15), quantities.get(millis("2020-07-01T08:03:00Z")));
+        assertEquals(Double.valueOf(42), quantities.get(millis("2020-07-01T13:01:00.123Z")));
+        Map<Long, Double> powerReadings = samplesFor(results, "1002:Value");
+        assertEquals(2, powerReadings.size());
+        assertEquals(Double.valueOf(25), powerReadings.get(millis("2020-07-01T08:00:00Z")));
+        assertEquals(Double.valueOf(31), powerReadings.get(millis("2020-07-01T12:00:00Z")));
+    }
+
+    @Test
+    void matchesRecipeDiameterOnlyForTheConfiguredPress() throws JEVisException {
+        setting(parserJEVisObject, JC.Parser.JSONParser.a_recordFilter,
+                "{\"press no\":[2],\"recipe.pressing parameters\":[{\"pressing no\":2,\"hole diameter\":3.2}]}");
+        setting(parserJEVisObject, JC.Parser.JSONParser.a_dateTimeFormat, "ISO8601");
+        setting(jevisObejctChannel, DataCollectorTypes.Channel.JSONChannel.DATA_POINT_PATH, "value");
+        setting(jevisObejctChannel, DataCollectorTypes.Channel.JSONChannel.DATE_TIME_PATH, "end");
+        when(DatabaseHelper.getObjectAsString(jevisObejctChannel, targetIdType)).thenReturn("1001:Value");
+        String input = "["
+                + "{\"press no\":\"2\",\"matrice\":null,\"end\":\"2020-07-01T10:00:00Z\",\"value\":10,"
+                + "\"recipe\":{\"pressing parameters\":[{\"pressing no\":1,\"hole diameter\":2.2},"
+                + "{\"pressing no\":2,\"hole diameter\":3.200}]}},"
+                + "{\"press no\":2,\"end\":\"2020-07-01T11:00:00Z\",\"value\":20,"
+                + "\"recipe\":{\"pressing parameters\":[{\"pressing no\":1,\"hole diameter\":3.2},"
+                + "{\"pressing no\":2,\"hole diameter\":2.2}]}},"
+                + "{\"press no\":1,\"end\":\"2020-07-01T12:00:00Z\",\"value\":30,"
+                + "\"recipe\":{\"pressing parameters\":[{\"pressing no\":2,\"hole diameter\":3.2}]}}]";
+
+        jsonParser.initialize(parserJEVisObject);
+        jsonParser.parse(Collections.singletonList(new ByteArrayInputStream(input.getBytes(StandardCharsets.UTF_8))),
+                DateTimeZone.UTC);
+
+        assertEquals(Collections.singletonMap(millis("2020-07-01T10:00:00Z"), 10.0),
+                samplesFor(jsonParser.getResult(), "1001:Value"));
+        assertTrue(jsonParser.isReadoutWindowConfirmed());
+    }
+
+    @Test
+    void confirmsSuccessfullyParsedWindowsEvenWithNoMatchingRecords() throws JEVisException {
+        setting(parserJEVisObject, JC.Parser.JSONParser.a_recordFilter, "{\"press no\":[1]}");
+        jsonParser.initialize(parserJEVisObject);
+
+        parseReadout("[{\"press no\":2}]");
+        assertTrue(jsonParser.isReadoutWindowConfirmed());
+        parseReadout("[]");
+        assertTrue(jsonParser.isReadoutWindowConfirmed());
+        parseReadout("[] {}");
+        assertFalse(jsonParser.isReadoutWindowConfirmed());
+        parseReadout("[{\"error\":\"test\"}]");
+        assertFalse(jsonParser.isReadoutWindowConfirmed());
+        parseReadout("{\"error\":\"test\"}");
+        assertFalse(jsonParser.isReadoutWindowConfirmed());
+    }
+
+    private void parseReadout(String input) {
+        jsonParser.parse(Collections.singletonList(new ByteArrayInputStream(input.getBytes(StandardCharsets.UTF_8))),
+                DateTimeZone.UTC);
     }
 
 // TODO fix timezone problem
