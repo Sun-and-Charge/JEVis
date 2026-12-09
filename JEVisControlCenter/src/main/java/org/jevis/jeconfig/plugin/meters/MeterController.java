@@ -44,6 +44,7 @@ import org.jevis.jeconfig.application.ui.SidePanel;
 import org.jevis.jeconfig.plugin.meters.ui.MeterForm;
 import org.jevis.jeconfig.plugin.meters.ui.MeterFormAttributeTab;
 import org.jevis.jeconfig.plugin.meters.ui.MeterListTab;
+import org.jevis.jeconfig.plugin.meters.ui.MeterRegistersSection;
 import org.jevis.jeconfig.plugin.meters.ui.MeterTable;
 import org.jevis.jeconfig.plugin.meters.ui.NewMeterDialog;
 
@@ -149,6 +150,18 @@ public class MeterController {
         final Button btOk = (Button) meterForm.getDialogPane().lookupButton(buttonTypeOne);
 
         disableSaveIfUserCannotWrite(meterData, btOk);
+        /* R05: a meter exchange needs the readings of all read registers and is written by the web service like the
+         * web app (warnings, all or nothing, dependent rows reset); the dialog stays open otherwise */
+        btOk.addEventFilter(javafx.event.ActionEvent.ACTION, event -> {
+            String message = meterForm.validate();
+            if (message != null) {
+                Notify.error(message);
+                event.consume();
+            } else if (!meterForm.exchange()) {
+                /* exchange written by the web service; warnings declined or an error: stay open */
+                event.consume();
+            }
+        });
         btOk.setOnAction(actionEvent -> {
             meterForm.commit();
             if (isNew) {
@@ -169,6 +182,8 @@ public class MeterController {
     /** J25.5: the meter form as side panel (docs/DESIGN-CC.md: editors with more than five fields) */
     private void openSidePanel(MeterData meterData, boolean isNew) {
         MeterFormAttributeTab form = new MeterFormAttributeTab(meterData, ds, meterData.getName());
+        /* R05: registers of the meter, saved directly by their own dialogs */
+        form.addRegisterSection(new MeterRegistersSection(ds, meterData.getJeVisObject()));
         String subtitle = "";
         try {
             subtitle = I18nWS.getInstance().getClassName(meterData.getJeVisObject().getJEVisClass());

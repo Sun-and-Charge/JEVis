@@ -27,6 +27,7 @@ import {
   type ReadingFilter,
   type ReadingSavedEvent,
 } from '../readings/readings'
+import { readRegisters } from '../readings/registers'
 import { nextRoundMeter } from '../readings/rounds'
 import { openRoundSheet } from '../readings/sheet'
 import { writeErrorText } from '../edit/edit'
@@ -47,6 +48,8 @@ import '../styles/readings.css'
  * order with done marks, and "Speichern & weiter" follows the round order, skipping done meters.
  * E8.5: third view "Prüfen" (?view=review) with the contradictory readings; the tab shows their number (from the
  * navigation until the list is loaded).
+ * R05: a meter with registers shows the number of its read registers; its due state is the most urgent one of them
+ * (computed by the server).
  */
 
 const { t, te, locale } = useI18n()
@@ -196,7 +199,10 @@ async function onSaved(e: ReadingSavedEvent) {
   const time = formatReadingTime(e.result.timestamp, e.meter, locale.value)
   message.value = {
     ok: true,
-    text: t(e.photoSkipped ? 'readings.savedNoPhoto' : 'readings.saved', { name: e.meter.name, value, time }),
+    text:
+      e.count && e.count > 1
+        ? t(e.photoSkipped ? 'meterRegisters.reading.savedNoPhoto' : 'meterRegisters.reading.savedAll', { name: e.meter.name, n: e.count, time })
+        : t(e.photoSkipped ? 'readings.savedNoPhoto' : 'readings.saved', { name: e.meter.name, value, time }),
   }
   openId.value = next?.id ?? null
   if (!next) dropQuery()
@@ -275,6 +281,11 @@ function problemText(m: ReadingMeter): string {
 const badgeState = (m: ReadingMeter) => (m.problem === 'AUTOMATIC' ? 'AUTOMATIC' : m.due)
 const rowClass = (m: ReadingMeter) =>
   roundMode.value && m.doneInRound ? 'is-done' : m.due === 'OVERDUE' ? 'is-overdue' : m.due === 'DUE' ? 'is-dueSoon' : undefined
+/* R05: "3 Zählwerke" below the name of a meter with several read registers */
+const registerCount = (m: ReadingMeter) => {
+  const n = readRegisters(m).length
+  return n > 1 ? t('meterRegisters.reading.count', { n }) : ''
+}
 const actionLabel = (m: ReadingMeter) => (canRead(m) ? t('readings.readLabel', { name: m.name }) : t('readings.showLabel', { name: m.name }))
 const emptyText = computed(() => (activeFilter.value === 'due' && !text.value.trim() ? t('readings.noneDue') : t('readings.noMatch')))
 const headCount = computed(() =>
@@ -413,7 +424,7 @@ function print() {
                 <div class="rd-card-head">
                   <span v-if="roundMode" class="rd-pos">{{ position.get(m.id) }}</span>
                   <span class="rd-icon"><MediumIcon :medium="m.medium" /></span>
-                  <h2>{{ m.name }}</h2>
+                  <h2>{{ m.name }}<span v-if="registerCount(m)" class="rd-register-count">{{ registerCount(m) }}</span></h2>
                   <span v-if="roundMode && m.doneInRound" class="mod-badge rd-round-state is-done rd-done">{{ t('readings.rounds.done') }}</span>
                   <DueBadge v-else :due="badgeState(m)" />
                 </div>
@@ -461,6 +472,7 @@ function print() {
                     <td class="rd-icon-col"><MediumIcon :medium="m.medium" /></td>
                     <td class="iso-text">
                       <button type="button" class="rd-name" :aria-label="actionLabel(m)" @click="open(m)">{{ m.name }}</button>
+                      <span v-if="registerCount(m)" class="rd-register-count">{{ registerCount(m) }}</span>
                       <span v-if="problemText(m)" class="rd-problem-text">{{ problemText(m) }}</span>
                     </td>
                     <td class="iso-text">{{ m.location }}</td>

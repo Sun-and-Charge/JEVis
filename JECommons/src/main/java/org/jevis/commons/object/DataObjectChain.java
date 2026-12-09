@@ -42,6 +42,8 @@ final class DataObjectChain {
 
     static final String MEASUREMENT_INSTRUMENT = "Measurement Instrument";
     static final String ONLINE_ID = "Online ID";
+    static final String METER_REGISTER = "Meter Register";
+    static final String REGISTER_TARGET = "Target";
     private static final Logger logger = LogManager.getLogger(DataObjectChain.class);
 
     private DataObjectChain() {
@@ -115,6 +117,34 @@ final class DataObjectChain {
             }
         } catch (Exception e) {
             logger.warn("Could not read measurement instruments", e);
+        }
+        return result;
+    }
+
+    /**
+     * @return all meter registers ("Meter Register" below a measurement instrument, R05) by the id of their target
+     * row, each with its meter
+     */
+    static Map<Long, JEVisObject[]> registersByTarget(JEVisDataSource ds) {
+        Map<Long, JEVisObject[]> result = new HashMap<>();
+        try {
+            JEVisClass registerClass = ds.getJEVisClass(METER_REGISTER);
+            if (registerClass == null) {
+                return result;
+            }
+            for (JEVisObject register : ds.getObjects(registerClass, true)) {
+                JEVisAttribute target = register.getAttribute(REGISTER_TARGET);
+                if (target == null || !target.hasSample()) {
+                    continue;
+                }
+                Long id = parseTargetId(target.getLatestSample().getValueAsString());
+                JEVisObject meter = firstParent(register);
+                if (id != null && !result.containsKey(id)) {
+                    result.put(id, new JEVisObject[]{register, meter});
+                }
+            }
+        } catch (Exception e) {
+            logger.warn("Could not read meter registers", e);
         }
         return result;
     }

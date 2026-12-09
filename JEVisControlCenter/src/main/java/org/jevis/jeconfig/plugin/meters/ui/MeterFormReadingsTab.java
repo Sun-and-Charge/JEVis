@@ -40,6 +40,10 @@ import org.jevis.jeconfig.application.control.MonthBox;
 import org.jevis.jeconfig.application.control.YearBox;
 import org.jevis.jeconfig.plugin.meters.data.JEVisTypeWrapper;
 import org.jevis.jeconfig.plugin.meters.data.MeterData;
+import org.jevis.jeconfig.application.navigation.PluginSidebar;
+import org.jevis.jeconfig.application.ui.Confirm;
+import org.jevis.jeconfig.application.ui.Notify;
+import org.jevis.jeconfig.plugin.meters.data.MeterRegisterData;
 import org.joda.time.DateTime;
 
 import java.time.LocalDate;
@@ -63,8 +67,10 @@ public class MeterFormReadingsTab extends Tab implements MeterFormTab {
     private final Label dateLabel = new Label(I18n.getInstance().getString("graph.dialog.column.timestamp"));
     private final TargetHelper targetHelper;
 
-    private JEVisSample oldMeterSample;
-    private JEVisSample newMeterSample;
+    private TextField oldMainValue;
+    private TextField newMainValue;
+    /* R05: old/new reading per further read register: register -> {old, new} */
+    private final java.util.Map<MeterRegisterData, TextField[]> registerFields = new java.util.LinkedHashMap<>();
 
     public MeterFormReadingsTab(MeterData meterData, JEVisDataSource ds, String name) throws JEVisException {
 
@@ -151,17 +157,12 @@ public class MeterFormReadingsTab extends Tab implements MeterFormTab {
         }
     }
 
-    private JEVisSample buildSample(double value, int offsetSecond, JEVisAttribute jeVisAttribute, String note) throws JEVisException {
-        return jeVisAttribute.buildSample(getDate(dataTypeBox.getValue()).minusSeconds(offsetSecond), value, note);
-    }
 
     private void replacementGridPane(boolean visible) {
         if (visible) {
             gridPane.setVisible(true);
         } else {
             gridPane.setVisible(false);
-            oldMeterSample = null;
-            newMeterSample = null;
         }
     }
 
@@ -197,6 +198,9 @@ public class MeterFormReadingsTab extends Tab implements MeterFormTab {
 
         gridPane.addRow(4, oldMeter_Label, oldMeter_Value);
         gridPane.addRow(5, newMeter_Label, newMeter_Value);
+        this.oldMainValue = oldMeter_Value;
+        this.newMainValue = newMeter_Value;
+        addRegisterRows(6);
 
 
         dataTypeBox.valueProperty().addListener((observableValue, enterDataTypes, t1) -> {
@@ -204,33 +208,70 @@ public class MeterFormReadingsTab extends Tab implements MeterFormTab {
 
         });
 
-        newMeter_Value.textProperty().addListener((observableValue, s, t1) -> {
 
-            try {
-                Double doubleValue = Double.valueOf(t1);
-                newMeterSample = buildSample(doubleValue, 0, targetHelper.getObject().get(0).getAttribute("Value"), "Meter Tausch");
+    }
 
-            } catch (NumberFormatException numberFormatException) {
-                logger.error(numberFormatException);
-            } catch (JEVisException jeVisException) {
-                logger.error(jeVisException);
+    /**
+     * R05: one old/new reading pair per read register of the meter other than the main register (row of the
+     * "Online ID"), written like the main row on commit.
+     */
+    private void addRegisterRows(int firstRow) {
+        Long mainRow = MeterRegisterData.mainRowId(meterData.getJeVisObject());
+        java.util.Set<Long> rows = new java.util.HashSet<>();
+        if (mainRow != null) rows.add(mainRow);
+        int row = firstRow;
+        for (MeterRegisterData register : MeterRegisterData.load(ds, meterData.getJeVisObject())) {
+            if (register.isMain() || register.isDuplicate() || register.getRow() == null) continue;
+            if (!rows.add(register.getRowId()) || !register.isRead(ds)) continue;
+            String title = register.getName() + (register.getCode() == null || register.getCode().isEmpty() ? "" : " (" + register.getCode() + ")");
+            String unit = MeterRegisterData.unit(register.getRow());
+            if (!unit.isEmpty()) title += " [" + unit + "]";
+            Label heading = new Label(title);
+            heading.getStyleClass().add("suc-form-label");
+            gridPane.add(heading, 0, row++, 2, 1);
+            TextField oldValue = new TextField();
+            TextField newValue = new TextField();
+            gridPane.addRow(row++, new Label(I18n.getInstance().getString("plugin.meters.meterdialog.oldcountervalue")), oldValue);
+            gridPane.addRow(row++, new Label(I18n.getInstance().getString("plugin.meters.meterdialog.newcountervalue")), newValue);
+            registerFields.put(register, new TextField[]{oldValue, newValue});
+        }
+    }
+
+    private static Double parseNumber(String text) {
+        if (text == null || text.trim().isEmpty()) return null;
+        try {
+            return Double.valueOf(text.trim().replace(',', '.'));
+        } catch (NumberFormatException e) {
+            return Double.NaN;
+        }
+    }
+
+    /**
+     * @return null when the input can be saved, otherwise the message to show: with a meter exchange (main readings
+     * entered) every further read register needs an old and a new reading
+     */
+    public String validate() {
+        if (registerFields.isEmpty()) return null;
+        boolean anyEntered = !oldMainValue.getText().trim().isEmpty() || !newMainValue.getText().trim().isEmpty();
+        for (TextField[] fields : registerFields.values()) {
+            for (TextField field : fields) {
+                if (!field.getText().trim().isEmpty()) anyEntered = true;
             }
-
-
-        });
-
-        oldMeter_Value.textProperty().addListener((observableValue, s, t1) -> {
-            try {
-                Double doubleValue = Double.valueOf(t1);
-                oldMeterSample = buildSample(doubleValue, 1, targetHelper.getObject().get(0).getAttribute("Value"), "Meter Tausch");
-
-            } catch (NumberFormatException numberFormatException) {
-                logger.error(numberFormatException);
-            } catch (JEVisException jeVisException) {
-                logger.error(jeVisException);
+        }
+        if (!anyEntered) return null;
+        java.util.List<TextField> all = new java.util.ArrayList<>(java.util.List.of(oldMainValue, newMainValue));
+        registerFields.values().forEach(fields -> all.addAll(java.util.List.of(fields)));
+        for (TextField field : all) {
+            Double value = parseNumber(field.getText());
+            if (value == null) {
+                return org.jevis.jeconfig.application.navigation.PluginSidebar.text("plugin.meters.register.exchange.missing",
+                        "Zählerstände für alle Zählwerke angeben.", "Readings for all registers required.");
             }
-        });
-
+            if (value.isNaN()) {
+                return org.jevis.jeconfig.application.navigation.PluginSidebar.text("dialog.ui.error.number", "Bitte eine Zahl eingeben, z. B. 12,5.", "Please enter a number, e.g. 12.5.");
+            }
+        }
+        return null;
     }
 
     private int getMaxRow() {
@@ -251,16 +292,89 @@ public class MeterFormReadingsTab extends Tab implements MeterFormTab {
     }
 
 
+    /**
+     * Writes a meter exchange through the web service's exchange ({@code POST web/registers/meters/{id}/exchange}),
+     * exactly as the web app: plausibility warnings to confirm ("Trotzdem speichern"), all registers or nothing,
+     * dependent rows reset from the exchange, logged as {@code web:meter-exchange}. Runs on the FX thread before the
+     * dialog closes.
+     *
+     * @return true when nothing was to exchange or the exchange was written; false keeps the dialog open
+     */
+    public boolean exchange() {
+        if (!gridPane.isVisible()) return true;
+        Double oldMain = parseNumber(oldMainValue.getText());
+        Double newMain = parseNumber(newMainValue.getText());
+        if (oldMain == null && newMain == null) return true;
+        if (!(ds instanceof org.jevis.jeapi.ws.JEVisDataSourceWS)) {
+            Notify.error("Meter exchange needs the web service connection.");
+            return false;
+        }
+        java.util.Map<String, Object> body = new java.util.LinkedHashMap<>();
+        body.put("timestamp", getDate(dataTypeBox.getValue()).toString());
+        body.put("oldReading", oldMain);
+        body.put("newReading", newMain);
+        if (!registerFields.isEmpty()) {
+            java.util.List<java.util.Map<String, Object>> registers = new java.util.ArrayList<>();
+            for (java.util.Map.Entry<MeterRegisterData, TextField[]> entry : registerFields.entrySet()) {
+                java.util.Map<String, Object> register = new java.util.LinkedHashMap<>();
+                register.put("row", entry.getKey().getRowId());
+                register.put("oldReading", parseNumber(entry.getValue()[0].getText()));
+                register.put("newReading", parseNumber(entry.getValue()[1].getText()));
+                registers.add(register);
+            }
+            body.put("registers", registers);
+        }
+        String resource = "web/registers/meters/" + meterData.getJeVisObject().getID() + "/exchange?lang="
+                + I18n.getInstance().getLocale().getLanguage();
+        try {
+            org.jevis.jeapi.ws.JEVisDataSourceWS ws = (org.jevis.jeapi.ws.JEVisDataSourceWS) ds;
+            body.put("confirm", false);
+            org.jevis.jeapi.ws.JEVisDataSourceWS.JsonAnswer answer = ws.postJsonAnswer(resource, body);
+            if (answer.code == 409) {
+                StringBuilder warnings = new StringBuilder();
+                answer.body.path("warnings").forEach(w -> warnings.append("\u2022 ").append(w.asText()).append('\n'));
+                boolean save = Confirm.ask(PluginSidebar.text("plugin.meters.exchange.warnings", "Zählerwechsel trotzdem speichern?", "Save the meter exchange anyway?"),
+                        warnings.toString().trim(),
+                        PluginSidebar.text("plugin.meters.exchange.saveanyway", "Trotzdem speichern", "Save anyway"), false);
+                if (!save) return false;
+                body.put("confirm", true);
+                answer = ws.postJsonAnswer(resource, body);
+            }
+            if (answer.code >= 200 && answer.code < 300) {
+                /* the written samples are read again from the server next time */
+                if (!targetHelper.getObject().isEmpty()) reload(targetHelper.getObject().get(0));
+                registerFields.keySet().forEach(register -> reload(register.getRow()));
+                return true;
+            }
+            Notify.error(errorText(answer));
+        } catch (JEVisException e) {
+            logger.error("Meter exchange failed", e);
+            Notify.error(e.getMessage());
+        }
+        return false;
+    }
+
+    private void reload(JEVisObject row) {
+        try {
+            JEVisAttribute value = row != null ? row.getAttribute("Value") : null;
+            if (value != null) ds.reloadAttribute(value);
+        } catch (Exception e) {
+            logger.warn("Could not reload {}", row, e);
+        }
+    }
+
+    private static String errorText(org.jevis.jeapi.ws.JEVisDataSourceWS.JsonAnswer answer) {
+        StringBuilder text = new StringBuilder();
+        answer.body.path("messages").forEach(m -> text.append(text.length() > 0 ? "\n" : "").append(m.asText()));
+        if (text.length() == 0 && answer.body.hasNonNull("message")) text.append(answer.body.get("message").asText());
+        if (answer.code == 403) {
+            return PluginSidebar.text("plugin.meters.exchange.forbidden", "Keine Berechtigung für den Zählerwechsel.", "No permission for the meter exchange.");
+        }
+        return text.length() > 0 ? text.toString() : "HTTP " + answer.code;
+    }
+
     @Override
     public void commit() {
-        try {
-            if (newMeterSample != null && oldMeterSample != null) {
-                newMeterSample.commit();
-                oldMeterSample.commit();
-            }
-        } catch (JEVisException jeVisException) {
-            logger.error(jeVisException);
-        }
-
+        /* the meter exchange is written by exchange() before the dialog closes */
     }
 }

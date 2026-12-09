@@ -10,6 +10,8 @@ import { formatNumber } from '../../analysis/format'
 import ConfirmDialog from '../edit/ConfirmDialog.vue'
 import EntryDialog from '../edit/EntryDialog.vue'
 import MeterExchangeDialog from './MeterExchangeDialog.vue'
+import MeterRegisterSection from './MeterRegisterSection.vue'
+import { showRegisterSection } from '../../registers/meterRegisters'
 import RowAlarmSettingsDialog from '../alarms/RowAlarmSettingsDialog.vue'
 import '../../styles/edit.css'
 import { formatAttribute, formatByPeriod, formatLast, historyLines, isFileValue, isTargetValue, mediumLabel, rowPeriod, targetText, verificationState, verificationText } from '../../registers/format'
@@ -21,6 +23,7 @@ import RegisterFile from './RegisterFile.vue'
  * Detail panel of a register row: all attribute values (files as thumbnail / download, multi-line texts kept), the
  * target and last value, a short history (base data: last values; meters: last readings, meter exchanges marked)
  * and the meter's QR code. E7: the alarm settings (limits, alarm rules) of a meter's target data row.
+ * R05: the section "Zählwerke" of a meter with registers (or with the right to add some).
  */
 
 const props = defineProps<{ kind: RegisterKind; row: RegisterRow; columns: readonly RegisterColumn[]; today: string }>()
@@ -202,6 +205,8 @@ const id = (suffix: string) => `reg-${props.row.id}-${suffix}`
       </div>
       <p v-if="entryMessage" class="alert edit-result reg-entry-message" :class="entryMessage.ok ? 'alert-ok' : 'alert-error'" role="status">{{ entryMessage.text }}</p>
     </section>
+
+    <MeterRegisterSection v-if="meter && showRegisterSection(row)" :row="row" @changed="emit('changed')" />
 
     <section v-if="columns.length" class="iso-section" :aria-labelledby="id('values')">
       <h3 :id="id('values')">{{ t('registers.detail.values') }}</h3>

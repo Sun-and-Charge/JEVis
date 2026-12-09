@@ -354,6 +354,7 @@ public class ResourceWebModules {
         private final List<JsonObject> readable;
         private final Map<Long, Long> parents;
         private Map<Long, List<JsonObject>> readableChildren;
+        private Map<Long, List<JsonObject>> allChildren;
 
         /**
          * @param all      all objects (to walk up the parents)
@@ -414,6 +415,21 @@ public class ResourceWebModules {
         }
 
         /**
+         * @return all children of the object, readable or not (server-internal use only, e.g. the registers of a
+         * meter for the done state of a reading round; nothing of them may be returned to the user)
+         */
+        List<JsonObject> children(long id) {
+            if (allChildren == null) {
+                allChildren = new HashMap<>();
+                for (JsonObject object : byId.values()) {
+                    Long parent = parents.get(object.getId());
+                    if (parent != null) allChildren.computeIfAbsent(parent, k -> new ArrayList<>()).add(object);
+                }
+            }
+            return allChildren.getOrDefault(id, Collections.emptyList());
+        }
+
+        /**
          * Adds an object created in this request (stage E1) as readable child of the parent.
          */
         void addReadable(JsonObject object, long parent) {
@@ -422,6 +438,7 @@ public class ResourceWebModules {
             readable.add(object);
             parents.put(object.getId(), parent);
             readableChildren = null;
+            allChildren = null;
         }
 
         /**

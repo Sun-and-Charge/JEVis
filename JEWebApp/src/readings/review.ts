@@ -2,6 +2,7 @@
  * Copyright (C) 2026 Sun and Charge Germany GmbH */
 import type { ReadingMeter, ReviewItem } from '../api/readings'
 import { toDateTimeInput, toMinute } from '../edit/edit'
+import { registerMeter, reviewRegister } from './registers'
 
 /*
  * Review of contradictory readings (E8.5, docs/WEB-API.md "Editing, stage E8.5"): site tabs, issue badges, the
@@ -78,7 +79,10 @@ export function reviewActions(item: Pick<ReviewItem, 'row' | 'canExchange'>): Re
  */
 export function reviewMeter(item: ReviewItem, meters: readonly ReadingMeter[]): ReadingMeter {
   const found = meters.find((m) => m.id === item.meterId)
-  if (found?.row) return found
+  /* R05: an item of a register is shown and corrected in the register's row */
+  const register = reviewRegister(item, found)
+  if (found && register?.row) return registerMeter(found, register)
+  if (found?.row && !item.register) return found
   return {
     id: item.meterId,
     name: item.meterName,
@@ -118,10 +122,24 @@ export function numberInput(value: number | string | null | undefined, locale: s
   return new Intl.NumberFormat(locale, { useGrouping: false, maximumFractionDigits: 10 }).format(value)
 }
 
-/** Prefill of the meter exchange: the item's time and its value as the new meter's first reading. */
-export function exchangePrefill(item: Pick<ReviewItem, 'timestamp' | 'value'>, locale: string): { when: string; newReading: string } {
+/**
+ * Prefill of the meter exchange: the item's time and its value as the new meter's first reading. R05: the value of a
+ * register's item goes to that register (`registers` by row id), not to the main register.
+ */
+export function exchangePrefill(
+  item: Pick<ReviewItem, 'timestamp' | 'value'> & Partial<Pick<ReviewItem, 'register' | 'row'>>,
+  locale: string,
+): { when: string; newReading: string; registers?: Record<number, { newReading: string }> } {
   const ms = Date.parse(item.timestamp)
-  return { when: Number.isNaN(ms) ? '' : toDateTimeInput(toMinute(ms)), newReading: numberInput(item.value, locale) }
+  const when = Number.isNaN(ms) ? '' : toDateTimeInput(toMinute(ms))
+  if (item.register && item.row) return { when, newReading: '', registers: { [item.row.id]: { newReading: numberInput(item.value, locale) } } }
+  return { when, newReading: numberInput(item.value, locale) }
+}
+
+/** The meter of the reading list for the exchange of an item (whole meter, also for a register's item). */
+export function exchangeMeterOf(item: ReviewItem, meters: readonly ReadingMeter[]): ReadingMeter {
+  const found = meters.find((m) => m.id === item.meterId)
+  return found?.row ? found : reviewMeter(item, meters)
 }
 
 /** A review comment: at most `max` characters, no control characters except line breaks (as the server). */

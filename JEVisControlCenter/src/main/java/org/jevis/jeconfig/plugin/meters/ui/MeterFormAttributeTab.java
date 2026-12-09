@@ -194,6 +194,15 @@ public class MeterFormAttributeTab extends Tab implements MeterFormTab {
         return form;
     }
 
+    /**
+     * Adds the section "Zählwerke" (R05) below the identification section of the side panel form.
+     */
+    public void addRegisterSection(Node content) {
+        form.section(text("plugin.meters.register.section", "Zählwerke", "Registers")).addWide("", content);
+        Node added = form.getChildren().remove(form.getChildren().size() - 1);
+        form.getChildren().add(Math.min(1, form.getChildren().size()), added);
+    }
+
     /** true after the first change */
     public javafx.beans.property.BooleanProperty changedProperty() {
         return changed;

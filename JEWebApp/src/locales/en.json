@@ -4105,5 +4105,104 @@
       "BAD_CYCLE": "The cycle must be between 10 seconds and 7 days.",
       "conflict": "The service was changed in the meantime. The list has been reloaded – please try again."
     }
+  },
+  "meterRegisters": {
+    "title": "Registers",
+    "caption": "Registers of “{name}”",
+    "empty": "No further registers – the meter has only its data row (Online ID).",
+    "meter": "Meter",
+    "main": "Main register",
+    "duplicate": "Duplicate",
+    "duplicateHint": "Another register has the same data row; this one is ignored.",
+    "notRead": "not read",
+    "countsYes": "counts to consumption",
+    "countsNo": "does not count",
+    "noRow": "no data row",
+    "doubleCounted": "Note: HT/NT and the total register ({names}) both count to the consumption – the consumption is counted twice. Clear “Counts to consumption” of the total register.",
+    "col": {
+      "name": "Register",
+      "code": "Code",
+      "kind": "Kind",
+      "counts": "Consumption",
+      "row": "Data row",
+      "last": "Last value"
+    },
+    "kind": {
+      "TOTAL": "Total",
+      "HT": "HT (high tariff)",
+      "NT": "NT (low tariff)",
+      "ENERGY": "Energy",
+      "VOLUME": "Volume",
+      "FLOW": "Flow",
+      "TEMPERATURE": "Temperature",
+      "OTHER": "Other"
+    },
+    "add": "Add register",
+    "addLabel": "Add a register to “{name}”",
+    "editLabel": "Edit register “{name}”",
+    "deleteLabel": "Delete register “{name}”",
+    "newTitle": "Add register",
+    "editTitle": "Edit register “{name}”",
+    "created": "Register “{name}” created.",
+    "saved": "Register “{name}” saved.",
+    "deleted": "Register “{name}” moved to the recycle bin. The data row is kept.",
+    "deleteTitle": "Delete register",
+    "deleteQuestion": "Move register “{name}” to the recycle bin? The data row and its values are kept.",
+    "deleteConflict": "Register “{name}” was changed or deleted in the meantime. The list has been reloaded – please try again.",
+    "conflict": "Someone else changed the register in the meantime. “Reload” shows the current version (your changes are lost); “Keep editing” keeps your input.",
+    "problem": {
+      "decimals": "Please enter a whole number from 0 to {max} or leave it empty."
+    },
+    "field": {
+      "name": "Name",
+      "nameHint": "For example “HT”, “NT”, “Energy” or “Flow temperature”.",
+      "code": "Code",
+      "codeHint": "OBIS code (e.g. 1-0:1.8.1), M-Bus record, value index or node id; free text.",
+      "kind": "Kind",
+      "kindHint": "Total, HT, NT, energy and volume are read; flow and temperature are only shown.",
+      "row": "Data row",
+      "rowPick": "Choose the register’s data row",
+      "counts": "Counts to consumption",
+      "countsHint": "HT and NT count to the consumption, the total register then does not.",
+      "decimals": "Decimal places",
+      "decimalsPlaceholder": "as meter",
+      "decimalsHint": "0 to {max}; empty = decimal places of the meter.",
+      "remarks": "Remarks"
+    },
+    "candidates": {
+      "action": "Take over from data source",
+      "actionLabel": "Take over registers for “{name}” from the data source",
+      "title": "Take over registers from the data source",
+      "intro": "Channels next to the channel of “{name}”. Channels of the same device are preselected, other channels of the same data source are not.",
+      "loading": "Loading proposals …",
+      "error": "The proposals could not be loaded.",
+      "none": "No matching channels found: the meter’s data source has no further channels with a readable data row.",
+      "noRight": "You may not create registers for this meter.",
+      "match": {
+        "DEVICE": "Same device",
+        "SOURCE": "Same data source"
+      },
+      "channel": "Channel “{name}” ({className})",
+      "chosen": "Selected: {n}",
+      "take": "Take over ({n})",
+      "failed": "“{name}” could not be created: {reason}",
+      "created": "One register taken over. | {n} registers taken over."
+    },
+    "exchange": {
+      "hint": "The meter has several registers: please enter the old and the new reading of each register. The readings above are those of the main register.",
+      "register": "Register “{name}”",
+      "last": "Last reading: {value}"
+    },
+    "reading": {
+      "legend": "Readings",
+      "hint": "Enter the reading of each register you read; empty fields are not saved.",
+      "last": "Last reading: {value} on {time}",
+      "saved": "saved",
+      "oneRequired": "Please enter at least one reading.",
+      "others": "Further registers (display only)",
+      "count": "{n} registers",
+      "savedAll": "{n} readings of “{name}” saved on {time}.",
+      "savedNoPhoto": "{n} readings of “{name}” saved on {time} (without photo)."
+    }
   }
 }

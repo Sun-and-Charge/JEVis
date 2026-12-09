@@ -1,0 +1,121 @@
+{
+  "jevisclass": "Meter Register",
+  "names": {
+    "de": "Zählwerk",
+    "ru": "",
+    "uk": "",
+    "th": "",
+    "en": "Meter register"
+  },
+  "descriptions": {
+    "de": "Zählwerk eines Zählers mit mehreren Zählwerken (HT/NT, Energie/Volumen, …): eigene Datenreihe, Kennung (OBIS/M-Bus) und Art",
+    "ru": "",
+    "uk": "",
+    "th": "",
+    "en": "Register of a meter with several registers (HT/NT, energy/volume, ...): own data row, code (OBIS/M-Bus) and kind"
+  },
+  "types": [
+    {
+      "type": "Code",
+      "descriptions": {
+        "de": "OBIS-Kennzahl, M-Bus-Datensatz oder Kennung im Gerät, z. B. 1-0:1.8.1",
+        "ru": "",
+        "uk": "",
+        "th": "",
+        "en": "OBIS code, M-Bus record or identifier in the device, e.g. 1-0:1.8.1"
+      },
+      "names": {
+        "de": "Kennung",
+        "ru": "",
+        "uk": "",
+        "th": "",
+        "en": "Code"
+      }
+    },
+    {
+      "type": "Target",
+      "descriptions": {
+        "de": "Rohdatenreihe des Zählwerks",
+        "ru": "",
+        "uk": "",
+        "th": "",
+        "en": "Raw data row of the register"
+      },
+      "names": {
+        "de": "Datenreihe",
+        "ru": "",
+        "uk": "",
+        "th": "",
+        "en": "Data row"
+      }
+    },
+    {
+      "type": "Kind",
+      "descriptions": {
+        "de": "TOTAL, HT, NT, ENERGY, VOLUME, FLOW, TEMPERATURE oder OTHER; Zählwerke (TOTAL, HT, NT, ENERGY, VOLUME) werden abgelesen",
+        "ru": "",
+        "uk": "",
+        "th": "",
+        "en": "TOTAL, HT, NT, ENERGY, VOLUME, FLOW, TEMPERATURE or OTHER; counter registers (TOTAL, HT, NT, ENERGY, VOLUME) are read"
+      },
+      "names": {
+        "de": "Art",
+        "ru": "",
+        "uk": "",
+        "th": "",
+        "en": "Kind"
+      }
+    },
+    {
+      "type": "Counts to Consumption",
+      "descriptions": {
+        "de": "Geht in den Verbrauch des Zählers ein (z. B. HT und NT, aber nicht das Summenzählwerk)",
+        "ru": "",
+        "uk": "",
+        "th": "",
+        "en": "Part of the meter's consumption (e.g. HT and NT, but not the total register)"
+      },
+      "names": {
+        "de": "Zählt zum Verbrauch",
+        "ru": "",
+        "uk": "",
+        "th": "",
+        "en": "Counts to consumption"
+      }
+    },
+    {
+      "type": "Decimal Places",
+      "descriptions": {
+        "de": "Nachkommastellen der Anzeige; leer = wie der Zähler",
+        "ru": "",
+        "uk": "",
+        "th": "",
+        "en": "Decimal places shown; empty = as the meter"
+      },
+      "names": {
+        "de": "Nachkommastellen",
+        "ru": "",
+        "uk": "",
+        "th": "",
+        "en": "Decimal places"
+      }
+    },
+    {
+      "type": "Remarks",
+      "descriptions": {
+        "de": "",
+        "ru": "",
+        "uk": "",
+        "th": "",
+        "en": ""
+      },
+      "names": {
+        "de": "Anmerkungen",
+        "ru": "",
+        "uk": "",
+        "th": "",
+        "en": "Remarks"
+      }
+    }
+  ]
+}

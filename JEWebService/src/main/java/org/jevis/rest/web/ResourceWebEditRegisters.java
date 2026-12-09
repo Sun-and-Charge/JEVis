@@ -161,6 +161,43 @@ public class ResourceWebEditRegisters {
                 store -> exchange(store, id, body, language, DateTime.now()));
     }
 
+    @POST
+    @Path("registers/meters/{id}/meter-registers")
+    @Consumes(MediaType.APPLICATION_JSON)
+    @Produces(MediaType.APPLICATION_JSON)
+    public Response createRegister(@Context HttpHeaders httpHeaders, @PathParam("id") long id, String body) {
+        return WebEdit.run(httpHeaders, "create a register of the meter " + id,
+                store -> WebMeterRegisters.create(store, id, body, DateTime.now()));
+    }
+
+    @PUT
+    @Path("registers/meters/{id}/meter-registers/{registerId}")
+    @Consumes(MediaType.APPLICATION_JSON)
+    @Produces(MediaType.APPLICATION_JSON)
+    public Response updateRegister(@Context HttpHeaders httpHeaders, @PathParam("id") long id,
+                                   @PathParam("registerId") long registerId, String body) {
+        return WebEdit.run(httpHeaders, "change the register " + registerId + " of the meter " + id,
+                store -> WebMeterRegisters.update(store, id, registerId, body, DateTime.now()));
+    }
+
+    @DELETE
+    @Path("registers/meters/{id}/meter-registers/{registerId}")
+    @Produces(MediaType.APPLICATION_JSON)
+    public Response deleteRegister(@Context HttpHeaders httpHeaders, @PathParam("id") long id,
+                                   @PathParam("registerId") long registerId, @QueryParam("version") String version) {
+        return WebEdit.run(httpHeaders, "delete the register " + registerId + " of the meter " + id,
+                store -> WebMeterRegisters.delete(store, id, registerId, version));
+    }
+
+    @GET
+    @Path("registers/meters/{id}/meter-registers/candidates")
+    @Produces(MediaType.APPLICATION_JSON)
+    public Response registerCandidates(@Context HttpHeaders httpHeaders, @PathParam("id") long id,
+                                       @QueryParam("lang") String lang) {
+        return WebEdit.run(httpHeaders, "load the register candidates of the meter " + id,
+                store -> WebMeterRegisters.candidates(store, id));
+    }
+
     private static ResourceWebRegisters.Translations translations(WebEdit.Store store, String lang) {
         return new ResourceWebRegisters.Translations(ResourceI18n.cached(), ResourceWebRegisters.language(lang),
                 store.classes());
@@ -319,6 +356,7 @@ public class ResourceWebEditRegisters {
         List<Map<String, Object>> groups = new ArrayList<>(Collections.singletonList(group));
         ResourceWebRegisters.addCanEnter(kind, groups, lookup, store.rights());
         addEditInfo(kind, groups, lookup, classes, store.rights(), data);
+        if (KIND_METERS.equals(kind)) WebMeterRegisters.addMeterInfo(store, data, groups);
         for (Map<String, Object> row : (List<Map<String, Object>>) group.get("rows")) {
             if (Long.valueOf(object.getId()).equals(row.get("id"))) return row;
         }
@@ -988,6 +1026,8 @@ public class ResourceWebEditRegisters {
      * {@code POST /registers/meters/{id}/exchange} with {@code {timestamp, oldReading, newReading, confirm}}: the old
      * meter's last reading at {@code timestamp − 1 s} and the new meter's first reading at {@code timestamp}, both
      * with the note {@value #NOTE_EXCHANGE}, into "Value" of the meter's data row ({@code MeterFormReadingsTab}).
+     * R05: {@code registers: [{row, oldReading, newReading}]} for every other register that is read by hand
+     * ({@link WebMeterRegisters#exchangeRegisters}), written the same way; all or nothing.
      */
     static WebEdit.Reply exchange(WebEdit.Store store, long id, String body, String language, DateTime now)
             throws Exception {
@@ -1021,34 +1061,201 @@ public class ResourceWebEditRegisters {
         Double oldReading = reading(json, "oldReading", messages);
         Double newReading = reading(json, "newReading", messages);
         boolean confirm = WebEdit.optionalBool(json, "confirm");
+
+        /* R05: the readings of the other registers of the meter that are read by hand */
+        List<WebMeterRegisters.Register> all = WebMeterRegisters.registerObjects(store.lookup(), meter, false).isEmpty()
+                ? Collections.emptyList() : WebMeterRegisters.registers(store, meter, targetId[0], false);
+        List<WebMeterRegisters.Register> required = WebMeterRegisters.exchangeRegisters(store, all);
+        List<RegisterExchange> registers = registerReadings(store, json, all, required, language, messages);
         if (!messages.isEmpty()) throw ResourceWebEditIso.invalid(messages);
+        for (RegisterExchange register : registers) {
+            if (!store.rights().canWrite(register.info.row)) {
+                return WebEdit.Reply.forbidden("Not allowed to record a meter exchange for the register " + register.name);
+            }
+        }
 
         DateTime before = timestamp.minusSeconds(1);
         List<String> warnings = exchangeWarnings(store, info, before, timestamp, oldReading, language);
+        for (RegisterExchange register : registers) {
+            for (String warning : exchangeWarnings(store, register.info, before, timestamp, register.oldReading, language)) {
+                warnings.add(register.name + ": " + warning);
+            }
+        }
         if (!warnings.isEmpty() && !confirm) {
             Map<String, Object> conflict = new LinkedHashMap<>();
             conflict.put("timestamp", WebEdit.iso(timestamp.getMillis(), zone));
             conflict.put("oldReading", oldReading);
             conflict.put("newReading", newReading);
+            if (!registers.isEmpty()) {
+                List<Map<String, Object>> list = new ArrayList<>();
+                for (RegisterExchange register : registers) {
+                    Map<String, Object> entry = new LinkedHashMap<>();
+                    entry.put("row", register.info.row.getId());
+                    entry.put("oldReading", register.oldReading);
+                    entry.put("newReading", register.newReading);
+                    list.add(entry);
+                }
+                conflict.put("registers", list);
+            }
             conflict.put("warnings", warnings);
             return WebEdit.Reply.conflict(conflict);
         }
 
-        int primitiveType = WebEdit.primitiveType(store, row, ATTRIBUTE_VALUE, JEVisConstants.PrimitiveType.DOUBLE);
-        WebEdit.writeSample(store, row.getId(), ATTRIBUTE_VALUE, primitiveType,
-                WebEdit.sample(before, plain(oldReading), NOTE_EXCHANGE), ACTION_EXCHANGE);
-        WebEdit.writeSample(store, row.getId(), ATTRIBUTE_VALUE, primitiveType,
-                WebEdit.sample(timestamp, plain(newReading), NOTE_EXCHANGE), ACTION_EXCHANGE);
+        /* all or nothing: what was written before a failure is undone */
+        List<Object[]> undo = new ArrayList<>();
+        try {
+            writeExchange(store, row, before, timestamp, oldReading, newReading, undo);
+            for (RegisterExchange register : registers) {
+                writeExchange(store, register.info.row, before, timestamp, register.oldReading, register.newReading, undo);
+            }
+        } catch (Exception e) {
+            rollbackExchange(store, undo);
+            throw e;
+        }
         ResourceWebEditValues.resetDependents(store, row, before);
+        for (RegisterExchange register : registers) ResourceWebEditValues.resetDependents(store, register.info.row, before);
 
+        Map<String, Object> result = new LinkedHashMap<>();
+        result.put("rowId", row.getId());
+        result.put("samples", exchangeSamples(before, timestamp, oldReading, newReading, zone));
+        if (!registers.isEmpty()) {
+            List<Map<String, Object>> list = new ArrayList<>();
+            for (RegisterExchange register : registers) {
+                Map<String, Object> entry = new LinkedHashMap<>();
+                entry.put("row", register.info.row.getId());
+                entry.put("samples", exchangeSamples(before, timestamp, register.oldReading, register.newReading, zone));
+                list.add(entry);
+            }
+            result.put("registers", list);
+        }
+        result.put("warnings", warnings);
+        return WebEdit.Reply.created(result);
+    }
+
+    /**
+     * R05: the old and new reading of one additional register at a meter exchange.
+     */
+    static final class RegisterExchange {
+        final String name;
+        final ResourceWebEditValues.Info info;
+        final double oldReading;
+        final double newReading;
+
+        RegisterExchange(String name, ResourceWebEditValues.Info info, double oldReading, double newReading) {
+            this.name = name;
+            this.info = info;
+            this.oldReading = oldReading;
+            this.newReading = newReading;
+        }
+    }
+
+    /**
+     * @param all      all registers of the meter
+     * @param required the registers that need readings ({@link WebMeterRegisters#exchangeRegisters}); entries for
+     *                 other read registers (rows without manual values, e.g. sent by the Control Center for every read
+     *                 register) are ignored
+     * @return the readings of {@code registers: [{row, oldReading, newReading}]} in the order of the registers; the
+     * problems are added to the messages (unknown or repeated rows, invalid readings, missing registers)
+     */
+    private static List<RegisterExchange> registerReadings(WebEdit.Store store, JsonNode json,
+                                                           List<WebMeterRegisters.Register> all,
+                                                           List<WebMeterRegisters.Register> required, String language,
+                                                           List<String> messages) throws Exception {
+        JsonNode node = json.get("registers");
+        Map<Long, JsonNode> given = new LinkedHashMap<>();
+        if (node != null && !node.isNull()) {
+            if (!node.isArray()) {
+                messages.add("Invalid registers");
+                return Collections.emptyList();
+            }
+            for (JsonNode entry : node) {
+                JsonNode rowNode = entry != null ? entry.get("row") : null;
+                if (rowNode == null || !rowNode.isIntegralNumber() || !rowNode.canConvertToLong()) {
+                    messages.add("registers: row missing or invalid");
+                    continue;
+                }
+                long rowId = rowNode.asLong();
+                WebMeterRegisters.Register register = WebMeterRegisters.byRow(all, rowId);
+                if (register != null && register.read && !register.main && WebMeterRegisters.byRow(required, rowId) == null) {
+                    continue;
+                }
+                if (WebMeterRegisters.byRow(required, rowId) == null) {
+                    messages.add("registers: " + rowId + " is not the row of a register of this meter that is read by hand");
+                } else if (given.put(rowId, entry) != null) {
+                    messages.add("registers: " + rowId + " is given more than once");
+                }
+            }
+        }
+        List<RegisterExchange> result = new ArrayList<>();
+        boolean missing = false;
+        for (WebMeterRegisters.Register register : required) {
+            JsonNode entry = given.get(register.row.getId());
+            if (entry == null) {
+                missing = true;
+                continue;
+            }
+            List<String> problems = new ArrayList<>();
+            Double oldReading = reading(entry, "oldReading", problems);
+            Double newReading = reading(entry, "newReading", problems);
+            for (String problem : problems) messages.add(register.name + ": " + problem);
+            if (oldReading != null && newReading != null) {
+                result.add(new RegisterExchange(register.name, ResourceWebEditValues.info(store, register.row),
+                        oldReading, newReading));
+            }
+        }
+        if (missing) {
+            messages.add("de".equals(language) ? "Zählerstände für alle Zählwerke angeben" : "Readings for all registers required");
+        }
+        return result;
+    }
+
+    /**
+     * Writes the two samples of an exchange to the row; each written sample is recorded in {@code undo} with the
+     * sample it replaced (null if none).
+     */
+    private static void writeExchange(WebEdit.Store store, JsonObject row, DateTime before, DateTime timestamp,
+                                      double oldReading, double newReading, List<Object[]> undo) throws Exception {
+        int primitiveType = WebEdit.primitiveType(store, row, ATTRIBUTE_VALUE, JEVisConstants.PrimitiveType.DOUBLE);
+        for (Object[] sample : new Object[][]{{before, oldReading}, {timestamp, newReading}}) {
+            DateTime time = (DateTime) sample[0];
+            List<JsonSample> existing = store.samples(row.getId(), ATTRIBUTE_VALUE, time, time, 1);
+            JsonSample previous = existing != null && !existing.isEmpty() ? existing.get(0) : null;
+            undo.add(new Object[]{row, time, previous, primitiveType});
+            WebEdit.writeSample(store, row.getId(), ATTRIBUTE_VALUE, primitiveType,
+                    WebEdit.sample(time, plain((Double) sample[1]), NOTE_EXCHANGE), ACTION_EXCHANGE);
+        }
+    }
+
+    /**
+     * Undoes the samples of a failed exchange: deletes them and writes back what they replaced.
+     */
+    private static void rollbackExchange(WebEdit.Store store, List<Object[]> undo) {
+        for (int i = undo.size() - 1; i >= 0; i--) {
+            JsonObject row = (JsonObject) undo.get(i)[0];
+            DateTime time = (DateTime) undo.get(i)[1];
+            JsonSample previous = (JsonSample) undo.get(i)[2];
+            try {
+                WebEdit.deleteSamples(store, row.getId(), ATTRIBUTE_VALUE, time, time, ACTION_EXCHANGE + "-rollback");
+                if (previous != null) {
+                    JsonSample copy = new JsonSample();
+                    copy.setTs(previous.getTs());
+                    copy.setValue(previous.getValue());
+                    copy.setNote(previous.getNote());
+                    WebEdit.writeSample(store, row.getId(), ATTRIBUTE_VALUE, (Integer) undo.get(i)[3], copy,
+                            ACTION_EXCHANGE + "-rollback");
+                }
+            } catch (Exception e) {
+                logger.error("Could not undo the exchange sample of {} at {}", row.getId(), time, e);
+            }
+        }
+    }
+
+    private static List<Map<String, Object>> exchangeSamples(DateTime before, DateTime timestamp, double oldReading,
+                                                             double newReading, DateTimeZone zone) {
         List<Map<String, Object>> samples = new ArrayList<>();
         samples.add(sampleJson(before, oldReading, zone));
         samples.add(sampleJson(timestamp, newReading, zone));
-        Map<String, Object> result = new LinkedHashMap<>();
-        result.put("rowId", row.getId());
-        result.put("samples", samples);
-        result.put("warnings", warnings);
-        return WebEdit.Reply.created(result);
+        return samples;
     }
 
     private static Double reading(JsonNode json, String field, List<String> messages) {

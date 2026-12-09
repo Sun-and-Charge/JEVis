@@ -3,7 +3,17 @@
 import { computed, inject, nextTick, onBeforeUnmount, onMounted, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { matchedRouteKey, onBeforeRouteLeave } from 'vue-router'
-import { MAX_PHOTO_BYTES, NOTE_MAX, readingWarnings, saveReading, uploadReadingPhoto, type ExpectedRange, type ReadingMeter, type SavedReading } from '../../api/readings'
+import {
+  MAX_PHOTO_BYTES,
+  NOTE_MAX,
+  readingWarnings,
+  saveReading,
+  uploadReadingPhoto,
+  type ExpectedRange,
+  type ReadingMeter,
+  type ReadingRegister,
+  type SavedReading,
+} from '../../api/readings'
 import { browserTimeZone } from '../../analysis/settings'
 import { useBusy, writeErrorText } from '../../edit/edit'
 import { toEntryInput } from '../../edit/entry'
@@ -21,6 +31,7 @@ import {
   userNote,
   type ReadingSavedEvent,
 } from '../../readings/readings'
+import { canReadRegister, prefixedWarnings, registerEntries, registerKey, registerLabel, registerMeter, registersOf } from '../../readings/registers'
 import { mediumLabel } from '../../registers/format'
 import { useAuthStore } from '../../stores/auth'
 import RowAlarmSettingsDialog from '../alarms/RowAlarmSettingsDialog.vue'
@@ -43,6 +54,10 @@ import '../../styles/readings.css'
  * E8.5 correction mode (`correction`): the time is fixed to the reviewed sample's timestamp (sent as listed), the old
  * value, the previous value and the server's expected range are shown, and the reading is saved with `confirm`.
  * E7: "Alarmeinstellungen" opens the limits and alarm rules of the meter's data row.
+ * R05: a meter with registers gets one input per read register (expected value, range and last reading each) for
+ * one time and note; "Speichern" writes each filled register (one POST with its row), the plausibility warnings of
+ * all registers are confirmed together and only the registers not saved yet are sent again. The photo is uploaded
+ * once. Registers that are not read (flow, temperature) are listed with their last value.
  */
 
 export interface ReadingCorrection {
@@ -51,6 +66,8 @@ export interface ReadingCorrection {
   value: number | string | null
   previous: { timestamp: string; value: number | string | null } | null
   expected: ExpectedRange | null
+  /** R05: the register row of the reviewed sample (sent as `row`), absent for the main register */
+  row?: number | null
 }
 
 const props = defineProps<{ meter: ReadingMeter; nextName?: string | null; correction?: ReadingCorrection | null }>()
@@ -62,10 +79,17 @@ const { busy, run } = useBusy()
 const uid = `rd-panel-${Math.random().toString(36).slice(2, 9)}`
 const id = (suffix: string) => `${uid}-${suffix}`
 
-const row = computed(() => props.meter.row)
+/* R05: registers (not in correction mode, which writes one sample of one row) */
+const registers = computed(() => (props.correction ? [] : registersOf(props.meter)))
+const multi = computed(() => registers.value.length > 0)
+const readRegs = computed(() => registers.value.filter((r) => r.read))
+const shownRegs = computed(() => registers.value.filter((r) => !r.read))
+/* the meter's row; a meter with registers whose main row is unusable takes the time mode of its first read register */
+const row = computed(() => props.meter.row ?? (multi.value ? (readRegs.value.find((r) => r.row)?.row ?? null) : null))
 /** E7: the alarm settings of the meter's data row are open */
 const alarmOpen = ref(false)
-const readable = computed(() => canRead(props.meter))
+/* a correction writes the reviewed row only */
+const readable = computed(() => (props.correction ? canRead({ row: props.meter.row, problem: props.meter.problem }) : canRead(props.meter)))
 const unit = computed(() => row.value?.unit || '')
 const inputMode = computed(() => readingInputMode(row.value?.mode))
 const inputType = computed(() => (inputMode.value === 'DAY' ? 'date' : 'datetime-local'))
@@ -85,9 +109,46 @@ const pendingNext = ref(false)
 const error = ref<string | null>(null)
 const problems = ref<{ when?: string; value?: string; note?: string; photo?: string }>({})
 /* saved, but the photo upload failed: retry or go on without */
-const photoFailed = ref<{ result: SavedReading; next: boolean } | null>(null)
+const photoFailed = ref<{ result: SavedReading; next: boolean; count?: number } | null>(null)
 
-const dirty = computed(() => !photoFailed.value && (value.value.trim() !== '' || note.value.trim() !== '' || photo.value !== null || when.value !== initialWhen))
+/* ---- R05: one input per read register ---- */
+const regValues = ref<Record<string, string>>({})
+const regProblems = ref<Record<string, string>>({})
+/* registers saved in this panel (not sent again after warnings), in save order */
+const regSaved = ref<{ key: string; register: ReadingRegister; result: SavedReading }[]>([])
+const regKey = (r: ReadingRegister) => registerKey(r, readRegs.value.indexOf(r))
+const regId = (r: ReadingRegister) => id('reg-' + regKey(r))
+const isSaved = (r: ReadingRegister) => regSaved.value.some((s) => s.key === regKey(r))
+const regMeter = (r: ReadingRegister) => registerMeter(props.meter, r)
+const regExpected = (r: ReadingRegister) => expectedAt(regMeter(r), when.value)
+function regWarn(r: ReadingRegister): 'below' | 'outside' | null {
+  const n = parseNumber(regValues.value[regKey(r)])
+  if (n == null) return null
+  const lastValue = r.readings?.[0]?.value
+  if (r.row?.counter && typeof lastValue === 'number' && n < lastValue) return 'below'
+  return outsideExpected(n, regExpected(r)) ? 'outside' : null
+}
+function regProblemText(r: ReadingRegister): string {
+  if (r.row && !r.row.canEnter) return t('readings.problem.NO_RIGHT')
+  const p = r.problem ?? 'NO_TARGET'
+  return te('readings.problem.' + p) ? t('readings.problem.' + p) : t('readings.problem.NO_TARGET')
+}
+function onRegInput(r: ReadingRegister, e: Event) {
+  const key = regKey(r)
+  regValues.value = { ...regValues.value, [key]: (e.target as HTMLInputElement).value }
+  if (regProblems.value[key]) {
+    const next = { ...regProblems.value }
+    delete next[key]
+    regProblems.value = next
+  }
+  changed()
+}
+const anyRegValue = computed(() => Object.entries(regValues.value).some(([k, v]) => v.trim() !== '' && !regSaved.value.some((s) => s.key === k)))
+const firstReadable = computed(() => readRegs.value.find(canReadRegister) ?? null)
+
+const dirty = computed(
+  () => !photoFailed.value && (value.value.trim() !== '' || anyRegValue.value || note.value.trim() !== '' || photo.value !== null || when.value !== initialWhen),
+)
 
 /* ---- expected value at the chosen time ---- */
 /* a correction uses the server's expectation from the samples before the reviewed one (the list has the wrong value) */
@@ -171,6 +232,7 @@ async function save(confirm: boolean, next: boolean) {
   error.value = null
   const r = row.value
   if (!r || !readable.value) return
+  if (multi.value) return saveRegisters(confirm, next)
   const found: typeof problems.value = {}
   /* a correction is written at exactly the listed timestamp and confirmed (the user reviewed the value) */
   const timestamp = fixed.value ? fixed.value.timestamp : readingTimestamp(when.value, r.mode)
@@ -195,7 +257,9 @@ async function save(confirm: boolean, next: boolean) {
     let result: SavedReading
     try {
       const text = note.value.trim()
-      const answer = await saveReading(auth.http, props.meter.id, { timestamp: timestamp!, value: number!, note: text || null, confirm }, locale.value)
+      /* R05: a reviewed register sample is corrected in its own row */
+      const target = fixed.value?.row ? { row: fixed.value.row } : {}
+      const answer = await saveReading(auth.http, props.meter.id, { timestamp: timestamp!, value: number!, note: text || null, confirm, ...target }, locale.value)
       result = answer ?? { timestamp: timestamp!, value: number!, warnings: [] }
       warnings.value = []
     } catch (e) {
@@ -221,13 +285,77 @@ async function save(confirm: boolean, next: boolean) {
   })
 }
 
+/** R05: the filled registers, each with its row; warnings of all registers are collected and confirmed together. */
+async function saveRegisters(confirm: boolean, next: boolean) {
+  const found: typeof problems.value = {}
+  const timeOk = !!readingTimestamp(when.value, row.value?.mode)
+  if (!timeOk) found.when = t('entry.timeRequired')
+  const np = noteProblem(note.value, NOTE_MAX)
+  if (np) found.note = t('readings.note.' + np, { max: NOTE_MAX })
+  const open = readRegs.value.filter((reg) => !isSaved(reg))
+  const { entries, problems: invalid, empty } = registerEntries(readRegs.value, regValues.value)
+  const todo = entries.filter((e) => open.includes(e.register))
+  const regFound: Record<string, string> = {}
+  for (const key of invalid) regFound[key] = t('entry.valueRequired')
+  if (empty && !regSaved.value.length && firstReadable.value) regFound[regKey(firstReadable.value)] = t('meterRegisters.reading.oneRequired')
+  problems.value = found
+  regProblems.value = regFound
+  if (Object.keys(found).length || Object.keys(regFound).length) {
+    await nextTick()
+    const firstReg = readRegs.value.find((reg) => regFound[regKey(reg)])
+    if (found.when) document.getElementById(id('when'))?.focus()
+    else if (firstReg) document.getElementById(regId(firstReg))?.focus()
+    else if (found.note) document.getElementById(id('note'))?.focus()
+    return
+  }
+  pendingNext.value = next
+  await run(async () => {
+    const text = note.value.trim()
+    const warned: { register: ReadingRegister; warnings: string[] }[] = []
+    const failed: string[] = []
+    for (const entry of todo) {
+      const reg = entry.register
+      const timestamp = readingTimestamp(when.value, reg.row!.mode)!
+      try {
+        const answer = await saveReading(auth.http, props.meter.id, { timestamp, value: entry.value, note: text || null, confirm, row: reg.row!.id }, locale.value)
+        regSaved.value = [...regSaved.value, { key: entry.key, register: reg, result: answer ?? { timestamp, value: entry.value, warnings: [] } }]
+      } catch (e) {
+        const list = readingWarnings(e)
+        if (list) warned.push({ register: reg, warnings: list.length ? list : [t('entry.warningUnknown')] })
+        else failed.push(`${reg.name}: ${writeErrorText(e, t)}`)
+      }
+    }
+    warnings.value = prefixedWarnings(warned)
+    if (failed.length) error.value = failed.join(' ')
+    if (warned.length || failed.length) {
+      /* the saved ones stay saved: the list shows them after closing */
+      if (regSaved.value.length) emit('changed')
+      return
+    }
+    const saved = regSaved.value
+    if (!saved.length) return
+    const main = saved.find((s) => s.register.main) ?? saved[0]
+    if (photo.value) {
+      try {
+        await uploadReadingPhoto(auth.http, props.meter.id, main.result.timestamp, photo.value)
+      } catch (e) {
+        photoFailed.value = { result: main.result, next, count: saved.length }
+        error.value = t('readings.photo.uploadError', { reason: writeErrorText(e, t) })
+        emit('changed')
+        return
+      }
+    }
+    emit('saved', { meter: main.register.main ? props.meter : regMeter(main.register), result: main.result, next, photoSkipped: false, count: saved.length })
+  })
+}
+
 async function retryPhoto() {
   const failed = photoFailed.value
   if (!failed || !photo.value) return
   await run(async () => {
     try {
       await uploadReadingPhoto(auth.http, props.meter.id, failed.result.timestamp, photo.value!)
-      emit('saved', { meter: props.meter, result: failed.result, next: failed.next, photoSkipped: false })
+      emit('saved', { meter: props.meter, result: failed.result, next: failed.next, photoSkipped: false, ...(failed.count ? { count: failed.count } : {}) })
     } catch (e) {
       error.value = t('readings.photo.uploadError', { reason: writeErrorText(e, t) })
     }
@@ -236,7 +364,7 @@ async function retryPhoto() {
 
 function skipPhoto() {
   const failed = photoFailed.value
-  if (failed) emit('saved', { meter: props.meter, result: failed.result, next: failed.next, photoSkipped: true })
+  if (failed) emit('saved', { meter: props.meter, result: failed.result, next: failed.next, photoSkipped: true, ...(failed.count ? { count: failed.count } : {}) })
 }
 
 /* ---- guard ---- */
@@ -255,7 +383,11 @@ function confirmDrop(): Promise<boolean> {
 async function requestClose() {
   if (busy.value) return
   if (photoFailed.value) return skipPhoto()
-  if (await confirmDrop()) emit('close')
+  if (await confirmDrop()) {
+    /* R05: some registers were saved before a warning: the list must show them */
+    if (regSaved.value.length) emit('changed')
+    emit('close')
+  }
 }
 
 defineExpose({ confirmDrop })
@@ -276,6 +408,8 @@ onBeforeUnmount(() => {
 })
 
 const timeOf = (timestamp: string) => formatReadingTime(timestamp, props.meter, locale.value)
+/* R05: the history table shows the main register */
+const mainName = computed(() => registers.value.find((r) => r.main)?.name ?? null)
 /* no "Speichern & weiter" when correcting */
 const next = computed(() => (fixed.value ? null : (props.nextName ?? null)))
 const describedBy = (field: keyof typeof problems.value, hint?: string) => [problems.value[field] ? id(field) + '-err' : '', hint ?? ''].filter(Boolean).join(' ') || undefined
@@ -316,7 +450,54 @@ const describedBy = (field: keyof typeof problems.value, hint?: string) => [prob
     <p v-if="!readable" class="alert alert-error rd-problem" role="alert">{{ problemText }}</p>
 
     <form v-else :id="id('form')" class="rd-form" novalidate @submit.prevent="save(false, !!next)">
-      <div class="edit-field">
+      <fieldset v-if="multi" class="rd-registers">
+        <legend class="rd-registers-legend">{{ t('meterRegisters.reading.legend') }}</legend>
+        <p class="edit-hint">{{ t('meterRegisters.reading.hint') }}</p>
+        <div v-for="reg in readRegs" :key="regKey(reg)" class="edit-field rd-register" :class="{ 'is-saved': isSaved(reg) }">
+          <template v-if="canReadRegister(reg)">
+            <label :for="regId(reg)">
+              {{ registerLabel(reg) }}<template v-if="reg.row?.unit"> [{{ reg.row.unit }}]</template>
+              <span v-if="isSaved(reg)" class="mod-badge is-ok rd-register-saved">{{ t('meterRegisters.reading.saved') }}</span>
+            </label>
+            <input
+              :id="regId(reg)"
+              :value="regValues[regKey(reg)] ?? ''"
+              class="rd-value rd-register-value"
+              type="text"
+              inputmode="decimal"
+              autocomplete="off"
+              :autofocus="reg === firstReadable"
+              :disabled="busy || !!photoFailed || isSaved(reg)"
+              :aria-invalid="regProblems[regKey(reg)] ? 'true' : undefined"
+              :aria-describedby="[regProblems[regKey(reg)] ? regId(reg) + '-err' : '', regId(reg) + '-expected', regId(reg) + '-last'].filter(Boolean).join(' ')"
+              @input="onRegInput(reg, $event)"
+            />
+            <p v-if="regProblems[regKey(reg)]" :id="regId(reg) + '-err'" class="iso-field-error">{{ regProblems[regKey(reg)] }}</p>
+            <div :id="regId(reg) + '-expected'" class="rd-expected" :class="{ 'is-outside': !!regWarn(reg) }" aria-live="polite">
+              <template v-if="regExpected(reg)">
+                <span class="rd-expected-label">{{ t('readings.expected.label') }}</span>
+                <strong>{{ formatReading(regExpected(reg)!.value, regMeter(reg), locale) }}</strong>
+                <span class="rd-expected-range">{{ t('readings.expected.range', { range: formatRange(regExpected(reg)!, regMeter(reg), locale) }) }}</span>
+              </template>
+              <span v-else class="muted">{{ t('readings.expected.none') }}</span>
+              <span v-if="regWarn(reg) === 'below'" class="rd-expected-warn">{{ t('readings.expected.belowLast') }}</span>
+              <span v-else-if="regWarn(reg) === 'outside'" class="rd-expected-warn">{{ t('readings.expected.outside') }}</span>
+            </div>
+            <p :id="regId(reg) + '-last'" class="edit-hint rd-register-last">
+              <template v-if="reg.readings?.[0]">
+                {{ t('meterRegisters.reading.last', { value: formatReading(reg.readings[0].value, regMeter(reg), locale), time: timeOf(reg.readings[0].timestamp) }) }}
+              </template>
+              <template v-else>{{ t('readings.history.none') }}</template>
+            </p>
+          </template>
+          <template v-else>
+            <span class="reg-edit-label">{{ registerLabel(reg) }}</span>
+            <p class="rd-problem-text rd-register-problem">{{ regProblemText(reg) }}</p>
+          </template>
+        </div>
+      </fieldset>
+
+      <div v-else class="edit-field">
         <label :for="id('value')">{{ t('readings.reading') }}<template v-if="unit"> [{{ unit }}]</template></label>
         <input
           :id="id('value')"
@@ -429,8 +610,30 @@ const describedBy = (field: keyof typeof problems.value, hint?: string) => [prob
       <p v-else-if="error" class="alert alert-error edit-error" role="alert">{{ error }}</p>
     </form>
 
+    <section v-if="shownRegs.length" class="rd-history rd-other-registers" :aria-labelledby="id('other')">
+      <h3 :id="id('other')">{{ t('meterRegisters.reading.others') }}</h3>
+      <table class="rd-history-table">
+        <thead>
+          <tr>
+            <th scope="col">{{ t('meterRegisters.col.name') }}</th>
+            <th scope="col" class="num">{{ t('meterRegisters.col.last') }}</th>
+            <th scope="col">{{ t('readings.col.date') }}</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr v-for="(reg, i) in shownRegs" :key="'o' + i">
+            <td>{{ registerLabel(reg) }}</td>
+            <td class="num nowrap">{{ reg.readings?.[0] ? formatReading(reg.readings[0].value, regMeter(reg), locale) : '' }}</td>
+            <td class="nowrap">{{ reg.readings?.[0] ? timeOf(reg.readings[0].timestamp) : t('readings.history.none') }}</td>
+          </tr>
+        </tbody>
+      </table>
+    </section>
+
     <section class="rd-history" :aria-labelledby="id('history')">
-      <h3 :id="id('history')">{{ t('readings.history.title') }}</h3>
+      <h3 :id="id('history')">
+        {{ t('readings.history.title') }}<template v-if="multi && mainName"> – {{ mainName }}</template>
+      </h3>
       <p v-if="!meter.readings.length" class="muted">{{ t('readings.history.none') }}</p>
       <table v-else class="rd-history-table">
         <thead>
