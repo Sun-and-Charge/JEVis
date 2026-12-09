@@ -144,6 +144,36 @@ public class ReadingSplitPipelineTest {
         assertEquals(1, ValueMarks.of(feb).getEstimatedShare(), 1e-9);
     }
 
+    /**
+     * The counter setting starts at the first reading (settings saved on the day of the first reading, R05 demo):
+     * the clean period before it is not a counter period, but holds no reading either, so the batch is still split.
+     */
+    @Test
+    public void counterSettingStartsAtTheFirstReading() throws Exception {
+        List<JEVisSample> raw = new ArrayList<>(Arrays.asList(
+                s(d(2025, 11, 1), 100), s(d(2025, 12, 1), 160), s(d(2026, 1, 1), 250), s(d(2026, 1, 20), 300)));
+        CleanPipelineHarness h = new CleanPipelineHarness(raw, Period.months(1), Period.months(1), true, true, 50000);
+        h.differentialStart = d(2025, 11, 1);
+        TreeMap<DateTime, Double> clean = h.run();
+        assertTrue("reading split", h.readingSplit);
+        assertEquals(60, clean.get(d(2025, 11, 1)), 1e-6);
+        assertEquals(90, clean.get(d(2025, 12, 1)), 1e-6);
+        assertFalse(clean.containsKey(d(2026, 1, 1)));
+        assertFalse(clean.containsKey(d(2025, 10, 1)));
+        assertTrue(h.notes.get(d(2025, 11, 1)), h.notes.get(d(2025, 11, 1)).startsWith("diff,split(0)"));
+    }
+
+    /** readings before the counter setting: the batch keeps the former steps */
+    @Test
+    public void readingsBeforeTheCounterSettingKeepTheFormerSteps() throws Exception {
+        List<JEVisSample> raw = new ArrayList<>(Arrays.asList(
+                s(d(2025, 10, 1), 40), s(d(2025, 11, 1), 100), s(d(2025, 12, 1), 160)));
+        CleanPipelineHarness h = new CleanPipelineHarness(raw, Period.months(1), Period.months(1), true, true, 50000);
+        h.differentialStart = d(2025, 11, 1);
+        h.run();
+        assertFalse("former steps", h.readingSplit);
+    }
+
     @Test
     public void laterRunAfterANewReading() throws Exception {
         List<JEVisSample> raw = example();

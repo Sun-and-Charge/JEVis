@@ -60,7 +60,10 @@ app, the Control Center and reports.
 
 **Which rows ("reading rows").** Clean Data with "Conversion to Differential" whose raw row has a period of a day or
 longer (P1D, P1W, P1M, P3M, P1Y) or no period (irregular readings). Shorter raw periods (15 min counters) keep the rules
-above. Consumption rows and mean values are unchanged.
+above. Consumption rows and mean values are unchanged. A batch is split only when all its clean periods are counter
+periods; periods before the start of the "Conversion to Differential" setting are accepted when no reading lies before
+that start (settings saved on the day of the first reading). If readings exist before it, such a batch keeps the former
+steps.
 
 **Rule.** For two consecutive readings r1 at t1 and r2 at t2 the consumption c = r2 − r1 is distributed to every clean
 period P that overlaps [t1, t2]:
