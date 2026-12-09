@@ -27,6 +27,7 @@ import javafx.beans.binding.Bindings;
 import javafx.geometry.Insets;
 import javafx.geometry.Pos;
 import javafx.scene.Node;
+import javafx.event.ActionEvent;
 import javafx.scene.control.*;
 import javafx.scene.layout.HBox;
 import javafx.scene.layout.Priority;
@@ -201,8 +202,12 @@ public class TreeSelectionDialog extends SucDialog<ButtonType> {
             filterBox.getSelectionModel().select(10);
         }
 
+        /* the dialog pane closes the dialog on its own handler of the button, which runs before an onAction handler: the
+           response was still CANCEL when the close request fired (first choice lost) and stayed OK for the next opening of
+           a reused dialog (second choice taken). Hence a filter that decides before the close, and a reset on showing. */
+        addEventHandler(DialogEvent.DIALOG_SHOWING, event -> response = Response.CANCEL);
         Button okButton = addPrimary(PluginSidebar.text("plugin.graph.treeselection.select", "Auswählen", "Select"));
-        okButton.setOnAction(event -> {
+        okButton.addEventFilter(ActionEvent.ACTION, event -> {
             try {
                 boolean correctChoice = true;
                 List<JEVisObject> incorrectObjects = new ArrayList<>();
@@ -216,8 +221,8 @@ public class TreeSelectionDialog extends SucDialog<ButtonType> {
 
                 if (correctChoice) {
                     response = Response.OK;
-                    this.close();
                 } else {
+                    event.consume();
                     StringBuilder stringBuilder = new StringBuilder();
 
                     for (JEVisObject object : incorrectObjects) {
@@ -226,12 +231,12 @@ public class TreeSelectionDialog extends SucDialog<ButtonType> {
                     org.jevis.jeconfig.application.ui.Notify.error(I18n.getInstance().getString("plugin.graph.treeselectiondialog.wrongclass") + stringBuilder);
                 }
             } catch (Exception e) {
+                event.consume();
                 logger.error(e);
             }
         });
 
-        Button cancelButton = addCancel();
-        cancelButton.setOnAction(event -> this.close());
+        addCancel();
 
         Region spacer = new Region();
         HBox.setHgrow(spacer, Priority.ALWAYS);

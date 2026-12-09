@@ -25,6 +25,7 @@ import javafx.scene.control.TableView;
 import javafx.scene.control.cell.PropertyValueFactory;
 import javafx.scene.control.cell.TextFieldTableCell;
 import javafx.scene.paint.Color;
+import org.jevis.api.JEVisAttribute;
 import org.jevis.api.JEVisDataSource;
 import org.jevis.api.JEVisObject;
 import org.jevis.api.JEVisUnit;
@@ -38,6 +39,7 @@ import org.jevis.jeconfig.application.Chart.data.ChartData;
 import org.jevis.jeconfig.application.Chart.data.ChartModel;
 
 public class Table extends TableView<ChartData> {
+    private static final org.apache.logging.log4j.Logger logger = org.apache.logging.log4j.LogManager.getLogger(Table.class);
 
     private final TableColumn<ChartData, JEVisObject> objectNameColumn;
     private final TableColumn<ChartData, String> nameColumn;
@@ -106,8 +108,32 @@ public class Table extends TableView<ChartData> {
             ChartData chartData = chartDataJEVisObjectCellEditEvent.getTableView().getItems().get(chartDataJEVisObjectCellEditEvent.getTablePosition().getRow());
 
             JEVisObject newObject = chartDataJEVisObjectCellEditEvent.getNewValue();
-            chartData.setId(newObject.getID());
+            if (newObject == null) return;
+            /* the dialog hands over the raw data row; a row that showed clean data keeps showing clean data */
+            JEVisObject shown = newObject;
+            try {
+                JEVisObject old = ds.getObject(chartData.getId());
+                if (old != null && "Clean Data".equals(old.getJEVisClassName())) {
+                    JEVisObject clean = newObject.getChildren(ds.getJEVisClass("Clean Data"), true).stream().findFirst().orElse(null);
+                    if (clean != null) shown = clean;
+                }
+            } catch (Exception e) {
+                logger.warn("Could not check the clean data of {}", newObject, e);
+            }
+            chartData.setId(shown.getID());
             chartData.setObjectName(newObject);
+            chartData.setAttributeString("Value");
+            /* unit and calculation belong to the old row: take them from the new one */
+            try {
+                JEVisAttribute value = shown.getAttribute("Value");
+                if (value != null && value.getDisplayUnit() != null) chartData.setUnit(value.getDisplayUnit());
+            } catch (Exception e) {
+                logger.warn("Could not read the unit of {}", shown, e);
+            }
+            if (chartData.isCalculation()) {
+                chartData.setCalculationId(ChartTools.getCalculationId(ds, newObject.getID()));
+            }
+            chartDataJEVisObjectCellEditEvent.getTableView().refresh();
         });
 
         return column;
