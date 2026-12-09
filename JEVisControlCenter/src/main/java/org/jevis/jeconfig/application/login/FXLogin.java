@@ -109,6 +109,12 @@ public class FXLogin extends AnchorPane {
     private final SimpleBooleanProperty loginStatus = new SimpleBooleanProperty(false);
     private final ProgressIndicator progress = new ProgressIndicator(ProgressIndicator.INDETERMINATE_PROGRESS);
     private final NotificationPane notificationPane = new NotificationPane();
+
+    {
+        /* the ControlsFX bar uses Modena colours that our theme (SunCharge.css) defines only after the login; without
+           them every start logged a ClassCastException warning for -fx-background-color */
+        notificationPane.setStyle("-fx-outer-border: #d3d9e3; -fx-inner-border: #ffffff; -fx-body-color: #eef1f6;");
+    }
     private final StringBuilder messageText = new StringBuilder();
     private JEVisDataSource _ds;
     private VBox mainHBox = new VBox();
@@ -969,8 +975,9 @@ public class FXLogin extends AnchorPane {
     public void checkVersion() {
         try {
             String serverJECCVersion = ((JEVisDataSourceWS) _ds).getJEVisCCVersion();
-            if (serverJECCVersion != "0" && JEConfig.class.getPackage().getImplementationVersion() != null) {
-                DefaultArtifactVersion thisVersion = new DefaultArtifactVersion(JEConfig.class.getPackage().getImplementationVersion());
+            String ownVersion = JEConfig.class.getPackage().getImplementationVersion();
+            if (serverJECCVersion != null && !serverJECCVersion.isEmpty() && !"0".equals(serverJECCVersion) && ownVersion != null) {
+                DefaultArtifactVersion thisVersion = new DefaultArtifactVersion(ownVersion);
                 DefaultArtifactVersion serverVersion = new DefaultArtifactVersion(serverJECCVersion);
                 if (thisVersion.compareTo(serverVersion) < 0) {
                     //notificationPane.setStyle("-fx-focus-color: transparent;");
@@ -1016,7 +1023,9 @@ public class FXLogin extends AnchorPane {
                     logger.debug("We are up to date");
                 }
             } else {
-                logger.error("Could not fetch JEVisCC Server Version");
+                /* no Control Center build on the server (only the web service is built there) or started without a
+                   version (IDE): nothing to compare, not an error */
+                logger.debug("No version check: server offers '{}', this Control Center is '{}'", serverJECCVersion, ownVersion);
             }
         } catch (Exception ex) {
             logger.error(ex, ex);
