@@ -75,6 +75,18 @@ public class AnalysesComboBox extends ComboBox<JEVisObject> {
             }
         });
 
+        /* the list opens at the current analysis, not at the top (lost with the JFoenix skin, was fb047b6fd/45f4b2b6b) */
+        addEventHandler(javafx.scene.control.ComboBoxBase.ON_SHOWN, event -> javafx.application.Platform.runLater(() -> {
+            int index = getItems().indexOf(getValue());
+            if (index < 0 || !(getSkin() instanceof javafx.scene.control.skin.ComboBoxListViewSkin)) return;
+            javafx.scene.Node content = ((javafx.scene.control.skin.ComboBoxListViewSkin<?>) getSkin()).getPopupContent();
+            if (content instanceof javafx.scene.control.ListView) {
+                javafx.scene.control.ListView<?> list = (javafx.scene.control.ListView<?>) content;
+                list.scrollTo(Math.max(0, index - 3));
+                list.getFocusModel().focus(index);
+            }
+        }));
+
         JEVisHelp.getInstance().addHelpControl(ChartPlugin.class.getSimpleName(), "", JEVisHelp.LAYOUT.VERTICAL_BOT_CENTER, this);
 
         setConverter(new StringConverter<JEVisObject>() {
