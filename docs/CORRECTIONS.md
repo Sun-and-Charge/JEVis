@@ -200,7 +200,8 @@ values/readings (reason field, marker), new page "Korrekturen" with export, Cont
   for a Clean/Math/Forecast Data id the corrections of the nearest readable raw row above it (`rowId` is that row).
   Entries: `{id, rowId, name, path, unit, site, timestamp, kind, oldValue, oldNote, newValue, newNote, oldRaw, newRaw,
   changedAt, user, userId, reason, source}`; values formatted with the row's "Decimal Places" (`ValueFormat`, default 2)
-  in the language (`de`: `1.234,50`); times ISO in the site's zone.
+  in the language (`de`: `1.234,50`); when old and new value would look the same with
+  them, both get as many more digits as show the change (`3.024,2999999999997` → `3.024,3`, also in the export); times ISO in the site's zone.
 - `GET /web/corrections`: answer `{total, offset, limit, from, until, corrections, users}`; `users` = the user names of
   all readable entries of the period (for the filter); `user` matches the user name or id; `kind` UPDATE|DELETE (400
   otherwise); `q` searches row name, path, site, reason, user, values and notes; `until` as date = end of that day;
