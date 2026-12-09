@@ -231,6 +231,25 @@ public class TableHeader extends TableView<TableEntry> {
                 value.setCellValueFactory(new PropertyValueFactory<TableEntry, String>("value"));
                 value.setStyle("-fx-alignment: CENTER-RIGHT");
                 value.setSortable(true);
+                /* R11: a corrected value gets a marker and the newest correction as tooltip */
+                value.setCellFactory(param -> new TableCell<TableEntry, String>() {
+                    @Override
+                    protected void updateItem(String item, boolean empty) {
+                        super.updateItem(item, empty);
+                        TableEntry entry = empty || getTableRow() == null ? null : getTableRow().getItem();
+                        String correction = entry == null ? "" : entry.getCorrection();
+                        if (empty || item == null) {
+                            setText(null);
+                            setTooltip(null);
+                        } else if (correction != null && !correction.isEmpty()) {
+                            setText("\u25CF " + item);
+                            setTooltip(new Tooltip(correction));
+                        } else {
+                            setText(item);
+                            setTooltip(null);
+                        }
+                    }
+                });
 
                 value.setPrefWidth(VALUE_COLUMNS_PREF_SIZE);
                 value.setMinWidth(VALUE_COLUMNS_MIN_SIZE);

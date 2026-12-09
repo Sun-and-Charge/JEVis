@@ -119,6 +119,12 @@ public class SQLDataSource {
      */
     private List<JsonObject> allDeletedObjects = new ArrayList<>();
     private UserRightManagerForWS um;
+    /** R11: reason and source of the corrections of this request */
+    private String correctionReason;
+    private String correctionSource = SampleHistory.SOURCE_API;
+    private boolean historySuppressed;
+    /** R11: output rows of calculations, read once per request when needed */
+    private Set<Long> calculationOutputs;
 
     /**
      * Creates a new data source and authenticates the caller using the
@@ -834,7 +840,120 @@ public class SQLDataSource {
      * @throws JEVisException if the insert fails
      */
     public int setSamples(long obj, String attribute, int primitiveType, List<JsonSample> samples) throws JEVisException {
-        return getSampleTable().insertSamples(obj, attribute, primitiveType, samples);
+        List<JsonSample> before = null;
+        if (samples != null && !samples.isEmpty() && recordsHistory(obj, attribute)) {
+            try {
+                long first = Long.MAX_VALUE, last = Long.MIN_VALUE;
+                for (JsonSample sample : samples) {
+                    Long millis = SampleHistory.millis(sample.getTs());
+                    if (millis == null) continue;
+                    first = Math.min(first, millis);
+                    last = Math.max(last, millis);
+                }
+                if (first <= last) {
+                    before = getSampleTable().getSamples(obj, attribute, new DateTime(first), new DateTime(last), Long.MAX_VALUE);
+                }
+            } catch (Exception ex) {
+                logger.error("Could not read the samples before writing {}:{}, the correction is not recorded", obj, attribute, ex);
+                before = null;
+            }
+        }
+        int count = getSampleTable().insertSamples(obj, attribute, primitiveType, samples);
+        if (before != null && !before.isEmpty()) {
+            writeHistory(SampleHistory.updates(before, samples, historyChange(obj, attribute)));
+        }
+        return count;
+    }
+
+    // ---------------------------------------------------------------- R11 traceable corrections
+
+    /**
+     * R11: reason and source of the corrections of this request (docs/CORRECTIONS.md), recorded with every overwritten
+     * or deleted sample of a raw data row.
+     *
+     * @param reason the reason given by the user, null if none
+     * @param source one of {@link SampleHistory#SOURCES}; other values count as {@code api}
+     */
+    public void setCorrection(String reason, String source) {
+        this.correctionReason = SampleHistory.reason(reason);
+        this.correctionSource = SampleHistory.source(source, SampleHistory.SOURCE_API);
+    }
+
+    /**
+     * R11: whether the following writes and deletes are left out of the history (undo of a failed request).
+     */
+    public void setHistorySuppressed(boolean suppressed) {
+        this.historySuppressed = suppressed;
+    }
+
+    /**
+     * R11: whether overwriting or deleting samples of the attribute of the object is recorded, apart from who writes:
+     * "Value" of a raw data row that is not the output of a calculation, and the table exists.
+     */
+    public boolean historyApplies(long object, String attribute) {
+        if (!SampleHistory.ATTRIBUTE_VALUE.equals(attribute)) return false;
+        try {
+            JsonObject obj = getObjectTable().getObject(object);
+            if (obj == null || !SampleHistory.isRawClass(obj.getJevisClass(), Config.getClassCache())) return false;
+            if (!SampleHistory.isAvailable(getConnection())) return false;
+            if (this.calculationOutputs == null) this.calculationOutputs = SampleHistory.calculationOutputs(getConnection());
+            return !this.calculationOutputs.contains(object);
+        } catch (Exception ex) {
+            logger.error("Could not check whether corrections of {} are recorded", object, ex);
+            return false;
+        }
+    }
+
+    /**
+     * R11: whether writes of this request to the attribute of the object are recorded ({@link #historyApplies} and a
+     * person is logged in, not a service with an API key).
+     */
+    public boolean recordsHistory(long object, String attribute) {
+        return !historySuppressed && SampleHistory.recordsAuth(authMethod) && historyApplies(object, attribute);
+    }
+
+    private SampleHistory.Change historyChange(long object, String attribute) {
+        JEVisUserSQL current = getCurrentUser();
+        return new SampleHistory.Change(object, attribute, System.currentTimeMillis(), current.getUserID(),
+                current.getAccountName(), correctionReason, correctionSource);
+    }
+
+    private void writeHistory(List<SampleHistory.Entry> entries) {
+        if (entries == null || entries.isEmpty()) return;
+        try {
+            SampleHistory.insert(getConnection(), entries);
+        } catch (Exception ex) {
+            logger.error("Could not record {} corrections of {}", entries.size(), entries.get(0).object, ex);
+        }
+    }
+
+    /** the samples a delete of the frame removes (as {@link SampleTable#deleteSamples}: without from all), or null */
+    private List<JsonSample> samplesToDelete(long object, String attribute, DateTime from, DateTime until) {
+        if (!recordsHistory(object, attribute)) return null;
+        try {
+            return getSampleTable().getSamples(object, attribute, from, from != null ? until : null, Long.MAX_VALUE);
+        } catch (Exception ex) {
+            logger.error("Could not read the samples before deleting {}:{}, the correction is not recorded", object, attribute, ex);
+            return null;
+        }
+    }
+
+    /**
+     * R11: the recorded corrections of the attribute of the object (sample time stamps in the frame, null = open),
+     * newest change first; empty without the table.
+     */
+    public List<SampleHistory.Entry> getSampleHistory(long object, String attribute, DateTime from, DateTime until) throws JEVisException {
+        try {
+            if (!SampleHistory.isAvailable(getConnection())) return new ArrayList<>();
+            SampleHistory.Filter filter = new SampleHistory.Filter();
+            filter.objects = Collections.singletonList(object);
+            filter.attribute = attribute;
+            filter.from = from != null ? from.getMillis() : null;
+            filter.until = until != null ? until.getMillis() : null;
+            return SampleHistory.read(getConnection(), filter);
+        } catch (SQLException ex) {
+            throw new JEVisException("Could not read the corrections", 5440, ex);
+        }
     }
 
     /**
@@ -1086,7 +1205,10 @@ public class SQLDataSource {
      * @return {@code true} if the deletion succeeded
      */
     public boolean deleteAllSample(long object, String attribute) {
-        return getSampleTable().deleteAllSamples(object, attribute);
+        List<JsonSample> before = samplesToDelete(object, attribute, null, null);
+        boolean deleted = getSampleTable().deleteAllSamples(object, attribute);
+        if (deleted && before != null) writeHistory(SampleHistory.deletes(before, historyChange(object, attribute)));
+        return deleted;
     }
 
     /**
@@ -1099,7 +1221,10 @@ public class SQLDataSource {
      * @return {@code true} if the deletion succeeded
      */
     public boolean deleteSamplesBetween(long object, String attribute, DateTime startDate, DateTime endDate) {
-        return getSampleTable().deleteSamples(object, attribute, startDate, endDate);
+        List<JsonSample> before = samplesToDelete(object, attribute, startDate, endDate);
+        boolean deleted = getSampleTable().deleteSamples(object, attribute, startDate, endDate);
+        if (deleted && before != null) writeHistory(SampleHistory.deletes(before, historyChange(object, attribute)));
+        return deleted;
     }
 
     /**

@@ -502,7 +502,7 @@ public class WebDataSettingsTest {
     @Test
     @SuppressWarnings("unchecked")
     public void deleteSamplesWithDependents() throws Exception {
-        WebEdit.Reply reply = WebObjects.deleteSamples(ctx, METER, "Value", null, T0.plusHours(2).toString(), T0.plusHours(3).toString(), true);
+        WebEdit.Reply reply = WebObjects.deleteSamples(ctx, METER, "Value", null, T0.plusHours(2).toString(), T0.plusHours(3).toString(), true, "Wrong values");
         assertEquals(200, reply.status);
         Map<String, Object> dependents = (Map<String, Object>) ((Map<String, Object>) reply.body).get("dependents");
         assertEquals(4L, dependents.get("rows"));

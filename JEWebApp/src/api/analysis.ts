@@ -201,6 +201,8 @@ export interface AnalysisRowData {
   canAddNote?: boolean
   /** E1: raw "Data" / "Base Data" row with write right (manual values) */
   canEnter?: boolean
+  /** R11: time stamps (epoch ms or ISO) of corrected values in the period; clean data rows: period starts */
+  corrected?: (number | string)[]
 }
 
 export interface AnalysisChartData {

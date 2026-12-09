@@ -9,11 +9,16 @@ import { fromDateTimeInput, isoWithOffset, useBusy } from '../../edit/edit'
 import { useAuthStore } from '../../stores/auth'
 import ConfirmDialog from '../edit/ConfirmDialog.vue'
 import EditDialog from '../edit/EditDialog.vue'
+import { correctedCount, reasonOk } from '../../corrections/corrections'
+import CorrectedMarker from '../corrections/CorrectedMarker.vue'
+import CorrectionDetailDialog from '../corrections/CorrectionDetailDialog.vue'
+import CorrectionReason from '../corrections/CorrectionReason.vue'
 
 /*
  * "Verlauf" of one attribute (E10.2) in a side panel: the samples newest first (100), a value changed at its time
  * (PUT with `from`), one sample or a time range deleted after a question. Writing needs the write right, deleting the
- * delete right on the object.
+ * delete right on the object. R11: changing or deleting a value needs "Grund der Korrektur"; corrected values of
+ * "Value" are marked, a click shows their changes.
  */
 
 const props = defineProps<{
@@ -42,6 +47,14 @@ const editable = computed(() => props.canWrite && SIMPLE_EDITORS.includes(props.
 const editing = ref<string | null>(null)
 const editDraft = ref<Draft>('')
 const editProblem = ref<string | null>(null)
+/* R11: reason of a change (edit) or a delete (one sample or a range) */
+const editReason = ref('')
+const deleteReason = ref('')
+const detailOf = ref<Sample | null>(null)
+const corrected = (s: Sample) => (props.field.name === 'Value' ? correctedCount(s) : 0)
+/* only the values ("Value") keep a correction history; other attributes need no reason */
+const needsReason = computed(() => props.field.name === 'Value')
+const reasonGiven = (text: string) => !needsReason.value || reasonOk(text)
 
 const confirmOne = ref<Sample | null>(null)
 const rangeFrom = ref('')
@@ -83,6 +96,7 @@ function startEdit(s: Sample) {
   editing.value = s.ts
   editDraft.value = initialDraft({ ...props.field, value: s.value }, locale.value)
   editProblem.value = null
+  editReason.value = ''
 }
 
 async function saveEdit(s: Sample) {
@@ -91,9 +105,13 @@ async function saveEdit(s: Sample) {
     editProblem.value = t(conv.problem, conv.values ?? {})
     return
   }
+  if (!reasonGiven(editReason.value)) {
+    editProblem.value = t('corrections.reason.required')
+    return
+  }
   await run(async () => {
     try {
-      const answer = await writeAttribute(auth.http, props.objectId, props.field.name, { value: conv.value, from: s.ts, version })
+      const answer = await writeAttribute(auth.http, props.objectId, props.field.name, { value: conv.value, from: s.ts, version, reason: needsReason.value ? editReason.value : null })
       version = versionOf(answer) ?? version
       editing.value = null
       message.value = t('objects.sampleSaved')
@@ -107,10 +125,10 @@ async function saveEdit(s: Sample) {
 
 async function doDeleteOne() {
   const s = confirmOne.value
-  if (!s) return
+  if (!s || !reasonGiven(deleteReason.value)) return
   await run(async () => {
     try {
-      await deleteSample(auth.http, props.objectId, props.field.name, s.ts)
+      await deleteSample(auth.http, props.objectId, props.field.name, s.ts, needsReason.value ? deleteReason.value : null)
       confirmOne.value = null
       message.value = t('objects.sampleDeleted')
       emit('changed')
@@ -130,15 +148,23 @@ function askRange() {
     return
   }
   confirmError.value = null
+  deleteReason.value = ''
   confirmRange.value = true
+}
+
+function askOne(s: Sample) {
+  confirmError.value = null
+  deleteReason.value = ''
+  confirmOne.value = s
 }
 
 async function doDeleteRange() {
   const from = isoWithOffset(fromDateTimeInput(rangeFrom.value)!)
   const until = isoWithOffset(fromDateTimeInput(rangeUntil.value)!)
+  if (!reasonGiven(deleteReason.value)) return
   await run(async () => {
     try {
-      const answer = await deleteSampleRange(auth.http, props.objectId, props.field.name, from, until, withDependents.value)
+      const answer = await deleteSampleRange(auth.http, props.objectId, props.field.name, from, until, withDependents.value, needsReason.value ? deleteReason.value : null)
       confirmRange.value = false
       const dep = dependentsOf(answer)
       message.value = dep
@@ -185,21 +211,23 @@ async function doDeleteRange() {
                   @change="editDraft = ($event.target as HTMLInputElement).checked"
                 />
                 <input v-else :value="typeof editDraft === 'string' ? editDraft : ''" type="text" @input="editDraft = ($event.target as HTMLInputElement).value" :aria-label="t('objects.col.value')" @keydown.enter.prevent="saveEdit(s)" />
+                <CorrectionReason v-if="needsReason" v-model="editReason" :disabled="busy" />
                 <p v-if="editProblem" class="iso-field-error" role="alert">{{ editProblem }}</p>
               </template>
               <template v-else>
                 {{ valueText(field, s.value, locale, t, decimals) }}
+                <CorrectedMarker v-if="corrected(s) > 0" :time="tsText(s.ts, locale)" :count="corrected(s)" @open="detailOf = s" />
                 <span v-if="s.note" class="muted obj-note">{{ s.note }}</span>
               </template>
             </td>
             <td class="obj-row-actions">
               <template v-if="editing === s.ts">
-                <button type="button" class="edit-btn is-small" :disabled="busy" @click="saveEdit(s)">{{ t('edit.save') }}</button>
+                <button type="button" class="edit-btn is-small" :disabled="busy || !reasonGiven(editReason)" @click="saveEdit(s)">{{ t('edit.save') }}</button>
                 <button type="button" class="edit-btn is-small" :disabled="busy" @click="editing = null">{{ t('edit.cancel') }}</button>
               </template>
               <template v-else>
                 <button v-if="editable" type="button" class="edit-btn is-small" :disabled="busy" @click="startEdit(s)">{{ t('objects.edit') }}</button>
-                <button v-if="canDelete" type="button" class="edit-btn is-small is-danger" :disabled="busy" @click="confirmOne = s; confirmError = null">
+                <button v-if="canDelete" type="button" class="edit-btn is-small is-danger" :disabled="busy" @click="askOne(s)">
                   {{ t('objects.delete') }}
                 </button>
               </template>
@@ -241,10 +269,13 @@ async function doDeleteRange() {
     :confirm-label="t('objects.delete')"
     :busy="busy"
     :error="confirmError"
+    :confirm-disabled="!reasonGiven(deleteReason)"
     danger
     @confirm="doDeleteOne"
     @cancel="confirmOne = null"
-  />
+  >
+    <CorrectionReason v-if="needsReason" v-model="deleteReason" :disabled="busy" />
+  </ConfirmDialog>
   <ConfirmDialog
     v-if="confirmRange"
     :title="t('objects.deleteRange')"
@@ -252,8 +283,12 @@ async function doDeleteRange() {
     :confirm-label="t('objects.delete')"
     :busy="busy"
     :error="confirmError"
+    :confirm-disabled="!reasonGiven(deleteReason)"
     danger
     @confirm="doDeleteRange"
     @cancel="confirmRange = false"
-  />
+  >
+    <CorrectionReason v-if="needsReason" v-model="deleteReason" :disabled="busy" />
+  </ConfirmDialog>
+  <CorrectionDetailDialog v-if="detailOf" :row-id="objectId" :from="detailOf.ts" :time="tsText(detailOf.ts, locale)" @close="detailOf = null" />
 </template>

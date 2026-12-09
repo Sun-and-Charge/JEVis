@@ -29,6 +29,7 @@ export const router = createRouter({
         { path: 'equipment', name: 'equipment', component: () => import('./views/RegisterView.vue'), props: { kind: 'equipment' } },
         { path: 'readings', name: 'readings', component: () => import('./views/ReadingsView.vue') },
         { path: 'notes', name: 'notes', component: () => import('./views/NotesView.vue') },
+        { path: 'corrections', name: 'corrections', component: () => import('./views/CorrectionsView.vue') },
         { path: 'alarms', name: 'alarms', component: () => import('./views/AlarmsView.vue') },
         { path: 'reports', name: 'reports', component: () => import('./views/ReportsView.vue') },
         { path: 'contracts', name: 'contracts', component: () => import('./views/ContractsView.vue') },

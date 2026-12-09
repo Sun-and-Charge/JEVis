@@ -35,6 +35,7 @@ import org.jevis.commons.ws.sql.CachedAccessControl;
 import org.jevis.commons.ws.sql.Config;
 import org.jevis.commons.ws.sql.JEVisClassHelper;
 import org.jevis.commons.ws.sql.SQLDataSource;
+import org.jevis.commons.ws.sql.SampleHistory;
 import org.jevis.commons.ws.sql.sg.JsonSampleGenerator;
 import org.joda.time.DateTime;
 import org.joda.time.DateTimeZone;
@@ -277,6 +278,8 @@ public class ResourceSample {
      * @param start       ISO-8601 / yyyyMMdd'T'HHmmss lower bound, or {@code null}
      * @param end         ISO-8601 / yyyyMMdd'T'HHmmss upper bound, or {@code null}
      * @param onlyLatest  reserved (currently unused)
+     * @param reason      R11: optional reason recorded with deleted values of raw data rows
+     * @param source      R11: optional {@code cc}, {@code app} or {@code api} (default)
      * @return 200 OK on success, 401 UNAUTHORIZED, or 500 on error
      */
     @DELETE
@@ -289,11 +292,15 @@ public class ResourceSample {
             @PathParam("attribute") String attribute,
             @QueryParam("from") String start,
             @QueryParam("until") String end,
-            @DefaultValue("false") @QueryParam("onlyLatest") boolean onlyLatest) {
+            @DefaultValue("false") @QueryParam("onlyLatest") boolean onlyLatest,
+            @QueryParam("reason") String reason,
+            @QueryParam("source") String source) {
 
         try {
             logger.debug("Delete Sample: {}:{} from:{} to:{}", id, attribute, start, end);
             ds = new SQLDataSource(httpHeaders::getRequestHeader);
+            /* R11: recorded with the deleted values of raw data rows (docs/CORRECTIONS.md) */
+            ds.setCorrection(reason, SampleHistory.v1Source(source));
 
             JsonObject object = ds.getObject(id);
 
@@ -617,6 +624,8 @@ public class ResourceSample {
      * @param url         URI info context
      * @param id          JEVis object ID
      * @param attribute   attribute name
+     * @param reason      R11: optional reason of a correction (overwritten values of raw data rows)
+     * @param source      R11: optional {@code cc}, {@code app} or {@code api} (default)
      * @param input       JSON array body of {@link org.jevis.commons.ws.json.JsonSample} objects
      * @return 201 CREATED on success, 400 BAD REQUEST on parse error,
      * 401 UNAUTHORIZED, 403 FORBIDDEN if permission is insufficient, or 500 on error
@@ -630,11 +639,15 @@ public class ResourceSample {
             @Context UriInfo url,
             @PathParam("id") long id,
             @PathParam("attribute") String attribute,
+            @QueryParam("reason") String reason,
+            @QueryParam("source") String source,
             String input) {
 
         if (input != null && !input.isEmpty()) {
             try {
                 ds = new SQLDataSource(httpHeaders::getRequestHeader);
+                /* R11: recorded with the overwritten values of raw data rows (docs/CORRECTIONS.md) */
+                ds.setCorrection(reason, SampleHistory.v1Source(source));
                 if ("Password".equals(attribute)) {
                     logger.debug("Post: {}-{}", id, attribute);
                 } else {

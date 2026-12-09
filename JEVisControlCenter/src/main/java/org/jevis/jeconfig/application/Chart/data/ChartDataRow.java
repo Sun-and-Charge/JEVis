@@ -167,6 +167,24 @@ public class ChartDataRow extends ChartData {
         }
     }
 
+    /**
+     * R11: corrections of the shown period by sample timestamp (millis); only for raw rows, loaded with the samples
+     */
+    private volatile Map<Long, List<org.jevis.jeapi.ws.SampleHistoryEntry>> corrections = new HashMap<>();
+
+    public Map<Long, List<org.jevis.jeapi.ws.SampleHistoryEntry>> getCorrections() {
+        return corrections;
+    }
+
+    private void loadCorrections() {
+        if (attribute != null && org.jevis.jeconfig.application.correction.Corrections.needsReason(attribute)) {
+            corrections = org.jevis.jeconfig.application.correction.Corrections.byTimestamp(
+                    org.jevis.jeconfig.application.correction.Corrections.loadHistory(attribute, getSelectedStart(), getSelectedEnd()));
+        } else {
+            corrections = new HashMap<>();
+        }
+    }
+
     public Map<DateTime, JEVisSample> getNoteSamples() {
         if (!somethingChanged) {
             return userNoteMap;
@@ -435,6 +453,7 @@ public class ChartDataRow extends ChartData {
 
                 getNoteSamples();
                 getUserDataMap();
+                loadCorrections();
 
                 somethingChanged = false;
 

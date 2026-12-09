@@ -440,13 +440,44 @@ describe('CSV import', () => {
     expect(wrapper.find('.csv-conflict').text()).toContain('Vorhandene Werte behalten')
     await wrapper.find('input[type="radio"][value="overwrite"]').setValue(true)
     await wrapper.find('.adm-check input[type="checkbox"]').setValue(true)
+    /* R11: overwriting the conflict needs "Grund der Korrektur" */
+    expect(wrapper.find('[data-action="import"]').attributes('disabled')).toBeDefined()
+    await wrapper.find('.corr-reason textarea').setValue('Korrigierte Exportdatei')
 
     await wrapper.find('[data-action="import"]').trigger('click')
     await flushPromises()
-    expect(post).toHaveBeenLastCalledWith('/web/admin/import', expect.objectContaining({ conflict: 'overwrite', recalculate: true }))
+    expect(post).toHaveBeenLastCalledWith('/web/admin/import', expect.objectContaining({ conflict: 'overwrite', recalculate: true, reason: 'Korrigierte Exportdatei' }))
     expect(wrapper.find('[aria-current="step"]').text()).toContain('Ergebnis')
     expect(wrapper.find('.alert-ok[role="status"]').text()).toBe('1 Werte geschrieben, 0 vorhandene behalten, 0 fehlgeschlagen.')
     expect(wrapper.text()).toContain('2 abhängige Datenreihen')
+  })
+
+  it('R11: lists the plausibility warnings per row; the import needs "Warnungen geprüft"', async () => {
+    const warned = {
+      ...PREVIEW,
+      rows: [{ ...PREVIEW.rows[0], conflicts: 0, warnings: 7, firstWarnings: Array.from({ length: 5 }, (_, i) => ({ timestamp: '2026-11-30T23:00:00Z', value: 10 - i, text: 'Zählerstand fällt' })) }],
+    }
+    const get = getMock({ '/web/admin/objects/50': objectDetail(50, [], { object: { id: 50, name: 'Zähler 1', jevisClass: 'Data', hasChildren: false, canWrite: true, canCreate: true, canDelete: true } }) })
+    const post = vi.fn(async (p: string, _body?: unknown) => (p === '/web/admin/import/preview' ? warned : { rows: [] }))
+    const { wrapper } = await mountView(AdminImportView, '/admin/import?row=50', { get, post, postForm: vi.fn(async () => UPLOAD) })
+    await chooseFile(wrapper)
+    await wrapper.find('form.csv-format').trigger('submit')
+    await flushPromises()
+    await wrapper.find('[data-action="next"]').trigger('click')
+    await flushPromises()
+    const cell = wrapper.find('.csv-preview .csv-warnings')
+    expect(cell.find('strong').text()).toBe('7 Warnungen')
+    expect(cell.findAll('li')).toHaveLength(5)
+    expect(cell.text()).toContain('Zählerstand fällt')
+    expect(cell.text()).toContain('… und 2 weitere')
+    expect(wrapper.find('.corr-reason').exists()).toBe(false)
+    const imp = wrapper.find('[data-action="import"]')
+    expect(imp.attributes('disabled')).toBeDefined()
+    await wrapper.find('.csv-warnings-checked input').setValue(true)
+    await imp.trigger('click')
+    await flushPromises()
+    expect(post).toHaveBeenLastCalledWith('/web/admin/import', expect.objectContaining({ confirmWarnings: true }))
+    expect((post.mock.calls.at(-1)![1] as Record<string, unknown>).reason).toBeUndefined()
   })
 
   it('reads the file anew with changed format settings', async () => {

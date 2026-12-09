@@ -768,7 +768,8 @@ public class ResourceWebEditDashboardTest {
         /* overwriting asks first (409 with warnings), as the manual values */
         WebEdit.Reply again = value(store, engine, 7, "{\"value\":43,\"timestamp\":\"2026-11-12T10:00:00+01:00\"}");
         assertEquals(409, again.status);
-        assertEquals(200, value(store, engine, 7, "{\"value\":43,\"timestamp\":\"2026-11-12T10:00:00+01:00\",\"confirm\":true}").status);
+        assertEquals(400, value(store, engine, 7, "{\"value\":43,\"timestamp\":\"2026-11-12T10:00:00+01:00\",\"confirm\":true}").status);
+        assertEquals(200, value(store, engine, 7, "{\"value\":43,\"timestamp\":\"2026-11-12T10:00:00+01:00\",\"confirm\":true,\"reason\":\"Typo\"}").status);
         assertEquals("43", store.latest(21, "Value").getValue());
         /* without time stamp: now */
         assertEquals(200, value(store, engine, 7, "{\"value\":44}").status);

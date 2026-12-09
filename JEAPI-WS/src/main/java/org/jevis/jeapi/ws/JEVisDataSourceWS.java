@@ -2790,6 +2790,46 @@ public class JEVisDataSourceWS implements JEVisDataSource {
         return samples;
     }
 
+    /**
+     * Path of the correction history of an attribute (R11): {@code objects/{id}/attributes/{att}/history?from=&until=};
+     * an open bound is left out.
+     */
+    public static String sampleHistoryResource(long objectID, String attribute, DateTime from, DateTime until) {
+        StringBuilder sb = new StringBuilder(REQUEST.API_PATH_V1)
+                .append(REQUEST.OBJECTS.PATH).append(objectID).append('/')
+                .append(REQUEST.OBJECTS.ATTRIBUTES.PATH).append(CorrectionContext.encode(attribute)).append('/')
+                .append("history");
+        if (from != null) {
+            sb.append('?').append(REQUEST.OBJECTS.ATTRIBUTES.SAMPLES.OPTIONS.FROM).append(HTTPConnection.FMT.print(from));
+        }
+        if (until != null) {
+            sb.append(from != null ? '&' : '?').append(REQUEST.OBJECTS.ATTRIBUTES.SAMPLES.OPTIONS.UNTIL).append(HTTPConnection.FMT.print(until));
+        }
+        return sb.toString();
+    }
+
+    /**
+     * The correction history of an attribute (R11, docs/CORRECTIONS.md): overwritten and deleted values with user,
+     * time and reason, for sample time stamps between {@code from} and {@code until} (null = open). An empty list when
+     * the server has no history (older server) or the user may not read the row.
+     */
+    public List<SampleHistoryEntry> getSampleHistory(long objectID, String attribute, DateTime from, DateTime until) {
+        String resource = sampleHistoryResource(objectID, attribute, from, until);
+        try {
+            InputStream inputStream = this.con.getInputStreamRequest(resource);
+            if (inputStream == null) return new ArrayList<>();
+            try (InputStream in = inputStream) {
+                return new ArrayList<>(Arrays.asList(this.objectMapper.readValue(in, SampleHistoryEntry[].class)));
+            }
+        } catch (InterruptedException ex) {
+            Thread.currentThread().interrupt();
+            return new ArrayList<>();
+        } catch (Exception ex) {
+            logger.warn("Could not load the correction history of {}:{}: {}", objectID, attribute, ex.getMessage());
+            return new ArrayList<>();
+        }
+    }
+
     public List<JEVisSample> getSamples(JEVisAttribute att, DateTime from, DateTime until) {
         logger.debug("Get  getSamples: {} {}-{}", att.getName(), from, until);
 

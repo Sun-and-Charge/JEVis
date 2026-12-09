@@ -257,6 +257,8 @@ public class JEVisAttributeWS implements JEVisAttribute {
                     + REQUEST.OBJECTS.ATTRIBUTES.PATH
                     + getName() + "/"
                     + REQUEST.OBJECTS.ATTRIBUTES.SAMPLES.PATH;
+            /* R11: reason and source of a correction, if the caller set them (CorrectionContext) */
+            resource = CorrectionContext.appendTo(resource);
             String json = this.ds.getObjectMapper().writeValueAsString(jsonSamples);
             StringBuffer response = ds.getHTTPConnection().postRequest(resource, json);
 
@@ -464,25 +466,9 @@ public class JEVisAttributeWS implements JEVisAttribute {
                     + getName() + "/"
                     + REQUEST.OBJECTS.ATTRIBUTES.SAMPLES.PATH;
 
-            if (from != null || to != null) {
-                resource += "?";
-            }
-
-//            resource += REQUEST.OBJECTS.ATTRIBUTES.SAMPLES.OPTIONS.FROM;
-            if (from == null) {
-//                resource += "null";
-            } else {
-                resource += REQUEST.OBJECTS.ATTRIBUTES.SAMPLES.OPTIONS.FROM;
-                resource += HTTPConnection.FMT.print(from);
-            }
-
-//            resource += "&" + REQUEST.OBJECTS.ATTRIBUTES.SAMPLES.OPTIONS.UNTIL;
-            if (to == null) {
-//                resource += "null";
-            } else {
-                resource += "&" + REQUEST.OBJECTS.ATTRIBUTES.SAMPLES.OPTIONS.UNTIL;
-                resource += HTTPConnection.FMT.print(to);
-            }
+            resource = deleteResource(resource, from, to);
+            /* R11: reason and source of a correction, if the caller set them (CorrectionContext) */
+            resource = CorrectionContext.appendTo(resource);
 
             HttpURLConnection conn = ds.getHTTPConnection().getDeleteConnection(resource);
 
@@ -491,6 +477,52 @@ public class JEVisAttributeWS implements JEVisAttribute {
             conn.disconnect();
             return response;
         } catch (Exception ex) {
+            return false;
+        }
+    }
+
+    /** builds the query of a sample delete; an open bound is left out */
+    public static String deleteResource(String resource, DateTime from, DateTime to) {
+        StringBuilder sb = new StringBuilder(resource);
+        if (from != null) {
+            sb.append('?').append(REQUEST.OBJECTS.ATTRIBUTES.SAMPLES.OPTIONS.FROM).append(HTTPConnection.FMT.print(from));
+        }
+        if (to != null) {
+            sb.append(from != null ? '&' : '?').append(REQUEST.OBJECTS.ATTRIBUTES.SAMPLES.OPTIONS.UNTIL).append(HTTPConnection.FMT.print(to));
+        }
+        return sb.toString();
+    }
+
+    /**
+     * {@link #addSamples(List)} with the reason of a correction (R11); the server records overwritten raw values with
+     * it. {@code source} e.g. {@link CorrectionContext#SOURCE_CC}, null for the default source.
+     */
+    public int addSamples(List<JEVisSample> samples, String reason, String source) throws JEVisException {
+        try {
+            return CorrectionContext.call(reason, source, () -> addSamples(samples));
+        } catch (JEVisException ex) {
+            throw ex;
+        } catch (Exception ex) {
+            throw new JEVisException("Could not add samples: " + ex.getMessage(), 8236351, ex);
+        }
+    }
+
+    /** {@link #deleteSamplesBetween(DateTime, DateTime)} with the reason of a correction (R11) */
+    public boolean deleteSamplesBetween(DateTime from, DateTime to, String reason, String source) {
+        try {
+            return CorrectionContext.call(reason, source, () -> deleteSamplesBetween(from, to));
+        } catch (Exception ex) {
+            logger.catching(ex);
+            return false;
+        }
+    }
+
+    /** {@link #deleteAllSample()} with the reason of a correction (R11) */
+    public boolean deleteAllSample(String reason, String source) {
+        try {
+            return CorrectionContext.call(reason, source, this::deleteAllSample);
+        } catch (Exception ex) {
+            logger.catching(ex);
             return false;
         }
     }

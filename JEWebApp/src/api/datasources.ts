@@ -200,6 +200,10 @@ export interface ImportRequest {
   conflict: 'keep' | 'overwrite'
   recalculate: boolean
   note?: string
+  /** R11 (apply only): the preview's plausibility warnings were checked */
+  confirmWarnings?: boolean
+  /** R11 (apply only): why existing values are overwritten (required when conflicts are overwritten) */
+  reason?: string
 }
 
 export interface ImportTarget {
@@ -220,6 +224,10 @@ export interface PreviewRow {
   errors: number
   allowed: boolean
   reason?: string | null
+  /** R11: number of plausibility warnings of the row */
+  warnings?: number | null
+  /** R11: the first warnings `{timestamp, value, code, text}` (see `importRowWarnings`) */
+  firstWarnings?: unknown
 }
 
 export interface ParseError {

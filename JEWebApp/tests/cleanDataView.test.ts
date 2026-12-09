@@ -352,9 +352,15 @@ describe('history with dependents', () => {
     await flushPromises()
     await click(buttonByText(d, 'Zeitraum löschen …'))
     const confirm = Array.from(document.body.querySelectorAll('[role="dialog"]')).pop()!
+    /* R11: deleting values needs a reason */
+    expect(buttonByText(confirm, 'Löschen')!.hasAttribute('disabled')).toBe(true)
+    const reason = confirm.querySelector<HTMLTextAreaElement>('.corr-reason textarea')!
+    reason.value = 'Fehlmessung'
+    reason.dispatchEvent(new Event('input'))
+    await flushPromises()
     await click(buttonByText(confirm, 'Löschen'))
     const path = (del.mock.calls[0] as unknown as [string])[0]
-    expect(path).toMatch(/^\/web\/admin\/objects\/20\/attributes\/Value\/samples\?from=.+&until=.+&dependents=true$/)
+    expect(path).toMatch(/^\/web\/admin\/objects\/20\/attributes\/Value\/samples\?from=.+&until=.+&dependents=true&reason=Fehlmessung/)
     expect(d.textContent).toContain('2 abhängige Datenreihen (300 Werte) werden neu berechnet.')
   })
 

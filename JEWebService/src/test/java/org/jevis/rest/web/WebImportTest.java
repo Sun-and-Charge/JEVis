@@ -358,6 +358,9 @@ public class WebImportTest {
         assertEquals("one log entry per target", 1, env.log.stream().filter(l -> l.contains(ROW_A + ":Value") && l.contains("web:admin-import")).count());
 
         body.put("conflict", "overwrite");
+        /* R11: overwriting needs a reason */
+        assertEquals(400, WebImport.apply(ctx, store, json(body)).status);
+        body.put("reason", "Corrected readings");
         rows = list(importValues(body).get("rows"));
         assertEquals(2, rows.get(0).get("written"));
         assertEquals(0, rows.get(0).get("kept"));
@@ -461,6 +464,7 @@ public class WebImportTest {
         body = body(token, ",", ".", "dd.MM.yyyy HH:mm", column(1, ROW_A), column(2, CLEAN_A));
         body.put("recalculate", true);
         body.put("conflict", "overwrite");
+        body.put("reason", "Corrected readings");
         assertEquals(0L, map(importValues(body).get("dependents")).get("rows"));
         assertEquals("1234.5", sampleAt(CLEAN_A, new DateTime(2026, 12, 1, 0, 0, BERLIN)).getValue());
     }
@@ -564,5 +568,49 @@ public class WebImportTest {
         assertEquals(",", detected.get("delimiter"));
         assertEquals(0, detected.get("headerRows"));
         assertEquals(4, ((List<?>) answer.get("rows")).size());
+    }
+
+    // ---------------------------------------------------------------- R11 plausibility
+
+    @Test
+    public void plausibilityWarningsNeedConfirmation() throws Exception {
+        /* the clean data of row A is a counter with a difference limit of 20 */
+        env.sample(CLEAN_A, "Conversion to Differential", new DateTime(2026, 1, 1, 0, 0, BERLIN), "true");
+        env.sample(CLEAN_A, "Limits Configuration", new DateTime(2026, 1, 1, 0, 0, BERLIN), "[{\"min\":\"0\",\"max\":\"20\"}]");
+        String file = "Zeit;A\n"
+                + "01.12.2026 01:00;10\n"     // after the stored 9 at 00:15: fine
+                + "01.12.2026 01:15;8\n"      // falls
+                + "01.12.2026 01:30;40\n";    // difference 32 > 20
+        String token = token(upload("zaehler.csv", file));
+        Map<String, Object> body = body(token, ",", ".", "dd.MM.yyyy HH:mm", column(1, ROW_A));
+
+        Map<String, Object> row = list(preview(body).get("rows")).get(0);
+        assertEquals(2, row.get("warnings"));
+        List<Map<String, Object>> first = list(row.get("firstWarnings"));
+        assertEquals("COUNTER_FALLING", first.get(0).get("code"));
+        assertEquals("Zählerstand fällt: 8 < 10", first.get(0).get("text"));
+        assertEquals(8.0, first.get(0).get("value"));
+        assertEquals("2026-12-01T01:15:00.000+01:00", first.get(0).get("timestamp"));
+        assertEquals("OUT_OF_LIMITS", first.get(1).get("code"));
+
+        WebEdit.Reply reply = WebImport.apply(ctx, store, json(body));
+        assertEquals(409, reply.status);
+        Map<String, Object> warning = list(map(reply.body).get("warnings")).get(0);
+        assertEquals(2, warning.get("count"));
+        assertEquals(1, warning.get("column"));
+        assertNull("nothing is overwritten", map(reply.body).get("reasonRequired"));
+        assertNull(sampleAt(ROW_A, new DateTime(2026, 12, 1, 1, 15, BERLIN)));
+
+        body.put("confirmWarnings", true);
+        assertEquals(3, list(importValues(body).get("rows")).get(0).get("written"));
+        assertEquals("8", sampleAt(ROW_A, new DateTime(2026, 12, 1, 1, 15, BERLIN)).getValue());
+    }
+
+    @Test
+    public void rowsWithoutCounterOrLimitsHaveNoWarnings() throws Exception {
+        String token = token(upload("werte.csv", SEMICOLON));
+        Map<String, Object> row = list(preview(body(token, ",", ".", "dd.MM.yyyy HH:mm", column(2, ROW_B))).get("rows")).get(0);
+        assertEquals(0, row.get("warnings"));
+        assertTrue(list(row.get("firstWarnings")).isEmpty());
     }
 }

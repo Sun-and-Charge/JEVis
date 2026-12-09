@@ -402,9 +402,14 @@ public class ResourceWebAnalysis {
                                                                 Map<String, Map<String, Object>> editInfo) {
         Map<String, List<Map<String, Object>>> notes = new HashMap<>();
         Map<String, RowStatus> status = new HashMap<>();
+        Map<String, RowResult> rowResults = new HashMap<>();
         for (ChartResult chart : result.getCharts()) {
-            for (RowResult row : chart.getRows()) status.put(row.getKey(), row.getStatus());
+            for (RowResult row : chart.getRows()) {
+                status.put(row.getKey(), row.getStatus());
+                rowResults.put(row.getKey(), row);
+            }
         }
+        ResourceWebCorrections.Markers markers = new ResourceWebCorrections.Markers(sql);
         ResourceWebModules.Lookup lookup = null;
         Set<String> cleanDataClasses = null;
         ResourceWebRegisters.Classes classes = null;
@@ -439,6 +444,11 @@ public class ResourceWebAnalysis {
                     if (pie || result.getFrom() == null || result.getTo() == null) continue;
                     rowNotes.addAll(ResourceWebNotes.rowNotes(row.getObjectId(), result.getFrom(), result.getTo(),
                             lookup, cleanDataClasses, samples, rights));
+                    /* R11: corrected values of the row (or of the raw row of clean data) in the period */
+                    List<Long> corrected = markers.corrected(row.getObjectId(),
+                            ResourceWebCorrections.millis(rowResults.get(row.getKey())),
+                            result.getFrom().getMillis(), result.getTo().getMillis());
+                    if (!corrected.isEmpty()) info.put("corrected", corrected);
                 } catch (Exception ex) {
                     logger.warn("Could not load the notes of row {}", row.getKey(), ex);
                 }

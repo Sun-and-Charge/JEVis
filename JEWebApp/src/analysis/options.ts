@@ -24,6 +24,8 @@ export interface OptionContext {
     model?: string
     /** "Erwartet" (tooltip of the expected band) */
     expected?: string
+    /** R11: "korrigiert" (tooltip of corrected values) */
+    corrected?: string
   }
   /** name of a note tag id (default: the id) */
   tagName?: (id: string) => string
@@ -97,11 +99,13 @@ function valueLabelFormatter(chart: ChartView, ctx: OptionContext) {
 
 const baseText = { fontFamily: 'Montserrat, Segoe UI, Arial, sans-serif', color: INK }
 
-function valueLine(row: RowView, value: unknown, note: string | null, ctx: OptionContext, marker: string): string {
+function valueLine(row: RowView, value: unknown, note: string | null, ctx: OptionContext, marker: string, ts?: number): string {
   const v = typeof value === 'number' || typeof value === 'string' ? formatValue(value, ctx.locale, row.decimals) : ''
   const unit = row.unit ? ' ' + escapeHtml(row.unit) : ''
   const noteText = note ? `<div style="color:${MUTED};margin-left:14px">${escapeHtml(note)}</div>` : ''
-  return `<div>${marker}${escapeHtml(row.name)}: <b>${escapeHtml(v)}</b>${unit}</div>${noteText}`
+  /* R11: a corrected value is marked (the table shows its changes on click) */
+  const corrected = ts != null && row.corrected?.has(ts) ? ` <span style="color:#b07d00;font-weight:600">● ${escapeHtml(ctx.labels.corrected ?? 'corrected')}</span>` : ''
+  return `<div>${marker}${escapeHtml(row.name)}: <b>${escapeHtml(v)}</b>${unit}${corrected}</div>${noteText}`
 }
 
 /** Tooltip line of the expected band: "Erwartet: 12,3 kWh (10,1 – 14,5)". */
@@ -348,7 +352,7 @@ export function xyOption(chart: ChartView, ctx: OptionContext): EChartsOption {
           if (bandRow) return expectedLine(bandRow, p.value as unknown[] | undefined, ctx)
           const row = byIndex[p.seriesIndex ?? -1]
           const value = p.value as unknown[] | undefined
-          return row ? valueLine(row, value?.[1], (value?.[2] as string | null) ?? null, ctx, markerOf(p)) : ''
+          return row ? valueLine(row, value?.[1], (value?.[2] as string | null) ?? null, ctx, markerOf(p), duration ? undefined : Number(value?.[0])) : ''
         })
         const head = duration ? `${formatNumber(ts, ctx.locale, { min: 0, max: 2 })} h` : formatDateTime(ts, ctx.locale)
         return `<div style="font-weight:600;margin-bottom:4px">${escapeHtml(head)}</div>${lines.join('')}`

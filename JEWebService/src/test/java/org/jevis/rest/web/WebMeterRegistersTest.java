@@ -348,7 +348,7 @@ public class WebMeterRegistersTest {
         store.failWritesOf.add("203/Value");
         try {
             exchange(store, "{\"timestamp\":\"2026-11-12T12:00:00\",\"oldReading\":121,\"newReading\":0,\"confirm\":true,"
-                    + "\"registers\":[{\"row\":203,\"oldReading\":61,\"newReading\":0}]}");
+                    + "\"reason\":\"Exchange\",\"registers\":[{\"row\":203,\"oldReading\":61,\"newReading\":0}]}");
             fail("the write error is thrown");
         } catch (IllegalStateException e) {
             /* expected */

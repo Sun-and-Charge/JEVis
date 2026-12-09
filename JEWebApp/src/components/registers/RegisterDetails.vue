@@ -17,6 +17,10 @@ import '../../styles/edit.css'
 import { formatAttribute, formatByPeriod, formatLast, historyLines, isFileValue, isTargetValue, mediumLabel, rowPeriod, targetText, verificationState, verificationText } from '../../registers/format'
 import { useAuthStore } from '../../stores/auth'
 import MeterQr from './MeterQr.vue'
+import { correctedCount, reasonOk } from '../../corrections/corrections'
+import CorrectedMarker from '../corrections/CorrectedMarker.vue'
+import CorrectionDetailDialog from '../corrections/CorrectionDetailDialog.vue'
+import CorrectionReason from '../corrections/CorrectionReason.vue'
 import RegisterFile from './RegisterFile.vue'
 
 /*
@@ -24,6 +28,7 @@ import RegisterFile from './RegisterFile.vue'
  * target and last value, a short history (base data: last values; meters: last readings, meter exchanges marked)
  * and the meter's QR code. E7: the alarm settings (limits, alarm rules) of a meter's target data row.
  * R05: the section "Zählwerke" of a meter with registers (or with the right to add some).
+ * R11: deleting a value needs "Grund der Korrektur"; corrected values are marked, a click shows their changes.
  */
 
 const props = defineProps<{ kind: RegisterKind; row: RegisterRow; columns: readonly RegisterColumn[]; today: string }>()
@@ -73,6 +78,7 @@ function entrySaved(result: SavedValue, info: EntryInfo) {
 }
 
 const toDelete = ref<{ timestamp: string; time: string } | null>(null)
+const deleteReason = ref('')
 const deleteError = ref<string | null>(null)
 const { busy: deleting, run: runDelete } = useBusy()
 /* history samples carry `manual` / `canDelete`; the lines are in the order of the samples */
@@ -84,16 +90,21 @@ const historyRowId = computed(() => (typeof history.value?.rowId === 'number' ? 
 function askDelete(timestamp: string, time: string) {
   deleteError.value = null
   entryMessage.value = null
+  deleteReason.value = ''
   toDelete.value = { timestamp, time }
 }
+
+/* ---- R11: changes of a corrected value ---- */
+const correctedAt = (index: number) => correctedCount(history.value?.samples?.[index])
+const detailOf = ref<{ timestamp: string; time: string } | null>(null)
 
 async function confirmDelete() {
   const target = toDelete.value
   const rowId = historyRowId.value
-  if (!target || rowId == null) return
+  if (!target || rowId == null || !reasonOk(deleteReason.value)) return
   await runDelete(async () => {
     try {
-      await deleteValue(auth.http, rowId, target.timestamp)
+      await deleteValue(auth.http, rowId, target.timestamp, deleteReason.value)
       toDelete.value = null
       entryMessage.value = { ok: true, text: t('entry.deleted', { time: target.time }) }
       void loadHistory()
@@ -244,7 +255,10 @@ const id = (suffix: string) => `reg-${props.row.id}-${suffix}`
           <tbody>
             <tr v-for="(l, i) in lines" :key="l.timestamp + i" :class="{ 'reg-exchange': l.exchange }">
               <td class="nowrap num-text">{{ l.time }}</td>
-              <td class="num num-text">{{ l.value }}</td>
+              <td class="num num-text">
+                {{ l.value }}
+                <CorrectedMarker v-if="correctedAt(i) > 0 && historyRowId != null" :time="l.time" :count="correctedAt(i)" @open="detailOf = { timestamp: l.timestamp, time: l.time }" />
+              </td>
               <td>
                 <span v-if="l.exchange" class="mod-badge is-dueSoon">{{ t('registers.history.exchange') }}</span>
                 {{ l.note }}
@@ -281,9 +295,20 @@ const id = (suffix: string) => `reg-${props.row.id}-${suffix}`
       :confirm-label="t('entry.deleteAction')"
       :busy="deleting"
       :error="deleteError"
+      :confirm-disabled="!reasonOk(deleteReason)"
       danger
       @confirm="confirmDelete"
       @cancel="toDelete = null"
+    >
+      <CorrectionReason v-model="deleteReason" :disabled="deleting" />
+    </ConfirmDialog>
+    <CorrectionDetailDialog
+      v-if="detailOf && historyRowId != null"
+      :row-id="historyRowId"
+      :from="detailOf.timestamp"
+      :time="detailOf.time"
+      :row-name="row.target?.name ?? row.name"
+      @close="detailOf = null"
     />
   </div>
 </template>
