@@ -6,6 +6,7 @@ import type { ExpectedRange, ReadingMeter, ReadingSample, SavedReading } from '.
 import { entryMode, entryTimestamp, formatEntryTime, toEntryInput } from '../edit/entry'
 import { matchesTerms, searchTerms } from '../modules/search'
 import { estimate, readingPoints, wallTimeToMs } from './expected'
+import { canReadRegister, exchangeRegisters, registersOf } from './registers'
 
 /*
  * List logic of the reading page (E8.1): filter "Fällig" / "Alle", search, due counts, the next due meter
@@ -22,6 +23,8 @@ export interface ReadingSavedEvent {
   next: boolean
   /** a photo was taken but could not be uploaded (the user chose to go on without) */
   photoSkipped: boolean
+  /** R05: number of registers saved (meters with registers; absent otherwise) */
+  count?: number
 }
 
 /** Due or overdue. */
@@ -29,8 +32,13 @@ export function isDue(meter: Pick<ReadingMeter, 'due'>): boolean {
   return meter.due === 'DUE' || meter.due === 'OVERDUE'
 }
 
-/** A reading can be entered: the meter has a manual data row and the user may write it. */
-export function canRead(meter: Pick<ReadingMeter, 'row'> & Partial<Pick<ReadingMeter, 'problem'>>): boolean {
+/**
+ * A reading can be entered: the meter has a manual data row and the user may write it. R05: a meter with registers
+ * can be read if any of its read registers can.
+ */
+export function canRead(meter: Pick<ReadingMeter, 'row'> & Partial<Pick<ReadingMeter, 'problem' | 'registers'>>): boolean {
+  const registers = registersOf(meter)
+  if (registers.length) return registers.some(canReadRegister)
   /* automatically recorded rows (data source, calculation, values below a day) are not read by hand */
   return !!meter.row && meter.row.canEnter && meter.problem !== 'AUTOMATIC'
 }
@@ -172,5 +180,7 @@ export function exchangeRow(meter: ReadingMeter): RegisterRow {
     values: {},
     target: meter.row ? { id: meter.row.id, attribute: 'Value', name: meter.row.name, readable: true } : null,
     last: { value: typeof meter.readings[0]?.value === 'number' ? meter.readings[0].value : null, unit: meter.row?.unit ?? null, timestamp: meter.readings[0]?.timestamp ?? null },
+    /* R05: the other read registers get their own old / new reading */
+    ...(registersOf(meter).length ? { exchangeRegisters: exchangeRegisters(meter) } : {}),
   }
 }

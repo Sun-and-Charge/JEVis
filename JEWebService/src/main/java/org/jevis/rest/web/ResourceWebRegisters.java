@@ -151,6 +151,7 @@ public class ResourceWebRegisters {
             WebEdit.Rights rights = WebEdit.sqlRights(ds.getUserManager());
             addCanEnter(kind, groups, lookup, rights);
             ResourceWebEditRegisters.addEditInfo(kind, groups, lookup, classes, rights, data);
+            if (KIND_METERS.equals(kind)) WebMeterRegisters.addMeterInfo(WebEdit.sqlStore(ds, lookup), data, groups);
             Map<String, Object> result = new LinkedHashMap<>();
             result.put("kind", kind);
             result.put("today", today.toString());

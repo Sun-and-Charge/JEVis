@@ -2825,6 +2825,17 @@ public interface JC {
         }
     }
 
+    interface MeterRegister {
+        String name = "Meter Register";
+
+        String a_Code = "Code";
+        String a_Target = "Target";
+        String a_Kind = "Kind";
+        String a_CountsToConsumption = "Counts to Consumption";
+        String a_DecimalPlaces = "Decimal Places";
+        String a_Remarks = "Remarks";
+    }
+
     interface ReadingRound {
         String name = "Reading Round";
 

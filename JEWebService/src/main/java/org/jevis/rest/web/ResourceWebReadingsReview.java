@@ -125,14 +125,24 @@ public class ResourceWebReadingsReview {
          * the latest samples of the row, newest first (at most {@link #MAX_ROW_SAMPLES})
          */
         final List<JsonSample> latest;
+        /**
+         * R05: {@code {id, name, code, kind}} of an additional register of the meter, null for the main register
+         */
+        final Map<String, Object> register;
 
         MeterRow(JsonObject meter, JsonObject row, ResourceWebEditValues.Info info, Map<String, Object> site,
                  List<JsonSample> latest) {
+            this(meter, row, info, site, latest, null);
+        }
+
+        MeterRow(JsonObject meter, JsonObject row, ResourceWebEditValues.Info info, Map<String, Object> site,
+                 List<JsonSample> latest, Map<String, Object> register) {
             this.meter = meter;
             this.row = row;
             this.info = info;
             this.site = site;
             this.latest = latest;
+            this.register = register;
         }
     }
 
@@ -142,14 +152,39 @@ public class ResourceWebReadingsReview {
      */
     static MeterRow meterRow(WebEdit.Store store, JsonObject meter, Map<String, Object> site, Set<Long> automatic)
             throws Exception {
-        ResourceWebReadings.Target target = ResourceWebReadings.target(store, meter, null);
+        return meterRow(store, meter, ResourceWebReadings.target(store, meter, null), site, automatic, null);
+    }
+
+    private static MeterRow meterRow(WebEdit.Store store, JsonObject meter, ResourceWebReadings.Target target,
+                                     Map<String, Object> site, Set<Long> automatic, Map<String, Object> register)
+            throws Exception {
         if (target.row == null) return null;
         ResourceWebEditValues.Info info = ResourceWebEditValues.info(store, target.row);
         List<JsonSample> latest = store.latestSamples(target.row.getId(), ResourceWebReadings.ATTRIBUTE_VALUE, MAX_ROW_SAMPLES);
         if (latest == null) latest = Collections.emptyList();
         List<JsonSample> recent = latest.subList(0, Math.min(latest.size(), ResourceWebReadings.READINGS));
         if (ResourceWebReadings.isAutomatic(automatic, target.row.getId(), info.period, recent)) return null;
-        return new MeterRow(meter, target.row, info, site, latest);
+        return new MeterRow(meter, target.row, info, site, latest, register);
+    }
+
+    /**
+     * R05: the main row of the meter ({@link #meterRow}) and the rows of its other registers that are read by hand,
+     * each only if usable and not filled automatically.
+     */
+    static List<MeterRow> meterRows(WebEdit.Store store, JsonObject meter, Map<String, Object> site, Set<Long> automatic)
+            throws Exception {
+        List<MeterRow> rows = new ArrayList<>();
+        MeterRow main = meterRow(store, meter, site, automatic);
+        if (main != null) rows.add(main);
+        if (WebMeterRegisters.registerObjects(store.lookup(), meter, false).isEmpty()) return rows;
+        for (WebMeterRegisters.Register register : WebMeterRegisters.active(WebMeterRegisters.registers(store, meter,
+                WebMeterRegisters.mainRowId(store, meter), false))) {
+            if (register.main || !register.read) continue;
+            MeterRow row = meterRow(store, meter, ResourceWebReadings.rowTarget(store, register.rowId, true), site,
+                    automatic, register.header());
+            if (row != null) rows.add(row);
+        }
+        return rows;
     }
 
     // ---------------------------------------------------------------- checking the samples
@@ -339,8 +374,9 @@ public class ResourceWebReadingsReview {
         Set<Long> automatic = meters.isEmpty() ? Collections.emptySet() : ResourceWebReadings.writtenAutomatically(store);
         List<Map<String, Object>> items = new ArrayList<>();
         for (JsonObject meter : meters.values()) {
-            MeterRow meterRow = meterRow(store, meter, sites.get(meter.getId()), automatic);
-            if (meterRow != null) items.addAll(items(store, meterRow, from));
+            for (MeterRow meterRow : meterRows(store, meter, sites.get(meter.getId()), automatic)) {
+                items.addAll(items(store, meterRow, from));
+            }
         }
         items.sort(Comparator.comparingLong((Map<String, Object> item) -> (Long) item.get("millis")).reversed()
                 .thenComparing(item -> String.valueOf(item.get("meterName")).toLowerCase(Locale.ROOT))
@@ -424,6 +460,7 @@ public class ResourceWebReadingsReview {
         Map<String, Object> item = new LinkedHashMap<>();
         item.put("meterId", meterRow.meter.getId());
         item.put("meterName", meterRow.meter.getName());
+        if (meterRow.register != null) item.put("register", new LinkedHashMap<>(meterRow.register));
         item.put("site", meterRow.site);
         item.put("row", new LinkedHashMap<>(rowJson.json));
         item.put("timestamp", WebEdit.iso(check.point.millis, zone));
@@ -466,12 +503,35 @@ public class ResourceWebReadingsReview {
             throw ResourceWebEditIso.invalid(Collections.singletonList("Invalid value"));
         }
         Double listedValue = valueNode != null && valueNode.isNumber() ? valueNode.asDouble() : null;
+        JsonNode rowNode = json.get("row");
+        Long rowId = null;
+        if (rowNode != null && !rowNode.isNull()) {
+            if (!rowNode.isIntegralNumber() || !rowNode.canConvertToLong()) {
+                throw ResourceWebEditIso.invalid(Collections.singletonList("Invalid row"));
+            }
+            rowId = rowNode.asLong();
+        }
 
         JsonObject meter = ResourceWebReadings.meter(store, meterId);
         if (meter == null) return WebEdit.Reply.notFound("Meter not found");
-        ResourceWebReadings.Target target = ResourceWebReadings.target(store, meter, null);
+        Long mainRowId = WebMeterRegisters.mainRowId(store, meter);
+        ResourceWebReadings.Target target;
+        Map<String, Object> register = null;
+        if (rowId == null || rowId.equals(mainRowId)) {
+            target = ResourceWebReadings.target(store, meter, null);
+        } else {
+            /* R05: a reading of another register of the meter */
+            WebMeterRegisters.Register r = WebMeterRegisters.byRow(
+                    WebMeterRegisters.registers(store, meter, mainRowId, false), rowId);
+            if (r == null || !r.read) {
+                throw ResourceWebEditIso.invalid(Collections.singletonList("The row is not the row of a register of this meter that is read by hand"));
+            }
+            target = ResourceWebReadings.rowTarget(store, rowId, true);
+            register = r.header();
+        }
         if (target.row == null) return problem(target.problem, "The meter has no usable data row");
-        MeterRow meterRow = meterRow(store, meter, store.lookup().site(meter), ResourceWebReadings.writtenAutomatically(store));
+        MeterRow meterRow = meterRow(store, meter, target, store.lookup().site(meter),
+                ResourceWebReadings.writtenAutomatically(store), register);
         if (meterRow == null) {
             return problem(ResourceWebReadings.PROBLEM_AUTOMATIC, "The data row of the meter is filled automatically");
         }
