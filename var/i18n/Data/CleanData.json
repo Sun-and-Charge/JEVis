@@ -385,6 +385,17 @@
         "de": "Wiederverarbeitungsperioden",
         "en": "Reprocessing Periods"
       }
+    },
+    {
+      "type": "Distribution Reference",
+      "descriptions": {
+        "de": "Datenreihe, nach deren Werten der Verbrauch zwischen zwei Zählerständen auf Tage und Monate verteilt wird (z. B. Gradtagzahlen oder ein 15-Minuten-Zähler); ohne Angabe oder ohne Werte im Ablesezeitraum wird zeitanteilig (linear) verteilt",
+        "en": "Data row whose values weight the distribution of the consumption between two meter readings to days and months (e.g. degree days or a 15-minute meter); without it or without values in the reading interval the consumption is distributed in proportion to time (linear)"
+      },
+      "names": {
+        "de": "Verteilungsreferenz",
+        "en": "Distribution Reference"
+      }
     }
   ]
 }

@@ -1,5 +1,6 @@
 /**
  * Copyright (C) JEVis contributors
+ * Copyright (C) 2026 Sun and Charge Germany GmbH
  * <p>
  * This file is part of JEReport.
  * <p>
@@ -47,7 +48,8 @@ public class TemplateTransformator {
         jxlsHelper.setProcessFormulas(true);
 
         XSSFWorkbook template = new XSSFWorkbook(templateFile);
-        PoiTransformer poiTransformer = PoiTransformer.createTransformer(template);
+        /* R12: estimated values italic grey with a comment */
+        PoiTransformer poiTransformer = new org.jevis.report3.process.MarkingPoiTransformer(template);
         poiTransformer.setOutputStream(output);
         jxlsHelper.processTemplate(context, poiTransformer);
 

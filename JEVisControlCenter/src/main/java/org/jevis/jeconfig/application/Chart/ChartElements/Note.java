@@ -1,5 +1,6 @@
 /**
  * Copyright (C) JEVis contributors
+ * Copyright (C) 2026 Sun and Charge Germany GmbH
  * <p>
  * This file is part of JEVisControlCenter.
  * <p>
@@ -26,9 +27,11 @@ import org.jevis.api.JEVisSample;
 import org.jevis.commons.alarm.Alarm;
 import org.jevis.commons.alarm.AlarmType;
 import org.jevis.commons.dataprocessing.CleanDataObject;
+import org.jevis.commons.dataprocessing.ValueMarks;
 import org.jevis.commons.i18n.I18n;
 import org.jevis.commons.json.JsonDeltaConfig;
 import org.jevis.commons.json.JsonLimitsConfig;
+import org.jevis.jeconfig.application.Chart.data.MarkStyle;
 
 import static org.jevis.commons.constants.NoteConstants.Calc.CALC_INFINITE;
 import static org.jevis.commons.constants.NoteConstants.Deltas.*;
@@ -44,9 +47,15 @@ public class Note {
 
     private static final Logger logger = LogManager.getLogger(Note.class);
     private String noteString = null;
+    /** the classic labels without the R12 mark label */
+    private String baseLabel = null;
+    /** R12: marks of the value (split, est, gap, limit, ...) */
+    private ValueMarks marks = ValueMarks.NONE;
 
     public Note(JEVisSample sample, JEVisSample noteSample, Alarm alarm) throws JEVisException {
         String note = sample.getNote();
+        if (note == null) note = "";
+        String rawNote = note;
 
         if (noteSample != null && !note.contains(USER_NOTES)) {
             note += "," + USER_NOTES;
@@ -250,13 +259,31 @@ public class Note {
 
 
             if (changed) {
-                this.noteString = sb.toString();
+                this.baseLabel = sb.toString();
             }
+            /* R12: split / aggregated estimated values ("~38%") and meter exchanges ("MX") get a label too */
+            this.marks = ValueMarks.of(rawNote);
+            this.noteString = MarkStyle.join(", ", baseLabel, MarkStyle.chartLabel(rawNote));
         }
     }
 
     public String getNoteAsString() {
         return noteString;
+    }
+
+    /** R12: the marks of the value ({@link ValueMarks#NONE} when unmarked) */
+    public ValueMarks getMarks() {
+        return marks;
+    }
+
+    /** R12: readable text of the marks in the language of the Control Center, null when unmarked */
+    public String getMarkText() {
+        return marks.isEmpty() ? null : marks.text(MarkStyle.language());
+    }
+
+    /** R12: text of the note column of the chart table: the classic labels plus "geschätzt 38 %" / "estimated 38 %" */
+    public String getTableNote() {
+        return MarkStyle.join(", ", baseLabel, MarkStyle.tag(marks, MarkStyle.language()));
     }
 
 }

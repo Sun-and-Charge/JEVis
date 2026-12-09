@@ -4206,6 +4206,11 @@
       "savedNoPhoto": "{n} Zählerstände von „{name}“ am {time} gespeichert (ohne Foto)."
     }
   },
+  "marks": {
+    "estimated": "geschätzt {percent}",
+    "marked": "markiert",
+    "share": "davon geschätzt {percent}"
+  },
   "corrections": {
     "title": "Korrekturen",
     "intro": "Nachträglich geänderte oder gelöschte Messwerte mit altem und neuem Wert, Benutzer, Zeitpunkt und Grund. Angezeigt werden nur Datenreihen, die Sie lesen dürfen.",

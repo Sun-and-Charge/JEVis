@@ -1,6 +1,8 @@
 /* SPDX-License-Identifier: GPL-3.0-only
  * Copyright (C) 2026 Sun and Charge Germany GmbH */
+import type { ValueMark } from '../api/analysis'
 import { formatValue, localTimestamp } from './format'
+import { markOf } from './marks'
 import type { RowView } from './model'
 
 /** Values of several rows on one common time line (union of all timestamps). */
@@ -9,6 +11,8 @@ export interface TimeTable {
   /** values[row][timestamp index]; null where the row has no sample */
   values: (number | string | null)[][]
   notes: (string | null)[][]
+  /** R12: marks[row][timestamp index] of estimated / marked values */
+  marks: (ValueMark | null)[][]
 }
 
 export function buildTimeTable(rows: Pick<RowView, 'samples'>[]): TimeTable {
@@ -18,14 +22,17 @@ export function buildTimeTable(rows: Pick<RowView, 'samples'>[]): TimeTable {
   const index = new Map(timestamps.map((t, i) => [t, i]))
   const values = rows.map(() => new Array<number | string | null>(timestamps.length).fill(null))
   const notes = rows.map(() => new Array<string | null>(timestamps.length).fill(null))
+  const marks = rows.map(() => new Array<ValueMark | null>(timestamps.length).fill(null))
   rows.forEach((row, r) => {
-    for (const [t, v, note] of row.samples) {
+    for (const sample of row.samples) {
+      const [t, v, note] = sample
       const i = index.get(t)!
       values[r][i] = v ?? null
       notes[r][i] = note ?? null
+      marks[r][i] = markOf(sample)
     }
   })
-  return { timestamps, values, notes }
+  return { timestamps, values, notes, marks }
 }
 
 /** Separators of a CSV file for the locale: German Excel expects ";" and ",", English "," and ".". */

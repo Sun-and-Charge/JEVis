@@ -1174,4 +1174,17 @@ public class WebObjectsTest {
         assertNull(WebObjects.parseTargets("1:a;x"));
         assertEquals(2, WebObjects.parseTargets("1:a;2").size());
     }
+
+    @Test
+    public void historyMarksEstimatedValues() throws Exception {
+        env.samples.get(METER + ":Value").lastEntry().getValue().setNote("split(38,w)");
+        @SuppressWarnings("unchecked") List<Map<String, Object>> history =
+                (List<Map<String, Object>>) WebObjects.samples(ctx, METER, "Value", null, null, null).get("samples");
+        @SuppressWarnings("unchecked") Map<String, Object> mark = (Map<String, Object>) history.get(0).get("mark");
+        assertEquals(0.38, mark.get("est"));
+        assertEquals(Collections.singletonList("split"), mark.get("kinds"));
+        assertEquals("38 % anteilig aus Ablesungen verteilt (gewichtet)", mark.get("text"));
+        assertEquals("split(38,w)", history.get(0).get("note"));
+        assertFalse(history.get(1).containsKey("mark"));
+    }
 }

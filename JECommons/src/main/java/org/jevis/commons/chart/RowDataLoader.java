@@ -30,6 +30,7 @@ import org.jevis.commons.database.SampleHandler;
 import org.jevis.commons.dataprocessing.AggregationPeriod;
 import org.jevis.commons.dataprocessing.CleanDataObject;
 import org.jevis.commons.dataprocessing.ManipulationMode;
+import org.jevis.commons.dataprocessing.ValueMarks;
 import org.jevis.commons.json.JsonGapFillingConfig;
 import org.jevis.commons.json.JsonLimitsConfig;
 import org.jevis.commons.unit.ChartUnits.ChartUnits;
@@ -178,6 +179,27 @@ public class RowDataLoader {
     /**
      * Runtime state of one row, the fields of {@code ChartDataRow} that matter for the data.
      */
+    /**
+     * R12: the {@code est(p,kinds)} note of a value made of these samples (total or manipulation of a value widget),
+     * null when none of them is marked.
+     */
+    public static String estNote(List<ChartSample> samples) {
+        if (samples == null || samples.isEmpty()) return null;
+        List<Double> values = new ArrayList<>();
+        List<ValueMarks> marks = new ArrayList<>();
+        for (ChartSample sample : samples) {
+            Double value = null;
+            try {
+                value = sample.getDouble();
+            } catch (Exception ignored) {
+                /* not a number: counts as 0 */
+            }
+            values.add(value);
+            marks.add(ValueMarks.of(sample.getNote()));
+        }
+        return ValueMarks.combine(values, marks).toEstToken();
+    }
+
     private class Row {
         private final RowDefinition definition;
         private final DateTimeZone zone;
@@ -309,7 +331,7 @@ public class RowDataLoader {
                         newest = samples.get(samples.size() - 1).getTimestamp();
                         count = samples.size();
                         Double manipulatedData = getManipulatedData(samples);
-                        ChartSample virtualSample = new ChartSample(samples.get(0).getTimestamp(), manipulatedData, null);
+                        ChartSample virtualSample = new ChartSample(samples.get(0).getTimestamp(), manipulatedData, estNote(samples));
                         samples = new ArrayList<>();
                         samples.add(virtualSample);
                     }
@@ -337,7 +359,7 @@ public class RowDataLoader {
                     if (!perPeriod.isEmpty()) {
                         newest = perPeriod.get(perPeriod.size() - 1).getTimestamp();
                         count = perPeriod.size();
-                        samples.add(new ChartSample(perPeriod.get(0).getTimestamp(), getManipulatedData(perPeriod), null));
+                        samples.add(new ChartSample(perPeriod.get(0).getTimestamp(), getManipulatedData(perPeriod), estNote(perPeriod)));
                     }
                     return samples;
                 }

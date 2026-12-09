@@ -7,15 +7,18 @@ import { colorScale } from '../../analysis/heatmap'
 import type { ChartView } from '../../analysis/model'
 import { stateText, type OptionContext } from '../../analysis/options'
 import { buildTimeTable, cellColors, cellMatches, filterTimestamps, rowTotalOf, textOn, timestampSum } from '../../analysis/table'
+import { isEstimated, valueTitle } from '../../analysis/marks'
 import { valuePeriod } from '../../corrections/corrections'
 import CorrectionDetailDialog from '../corrections/CorrectionDetailDialog.vue'
+import EstimatedTag from '../marks/EstimatedTag.vue'
 import '../../styles/corrections.css'
 
 /*
  * TABLE, TABLE_V (timestamps as lines) and TABLE_H (timestamps as columns). E3: the table options of the Control
  * Center – sums of the rows ("Reihensummen"), sums per timestamp ("Spaltensummen", column "Summe"), colouring of the
  * values by the colour mapping and filter fields per column (`filterTexts`, keyed by the row name). R11: corrected
- * values get a small dot; a click shows their changes.
+ * values get a small dot; a click shows their changes. R12: estimated values are lighter and get the tag "geschätzt 38 %",
+ * the cell title is the text of the mark instead of the raw note tokens.
  */
 const props = defineProps<{ chart: ChartView; ctx: OptionContext }>()
 /** E3: a filter text was changed (edit mode stores it in the analysis, as the Control Center) */
@@ -28,7 +31,8 @@ const LIMIT = 1000
 const table = computed(() => buildTimeTable(props.chart.rows))
 const header = (name: string, unit: string) => (unit ? `${name} [${unit}]` : name)
 const cell = (r: number, i: number) => formatValue(table.value.values[r][i], locale.value, props.chart.rows[r].decimals)
-const note = (r: number, i: number) => table.value.notes[r][i] ?? undefined
+const mark = (r: number, i: number) => (table.value.values[r][i] != null ? table.value.marks[r][i] : null)
+const note = (r: number, i: number) => valueTitle(table.value.notes[r][i], mark(r, i))
 const time = (i: number) => formatDateTime(table.value.timestamps[i], locale.value)
 const rowsWithState = computed(() => props.chart.rows.filter((r) => r.state !== 'OK'))
 
@@ -125,9 +129,10 @@ function openDetail(r: number, i: number) {
         <tbody>
           <tr v-for="i in indexes" :key="i">
             <th scope="row" class="time">{{ time(i) }}</th>
-            <td v-for="(row, r) in chart.rows" :key="row.key" :title="note(r, i)" :class="{ noted: note(r, i) }" :style="cellStyle(r, i)">
+            <td v-for="(row, r) in chart.rows" :key="row.key" :title="note(r, i)" :class="{ noted: note(r, i) && !mark(r, i) }" :style="cellStyle(r, i)">
               <button v-if="isCorrected(r, i)" type="button" class="corr-dot-btn" :aria-label="correctedLabel(r, i)" :title="t('corrections.marker.text')" @click="openDetail(r, i)">
-                <span class="corr-dot" aria-hidden="true" /></button>{{ cell(r, i) }}
+                <span class="corr-dot" aria-hidden="true" /></button><span :class="{ 'est-value': isEstimated(mark(r, i)) }">{{ cell(r, i) }}</span>
+              <EstimatedTag v-if="mark(r, i)" :mark="mark(r, i)!" />
             </td>
             <td v-if="chart.showColumnSums" class="sum">{{ lineSum(i) }}</td>
           </tr>
@@ -162,9 +167,10 @@ function openDetail(r: number, i: number) {
         <tbody>
           <tr v-for="{ row, r } in shownRows" :key="row.key">
             <th scope="row" class="time"><span class="swatch" :style="{ background: row.color }" aria-hidden="true" />{{ header(row.name, row.unit) }}</th>
-            <td v-for="i in indexes" :key="i" :title="note(r, i)" :class="{ noted: note(r, i) }" :style="cellStyle(r, i)">
+            <td v-for="i in indexes" :key="i" :title="note(r, i)" :class="{ noted: note(r, i) && !mark(r, i) }" :style="cellStyle(r, i)">
               <button v-if="isCorrected(r, i)" type="button" class="corr-dot-btn" :aria-label="correctedLabel(r, i)" :title="t('corrections.marker.text')" @click="openDetail(r, i)">
-                <span class="corr-dot" aria-hidden="true" /></button>{{ cell(r, i) }}
+                <span class="corr-dot" aria-hidden="true" /></button><span :class="{ 'est-value': isEstimated(mark(r, i)) }">{{ cell(r, i) }}</span>
+              <EstimatedTag v-if="mark(r, i)" :mark="mark(r, i)!" />
             </td>
             <td v-if="chart.showRowSums" class="sum">{{ total(r) }}</td>
           </tr>

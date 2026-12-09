@@ -1,0 +1,47 @@
+/* SPDX-License-Identifier: GPL-3.0-only
+ * Copyright (C) 2026 Sun and Charge Germany GmbH */
+
+/* R12 marks of estimated values: tag "geschätzt 38 %" (hatched like the estimated bars), share in the statistics. */
+
+.est-tag {
+  display: inline-block;
+  margin-left: 0.35rem;
+  padding: 0 0.4rem;
+  font-size: 0.7rem;
+  font-weight: 600;
+  font-style: normal;
+  line-height: 1.5;
+  color: var(--blueberry, #1a2a45);
+  background: repeating-linear-gradient(-45deg, #eef1f6 0 3px, #ffffff 3px 6px);
+  border: 1px dashed #8a93a3;
+  border-radius: 999px;
+  white-space: nowrap;
+  vertical-align: middle;
+  cursor: help;
+}
+
+/* marked, but nothing estimated (value changed by hand, meter exchange) */
+.est-tag.is-marked {
+  background: #f3f5f9;
+  border-style: solid;
+}
+
+/* dashboard widgets: relative to the scaled font of the widget */
+.est-tag.is-scaled {
+  font-size: 0.55em;
+  margin-left: 0.4em;
+  padding: 0 0.45em;
+}
+
+/* table cell of an estimated value: lighter number */
+.est-value {
+  color: #5b6576;
+  font-style: italic;
+}
+
+.est-share {
+  display: block;
+  font-size: 0.75rem;
+  font-weight: 400;
+  color: var(--muted, #5b6576);
+}

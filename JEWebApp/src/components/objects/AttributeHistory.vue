@@ -13,12 +13,14 @@ import { correctedCount, reasonOk } from '../../corrections/corrections'
 import CorrectedMarker from '../corrections/CorrectedMarker.vue'
 import CorrectionDetailDialog from '../corrections/CorrectionDetailDialog.vue'
 import CorrectionReason from '../corrections/CorrectionReason.vue'
+import EstimatedTag from '../marks/EstimatedTag.vue'
+import { asMark } from '../../analysis/marks'
 
 /*
  * "Verlauf" of one attribute (E10.2) in a side panel: the samples newest first (100), a value changed at its time
  * (PUT with `from`), one sample or a time range deleted after a question. Writing needs the write right, deleting the
  * delete right on the object. R11: changing or deleting a value needs "Grund der Korrektur"; corrected values of
- * "Value" are marked, a click shows their changes.
+ * "Value" are marked, a click shows their changes. R12: estimated / marked values get the tag "geschätzt 38 %".
  */
 
 const props = defineProps<{
@@ -52,6 +54,7 @@ const editReason = ref('')
 const deleteReason = ref('')
 const detailOf = ref<Sample | null>(null)
 const corrected = (s: Sample) => (props.field.name === 'Value' ? correctedCount(s) : 0)
+const markOfSample = (s: Sample) => asMark(s.mark)
 /* only the values ("Value") keep a correction history; other attributes need no reason */
 const needsReason = computed(() => props.field.name === 'Value')
 const reasonGiven = (text: string) => !needsReason.value || reasonOk(text)
@@ -217,6 +220,7 @@ async function doDeleteRange() {
               <template v-else>
                 {{ valueText(field, s.value, locale, t, decimals) }}
                 <CorrectedMarker v-if="corrected(s) > 0" :time="tsText(s.ts, locale)" :count="corrected(s)" @open="detailOf = s" />
+                <EstimatedTag v-if="markOfSample(s)" :mark="markOfSample(s)!" />
                 <span v-if="s.note" class="muted obj-note">{{ s.note }}</span>
               </template>
             </td>

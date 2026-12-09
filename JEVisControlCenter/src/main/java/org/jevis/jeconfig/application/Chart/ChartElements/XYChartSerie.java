@@ -40,6 +40,8 @@ import org.jevis.commons.calculation.CalcJobFactory;
 import org.jevis.commons.database.SampleHandler;
 import org.jevis.commons.dataprocessing.AggregationPeriod;
 import org.jevis.commons.dataprocessing.CleanDataObject;
+import org.jevis.commons.dataprocessing.ValueMarks;
+import org.jevis.jeconfig.application.Chart.data.MarkStyle;
 import org.jevis.commons.dataprocessing.ManipulationMode;
 import org.jevis.commons.i18n.I18n;
 import org.jevis.commons.unit.ChartUnits.ChartUnits;
@@ -217,11 +219,11 @@ public class XYChartSerie {
                 if (noteString != null && showIcons) {
                     noteDataSet.add(timestamp, currentValue);
                     noteDataSet.addDataLabel(noteIndex, noteString);
-                    if (!forecast) {
-                        noteDataSet.addDataStyle(noteIndex, "strokeColor=" + color + "; fillColor= " + color + ";strokeDashPattern=0");
-                    } else {
-                        noteDataSet.addDataStyle(noteIndex, "strokeColor=" + brighter + "; fillColor= " + brighter + ";strokeDashPattern=0");
-                    }
+                    /* R12: the marker of an estimated value is lighter and dashed */
+                    boolean estimated = ValueMarks.of(sample.getNote()).isEstimated();
+                    Color markerColor = !forecast ? color : brighter;
+                    noteDataSet.addDataStyle(noteIndex, MarkStyle.markerStyle(markerColor.toString(),
+                            markerColor.deriveColor(0, 0.6, 1.1, 0.6).toString(), estimated));
                     noteIndex++;
                 }
 
@@ -325,6 +327,9 @@ public class XYChartSerie {
         maxValue = new ValueWithDateTime(-Double.MAX_VALUE, nf);
         double avg = 0.0;
         Double sum = 0.0;
+        /* R12: values and notes for the estimated share of the series */
+        List<Double> shareValues = new ArrayList<>();
+        List<String> shareNotes = new ArrayList<>();
         for (JEVisSample sample : samples) {
             try {
 
@@ -334,6 +339,8 @@ public class XYChartSerie {
                 minValue.minCheck(dateTime, currentValue);
                 maxValue.maxCheck(dateTime, currentValue);
                 sum += currentValue;
+                shareValues.add(currentValue);
+                shareNotes.add(sample.getNote());
 
             } catch (Exception ex) {
                 logger.error(ex);
@@ -428,8 +435,10 @@ public class XYChartSerie {
             }
         }
 
+        String estimatedShare = MarkStyle.shareText(MarkStyle.estimatedShare(shareValues, shareNotes), MarkStyle.language());
         if (later) {
             Platform.runLater(() -> {
+                tableEntry.setEstimatedShare(estimatedShare);
                 tableEntry.setPeriod(finalPeriod.toString());
                 tableEntry.setMin(min);
                 tableEntry.setMax(max);
@@ -437,6 +446,7 @@ public class XYChartSerie {
                 tableEntry.setSum(finalSum.toString());
             });
         } else {
+            tableEntry.setEstimatedShare(estimatedShare);
             tableEntry.setPeriod(finalPeriod.toString());
             tableEntry.setMin(min);
             tableEntry.setMax(max);

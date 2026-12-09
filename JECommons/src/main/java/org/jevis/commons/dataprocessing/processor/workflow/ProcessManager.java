@@ -134,19 +134,24 @@ public class ProcessManager {
         ProcessStep preparation = new PrepareStep(this);
         processSteps.add(preparation);
 
-        ProcessStep alignmentStep = new PeriodAlignmentStep();
+        /* counter readings of a day or longer, or irregular ones ("reading rows", R12): the reading split replaces
+           period alignment, gap filling, differential and aggregation alignment; other rows are unchanged */
+        ProcessStep readingSplitStep = new ReadingSplitStep();
+        processSteps.add(readingSplitStep);
+
+        ProcessStep alignmentStep = ReadingSplitStep.unlessReadingSplit(new PeriodAlignmentStep());
         processSteps.add(alignmentStep);
 
-        ProcessStep gapStep = new FillGapStep();
+        ProcessStep gapStep = ReadingSplitStep.unlessReadingSplit(new FillGapStep());
         processSteps.add(gapStep);
 
-        ProcessStep diffStep = new DifferentialStep();
+        ProcessStep diffStep = ReadingSplitStep.unlessReadingSplit(new DifferentialStep());
         processSteps.add(diffStep);
 
         ProcessStep multiStep = new ScalingStep();
         processSteps.add(multiStep);
 
-        ProcessStep aggregationAlignmentStep = new AggregationAlignmentStep();
+        ProcessStep aggregationAlignmentStep = ReadingSplitStep.unlessReadingSplit(new AggregationAlignmentStep());
         processSteps.add(aggregationAlignmentStep);
 
         ProcessStep limitsStep = new LimitsStep();
@@ -293,6 +298,7 @@ public class ProcessManager {
         resourceManager.setRawSamplesDown(null);
         resourceManager.setSampleCache(null);
         resourceManager.setRawIntervals(null);
+        resourceManager.setReadingSplit(false);
     }
 
     private void reinitializeCleanData() {

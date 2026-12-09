@@ -1,5 +1,6 @@
 /* SPDX-License-Identifier: GPL-3.0-only
  * Copyright (C) 2026 Sun and Charge Germany GmbH */
+import type { ValueMark } from './analysis'
 import type { HttpClient } from './http'
 import type { NavItem } from './navigation'
 import type { MeterRegisterKind } from './readings'
@@ -202,6 +203,8 @@ export interface HistorySample {
   canDelete?: boolean
   /** R11: number of recorded changes at this time stamp (omitted when 0) */
   corrected?: number
+  /** R12: mark of an estimated / marked value (only when marked) */
+  mark?: ValueMark
 }
 
 export interface RegisterHistory {
@@ -218,8 +221,9 @@ export function loadRegisters(http: GetClient, kind: RegisterKind, lang: string)
   return http.get<RegisterList>(`/web/registers/${kind}?lang=${encodeURIComponent(lang)}`)
 }
 
-export function loadRegisterHistory(http: GetClient, id: number, limit = 12): Promise<RegisterHistory> {
-  return http.get<RegisterHistory>(`/web/registers/objects/${id}/history?limit=${limit}`)
+/** `lang`: language of the mark texts (R12) */
+export function loadRegisterHistory(http: GetClient, id: number, limit = 12, lang?: string): Promise<RegisterHistory> {
+  return http.get<RegisterHistory>(`/web/registers/objects/${id}/history?limit=${limit}${lang ? `&lang=${encodeURIComponent(lang)}` : ''}`)
 }
 
 /** Path of the latest file of a file attribute; `inline` for images shown as thumbnail. */

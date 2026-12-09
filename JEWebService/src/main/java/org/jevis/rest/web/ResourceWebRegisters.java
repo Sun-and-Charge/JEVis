@@ -44,6 +44,7 @@ import org.jevis.api.JEVisFile;
 import org.jevis.api.JEVisObject;
 import org.jevis.api.JEVisSample;
 import org.jevis.commons.constants.GUIConstants;
+import org.jevis.commons.dataprocessing.ValueMarks;
 import org.jevis.commons.datetime.WorkDays;
 import org.jevis.commons.object.MeterQrPayload;
 import org.jevis.commons.object.ValueFormat;
@@ -172,7 +173,8 @@ public class ResourceWebRegisters {
     @Path("registers/objects/{id}/history")
     @Produces(MediaType.APPLICATION_JSON)
     public Response history(@Context HttpHeaders httpHeaders, @PathParam("id") long id,
-                            @QueryParam("limit") @DefaultValue("12") int limit) {
+                            @QueryParam("limit") @DefaultValue("12") int limit, @QueryParam("lang") String lang) {
+        String language = WebEdit.language(lang, httpHeaders);
         SQLDataSource ds = null;
         try {
             ds = new SQLDataSource(httpHeaders::getRequestHeader);
@@ -201,7 +203,8 @@ public class ResourceWebRegisters {
             List<JsonSample> samples = ds.getLatestSamples(targetId, attribute, historyLimit(limit));
             JsonObject row = lookup.readable(targetId);
             Map<String, Object> history = historyJson(unitLabel(ds.getAttribute(targetId, attribute)), samples, row,
-                    attribute, WebEdit.sqlRights(ds.getUserManager()), SqlData.zone(ds, row != null ? row : object));
+                    attribute, WebEdit.sqlRights(ds.getUserManager()), SqlData.zone(ds, row != null ? row : object),
+                    language);
             addCorrected(history, samples, correctionCounts(ds, targetId, attribute, samples));
             return json(history);
         } catch (AuthenticationException ex) {
@@ -977,6 +980,14 @@ public class ResourceWebRegisters {
      */
     static Map<String, Object> historyJson(String unit, List<JsonSample> samples, JsonObject row, String attribute,
                                            WebEdit.Rights rights, DateTimeZone zone) {
+        return historyJson(unit, samples, row, attribute, rights, zone, null);
+    }
+
+    /**
+     * @param language language of the mark texts (R12: {@code mark} of marked values), null for English
+     */
+    static Map<String, Object> historyJson(String unit, List<JsonSample> samples, JsonObject row, String attribute,
+                                           WebEdit.Rights rights, DateTimeZone zone, String language) {
         boolean rowDeletable = row != null && ATTRIBUTE_VALUE.equals(attribute)
                 && WebEdit.MANUAL_ROW_CLASSES.contains(row.getJevisClass()) && !ResourceWebIso.isDeleted(row)
                 && WebEdit.canDeleteSamples(rights, row);
@@ -989,6 +1000,8 @@ public class ResourceWebRegisters {
             json.put("note", sample.getNote() != null && !sample.getNote().trim().isEmpty() ? sample.getNote() : null);
             json.put("manual", manual);
             json.put("canDelete", manual && rowDeletable);
+            Map<String, Object> mark = ValueMarks.of(sample.getNote()).toJson(language);
+            if (mark != null) json.put("mark", mark);
             list.add(json);
         }
         Map<String, Object> result = new LinkedHashMap<>();

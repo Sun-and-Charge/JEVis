@@ -115,8 +115,10 @@ public class ResourceWebEditDashboard {
     @Path("dashboards/preview")
     @Consumes(MediaType.APPLICATION_JSON)
     @Produces(MediaType.APPLICATION_JSON)
-    public Response preview(@Context HttpHeaders httpHeaders, String body) {
-        return WebEdit.runSql(httpHeaders, "preview a dashboard", (sql, store) -> preview(store, sqlEngine(sql), body));
+    public Response preview(@Context HttpHeaders httpHeaders, @QueryParam("lang") String lang, String body) {
+        String language = ResourceWebAnalysis.dataLanguage(lang, body, httpHeaders);
+        return WebEdit.runSql(httpHeaders, "preview a dashboard",
+                (sql, store) -> preview(store, sqlEngine(sql), body, language));
     }
 
     @POST
@@ -612,6 +614,13 @@ public class ResourceWebEditDashboard {
      * {@code POST /web/dashboards/preview} with {@code {source, id?, directoryId?, …W3 data request…}}
      */
     static WebEdit.Reply preview(WebEdit.Store store, Engine engine, String body) throws Exception {
+        return preview(store, engine, body, null);
+    }
+
+    /**
+     * @param language language of the mark texts (R12), null for English
+     */
+    static WebEdit.Reply preview(WebEdit.Store store, Engine engine, String body, String language) throws Exception {
         JsonNode json = WebEdit.body(body);
         DashboardRequest request;
         try {
@@ -648,7 +657,7 @@ public class ResourceWebEditDashboard {
         }
         Map<String, Object> answer = new LinkedHashMap<>();
         answer.put("dashboard", config);
-        answer.put("data", ResourceWebDashboard.dataJson(result));
+        answer.put("data", ResourceWebDashboard.dataJson(result, language));
         return WebEdit.Reply.ok(answer);
     }
 
