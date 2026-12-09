@@ -37,6 +37,7 @@ import ConfirmDialog from '../edit/ConfirmDialog.vue'
 import MeterExchangeDialog from '../registers/MeterExchangeDialog.vue'
 import ReadingPanel from './ReadingPanel.vue'
 import '../../styles/readings.css'
+import '../../styles/corrections.css'
 
 /*
  * Review of contradictory readings (E8.5), the third view of the reading page: samples of the last 90 / 365 / 1095
@@ -44,6 +45,7 @@ import '../../styles/readings.css'
  * (the reading panel with the time fixed, saved with confirm), "Zählerwechsel" (E5 dialog prefilled with the item's
  * time and value as the new meter's first reading), "Bestätigen" (note "Ablesung geprüft") and "Ignorieren" (the
  * value is removed from the row and kept as a note). The list and the navigation badge reload after each action.
+ * R11: "Ignorieren" changes a value: its comment is the required "Grund der Korrektur".
  */
 
 const props = defineProps<{
@@ -164,8 +166,12 @@ async function confirmDecide() {
   if (!d) return
   decideError.value = null
   const problem = commentProblem(comment.value, REVIEW_COMMENT_MAX)
-  commentError.value = problem ? t('readings.review.comment.' + problem, { max: REVIEW_COMMENT_MAX }) : null
-  if (problem) {
+  commentError.value = problem
+    ? t('readings.review.comment.' + problem, { max: REVIEW_COMMENT_MAX })
+    : d.action === 'IGNORE' && !comment.value.trim()
+      ? t('corrections.reason.required')
+      : null
+  if (commentError.value) {
     document.getElementById(id('comment'))?.focus()
     return
   }
@@ -411,12 +417,16 @@ const id = (suffix: string) => `rd-review-${suffix}`
       :busy="busy"
       :error="decideError"
       :danger="deciding.action === 'IGNORE'"
+      :confirm-disabled="deciding.action === 'IGNORE' && !comment.trim()"
       @confirm="confirmDecide"
       @cancel="cancelDecide"
     >
       <p v-if="deciding.action === 'IGNORE'" class="alert alert-error rd-review-ignore-note">{{ t('readings.review.ignoreNote') }}</p>
       <div class="edit-field rd-review-comment">
-        <label :for="id('comment')">{{ t('readings.review.comment.label') }}</label>
+        <label v-if="deciding.action === 'IGNORE'" :for="id('comment')">
+          {{ t('corrections.reason.label') }} <span class="corr-required" aria-hidden="true">*</span>
+        </label>
+        <label v-else :for="id('comment')">{{ t('readings.review.comment.label') }}</label>
         <textarea
           :id="id('comment')"
           v-model="comment"
@@ -424,6 +434,8 @@ const id = (suffix: string) => `rd-review-${suffix}`
           :maxlength="REVIEW_COMMENT_MAX"
           :placeholder="deciding.action === 'IGNORE' ? t('readings.review.comment.ignorePlaceholder') : t('readings.review.comment.placeholder')"
           :disabled="busy"
+          :required="deciding.action === 'IGNORE'"
+          :aria-required="deciding.action === 'IGNORE' ? 'true' : undefined"
           :aria-invalid="commentError ? 'true' : undefined"
           :aria-describedby="commentError ? id('comment-err') : undefined"
           @input="commentError = null"

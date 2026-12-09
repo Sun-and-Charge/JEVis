@@ -25,11 +25,19 @@ export const MENU_GROUPS: readonly MenuGroupDef[] = [
   { id: 'finance', modules: ['contracts', 'invoices', 'costs'] },
 ]
 
+/*
+ * R11: pages of a group shown to everyone (not counted modules): "Betrieb → Korrekturen". The route name is the key.
+ */
+export type GroupPageKey = 'corrections'
+export const GROUP_PAGES: Readonly<Partial<Record<GroupId, readonly GroupPageKey[]>>> = { operations: ['corrections'] }
+
 /** Modules outside the groups (own sidebar entry). */
 export const SINGLE_MODULES: readonly ModuleKey[] = ['reports']
 
 export interface MenuModule {
-  key: ModuleKey
+  key: ModuleKey | GroupPageKey
+  /** R11: a page of the group without count (e.g. "Korrekturen") */
+  page?: boolean
   /** route name */
   route: string
   /** readable entries (badge, as before) */
@@ -50,6 +58,15 @@ function menuModule(key: ModuleKey, counts: ModuleCounts): MenuModule | null {
   return { key, route: key, count: counts[key], open: openItems(key, counts) }
 }
 
+function groupPage(key: GroupPageKey): MenuModule {
+  return { key, route: key, count: 0, open: 0, page: true }
+}
+
+/** The pages of the groups with their group (search). */
+export function groupPages(): { key: GroupPageKey; group: GroupId }[] {
+  return MENU_GROUPS.flatMap((g) => (GROUP_PAGES[g.id] ?? []).map((key) => ({ key, group: g.id })))
+}
+
 /** Open items of a module (warning badge): unconfirmed alarms, readings to review. */
 function openItems(key: ModuleKey, counts: ModuleCounts): number {
   if (key === 'alarms') return counts.alarmsOpen
@@ -57,11 +74,12 @@ function openItems(key: ModuleKey, counts: ModuleCounts): number {
   return 0
 }
 
-/** Visible groups with their visible modules (empty groups left out). */
-export function menuGroups(counts: ModuleCounts): MenuGroup[] {
+/** Visible groups with their visible modules (empty groups left out); `withPages` adds the pages of the groups (R11). */
+export function menuGroups(counts: ModuleCounts, withPages = false): MenuGroup[] {
   const groups: MenuGroup[] = []
   for (const def of MENU_GROUPS) {
     const modules = def.modules.map((key) => menuModule(key, counts)).filter((m): m is MenuModule => m !== null)
+    if (withPages) for (const key of GROUP_PAGES[def.id] ?? []) modules.push(groupPage(key))
     if (modules.length) groups.push({ id: def.id, modules, open: modules.reduce((n, m) => n + m.open, 0) })
   }
   return groups
@@ -96,6 +114,8 @@ export function adminPages(visible: boolean, sysAdmin: boolean): AdminPageKey[] 
 export function groupOfRoute(routeName: unknown): GroupId | null {
   if (typeof routeName !== 'string') return null
   if ((ADMIN_PAGES as readonly string[]).includes(routeName)) return 'admin'
+  const page = groupPages().find((p) => p.key === routeName)
+  if (page) return page.group
   return MENU_GROUPS.find((g) => (g.modules as readonly string[]).includes(routeName))?.id ?? null
 }
 

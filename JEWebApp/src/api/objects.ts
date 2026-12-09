@@ -300,6 +300,8 @@ export interface Sample {
   ts: string
   value: unknown
   note?: string | null
+  /** R11: number of recorded changes at this time stamp (omitted when 0) */
+  corrected?: number
 }
 
 export interface AttributeSettings {
@@ -452,11 +454,13 @@ export function writeAttribute(
   http: Pick<HttpClient, 'put'>,
   id: number,
   name: string,
-  body: { value: unknown; from?: string | null; note?: string | null; version: Version },
+  body: { value: unknown; from?: string | null; note?: string | null; version: Version; reason?: string | null },
 ): Promise<unknown> {
   const payload: Record<string, unknown> = { value: body.value, version: body.version }
   if (body.from) payload.from = body.from
   if (body.note) payload.note = body.note
+  /* R11: a write at an existing time stamp overwrites it */
+  if (body.reason && body.reason.trim()) payload.reason = body.reason.trim()
   return http.put<unknown>(attr(id, name) + query({}), payload)
 }
 
@@ -487,13 +491,13 @@ export function loadSamples(http: Pick<HttpClient, 'get'>, id: number, name: str
   return http.get<unknown>(samplesPath(id, name, range))
 }
 
-export function deleteSample(http: Pick<HttpClient, 'delete'>, id: number, name: string, ts: string): Promise<unknown> {
-  return http.delete<unknown>(attr(id, name) + '/samples' + query({ ts }))
+export function deleteSample(http: Pick<HttpClient, 'delete'>, id: number, name: string, ts: string, reason?: string | null): Promise<unknown> {
+  return http.delete<unknown>(attr(id, name) + '/samples' + query({ ts, reason: reason?.trim() || null }))
 }
 
 /** Deletes a time range; `dependents` (attribute "Value") also resets the derived rows from `from` (E10.3). */
-export function deleteSampleRange(http: Pick<HttpClient, 'delete'>, id: number, name: string, from: string, until: string, dependents = false): Promise<unknown> {
-  return http.delete<unknown>(attr(id, name) + '/samples' + query({ from, until, dependents: dependents ? 'true' : null }))
+export function deleteSampleRange(http: Pick<HttpClient, 'delete'>, id: number, name: string, from: string, until: string, dependents = false, reason?: string | null): Promise<unknown> {
+  return http.delete<unknown>(attr(id, name) + '/samples' + query({ from, until, dependents: dependents ? 'true' : null, reason: reason?.trim() || null }))
 }
 
 /* ---------- E10.3 calculation output, recalculation, bulk changes ---------- */

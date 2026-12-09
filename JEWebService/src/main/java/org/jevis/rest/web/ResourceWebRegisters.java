@@ -50,6 +50,7 @@ import org.jevis.commons.object.ValueFormat;
 import org.jevis.commons.ws.json.*;
 import org.jevis.commons.ws.sql.Config;
 import org.jevis.commons.ws.sql.SQLDataSource;
+import org.jevis.commons.ws.sql.SampleHistory;
 import org.jevis.commons.ws.sql.local.LocalDataSource;
 import org.jevis.rest.ResourceI18n;
 import org.joda.time.DateTime;
@@ -199,8 +200,10 @@ public class ResourceWebRegisters {
             }
             List<JsonSample> samples = ds.getLatestSamples(targetId, attribute, historyLimit(limit));
             JsonObject row = lookup.readable(targetId);
-            return json(historyJson(unitLabel(ds.getAttribute(targetId, attribute)), samples, row,
-                    attribute, WebEdit.sqlRights(ds.getUserManager()), SqlData.zone(ds, row != null ? row : object)));
+            Map<String, Object> history = historyJson(unitLabel(ds.getAttribute(targetId, attribute)), samples, row,
+                    attribute, WebEdit.sqlRights(ds.getUserManager()), SqlData.zone(ds, row != null ? row : object));
+            addCorrected(history, samples, correctionCounts(ds, targetId, attribute, samples));
+            return json(history);
         } catch (AuthenticationException ex) {
             return Response.status(Response.Status.UNAUTHORIZED).entity(ex.getMessage()).build();
         } catch (Exception ex) {
@@ -996,6 +999,41 @@ public class ResourceWebRegisters {
     }
 
     /**
+     * R11: the number of recorded corrections per time stamp (ms) of the samples of the row, empty if none or not
+     * recorded
+     */
+    static Map<Long, Integer> correctionCounts(SQLDataSource ds, long id, String attribute, List<JsonSample> samples) {
+        if (samples == null || samples.isEmpty() || !ds.historyApplies(id, attribute)) return Collections.emptyMap();
+        Long first = null, last = null;
+        for (JsonSample sample : samples) {
+            Long millis = SampleHistory.millis(sample.getTs());
+            if (millis == null) continue;
+            first = first == null ? millis : Math.min(first, millis);
+            last = last == null ? millis : Math.max(last, millis);
+        }
+        if (first == null) return Collections.emptyMap();
+        try {
+            return SampleHistory.counts(ds.getConnection(), id, attribute, first, last);
+        } catch (Exception e) {
+            logger.warn("Could not read the corrections of {}", id, e);
+            return Collections.emptyMap();
+        }
+    }
+
+    /**
+     * R11: adds {@code corrected: n} to the samples of a {@link #historyJson} answer (same order as the samples)
+     */
+    @SuppressWarnings("unchecked")
+    static void addCorrected(Map<String, Object> history, List<JsonSample> samples, Map<Long, Integer> counts) {
+        if (counts == null || counts.isEmpty()) return;
+        List<Map<String, Object>> list = (List<Map<String, Object>>) history.get("samples");
+        for (int i = 0; i < list.size() && i < samples.size(); i++) {
+            Integer count = counts.get(SampleHistory.millis(samples.get(i).getTs()));
+            if (count != null && count > 0) list.get(i).put("corrected", count);
+        }
+    }
+
+    /**
      * Stage E1: {@code canEnter} per row of meters (for the data row its "Online ID" points to, only if that target is
      * the attribute "Value") and base data, so the web app needs no {@code /entry} call to show the button.
      */
@@ -1299,6 +1337,13 @@ public class ResourceWebRegisters {
                 logger.debug("Could not read the class cache", e);
                 return new Classes(Collections.emptyMap());
             }
+        }
+
+        /**
+         * @return the class definitions by name
+         */
+        Map<String, JsonJEVisClass> classMap() {
+            return classes;
         }
 
         /**

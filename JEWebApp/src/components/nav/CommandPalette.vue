@@ -4,7 +4,7 @@ import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useRouter } from 'vue-router'
 import { catalog, recentEntries, type CatalogEntry } from '../../nav/catalog'
-import { adminPages, groupOfRoute, visibleModules } from '../../nav/menu'
+import { adminPages, groupOfRoute, groupPages, visibleModules } from '../../nav/menu'
 import { paletteKey, paletteSearch, type PaletteItem } from '../../nav/palette'
 import { useAdminStore } from '../../stores/admin'
 import { useNavigationStore } from '../../stores/navigation'
@@ -53,6 +53,10 @@ const modules = computed<PaletteItem[]>(() => [
     const group = groupOfRoute(m.route)
     return { id: 'm:' + m.key, kind: 'module', label: t('modules.' + m.key), detail: group ? t('nav.groups.' + group) : null, route: { name: m.route } }
   }),
+  /* R11: pages of the groups shown to everyone ("Korrekturen") */
+  ...groupPages()
+    .filter((p) => !!router?.hasRoute(p.key))
+    .map((p): PaletteItem => ({ id: 'm:' + p.key, kind: 'module', label: t('modules.' + p.key), detail: t('nav.groups.' + p.group), route: { name: p.key } })),
   /* E10.1: the administration pages */
   ...adminPages(admin.visible, admin.sysAdmin).map((p): PaletteItem => ({ id: 'm:' + p, kind: 'module', label: t('admin.nav.' + p), detail: t('nav.groups.admin'), route: { name: p } })),
 ])

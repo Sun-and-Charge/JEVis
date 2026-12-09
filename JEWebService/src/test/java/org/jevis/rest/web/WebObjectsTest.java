@@ -814,9 +814,12 @@ public class WebObjectsTest {
         env.deletable.remove(METER);
         assertEquals(WebObjects.CODE_RIGHTS, code(() -> WebObjects.deleteSamples(ctx, METER, "Value", "2026-01-01T00:15:00", null, null)));
         env.deletable.add(METER);
-        WebObjects.deleteSamples(ctx, METER, "Value", "2026-01-01T00:15:00", null, null);
+        WebEdit.Reply noReason = WebObjects.deleteSamples(ctx, METER, "Value", "2026-01-01T00:15:00", null, null);
+        assertEquals("R11: deleting values of a data row needs a reason", 400, noReason.status);
+        assertEquals(3, env.count(METER, "Value"));
+        WebObjects.deleteSamples(ctx, METER, "Value", "2026-01-01T00:15:00", null, null, false, "Wrong value");
         assertEquals(2, env.count(METER, "Value"));
-        WebObjects.deleteSamples(ctx, METER, "Value", null, "2026-01-01T00:00:00", "2026-01-01T01:00:00");
+        WebObjects.deleteSamples(ctx, METER, "Value", null, "2026-01-01T00:00:00", "2026-01-01T01:00:00", false, "Test data");
         assertEquals(0, env.count(METER, "Value"));
     }
 

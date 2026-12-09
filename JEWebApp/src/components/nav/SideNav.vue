@@ -2,7 +2,7 @@
 <script setup lang="ts">
 import { computed, onMounted, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { useRoute } from 'vue-router'
+import { useRoute, useRouter } from 'vue-router'
 import { hasModules } from '../../api/navigation'
 import { catalog, entryRoute, favouriteEntries } from '../../nav/catalog'
 import { adminPages, menuGroups, openGroupOfRoute, singleModules, type GroupId, type MenuModule } from '../../nav/menu'
@@ -25,6 +25,7 @@ const { t, locale } = useI18n()
 const nav = useNavigationStore()
 const prefs = useNavPrefsStore()
 const route = useRoute()
+const router = useRouter()
 const admin = useAdminStore()
 
 /* the analyses page offers "Neue Analyse" when a directory allows it: then the entry is shown without analyses too */
@@ -34,7 +35,12 @@ onMounted(() => {
   void admin.load()
 })
 
-const groups = computed(() => menuGroups(nav.modules))
+/* R11: with the pages shown to everyone ("Korrekturen"), when the app has their route */
+const groups = computed(() =>
+  menuGroups(nav.modules, true)
+    .map((g) => ({ ...g, modules: g.modules.filter((m) => !m.page || !!router?.hasRoute(m.route)) }))
+    .filter((g) => g.modules.length),
+)
 const singles = computed(() => singleModules(nav.modules))
 const admins = computed(() => adminPages(admin.visible, admin.sysAdmin))
 
@@ -135,7 +141,8 @@ const tip = (text: string) => (props.rail ? text : undefined)
           <li v-for="m in g.modules" :key="m.key">
             <RouterLink :to="{ name: m.route }" class="module-item" @click="emit('navigate')">
               <span class="label">{{ label(m) }}</span>
-              <span v-if="m.key === 'alarms' || m.open > 0" class="module-count" :class="{ 'is-alert': m.open > 0 }" :title="openText(m)">
+              <template v-if="m.page" />
+              <span v-else-if="m.key === 'alarms' || m.open > 0" class="module-count" :class="{ 'is-alert': m.open > 0 }" :title="openText(m)">
                 <span aria-hidden="true">{{ m.open }}</span>
                 <span class="visually-hidden">{{ openText(m) }}</span>
               </span>

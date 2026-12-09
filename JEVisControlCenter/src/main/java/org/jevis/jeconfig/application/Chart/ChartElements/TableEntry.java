@@ -41,6 +41,8 @@ public class TableEntry {
     private final SimpleStringProperty enpi = new SimpleStringProperty(this, "enpi", "-");
     private final SimpleStringProperty sum = new SimpleStringProperty(this, "sum", "-");
     private final SimpleStringProperty note = new SimpleStringProperty(this, "note", "");
+    /** R11: tooltip text when the shown value was corrected, empty otherwise */
+    private final SimpleStringProperty correction = new SimpleStringProperty(this, "correction", "");
     private final SimpleStringProperty period = new SimpleStringProperty(this, "period", "-");
     private final SimpleStringProperty xValue = new SimpleStringProperty(this, "xValue", "-");
     private final SimpleStringProperty yValue = new SimpleStringProperty(this, "yValue", "-");
@@ -93,6 +95,18 @@ public class TableEntry {
 
     public void setNote(String note) {
         this.note.set(note);
+    }
+
+    public String getCorrection() {
+        return correction.get();
+    }
+
+    public void setCorrection(String correction) {
+        this.correction.set(correction == null ? "" : correction);
+    }
+
+    public SimpleStringProperty correctionProperty() {
+        return correction;
     }
 
     public SimpleStringProperty noteProperty() {

@@ -246,9 +246,13 @@ describe('reading review view', () => {
   it('ignores a value and shows the result', async () => {
     const { wrapper: w, post } = await mountView('/readings?view=review')
     await byLabel(w, 'Wert von „Lager Strom“ vom 01.10.2026 ignorieren')!.trigger('click')
+    /* R11: the comment is the required reason */
+    expect(lastDialog(w).find('label').text()).toContain('Grund der Korrektur')
+    expect(button(lastDialog(w), 'Ignorieren')!.attributes('disabled')).toBeDefined()
+    await lastDialog(w).find('textarea').setValue('Wert doppelt erfasst')
     await button(lastDialog(w), 'Ignorieren')!.trigger('click')
     await flushPromises()
-    expect(post).toHaveBeenCalledWith('/web/readings/review/5201?lang=de', { timestamp: '2026-10-01T00:00:00.000+02:00', action: 'IGNORE', comment: null, value: 50 })
+    expect(post).toHaveBeenCalledWith('/web/readings/review/5201?lang=de', { timestamp: '2026-10-01T00:00:00.000+02:00', action: 'IGNORE', comment: 'Wert doppelt erfasst', value: 50 })
     expect(w.find('.rd-review .rd-message').text()).toBe('Wert von „Lager Strom“ ignoriert: 50,0 kWh am 01.10.2026 wurde entfernt und als Notiz festgehalten.')
   })
 
@@ -271,9 +275,12 @@ describe('reading review view', () => {
     expect(panel.find('.rd-expected-warn').exists()).toBe(false)
     const before = reviewCalls(get)
     expect(sp(button(w, 'Korrektur speichern')!.text())).toBe('Korrektur speichern')
+    /* R11: a correction overwrites the value: "Grund der Korrektur" is required */
+    expect(button(w, 'Korrektur speichern')!.attributes('disabled')).toBeDefined()
+    await panel.find('.corr-reason textarea').setValue('Ablesefehler')
     await panel.find('form').trigger('submit')
     await flushPromises()
-    expect(post).toHaveBeenCalledWith('/web/readings/5101?lang=de', { timestamp: '2026-10-01T00:00:00.000+02:00', value: 12300.5, note: null, confirm: true })
+    expect(post).toHaveBeenCalledWith('/web/readings/5101?lang=de', { timestamp: '2026-10-01T00:00:00.000+02:00', value: 12300.5, note: null, confirm: true, reason: 'Ablesefehler', source: 'web:review' })
     expect(w.find('.rd-panel-backdrop').exists()).toBe(false)
     expect(w.find('.rd-review .rd-message').text()).toBe('Wert von „Hauptzähler Strom“ korrigiert: 12.300,5 kWh am 01.10.2026.')
     expect(reviewCalls(get)).toBe(before + 1)

@@ -14,6 +14,8 @@ package org.jevis.jeconfig.application.Chart.ChartPluginElements;
 import org.jevis.jeconfig.application.navigation.PluginSidebar;
 import org.jevis.jeconfig.application.ui.Confirm;
 import org.jevis.jeconfig.application.ui.SucDialog;
+import org.jevis.jeconfig.application.correction.Corrections;
+import org.jevis.jeapi.ws.CorrectionContext;
 import javafx.scene.control.TextField;
 import de.gsi.chart.Chart;
 import de.gsi.chart.XYChart;
@@ -120,6 +122,7 @@ public class DataPointNoteDialog extends AbstractDataFormattingPlugin {
 
         table.getItems().forEach(tableSample -> {
             if (tableSample.isSelected()) {
+                final String[] previousUserValue = {""};
                 try {
                     JEVisSample jevisSample = tableSample.getJEVisSample();
                     timeStampLabel.setText(I18n.getInstance().getString("alarms.table.captions.timestamp") + ": "
@@ -130,6 +133,7 @@ public class DataPointNoteDialog extends AbstractDataFormattingPlugin {
                     if (userValueForTimeStampAsDouble != null) {
                         String userValueForTimeStamp = nf.format(userValueForTimeStampAsDouble);
                         value.setText(userValueForTimeStamp);
+                        previousUserValue[0] = userValueForTimeStamp;
                     }
 
                 } catch (Exception ex) {
@@ -138,9 +142,17 @@ public class DataPointNoteDialog extends AbstractDataFormattingPlugin {
 
                 dialog.showAndWait().ifPresent(response -> {
                     if (response.getButtonData().getTypeCode().equals(ButtonType.OK.getButtonData().getTypeCode())) {
+                        /* R11: a "Benutzerwert" replaces the measured value and needs a reason; "Abbrechen" saves nothing */
+                        Optional<String> reason = Corrections.askIfNeeded(!value.getText().equals(previousUserValue[0]), userValueWhat(att));
+                        if (!reason.isPresent()) return;
                         Task task = new Task() {
                             @Override
                             protected Object call() throws Exception {
+                                Corrections.run(reason.get(), () -> saveTableEntry());
+                                return null;
+                            }
+
+                            private void saveTableEntry() {
                                 try {
                                     if (value.getText().length() > 0) {
                                         saveUserEntry(att, tableSample.getJEVisSample(), validator.validate(value.getText(), I18n.getInstance().getLocale()));
@@ -150,7 +162,6 @@ public class DataPointNoteDialog extends AbstractDataFormattingPlugin {
                                 } catch (Exception ex) {
                                     logger.error("Error while creating user value samples", ex);
                                 }
-                                return null;
                             }
                         };
 
@@ -206,11 +217,14 @@ public class DataPointNoteDialog extends AbstractDataFormattingPlugin {
 
         dialog.showAndWait().ifPresent(response -> {
             if (response.getButtonData().getTypeCode().equals(ButtonType.OK.getButtonData().getTypeCode())) {
+                /* R11: "Benutzerwerte" replace the measured values and need a reason; "Abbrechen" saves nothing */
+                Optional<String> reason = Corrections.askIfNeeded(true, userValueWhat(att));
+                if (!reason.isPresent()) return;
 
                 Task task = new Task() {
                     @Override
                     protected Object call() throws Exception {
-                        att.getSamples(minMax[0], minMax[1]).forEach(jeVisSample -> {
+                        Corrections.run(reason.get(), () -> att.getSamples(minMax[0], minMax[1]).forEach(jeVisSample -> {
                             try {
                                 if (value.getText().length() > 0) {
                                     saveUserEntry(att, jeVisSample, validator.validate(value.getText(), I18n.getInstance().getLocale()));
@@ -220,7 +234,7 @@ public class DataPointNoteDialog extends AbstractDataFormattingPlugin {
                             } catch (Exception ex) {
                                 logger.error("Error while creating user value samples", ex);
                             }
-                        });
+                        }));
                         return null;
                     }
                 };
@@ -465,10 +479,24 @@ public class DataPointNoteDialog extends AbstractDataFormattingPlugin {
             }
 
             NoteDialog nd = new NoteDialog(nf, map);
+            Map<String, String> previousUserValues = new HashMap<>();
+            map.forEach((title, rowNote) -> previousUserValues.put(title, rowNote.getUserValue() == null ? "" : rowNote.getUserValue()));
 
             nd.showAndWait().ifPresent(response -> {
                 if (response.getButtonData().getTypeCode().equals(ButtonType.OK.getButtonData().getTypeCode())) {
-                    if (saveUserEntries(nd.getNoteMap())) {
+                    /* R11: a changed "Benutzerwert" replaces the measured value and needs a reason; "Abbrechen" saves nothing */
+                    boolean userValueChanged = nd.getNoteMap().entrySet().stream().anyMatch(entry -> entry.getValue().getChanged()
+                            && !Objects.equals(previousUserValues.getOrDefault(entry.getKey(), ""),
+                            entry.getValue().getUserValue() == null ? "" : entry.getValue().getUserValue()));
+                    Optional<String> reason = Corrections.askIfNeeded(userValueChanged, null);
+                    if (!reason.isPresent()) return;
+                    boolean saved = false;
+                    try {
+                        saved = CorrectionContext.call(reason.get(), CorrectionContext.SOURCE_CC, () -> saveUserEntries(nd.getNoteMap()));
+                    } catch (Exception ex) {
+                        logger.error("Could not save the user entries", ex);
+                    }
+                    if (saved) {
                         Platform.runLater(() -> {
                             if (Confirm.ask(PluginSidebar.text("plugin.graph.reload.question", "Analyse neu laden?", "Reload the analysis?"),
                                     PluginSidebar.text("plugin.graph.reload.consequence", "Die eingetragenen Werte erscheinen erst nach dem Neuladen.",
@@ -863,6 +891,18 @@ public class DataPointNoteDialog extends AbstractDataFormattingPlugin {
             }
         }
         return savedValues;
+    }
+
+    /** description of the reason dialog for a "Benutzerwert" */
+    private static String userValueWhat(JEVisAttribute att) {
+        String name = "";
+        try {
+            name = att.getObject().getName();
+        } catch (Exception ignored) {
+        }
+        return String.format(PluginSidebar.text("correction.reason.uservalue",
+                "Der Benutzerwert ersetzt den gemessenen Wert von „%s“. Der Grund bleibt im Änderungsverlauf erhalten.",
+                "The user value replaces the measured value of \"%s\". The reason is kept in the change history."), name);
     }
 
     private void warningNotAllowed() {

@@ -35,6 +35,7 @@ import org.jevis.commons.ws.sql.CachedAccessControl;
 import org.jevis.commons.ws.sql.Config;
 import org.jevis.commons.ws.sql.JEVisUserSQL;
 import org.jevis.commons.ws.sql.SQLDataSource;
+import org.jevis.commons.ws.sql.SampleHistory;
 import org.jevis.commons.ws.sql.UserRightManagerForWS;
 import org.joda.time.DateTime;
 import org.joda.time.DateTimeZone;
@@ -298,6 +299,27 @@ final class WebEdit {
         void delete(long id, String attribute, DateTime from, DateTime to) throws Exception;
 
         /**
+         * R11: reason and source recorded with the corrections of the following writes and deletes
+         * (docs/CORRECTIONS.md); tests ignore it.
+         */
+        default void correction(String reason, String source) {
+        }
+
+        /**
+         * R11: leaves the following writes and deletes out of the correction history (undo of a failed request).
+         */
+        default void historySuppressed(boolean suppressed) {
+        }
+
+        /**
+         * R11: whether overwriting or deleting "Value" samples of the row is recorded (raw data row, not a calculation
+         * output); default: by class only.
+         */
+        default boolean correctionsRecorded(JsonObject row, String attribute) {
+            return row != null && SampleHistory.appliesTo(row.getJevisClass(), attribute, classes().classMap());
+        }
+
+        /**
          * Creates an object below the parent (owners are copied from the parent).
          */
         JsonObject createObject(String name, String jevisClass, long parent) throws Exception;
@@ -449,6 +471,21 @@ final class WebEdit {
             }
 
             @Override
+            public void correction(String reason, String source) {
+                ds.setCorrection(reason, source);
+            }
+
+            @Override
+            public void historySuppressed(boolean suppressed) {
+                ds.setHistorySuppressed(suppressed);
+            }
+
+            @Override
+            public boolean correctionsRecorded(JsonObject row, String attribute) {
+                return row != null && ds.historyApplies(row.getId(), attribute);
+            }
+
+            @Override
             public JsonObject createObject(String name, String jevisClass, long parent) throws Exception {
                 JsonObject request = new JsonObject();
                 request.setName(name);
@@ -592,6 +629,9 @@ final class WebEdit {
     /**
      * The answer of a write endpoint: status and body (text for errors, else JSON).
      */
+    /** R11: error code of {@link Reply#reasonRequired()} */
+    static final String REASON_REQUIRED = "reasonRequired";
+
     static final class Reply {
         final int status;
         final Object body;
@@ -623,6 +663,15 @@ final class WebEdit {
 
         static Reply notFound(String message) {
             return new Reply(404, message);
+        }
+
+        /**
+         * R11: {@code 400 {"error": "reasonRequired"}}, an existing value would be changed or deleted without reason
+         */
+        static Reply reasonRequired() {
+            Map<String, Object> body = new LinkedHashMap<>();
+            body.put("error", REASON_REQUIRED);
+            return new Reply(400, body);
         }
 
         /**
@@ -740,6 +789,25 @@ final class WebEdit {
      * @return the text of the field, null if missing or null
      * @throws Stop {@code 400} if it is not a text
      */
+    /**
+     * R11: the reason of a correction from the field ({@code reason} unless named otherwise)
+     *
+     * @return the trimmed reason (cut to 1000 characters), null if missing or blank
+     * @throws Stop {@code 400} if not a text
+     */
+    static String reason(JsonNode body, String field) throws Stop {
+        return SampleHistory.reason(text(body, field));
+    }
+
+    /**
+     * R11: the source of a web write that may be named by the client (only {@code web:review} instead of the default)
+     */
+    static String source(JsonNode body, String fallback) {
+        JsonNode node = body != null ? body.get("source") : null;
+        String given = node != null && node.isTextual() ? node.asText().trim() : null;
+        return SampleHistory.SOURCE_REVIEW.equals(given) ? SampleHistory.SOURCE_REVIEW : fallback;
+    }
+
     static String text(JsonNode body, String field) throws Stop {
         JsonNode node = body.get(field);
         if (node == null || node.isNull()) return null;

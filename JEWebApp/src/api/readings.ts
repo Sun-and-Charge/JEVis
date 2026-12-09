@@ -139,6 +139,10 @@ export interface NewReading {
   confirm: boolean
   /** R05: the row of one of the meter's read registers (default: the main register) */
   row?: number
+  /** R11: why an existing reading is overwritten (required then, max. 1000) */
+  reason?: string
+  /** R11: "web:review" when the review's "Korrigieren" opened the panel (else recorded as "web:entry") */
+  source?: string
 }
 
 /** 201 answer (the confirmed warnings); a 409 body has the same fields with the warnings to confirm. */

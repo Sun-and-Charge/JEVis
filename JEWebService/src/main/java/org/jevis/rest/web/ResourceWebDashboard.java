@@ -88,7 +88,9 @@ public class ResourceWebDashboard {
             if (dashboard == null) return notFound("Dashboard not found");
             DashboardDefinition definition = new DashboardReader().read(dashboard);
             DashboardResult result = new DashboardEvaluator(ds).evaluate(dashboard, definition, request);
-            return json(dataJson(result));
+            Map<String, Object> data = dataJson(result);
+            addCorrected(sql, definition, result, data);
+            return json(data);
         } catch (AuthenticationException ex) {
             return Response.status(Response.Status.UNAUTHORIZED).entity(ex.getMessage()).build();
         } catch (IllegalArgumentException ex) {
@@ -391,6 +393,46 @@ public class ResourceWebDashboard {
         dashboardResult.getWidgets().forEach((uuid, widget) -> widgets.put(uuid, widgetDataJson(widget)));
         result.put("widgets", widgets);
         return result;
+    }
+
+    /**
+     * R11: {@code corrected: [ms]} of the series rows of chart widgets (raw rows and the raw rows of clean data)
+     */
+    @SuppressWarnings("unchecked")
+    static void addCorrected(SQLDataSource sql, DashboardDefinition definition, DashboardResult result,
+                             Map<String, Object> data) {
+        try {
+            ResourceWebCorrections.Markers markers = new ResourceWebCorrections.Markers(sql);
+            Map<String, Object> widgets = (Map<String, Object>) data.get("widgets");
+            if (widgets == null || definition.getWidgets() == null) return;
+            for (org.jevis.commons.dashboard.WidgetDefinition widget : definition.getWidgets()) {
+                DashboardResult.WidgetResult widgetResult = result.getWidgets().get(String.valueOf(widget.getUuid()));
+                Object json = widgets.get(String.valueOf(widget.getUuid()));
+                if (widgetResult == null || widgetResult.getKind() != DashboardResult.WidgetResult.Kind.SERIES
+                        || !(json instanceof Map) || widget.getRows() == null) continue;
+                if (widgetResult.getFrom() == null || widgetResult.getTo() == null) continue;
+                Map<String, Long> objects = new HashMap<>();
+                for (org.jevis.commons.chart.RowDefinition row : widget.getRows()) {
+                    if (row.getKey() != null) objects.put(row.getKey(), row.getObjectId());
+                }
+                Map<String, RowResult> rowResults = new HashMap<>();
+                for (RowResult row : widgetResult.getRows()) rowResults.put(row.getKey(), row);
+                Object rows = ((Map<String, Object>) json).get("rows");
+                if (!(rows instanceof List)) continue;
+                for (Object r : (List<Object>) rows) {
+                    if (!(r instanceof Map)) continue;
+                    Map<String, Object> rowJson = (Map<String, Object>) r;
+                    Long objectId = objects.get(String.valueOf(rowJson.get("key")));
+                    if (objectId == null) continue;
+                    List<Long> corrected = markers.corrected(objectId,
+                            ResourceWebCorrections.millis(rowResults.get(String.valueOf(rowJson.get("key")))),
+                            widgetResult.getFrom().getMillis(), widgetResult.getTo().getMillis());
+                    if (!corrected.isEmpty()) rowJson.put("corrected", corrected);
+                }
+            }
+        } catch (Exception e) {
+            logger.warn("Could not mark the corrected values of the dashboard", e);
+        }
     }
 
     private static Map<String, Object> widgetDataJson(DashboardResult.WidgetResult widget) {

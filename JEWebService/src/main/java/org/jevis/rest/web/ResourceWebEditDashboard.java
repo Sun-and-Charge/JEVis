@@ -750,6 +750,8 @@ public class ResourceWebEditDashboard {
             entry.set("timestamp", timestamp != null && !timestamp.isNull() ? timestamp
                     : MAPPER.getNodeFactory().textNode(now.withZone(zone).toString()));
             if (json.has("confirm")) entry.set("confirm", json.get("confirm"));
+            /* R11: overwriting an existing value needs a reason */
+            if (json.has("reason")) entry.set("reason", json.get("reason"));
             WebEdit.Reply reply = ResourceWebEditValues.enter(store, row.getObjectId(), MAPPER.writeValueAsString(entry),
                     language, now);
             if (reply.status != 201) return reply;

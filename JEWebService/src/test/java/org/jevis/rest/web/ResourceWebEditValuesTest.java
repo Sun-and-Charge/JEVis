@@ -27,6 +27,7 @@ import org.junit.Test;
 
 import java.time.LocalTime;
 import java.util.Arrays;
+import java.util.Map;
 
 import static org.jevis.rest.web.FakeEditStore.ZONE;
 import static org.jevis.rest.web.FakeEditStore.obj;
@@ -270,7 +271,13 @@ public class ResourceWebEditValuesTest {
         assertEquals(ResourceWebEditValues.text(ResourceWebEditValues.KEY_EXISTS, "en") + " 1000", warnings.get(0).asText());
         assertEquals("import", store.at(20, "Value", D10).getNote());
 
-        assertEquals(201, WebEdit.call(store, s -> ResourceWebEditValues.enter(s, 20, body("2026-11-10", "1000", true), "en", NOW)).status);
+        assertTrue("R11: the warning asks for a reason", FakeEditStore.json(reply).get("reasonRequired").asBoolean());
+        WebEdit.Reply noReason = WebEdit.call(store, s -> ResourceWebEditValues.enter(s, 20, body("2026-11-10", "1000", true), "en", NOW));
+        assertEquals(400, noReason.status);
+        assertEquals("reasonRequired", ((Map<?, ?>) noReason.body).get("error"));
+        assertEquals("import", store.at(20, "Value", D10).getNote());
+        String withReason = body("2026-11-10", "1000", true).replaceFirst("}$", ",\"reason\":\"Typo in the reading\"}");
+        assertEquals(201, WebEdit.call(store, s -> ResourceWebEditValues.enter(s, 20, withReason, "en", NOW)).status);
         assertTrue(store.at(20, "Value", D10).getNote().startsWith(ResourceWebEditValues.manualText("en")));
     }
 
@@ -297,24 +304,27 @@ public class ResourceWebEditValuesTest {
         store.sample(20, "Value", D11, "1010", "Entry of values 2026-11-11T09:00:00.000+01:00");
         store.sample(20, "Value", D11.plusDays(1), "1015", "Manuelle Dateneingabe 2026-11-12T09:00:00.000+01:00");
         String ts = WebEdit.iso(D11.getMillis(), ZONE);
-        assertEquals(403, WebEdit.call(store, s -> ResourceWebEditValues.deleteValue(s, 20, ts)).status);
+        assertEquals(403, WebEdit.call(store, s -> ResourceWebEditValues.deleteValue(s, 20, ts, "Typo")).status);
         store.write.add(20L);
-        assertEquals("write right is not enough", 403, WebEdit.call(store, s -> ResourceWebEditValues.deleteValue(s, 20, ts)).status);
+        assertEquals("write right is not enough", 403, WebEdit.call(store, s -> ResourceWebEditValues.deleteValue(s, 20, ts, "Typo")).status);
         store.delete.add(20L);
         store.write.add(26L);
         store.dependents.add(26L);
         store.sample(26, "Value", D11, "2", null);
 
-        assertEquals(403, WebEdit.call(store, s -> ResourceWebEditValues.deleteValue(s, 20, WebEdit.iso(D10.getMillis(), ZONE))).status);
-        assertEquals(404, WebEdit.call(store, s -> ResourceWebEditValues.deleteValue(s, 20, "2026-11-01T00:00:00")).status);
-        assertEquals(400, WebEdit.call(store, s -> ResourceWebEditValues.deleteValue(s, 20, null)).status);
+        assertEquals(403, WebEdit.call(store, s -> ResourceWebEditValues.deleteValue(s, 20, WebEdit.iso(D10.getMillis(), ZONE), "Typo")).status);
+        assertEquals(404, WebEdit.call(store, s -> ResourceWebEditValues.deleteValue(s, 20, "2026-11-01T00:00:00", "Typo")).status);
+        assertEquals(400, WebEdit.call(store, s -> ResourceWebEditValues.deleteValue(s, 20, null, "Typo")).status);
         assertEquals(1000 + "", store.at(20, "Value", D10).getValue());
 
-        assertEquals(204, WebEdit.call(store, s -> ResourceWebEditValues.deleteValue(s, 20, ts)).status);
+        WebEdit.Reply noReason = WebEdit.call(store, s -> ResourceWebEditValues.deleteValue(s, 20, ts, "  "));
+        assertEquals("R11: a delete needs a reason", 400, noReason.status);
+        assertEquals("reasonRequired", ((Map<?, ?>) noReason.body).get("error"));
+        assertEquals(204, WebEdit.call(store, s -> ResourceWebEditValues.deleteValue(s, 20, ts, "Typo")).status);
         assertNull(store.at(20, "Value", D11));
         assertEquals("DELETE_SAMPLE 20:Value|" + D11 + " -> " + D11 + "|web:manual-value-delete", store.logs.get(0));
         assertEquals(0, store.count(26, "Value"));
-        assertEquals(204, WebEdit.call(store, s -> ResourceWebEditValues.deleteValue(s, 20, "2026-11-12")).status);
+        assertEquals(204, WebEdit.call(store, s -> ResourceWebEditValues.deleteValue(s, 20, "2026-11-12", "Typo")).status);
     }
 
     @Test

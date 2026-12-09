@@ -36,6 +36,9 @@ import {
 import { dataSourceErrorText, errorCode } from '../admin/datasources'
 import { nodeName, timeZones, tsText } from '../admin/objects'
 import { useBusy } from '../edit/edit'
+import { HttpError } from '../api/http'
+import { importApplyExtras, importRowWarnings, reasonOk } from '../corrections/corrections'
+import CorrectionReason from '../components/corrections/CorrectionReason.vue'
 import ObjectPickerDialog from '../components/objects/ObjectPickerDialog.vue'
 import { useAdminStore } from '../stores/admin'
 import { useAuthStore } from '../stores/auth'
@@ -44,6 +47,7 @@ import '../styles/edit.css'
 import '../styles/isoEdit.css'
 import '../styles/admin.css'
 import '../styles/objects.css'
+import '../styles/corrections.css'
 
 /*
  * "Verwaltung → CSV-Import" (E10.4): a CSV or XLSX file is uploaded once and parsed by the server; the wizard then
@@ -51,7 +55,8 @@ import '../styles/objects.css'
  * with the raw first rows, read anew by the server (POST import/parse) when a setting changes), 3 Spalten (Zeitstempel, Datum, Uhrzeit, Wert → Datenreihe or Ignorieren, with the
  * format), 4 Vorschau (per row values, period, conflicts and errors; "Vorhandene Werte behalten" or "Überschreiben";
  * "Abhängige Datenreihen neu berechnen") and 5 Ergebnis. `?row=<id>` (from a data row's form) preselects the row of
- * the first value column.
+ * the first value column. R11: the preview lists the plausibility warnings per row (count and the first five); with
+ * warnings the import needs the box "Warnungen geprüft", and overwritten conflicts need "Grund der Korrektur".
  */
 
 const { t, n, locale } = useI18n()
@@ -73,6 +78,10 @@ const previewKey = ref<string | null>(null)
 const conflict = ref<'keep' | 'overwrite'>('keep')
 const recalculate = ref(false)
 const note = ref('')
+/* R11: warnings checked, reason of overwritten conflicts, warnings the import answered (409) */
+const warningsChecked = ref(false)
+const importReason = ref('')
+const applyWarnings = ref<string[]>([])
 const result = shallowRef<ImportResult | null>(null)
 const problem = ref<string | null>(null)
 const error = ref<string | null>(null)
@@ -260,6 +269,8 @@ async function toPreview() {
       const answer = await previewImport(auth.http, r.request)
       preview.value = { ...answer, rows: Array.isArray(answer?.rows) ? answer.rows : [], errors: Array.isArray(answer?.errors) ? answer.errors : [] }
       previewKey.value = settingsKey.value
+      warningsChecked.value = false
+      applyWarnings.value = []
       await go('preview')
     } catch (e) {
       failed(e)
@@ -270,6 +281,12 @@ async function toPreview() {
 const allowedRows = computed(() => (preview.value?.rows ?? []).filter((r) => r.allowed))
 const totalValues = computed(() => allowedRows.value.reduce((s, r) => s + (Number(r.values) || 0), 0))
 const totalConflicts = computed(() => allowedRows.value.reduce((s, r) => s + (Number(r.conflicts) || 0), 0))
+/* R11 */
+const rowWarnings = (r: Parameters<typeof importRowWarnings>[0]) => importRowWarnings(r)
+const totalWarnings = computed(() => allowedRows.value.reduce((s, r) => s + rowWarnings(r).count, 0) + applyWarnings.value.length)
+const reasonNeeded = computed(() => conflict.value === 'overwrite' && totalConflicts.value > 0)
+const applyBlocked = computed(() => (totalWarnings.value > 0 && !warningsChecked.value) || (reasonNeeded.value && !reasonOk(importReason.value)))
+
 const headerOf = (column: number) => {
   const c = columns.value.find((x) => x.index === column)
   return c ? columnName(c, t) : t('csvImport.columnN', { n: column + 1 })
@@ -280,13 +297,37 @@ async function doImport() {
   const r = request.value
   if (!r || 'problem' in r || previewKey.value !== settingsKey.value) return
   error.value = null
-  const body: ImportRequest = r.request
+  problem.value = null
+  const extras = importApplyExtras({
+    conflict: conflict.value,
+    conflicts: totalConflicts.value,
+    warnings: totalWarnings.value,
+    confirmed: warningsChecked.value,
+    reason: importReason.value,
+  })
+  if ('problem' in extras) {
+    problem.value = t(extras.problem, { max: 1000 })
+    return
+  }
+  const body: ImportRequest = { ...r.request, ...extras.extras }
   await run(async () => {
     try {
       const answer = await runImport(auth.http, body)
       result.value = { ...answer, rows: Array.isArray(answer?.rows) ? answer.rows : [] }
       await go('result')
     } catch (e) {
+      /* R11: the import found warnings the preview did not list: show them, they must be confirmed */
+      const warned = e instanceof HttpError && e.status === 409 ? e.json<{ warnings?: unknown }>()?.warnings : null
+      if (Array.isArray(warned)) {
+        /* per target row `{column, target, count, first: [{timestamp, value, text}]}` */
+        applyWarnings.value = warned.flatMap((w) =>
+          typeof w === 'string' ? [w] : w && typeof w === 'object' ? importRowWarnings(w as Record<string, unknown>).first.map((x) => x.text) : [],
+        ).filter((w) => !!w)
+        if (!applyWarnings.value.length) applyWarnings.value = [t('entry.warningUnknown')]
+        warningsChecked.value = false
+        problem.value = t('corrections.import.confirmMissing')
+        return
+      }
       failed(e)
     }
   })
@@ -303,6 +344,9 @@ function again() {
   conflict.value = 'keep'
   recalculate.value = false
   note.value = ''
+  warningsChecked.value = false
+  importReason.value = ''
+  applyWarnings.value = []
   expired.value = false
   void go('file')
 }
@@ -492,6 +536,7 @@ const delimiterLabel = (key: string) => t('csvImport.delimiter.' + key)
               <th scope="col">{{ t('csvImport.col.period') }}</th>
               <th scope="col" class="obj-num">{{ t('csvImport.col.conflicts') }}</th>
               <th scope="col" class="obj-num">{{ t('csvImport.col.errors') }}</th>
+              <th scope="col">{{ t('corrections.import.col') }}</th>
               <th scope="col">{{ t('csvImport.col.state') }}</th>
             </tr>
           </thead>
@@ -506,6 +551,18 @@ const delimiterLabel = (key: string) => t('csvImport.delimiter.' + key)
               <td class="obj-recalc-span">{{ r.first ? tsText(r.first, locale) + ' – ' + tsText(r.last, locale) : '–' }}</td>
               <td class="obj-num">{{ n(Number(r.conflicts) || 0) }}</td>
               <td class="obj-num" :class="{ 'iso-field-error': r.errors > 0 }">{{ n(Number(r.errors) || 0) }}</td>
+              <td class="csv-warnings">
+                <template v-if="rowWarnings(r).count">
+                  <strong>{{ t('corrections.import.count', { n: n(rowWarnings(r).count) }, rowWarnings(r).count) }}</strong>
+                  <ul class="corr-import-warnings">
+                    <li v-for="(w, i) in rowWarnings(r).first" :key="i">
+                      <template v-if="w.timestamp">{{ tsText(w.timestamp, locale) }}<template v-if="w.value != null"> · {{ w.value }}</template>: </template>{{ w.text }}
+                    </li>
+                  </ul>
+                  <span v-if="rowWarnings(r).count > rowWarnings(r).first.length" class="muted">{{ t('corrections.import.more', { n: n(rowWarnings(r).count - rowWarnings(r).first.length) }) }}</span>
+                </template>
+                <template v-else>–</template>
+              </td>
               <td>{{ r.allowed ? t('csvImport.willImport') : reasonText(r.reason) }}</td>
             </tr>
           </tbody>
@@ -526,6 +583,16 @@ const delimiterLabel = (key: string) => t('csvImport.delimiter.' + key)
         <label class="adm-check"><input v-model="conflict" type="radio" value="keep" :name="id('conflict')" :disabled="busy" /> {{ t('csvImport.keep') }}</label>
         <label class="adm-check"><input v-model="conflict" type="radio" value="overwrite" :name="id('conflict')" :disabled="busy" /> {{ t('csvImport.overwrite') }}</label>
       </fieldset>
+      <CorrectionReason v-if="reasonNeeded" v-model="importReason" :disabled="busy" />
+      <div v-if="applyWarnings.length" class="alert alert-error csv-apply-warnings" role="alert">
+        <strong>{{ t('entry.warningsTitle') }}</strong>
+        <ul class="corr-import-warnings">
+          <li v-for="(w, i) in applyWarnings.slice(0, 5)" :key="i">{{ w }}</li>
+        </ul>
+      </div>
+      <label v-if="totalWarnings > 0" class="adm-check csv-warnings-checked">
+        <input v-model="warningsChecked" type="checkbox" :disabled="busy" /> {{ t('corrections.import.checked', { n: n(totalWarnings) }) }}
+      </label>
       <label class="adm-check"><input v-model="recalculate" type="checkbox" :disabled="busy" /> {{ t('csvImport.recalculate') }}</label>
       <div class="edit-field">
         <label :for="id('note')">{{ t('csvImport.note') }}</label>
@@ -582,7 +649,7 @@ const delimiterLabel = (key: string) => t('csvImport.delimiter.' + key)
       </template>
       <template v-else-if="step === 'preview'">
         <button type="button" class="edit-btn" :disabled="busy" @click="go('columns')">{{ t('csvImport.back') }}</button>
-        <button type="button" class="btn btn-primary" data-action="import" :disabled="busy || !allowedRows.length || previewKey !== settingsKey" @click="doImport">
+        <button type="button" class="btn btn-primary" data-action="import" :disabled="busy || !allowedRows.length || previewKey !== settingsKey || applyBlocked" @click="doImport">
           {{ busy ? t('csvImport.importing') : t('csvImport.import') }}
         </button>
       </template>

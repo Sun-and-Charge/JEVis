@@ -858,7 +858,9 @@ public class ResourceWebEditRegistersTest {
         assertEquals(1, json.get("warnings").size());
         assertTrue(json.get("warnings").get(0).asText().endsWith(" 7"));
 
-        reply = exchange(store, 12, exchangeBody(900, 0, true));
+        /* R11: the new reading overwrites the value at the exchange time, that needs a reason */
+        assertEquals(400, exchange(store, 12, exchangeBody(900, 0, true)).status);
+        reply = exchange(store, 12, exchangeBody(900, 0, true).replaceFirst("}$", ", \"reason\": \"Wrong reading\"}"));
         assertEquals(201, reply.status);
         assertEquals(2, FakeEditStore.json(reply).get("warnings").size());
         assertEquals("0", store.at(20, "Value", EXCHANGE).getValue());
