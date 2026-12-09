@@ -74,7 +74,7 @@ async function fetchData() {
   const seq = ++dataSeq
   dataState.value = 'loading'
   try {
-    const result = await loadAnalysisData(auth.http, props.id, dataRequest(settings.value, browserTimeZone()))
+    const result = await loadAnalysisData(auth.http, props.id, { ...dataRequest(settings.value, browserTimeZone()), lang: locale.value })
     if (seq !== dataSeq) return
     data.value = result
     dataState.value = 'ready'

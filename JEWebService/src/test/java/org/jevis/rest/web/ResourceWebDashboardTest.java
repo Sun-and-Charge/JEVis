@@ -208,4 +208,41 @@ public class ResourceWebDashboardTest {
         assertNull(ResourceWebNavigation.startDashboard("", readable, id -> null));
         assertNull(ResourceWebNavigation.startDashboard(null, readable, id -> null));
     }
+
+    @Test
+    public void dataJsonMarksEstimatedValues() throws Exception {
+        DashboardResult result = new DashboardResult();
+        result.setFrom(new DateTime(2026, 11, 6, 0, 0, BERLIN));
+        result.setTo(new DateTime(2026, 11, 6, 23, 59, 59, 999, BERLIN));
+
+        DashboardResult.WidgetResult value = new DashboardResult.WidgetResult(DashboardResult.WidgetResult.Kind.VALUE);
+        RowResult v = new RowResult("0-1-Value", RowStatus.OK, null);
+        v.setValue(100.0);
+        v.setSamples(Collections.singletonList(new ChartSample(new DateTime(2026, 11, 6, 0, 0, BERLIN), 100.0, "est(25,split)")));
+        value.getRows().add(v);
+        RowResult unmarked = new RowResult("0-2-Value", RowStatus.OK, null);
+        unmarked.setValue(1.0);
+        unmarked.setSamples(Collections.singletonList(new ChartSample(new DateTime(2026, 11, 6, 0, 0, BERLIN), 1.0, null)));
+        value.getRows().add(unmarked);
+        result.getWidgets().put("7", value);
+
+        DashboardResult.WidgetResult series = new DashboardResult.WidgetResult(DashboardResult.WidgetResult.Kind.SERIES);
+        RowResult s = new RowResult("0-3-Value", RowStatus.OK, null);
+        s.setSamples(Arrays.asList(new ChartSample(new DateTime(1000L, BERLIN), 4.0, "gap(Interpolation)"),
+                new ChartSample(new DateTime(2000L, BERLIN), 4.0, null)));
+        s.setStats(new RowStatistics());
+        series.getRows().add(s);
+        result.getWidgets().put("12", series);
+
+        JsonNode json = MAPPER.readTree(MAPPER.writeValueAsString(ResourceWebDashboard.dataJson(result, "en")));
+        JsonNode mark = json.get("widgets").get("7").get("rows").get(0).get("mark");
+        assertEquals(0.25, mark.get("est").asDouble(), 0);
+        assertEquals("25 % estimated (distributed)", mark.get("text").asText());
+        assertFalse(json.get("widgets").get("7").get("rows").get(1).has("mark"));
+        JsonNode seriesRow = json.get("widgets").get("12").get("rows").get(0);
+        assertEquals(1.0, seriesRow.get("samples").get(0).get(3).get("est").asDouble(), 0);
+        assertEquals("Gap filled (interpolation)", seriesRow.get("samples").get(0).get(3).get("text").asText());
+        assertEquals(3, seriesRow.get("samples").get(1).size());
+        assertEquals(0.5, seriesRow.get("stats").get("est").asDouble(), 0);
+    }
 }

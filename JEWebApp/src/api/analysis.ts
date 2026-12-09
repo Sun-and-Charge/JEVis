@@ -153,12 +153,24 @@ export interface AnalysisDataRequest {
   aggregation: string
   manipulation: string
   timeZone: string
+  /** R12: language of the mark texts (de/en) */
+  lang?: string
 }
 
 export type RowStatus = 'OK' | 'NO_DATA' | 'NO_PERMISSION' | 'ERROR'
 
-/** [epoch milliseconds, value (number or text), note] */
-export type Sample = [number, number | string | null, string | null]
+/**
+ * R12: mark of an estimated or otherwise marked value, built by the server from the note (the app never parses note
+ * tokens). `est` 0–1: share of the value that is estimated; `text` in the request language.
+ */
+export interface ValueMark {
+  est: number
+  kinds: string[]
+  text: string
+}
+
+/** [epoch milliseconds, value (number or text), note, R12: mark (only for marked values)] */
+export type Sample = [number, number | string | null, string | null, ValueMark?]
 
 export interface RowStats {
   min: number | null
@@ -167,6 +179,8 @@ export interface RowStats {
   /** only for quantities */
   sum: number | null
   count: number
+  /** R12: value-weighted estimated share of the shown values (0–1), missing when 0 */
+  est?: number
 }
 
 /** A note of a data row within the time frame (W4.4); tags are tag ids. */

@@ -184,7 +184,7 @@ describe('register views (mocked API)', () => {
     await wrapper.find('tbody tr.mod-row .mod-toggle').trigger('click')
     await flushPromises()
     const detail = wrapper.find('tr.mod-detail')
-    expect(get).toHaveBeenCalledWith('/web/registers/objects/1/history?limit=12')
+    expect(get).toHaveBeenCalledWith('/web/registers/objects/1/history?limit=12&lang=de')
     const text = words(detail)
     expect(text).toContain('Datenpunkt Data 1')
     expect(text).toContain('Seriennummer A-123')
@@ -251,7 +251,7 @@ describe('register views (mocked API)', () => {
 
     await wrapper.find('tbody tr.mod-row .mod-toggle').trigger('click')
     await flushPromises()
-    expect(get).toHaveBeenCalledWith('/web/registers/objects/1/history?limit=12')
+    expect(get).toHaveBeenCalledWith('/web/registers/objects/1/history?limit=12&lang=de')
     expect(sp(wrapper.find('.reg-history').text())).toContain('Oktober 2026')
     expect(wrapper.find('.reg-qr').exists()).toBe(false)
     wrapper.unmount()

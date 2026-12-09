@@ -42,6 +42,7 @@ import org.jevis.report3.data.report.ReportProperty;
 import org.jevis.report3.data.report.intervals.IntervalCalculator;
 import org.jevis.report3.data.report.intervals.ReportInterval;
 import org.jevis.report3.process.LastSampleGenerator;
+import org.jevis.report3.process.ReportMarks;
 import org.jevis.report3.process.ProcessHelper;
 import org.joda.time.DateTime;
 import org.joda.time.Period;
@@ -310,15 +311,22 @@ public class ReportLinkProperty implements ReportData {
                                             isQuantity = qu.isQuantityIfCleanData(attribute, isQuantity);
 
                                             double sum = 0d;
+                                            /* R12: the marks of the summed values go to the sum (est(p,kinds)) */
+                                            List<Double> partValues = new ArrayList<>();
+                                            List<String> partNotes = new ArrayList<>();
                                             for (JEVisSample jeVisSample : samples) {
                                                 sum += jeVisSample.getValueAsDouble();
+                                                partValues.add(jeVisSample.getValueAsDouble());
+                                                partNotes.add(jeVisSample.getNote());
                                             }
 
                                             if (!isQuantity && !samples.isEmpty()) {
                                                 sum = sum / samples.size();
                                             }
 
-                                            JEVisSample resultSum = new VirtualSample(interval.getStart(), sum, unit, ds, attribute);
+                                            VirtualSample resultSum = new VirtualSample(interval.getStart(), sum, unit, ds, attribute);
+                                            String combinedNote = ReportMarks.combinedNote(partValues, partNotes);
+                                            if (combinedNote != null) resultSum.setNote(combinedNote);
                                             samples.clear();
                                             samples.add(resultSum);
                                         } else {

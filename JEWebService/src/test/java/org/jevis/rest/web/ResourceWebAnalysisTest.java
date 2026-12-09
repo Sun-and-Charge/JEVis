@@ -164,4 +164,49 @@ public class ResourceWebAnalysisTest {
         assertEquals(5.0, pieRow.get("pieValue").asDouble(), 0);
         assertEquals(0, pieRow.get("samples").size());
     }
+
+    @Test
+    public void estimatedValuesGetAMarkAndTheStatsTheirShare() throws Exception {
+        AnalysisResult result = new AnalysisResult();
+        DateTimeZone zone = DateTimeZone.forID("Europe/Berlin");
+        ChartResult chart = new ChartResult(0);
+        RowResult row = new RowResult("0-1-Value", RowStatus.OK, null);
+        row.setSamples(Arrays.asList(new ChartSample(new DateTime(1000L, zone), 10.0, "split(40)"),
+                new ChartSample(new DateTime(2000L, zone), 30.0, null),
+                new ChartSample(new DateTime(3000L, zone), 20.0, "Aggregation(PT15M/P1D,96),est(50,gap)")));
+        RowStatistics stats = new RowStatistics();
+        stats.setSum(60.0);
+        stats.setCount(3);
+        row.setStats(stats);
+        chart.getRows().add(row);
+        RowResult plain = new RowResult("0-2-Value", RowStatus.OK, null);
+        plain.setSamples(Arrays.asList(new ChartSample(new DateTime(1000L, zone), 5.0, "Aggregation(PT15M/P1D,96)")));
+        plain.setStats(new RowStatistics());
+        chart.getRows().add(plain);
+        result.getCharts().add(chart);
+
+        JsonNode json = MAPPER.readTree(MAPPER.writeValueAsString(ResourceWebAnalysis.dataJson(result,
+                new HashMap<>(), new HashMap<>(), "de")));
+        JsonNode r = json.get("charts").get(0).get("rows").get(0);
+        JsonNode split = r.get("samples").get(0);
+        assertEquals(4, split.size());
+        assertEquals("split(40)", split.get(2).asText());
+        assertEquals(0.4, split.get(3).get("est").asDouble(), 0);
+        assertEquals("split", split.get(3).get("kinds").get(0).asText());
+        assertEquals("40 % anteilig aus Ablesungen verteilt", split.get(3).get("text").asText());
+        assertEquals("unmarked values stay 3 long", 3, r.get("samples").get(1).size());
+        JsonNode aggregated = r.get("samples").get(2).get(3);
+        assertEquals(0.5, aggregated.get("est").asDouble(), 0);
+        assertEquals("50 % geschätzt (Lücke gefüllt)", aggregated.get("text").asText());
+        /* (10 * 0.4 + 30 * 0 + 20 * 0.5) / 60 */
+        assertEquals(0.233, r.get("stats").get("est").asDouble(), 0);
+
+        JsonNode p = json.get("charts").get(0).get("rows").get(1);
+        assertEquals(3, p.get("samples").get(0).size());
+        assertFalse("no est when nothing is estimated", p.get("stats").has("est"));
+
+        JsonNode english = MAPPER.readTree(MAPPER.writeValueAsString(ResourceWebAnalysis.dataJson(result)));
+        assertEquals("40 % distributed from meter readings",
+                english.get("charts").get(0).get("rows").get(0).get("samples").get(0).get(3).get("text").asText());
+    }
 }

@@ -178,6 +178,13 @@ public class SampleTable extends TableView<TableSample> {
         valueCol.setPrefWidth(310);
 
         getColumns().addAll(selectionColumn, timeStampColumn, valueCol, noteColumn);
+        if (isOfDataClass(attribute, Collections.singletonList("Clean Data"))) {
+            /* R12: readable marks (estimated, gap filled, limit, ...) of clean values instead of raw note tokens */
+            TableColumn<TableSample, String> markColumn = createMarkColumn(
+                    org.jevis.jeconfig.application.navigation.PluginSidebar.text("sampleeditor.column.mark", "Kennzeichnung", "Mark"));
+            markColumn.setPrefWidth(260);
+            getColumns().add(markColumn);
+        }
         if (dataNotesColumn != null) {
             dataNotesColumn.setPrefWidth(300);
             getColumns().add(dataNotesColumn);
@@ -1458,6 +1465,11 @@ public class SampleTable extends TableView<TableSample> {
      * Data Notes belong to the value attribute of data rows ("Data", "Clean Data", "String Data" and their heirs).
      */
     private static boolean hasDataNotes(JEVisAttribute attribute) {
+        return isOfDataClass(attribute, Arrays.asList("Data", "Clean Data", "String Data"));
+    }
+
+    /** whether the attribute is the "Value" of an object of one of the classes or their heirs */
+    private static boolean isOfDataClass(JEVisAttribute attribute, List<String> classNames) {
         try {
             if (attribute == null || !"Value".equals(attribute.getName())) {
                 return false;
@@ -1465,14 +1477,14 @@ public class SampleTable extends TableView<TableSample> {
             JEVisObject object = attribute.getObject();
             JEVisDataSource ds = object.getDataSource();
             JEVisClass objectClass = object.getJEVisClass();
-            for (String className : Arrays.asList("Data", "Clean Data", "String Data")) {
+            for (String className : classNames) {
                 JEVisClass dataClass = ds.getJEVisClass(className);
                 if (dataClass != null && (dataClass.equals(objectClass) || dataClass.getHeirs().contains(objectClass))) {
                     return true;
                 }
             }
         } catch (Exception ex) {
-            logger.error("Could not check for data notes", ex);
+            logger.error("Could not check the class of the attribute's object", ex);
         }
         return false;
     }
@@ -1528,6 +1540,29 @@ public class SampleTable extends TableView<TableSample> {
     /**
      * Create the read-only column with the text of the data notes for the sample's timestamp
      */
+    /** R12: read-only column with the readable marks of the note ("38 % anteilig aus Ablesungen verteilt") */
+    private TableColumn<TableSample, String> createMarkColumn(String columnName) {
+        TableColumn<TableSample, String> column = new TableColumn<>(columnName);
+        column.setEditable(false);
+        column.setSortable(false);
+        column.setCellValueFactory(param -> javafx.beans.binding.Bindings.createStringBinding(() -> {
+            org.jevis.commons.dataprocessing.ValueMarks marks = org.jevis.commons.dataprocessing.ValueMarks.of(param.getValue().getNote());
+            return marks.isEmpty() ? null : marks.text(org.jevis.jeconfig.application.Chart.data.MarkStyle.language());
+        }, param.getValue().noteProperty()));
+        column.setCellFactory(param -> new TableCell<TableSample, String>() {
+            @Override
+            protected void updateItem(String item, boolean empty) {
+                super.updateItem(item, empty);
+                TableSample sample = empty || getTableRow() == null ? null : getTableRow().getItem();
+                boolean estimated = sample != null && org.jevis.commons.dataprocessing.ValueMarks.of(sample.getNote()).isEstimated();
+                setText(empty ? null : item);
+                setStyle(estimated ? org.jevis.jeconfig.application.Chart.data.MarkStyle.ESTIMATED_CELL_STYLE : null);
+                setTooltip(empty || item == null ? null : new Tooltip(item));
+            }
+        });
+        return column;
+    }
+
     private TableColumn<TableSample, String> createDataNotesColumn(String columnName) {
         TableColumn<TableSample, String> column = new TableColumn<>(columnName);
         column.setEditable(false);

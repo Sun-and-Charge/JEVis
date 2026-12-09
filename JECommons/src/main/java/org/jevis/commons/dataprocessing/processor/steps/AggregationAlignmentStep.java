@@ -124,15 +124,29 @@ public class AggregationAlignmentStep implements ProcessStep {
                 String note = "";
                 if ((lastInterval == null || lastInterval.getRawSamples().isEmpty()) && currentInterval.isDifferential() && !currentInterval.getRawSamples().isEmpty()) {
                     if (lastInterval != null && lastInterval.getRawSamples().isEmpty()) {
-                        //Should only be possible with broken timestamps, e.g. time shift for summer->winter time
+                        /* a gap in the readings: the last interval with readings before this one; the search started
+                           at this interval itself and the consumption across the gap was lost (R12, 2026-12-09) */
                         int i = intervals.indexOf(currentInterval);
-                        for (int i2 = i; i2 >= 0; i2--) {
+                        CleanInterval found = null;
+                        for (int i2 = i - 1; i2 >= 0; i2--) {
                             CleanInterval prevInterval = intervals.get(i2);
                             if (!prevInterval.getRawSamples().isEmpty()) {
-                                lastInterval = prevInterval;
+                                found = prevInterval;
                                 break;
                             }
                         }
+                        if (found == null) {
+                            /* no readings in this batch before the gap: the reading before from the raw samples */
+                            JEVisSample before = readingBefore(rawSamples, currentInterval);
+                            if (before != null) {
+                                DateTime beforeTs = before.getTimestamp();
+                                found = new CleanInterval(new org.joda.time.Interval(beforeTs.minusMillis(1), beforeTs), beforeTs);
+                                found.getRawSamples().add(before);
+                            } else {
+                                found = currentInterval;
+                            }
+                        }
+                        lastInterval = found;
                     } else {
                         /* the reading before this interval (it may belong to an earlier batch or lie before the
                            intervals); without one the interval starts at its own first reading */
@@ -189,15 +203,29 @@ public class AggregationAlignmentStep implements ProcessStep {
                 String note = "";
                 if ((lastInterval == null || lastInterval.getRawSamples().isEmpty()) && currentInterval.isDifferential() && !currentInterval.getRawSamples().isEmpty()) {
                     if (lastInterval != null && lastInterval.getRawSamples().isEmpty()) {
-                        //Should only be possible with broken timestamps, e.g. time shift for summer->winter time
+                        /* a gap in the readings: the last interval with readings before this one; the search started
+                           at this interval itself and the consumption across the gap was lost (R12, 2026-12-09) */
                         int i = intervals.indexOf(currentInterval);
-                        for (int i2 = i; i2 >= 0; i2--) {
+                        CleanInterval found = null;
+                        for (int i2 = i - 1; i2 >= 0; i2--) {
                             CleanInterval prevInterval = intervals.get(i2);
                             if (!prevInterval.getRawSamples().isEmpty()) {
-                                lastInterval = prevInterval;
+                                found = prevInterval;
                                 break;
                             }
                         }
+                        if (found == null) {
+                            /* no readings in this batch before the gap: the reading before from the raw samples */
+                            JEVisSample before = readingBefore(rawSamples, currentInterval);
+                            if (before != null) {
+                                DateTime beforeTs = before.getTimestamp();
+                                found = new CleanInterval(new org.joda.time.Interval(beforeTs.minusMillis(1), beforeTs), beforeTs);
+                                found.getRawSamples().add(before);
+                            } else {
+                                found = currentInterval;
+                            }
+                        }
+                        lastInterval = found;
                     } else {
                         /* the reading before this interval (it may belong to an earlier batch or lie before the
                            intervals); without one the interval starts at its own first reading */

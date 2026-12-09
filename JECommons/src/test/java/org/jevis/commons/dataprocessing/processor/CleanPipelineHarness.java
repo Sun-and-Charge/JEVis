@@ -25,6 +25,7 @@ import org.jevis.commons.dataprocessing.processor.preparation.PrepareStep;
 import org.jevis.commons.dataprocessing.processor.steps.AggregationAlignmentStep;
 import org.jevis.commons.dataprocessing.processor.steps.DifferentialStep;
 import org.jevis.commons.dataprocessing.processor.steps.PeriodAlignmentStep;
+import org.jevis.commons.dataprocessing.processor.steps.ReadingSplitStep;
 import org.jevis.commons.dataprocessing.processor.steps.ScalingStep;
 import org.jevis.commons.dataprocessing.processor.workflow.*;
 import org.joda.time.DateTime;
@@ -38,10 +39,11 @@ import static org.mockito.ArgumentMatchers.anyBoolean;
 import static org.mockito.Mockito.*;
 
 /**
- * Runs the real steps of the clean pipeline (prepare, period alignment, differential, scaling, aggregation alignment)
- * in batches like {@code ProcessManager.start()}: every batch starts at the last written clean sample and ends when
- * {@code PrepareStep} reports finished or finds no new intervals; results are written like {@code ImportStep}
- * (delete the batch range, insert the values that are not null).
+ * Runs the real steps of the clean pipeline (prepare, reading split or period alignment, differential, scaling,
+ * aggregation alignment) in batches like {@code ProcessManager.start()}: every batch starts at the last written clean
+ * sample and ends when {@code PrepareStep} reports finished or finds no new intervals; results are written like
+ * {@code ImportStep} (delete the batch range, for the reading split exactly its time stamps, insert the values that are
+ * not null). Notes of the raw samples are kept; the last notes of the clean values are in {@link #notes}.
  */
 final class CleanPipelineHarness {
 
@@ -55,6 +57,17 @@ final class CleanPipelineHarness {
     private final boolean quantity;
     private final int batchSize;
     int batches;
+    /** the notes of the clean values */
+    final TreeMap<DateTime, String> notes = new TreeMap<>();
+    /** the "Distribution Reference" of the clean data, null for none */
+    JEVisAttribute reference;
+    /** user data replacing raw values */
+    Map<DateTime, JEVisSample> userData = new HashMap<>();
+    /** counter overflow values, reset by period */
+    List<JEVisSample> counterOverflow = new ArrayList<>();
+    Period resetPeriod;
+    /** whether the last batch was calculated by the reading split */
+    boolean readingSplit;
 
     CleanPipelineHarness(List<JEVisSample> raw, Period rawPeriod, Period cleanPeriod, boolean differential, boolean quantity, int batchSize) {
         this.raw = raw;
@@ -67,9 +80,14 @@ final class CleanPipelineHarness {
 
     /** @return the clean values by time stamp after all batches */
     TreeMap<DateTime, Double> run() throws Exception {
-        TreeMap<DateTime, Double> clean = new TreeMap<>();
+        return run(new TreeMap<>());
+    }
+
+    /** continues on existing clean values (a later run of the service after new readings) */
+    TreeMap<DateTime, Double> run(TreeMap<DateTime, Double> clean) throws Exception {
         boolean finished = false;
-        while (!finished && batches < 200) {
+        int count = 0;
+        while (!finished && count++ < 200) {
             batches++;
             finished = runBatch(clean);
         }
@@ -101,6 +119,7 @@ final class CleanPipelineHarness {
 
         JEVisAttribute rawAttribute = mock(JEVisAttribute.class);
         when(rawAttribute.getTimestampOfFirstSample()).thenReturn(first);
+        when(rawAttribute.getTimestampOfLastSample()).thenReturn(raw.get(raw.size() - 1).getTimestamp());
         when(rawAttribute.getSamples(any(DateTime.class), any(DateTime.class))).thenAnswer(inv -> {
             DateTime from = inv.getArgument(0);
             DateTime to = inv.getArgument(1);
@@ -139,7 +158,8 @@ final class CleanPipelineHarness {
         when(cdo.getRawAttribute()).thenReturn(rawAttribute);
         when(cdo.getRawSamplesDown()).thenReturn(window);
         when(cdo.getNotesMap()).thenReturn(new HashMap<>());
-        when(cdo.getUserDataMap()).thenReturn(new HashMap<>());
+        when(cdo.getUserDataMap()).thenReturn(userData);
+        when(cdo.getDistributionReference()).thenReturn(reference);
         when(cdo.getCleanDataPeriodAlignment()).thenReturn(cleanPeriods);
         when(cdo.getRawDataPeriodAlignment()).thenReturn(rawPeriods);
         when(cdo.getIsPeriodAligned()).thenReturn(true);
@@ -151,8 +171,9 @@ final class CleanPipelineHarness {
         when(cdo.getValueIsQuantity()).thenReturn(quantity);
         when(cdo.getOffset()).thenReturn(0d);
         when(cdo.getMultiplier()).thenReturn(new ArrayList<>());
-        when(cdo.getCounterOverflow()).thenReturn(new ArrayList<>());
-        when(cdo.isResetByPeriod()).thenReturn(false);
+        when(cdo.getCounterOverflow()).thenReturn(counterOverflow);
+        when(cdo.isResetByPeriod()).thenReturn(resetPeriod != null);
+        when(cdo.getResetPeriod()).thenReturn(resetPeriod);
         when(cdo.getPeriodOffset()).thenReturn(0);
         when(cdo.getMaxPeriod(any())).thenReturn(max(rawPeriod, cleanPeriod));
 
@@ -171,10 +192,15 @@ final class CleanPipelineHarness {
             /* "No new intervals" / "No new raw data": ProcessManager.reRun() ends the processing */
             return true;
         }
-        new PeriodAlignmentStep().run(rm);
-        new DifferentialStep().run(rm);
+        /* as ProcessManager.addDefaultSteps */
+        new ReadingSplitStep().run(rm);
+        readingSplit = rm.isReadingSplit();
+        if (!readingSplit) {
+            new PeriodAlignmentStep().run(rm);
+            new DifferentialStep().run(rm);
+        }
         new ScalingStep().run(rm);
-        new AggregationAlignmentStep().run(rm);
+        if (!readingSplit) new AggregationAlignmentStep().run(rm);
 
         List<CleanInterval> intervals = rm.getIntervals();
         if (Boolean.getBoolean("harness.debug") || System.getenv("HARNESS_ONLY") != null) {
@@ -192,13 +218,25 @@ final class CleanPipelineHarness {
         if (intervals.isEmpty()) return true;
         DateTime from = intervals.get(0).getInterval().getStart();
         DateTime to = intervals.get(intervals.size() - 1).getInterval().getEnd();
+        if (readingSplit) {
+            /* ImportStep for the reading split: exactly the time stamps of the batch */
+            from = null;
+            to = null;
+            for (CleanInterval interval : intervals) {
+                DateTime ts = interval.getResult().getTimestamp();
+                if (from == null || ts.isBefore(from)) from = ts;
+                if (to == null || ts.isAfter(to)) to = ts;
+            }
+        }
         clean.subMap(from, true, to, true).clear();
+        notes.subMap(from, true, to, true).clear();
         int before = clean.size();
         DateTime lastBefore = clean.isEmpty() ? null : clean.lastKey();
         for (CleanInterval interval : intervals) {
             Double value = interval.getResult().getValueAsDouble();
             if (value == null || value.isNaN() || value.isInfinite()) continue;
             clean.put(interval.getResult().getTimestamp(), value);
+            notes.put(interval.getResult().getTimestamp(), interval.getResult().getNote());
         }
         /* a batch that adds nothing new would repeat forever */
         if (clean.size() == before && Objects.equals(lastBefore, clean.isEmpty() ? null : clean.lastKey())) return true;
@@ -207,7 +245,7 @@ final class CleanPipelineHarness {
 
     private static JEVisSample copy(JEVisSample s) throws JEVisException {
         VirtualSample v = new VirtualSample(s.getTimestamp(), s.getValueAsDouble());
-        v.setNote("");
+        v.setNote(s.getNote() != null ? s.getNote() : "");
         return v;
     }
 }

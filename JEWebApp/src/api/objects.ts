@@ -1,5 +1,6 @@
 /* SPDX-License-Identifier: GPL-3.0-only
  * Copyright (C) 2026 Sun and Charge Germany GmbH */
+import type { ValueMark } from './analysis'
 import type { HttpClient } from './http'
 import type { Version } from './admin'
 
@@ -302,6 +303,8 @@ export interface Sample {
   note?: string | null
   /** R11: number of recorded changes at this time stamp (omitted when 0) */
   corrected?: number
+  /** R12: mark of an estimated / marked value (only when marked) */
+  mark?: ValueMark
 }
 
 export interface AttributeSettings {
