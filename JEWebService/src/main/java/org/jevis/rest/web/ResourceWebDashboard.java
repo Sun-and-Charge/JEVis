@@ -33,6 +33,7 @@ import org.jevis.commons.chart.RowDefinition;
 import org.jevis.commons.chart.RowResult;
 import org.jevis.commons.chart.RowStatus;
 import org.jevis.commons.dashboard.*;
+import org.jevis.commons.dataprocessing.ValueMarks;
 import org.jevis.commons.ws.sql.Config;
 import org.jevis.commons.ws.sql.SQLDataSource;
 import org.jevis.commons.ws.sql.local.LocalDataSource;
@@ -72,7 +73,9 @@ public class ResourceWebDashboard {
     @Path("dashboards/{id}/data")
     @Consumes(MediaType.APPLICATION_JSON)
     @Produces(MediaType.APPLICATION_JSON)
-    public Response data(@Context HttpHeaders httpHeaders, @PathParam("id") long id, String body) {
+    public Response data(@Context HttpHeaders httpHeaders, @PathParam("id") long id, @QueryParam("lang") String lang,
+                         String body) {
+        String language = ResourceWebAnalysis.dataLanguage(lang, body, httpHeaders);
         DashboardRequest request;
         try {
             request = parseRequest(body);
@@ -88,7 +91,7 @@ public class ResourceWebDashboard {
             if (dashboard == null) return notFound("Dashboard not found");
             DashboardDefinition definition = new DashboardReader().read(dashboard);
             DashboardResult result = new DashboardEvaluator(ds).evaluate(dashboard, definition, request);
-            Map<String, Object> data = dataJson(result);
+            Map<String, Object> data = dataJson(result, language);
             addCorrected(sql, definition, result, data);
             return json(data);
         } catch (AuthenticationException ex) {
@@ -383,6 +386,13 @@ public class ResourceWebDashboard {
     }
 
     static Map<String, Object> dataJson(DashboardResult dashboardResult) {
+        return dataJson(dashboardResult, null);
+    }
+
+    /**
+     * @param language language of the mark texts (R12), null for English
+     */
+    static Map<String, Object> dataJson(DashboardResult dashboardResult, String language) {
         Map<String, Object> result = new LinkedHashMap<>();
         result.put("timeFrame", dashboardResult.getTimeFrame());
         result.put("from", string(dashboardResult.getFrom()));
@@ -390,7 +400,7 @@ public class ResourceWebDashboard {
         result.put("previous", string(dashboardResult.getPrevious()));
         result.put("next", string(dashboardResult.getNext()));
         Map<String, Object> widgets = new LinkedHashMap<>();
-        dashboardResult.getWidgets().forEach((uuid, widget) -> widgets.put(uuid, widgetDataJson(widget)));
+        dashboardResult.getWidgets().forEach((uuid, widget) -> widgets.put(uuid, widgetDataJson(widget, language)));
         result.put("widgets", widgets);
         return result;
     }
@@ -435,7 +445,7 @@ public class ResourceWebDashboard {
         }
     }
 
-    private static Map<String, Object> widgetDataJson(DashboardResult.WidgetResult widget) {
+    private static Map<String, Object> widgetDataJson(DashboardResult.WidgetResult widget, String language) {
         Map<String, Object> w = new LinkedHashMap<>();
         w.put("from", string(widget.getFrom()));
         w.put("to", string(widget.getTo()));
@@ -447,7 +457,7 @@ public class ResourceWebDashboard {
         for (RowResult row : widget.getRows()) {
             Map<String, Object> r;
             if (widget.getKind() == DashboardResult.WidgetResult.Kind.SERIES) {
-                r = ResourceWebAnalysis.rowDataJson(row);
+                r = ResourceWebAnalysis.rowDataJson(row, language);
             } else {
                 r = new LinkedHashMap<>();
                 r.put("key", row.getKey());
@@ -460,6 +470,12 @@ public class ResourceWebDashboard {
                     Object value = row.getValue();
                     if (value instanceof Number) {
                         r.put("value", finite(((Number) value).doubleValue()));
+                        /* R12: the total or manipulation of a value widget keeps the marks of its values */
+                        if (widget.getKind() == DashboardResult.WidgetResult.Kind.VALUE && row.getSamples() != null
+                                && !row.getSamples().isEmpty()) {
+                            Map<String, Object> mark = ValueMarks.of(row.getSamples().get(0).getNote()).toJson(language);
+                            if (mark != null) r.put("mark", mark);
+                        }
                     } else if (value != null) {
                         r.put("value", null);
                         r.put("text", value.toString());

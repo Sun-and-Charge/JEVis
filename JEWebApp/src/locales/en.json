@@ -4206,6 +4206,11 @@
       "savedNoPhoto": "{n} readings of “{name}” saved on {time} (without photo)."
     }
   },
+  "marks": {
+    "estimated": "estimated {percent}",
+    "marked": "marked",
+    "share": "of which estimated {percent}"
+  },
   "corrections": {
     "title": "Corrections",
     "intro": "Measured values changed or deleted afterwards, with old and new value, user, time and reason. Only data rows you may read are listed.",

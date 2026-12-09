@@ -620,4 +620,22 @@ public class ResourceWebRegistersTest {
         BinaryBitmap bitmap = new BinaryBitmap(new HybridBinarizer(new RGBLuminanceSource(width, height, pixels)));
         assertEquals(payload, new QRCodeReader().decode(bitmap).getText());
     }
+
+    @Test
+    public void historyMarksEstimatedValues() {
+        JsonSample marked = new JsonSample();
+        marked.setTs("2026-11-10T23:45:00.000+01:00");
+        marked.setValue("12.5");
+        marked.setNote("gap(Default)");
+        JsonSample plain = new JsonSample();
+        plain.setTs("2026-11-10T23:30:00.000+01:00");
+        plain.setValue("12.0");
+        Map<String, Object> json = ResourceWebRegisters.historyJson("kWh", Arrays.asList(marked, plain), null, null,
+                WebEdit.Rights.NONE, null, "de");
+        @SuppressWarnings("unchecked") Map<String, Object> mark = (Map<String, Object>) list(json, "samples").get(0).get("mark");
+        assertEquals(1.0, mark.get("est"));
+        assertEquals(Collections.singletonList("gap"), mark.get("kinds"));
+        assertEquals("Lücke gefüllt (Vorgabewert)", mark.get("text"));
+        assertFalse(list(json, "samples").get(1).containsKey("mark"));
+    }
 }

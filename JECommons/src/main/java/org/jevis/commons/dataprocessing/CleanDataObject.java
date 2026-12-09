@@ -38,6 +38,7 @@ import org.jevis.commons.datetime.WorkDays;
 import org.jevis.commons.json.JsonDeltaConfig;
 import org.jevis.commons.json.JsonGapFillingConfig;
 import org.jevis.commons.json.JsonLimitsConfig;
+import org.jevis.commons.object.plugin.TargetHelper;
 import org.jevis.commons.task.LogTaskManager;
 import org.jevis.commons.utils.CommonMethods;
 import org.joda.time.DateTime;
@@ -117,6 +118,9 @@ public class CleanDataObject {
     private JEVisAttribute resetPeriodAttribute;
     private JEVisAttribute periodAttribute;
     private DateTime lastRawDate;
+    /* "Distribution Reference" (R12): the value attribute of the reference row, read once per batch */
+    private JEVisAttribute distributionReference;
+    private boolean distributionReferenceRead;
     private int processingSize = 10000;
     private DateTimeZone dateTimeZone;
 
@@ -567,6 +571,8 @@ public class CleanDataObject {
 
         periodRawData = null;
         periodCleanData = null;
+        distributionReference = null;
+        distributionReferenceRead = false;
         firstDate = null;
         lastDate = null;
         rawSamplesDown = null;
@@ -1301,6 +1307,33 @@ public class CleanDataObject {
         return rawSamplesDown;
     }
 
+    /**
+     * The reference row for distributing counter readings (attribute "Distribution Reference", R12): the target
+     * attribute, or the "Value" of the target object.
+     *
+     * @return null when not set or not readable (the readings are then distributed linearly)
+     */
+    public JEVisAttribute getDistributionReference() {
+        if (!distributionReferenceRead) {
+            distributionReferenceRead = true;
+            try {
+                JEVisAttribute attribute = getCleanObject().getAttribute(DISTRIBUTION_REFERENCE.getAttributeName());
+                if (attribute != null && attribute.hasSample()) {
+                    TargetHelper th = new TargetHelper(getCleanObject().getDataSource(), attribute);
+                    if (th.isValid() && th.isAttribute() && th.targetAttributeAccessible() && !th.getAttribute().isEmpty()) {
+                        distributionReference = th.getAttribute().get(0);
+                    } else if (th.isValid() && th.targetObjectAccessible() && !th.getObject().isEmpty()) {
+                        distributionReference = th.getObject().get(0).getAttribute(VALUE_ATTRIBUTE_NAME);
+                    }
+                }
+            } catch (Exception e) {
+                logger.warn("Could not read the distribution reference of {}:{}", getCleanObject().getName(), getCleanObject().getID(), e);
+                distributionReference = null;
+            }
+        }
+        return distributionReference;
+    }
+
     public DateTime getLastRawDate() {
         if (lastRawDate == null) {
             Period lastPeriod = getCleanDataPeriodAlignment().get(getCleanDataPeriodAlignment().size() - 1).getPeriod();
@@ -1334,7 +1367,8 @@ public class CleanDataObject {
         DELTA_CONFIGURATION("Delta Config"),
         ALARM_ENABLED("Alarm Enabled"),
         ALARM_CONFIG("Alarm Config"),
-        ALARM_LOG("Alarm Log");
+        ALARM_LOG("Alarm Log"),
+        DISTRIBUTION_REFERENCE("Distribution Reference");
 
         private final String attributeName;
 

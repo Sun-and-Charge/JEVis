@@ -22,6 +22,7 @@ import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
 import org.jevis.api.JEVisUnit;
 import org.jevis.commons.dataprocessing.AggregationPeriod;
+import org.jevis.commons.dataprocessing.ValueMarks;
 import org.jevis.commons.datetime.WorkDays;
 import org.jevis.commons.unit.ChartUnits.QuantityUnits;
 import org.jevis.commons.unit.JEVisUnitImp;
@@ -52,7 +53,7 @@ public class AggregationProcessor {
         this.aggregationTools = aggregationTools;
     }
 
-    private int getLastPos(List<JsonSample> result, JsonAttribute jsonAttribute, int lastPos, List<Interval> emptyIntervals, JEVisUnit unit, Interval interval, DateTime intervalStart, DateTime intervalEnd, Period newPeriod, List<JsonSample> samples) {
+    private int getLastPos(List<JsonSample> result, boolean isQuantity, int lastPos, List<Interval> emptyIntervals, Interval interval, DateTime intervalStart, DateTime intervalEnd, Period newPeriod, List<JsonSample> samples) {
         Period oldPeriod = null;
         if (samples.size() > 1) {
             oldPeriod = new Period(new DateTime(samples.get(0).getTs()), new DateTime(samples.get(1).getTs()));
@@ -63,15 +64,16 @@ public class AggregationProcessor {
 
         boolean hasSamples = false;
         Double sum = 0d;
+        List<Double> values = new ArrayList<>();
+        List<ValueMarks> marks = new ArrayList<>();
 
         for (JsonSample sample : samplesInPeriod) {
-            sum += Double.parseDouble(sample.getValue());
+            double value = Double.parseDouble(sample.getValue());
+            sum += value;
+            values.add(value);
+            marks.add(ValueMarks.of(sample.getNote()));
             hasSamples = true;
         }
-
-        QuantityUnits qu = new QuantityUnits();
-        boolean isQuantity = qu.isQuantityUnit(unit);
-        isQuantity = qu.isQuantityIfCleanData(ds, jsonAttribute, isQuantity);
 
         if (hasSamples && !isQuantity) {
             sum = sum / samplesInPeriod.size();
@@ -81,9 +83,13 @@ public class AggregationProcessor {
             JsonSample resultSum = new JsonSample();
             resultSum.setTs(intervalStart.toString());
             resultSum.setValue(sum.toString());
+            String note = null;
             if (oldPeriod != null && newPeriod != null) {
-                resultSum.setNote("Aggregation(" + oldPeriod + "/" + newPeriod + "," + samplesInPeriod.size() + ")");
+                note = "Aggregation(" + oldPeriod + "/" + newPeriod + "," + samplesInPeriod.size() + ")";
             }
+            /* R12: the marks of the aggregated values stay visible as est(p,kinds) */
+            note = ValueMarks.append(note, ValueMarks.combine(values, marks).toEstToken());
+            if (note != null) resultSum.setNote(note);
             result.add(resultSum);
             logger.debug("created aggregation sample: {}", resultSum.toString());
         } else {
@@ -117,6 +123,8 @@ public class AggregationProcessor {
             int lastPos = 0;
             List<Interval> emptyIntervals = new ArrayList<>();
             JEVisUnit unit = new JEVisUnitImp(jsonAttribute.getDisplayUnit());
+            QuantityUnits qu = new QuantityUnits();
+            boolean isQuantity = qu.isQuantityIfCleanData(ds, jsonAttribute, qu.isQuantityUnit(unit));
             for (Interval interval : intervals) {
                 DateTime intervalStart = interval.getStart().withZone(zone);
                 DateTime intervalEnd = interval.getEnd().withZone(zone);
@@ -128,10 +136,11 @@ public class AggregationProcessor {
                     logger.error("Could not get new Period: ", e);
                 }
 
-                lastPos = getLastPos(result, jsonAttribute, lastPos, emptyIntervals, unit, interval, intervalStart, intervalEnd, newPeriod, inputSamples);
+                lastPos = getLastPos(result, isQuantity, lastPos, emptyIntervals, interval, intervalStart, intervalEnd, newPeriod, inputSamples);
             }
 
-            if (from != null && to != null) {
+            /* R12: an empty period of a sum is 0 (as before), of a mean value it stays empty */
+            if (isQuantity && from != null && to != null) {
                 for (Interval emptyInterval : emptyIntervals) {
                     if (emptyInterval.getStart().equals(from)
                             || (emptyInterval.getStart().isAfter(from) && emptyInterval.getStart().isBefore(to))

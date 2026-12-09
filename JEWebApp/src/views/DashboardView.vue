@@ -2,6 +2,7 @@
 <script setup lang="ts">
 import { computed, onBeforeUnmount, onMounted, ref, shallowRef, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
+import { estimatedShareText } from '../analysis/marks'
 import { useRoute, useRouter } from 'vue-router'
 import { backgroundPath, loadDashboard, loadDashboardData, type DashboardConfig, type DashboardData, type WidgetData } from '../api/dashboard'
 import { HttpError } from '../api/http'
@@ -94,7 +95,7 @@ async function fetchData() {
   dataState.value = 'loading'
   lastFetch = Date.now()
   try {
-    const result = await loadDashboardData(auth.http, props.id, dashboardDataRequest(state.value, browserTimeZone()))
+    const result = await loadDashboardData(auth.http, props.id, { ...dashboardDataRequest(state.value, browserTimeZone()), lang: locale.value })
     if (seq !== dataSeq) return
     data.value = result
     now.value = Date.now()
@@ -319,6 +320,8 @@ const canvasStyle = computed(() => ({
 const chartCtx = computed<OptionContext>(() => ({
   locale: locale.value,
   labels: { noData: t('analysis.state.noData'), noPermission: t('analysis.state.noPermission'), error: t('analysis.state.error'), count: t('analysis.count'), model: t('analysis.regression.model') },
+  /* R12: dashboards have no statistics table, the legend shows "davon geschätzt 23 %" */
+  estimatedShare: (est: number) => estimatedShareText(est, locale.value, t),
 }))
 const values = computed(() => widgetValues(shown.value?.widgets ?? [], shownData.value))
 const ctx = computed<WidgetContext>(() => ({

@@ -1,5 +1,6 @@
 /**
  * Copyright (C) JEVis contributors
+ * Copyright (C) 2026 Sun and Charge Germany GmbH
  * <p>
  * This file is part of JEReport.
  * <p>
@@ -111,6 +112,8 @@ public class ProcessHelper {
             }
             valueMap.put("value", value);
             valueMap.put("timestamp", timestamp);
+            /* R12: est (estimated share) and mark (text) of a marked value, see MarkingPoiTransformer */
+            ReportMarks.put(valueMap, sample.getNote());
         } catch (JEVisException ex) {
             logger.warn("Cant collect samples for attribute: {}", attribute.getName(), ex);
         }

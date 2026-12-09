@@ -42,6 +42,7 @@ import org.jevis.jeconfig.application.Chart.ChartPluginElements.SelectionTable.V
 import org.jevis.jeconfig.application.Chart.ChartType;
 import org.jevis.jeconfig.application.Chart.Charts.Chart;
 import org.jevis.jeconfig.application.Chart.data.ChartModel;
+import org.jevis.jeconfig.application.Chart.data.MarkStyle;
 import org.jevis.jeconfig.application.Chart.data.ValueWithDateTime;
 import org.jevis.jeconfig.application.table.TableColumnMenu;
 import org.jevis.jeconfig.application.tools.TableViewUtils;
@@ -90,6 +91,15 @@ public class TableHeader extends TableView<TableEntry> {
             tableRow.contextMenuProperty().bind(Bindings.when(tableRow.emptyProperty()).then((ContextMenu) null).otherwise(menu));
             return tableRow;
         });
+    }
+
+    /** R12: mark, estimated flag and correction are no cell values; a change of them redraws the row */
+    private void refreshOnMarkChange(TableEntry entry) {
+        if (entry == null) return;
+        javafx.beans.InvalidationListener refresh = observable -> refresh();
+        entry.markProperty().addListener(refresh);
+        entry.estimatedProperty().addListener(refresh);
+        entry.estimatedShareProperty().addListener(refresh);
     }
 
     private XYChartSerie serieOf(TableEntry entry) {
@@ -231,24 +241,31 @@ public class TableHeader extends TableView<TableEntry> {
                 value.setCellValueFactory(new PropertyValueFactory<TableEntry, String>("value"));
                 value.setStyle("-fx-alignment: CENTER-RIGHT");
                 value.setSortable(true);
-                /* R11: a corrected value gets a marker and the newest correction as tooltip */
+                /* R11: a corrected value gets a marker and the newest correction as tooltip;
+                   R12: an estimated value is lighter and italic, the readable mark text in the tooltip */
                 value.setCellFactory(param -> new TableCell<TableEntry, String>() {
                     @Override
                     protected void updateItem(String item, boolean empty) {
                         super.updateItem(item, empty);
                         TableEntry entry = empty || getTableRow() == null ? null : getTableRow().getItem();
                         String correction = entry == null ? "" : entry.getCorrection();
+                        String mark = entry == null ? "" : entry.getMark();
+                        setStyle(entry != null && entry.isEstimated() ? MarkStyle.ESTIMATED_CELL_STYLE : null);
                         if (empty || item == null) {
                             setText(null);
                             setTooltip(null);
-                        } else if (correction != null && !correction.isEmpty()) {
-                            setText("\u25CF " + item);
-                            setTooltip(new Tooltip(correction));
-                        } else {
-                            setText(item);
-                            setTooltip(null);
+                            return;
                         }
+                        boolean corrected = correction != null && !correction.isEmpty();
+                        setText(corrected ? "\u25CF " + item : item);
+                        String tip = MarkStyle.join("\n", mark, correction);
+                        setTooltip(tip == null ? null : new Tooltip(tip));
                     }
+                });
+                /* the cell reads mark and correction of the row: refresh it when they change */
+                getItems().forEach(this::refreshOnMarkChange);
+                getItems().addListener((javafx.collections.ListChangeListener<TableEntry>) change -> {
+                    while (change.next()) change.getAddedSubList().forEach(this::refreshOnMarkChange);
                 });
 
                 value.setPrefWidth(VALUE_COLUMNS_PREF_SIZE);
@@ -270,7 +287,18 @@ public class TableHeader extends TableView<TableEntry> {
                 noteCol = new TableColumn<>(I18n.getInstance().getString("plugin.graph.table.note"));
                 noteCol.setCellValueFactory(new PropertyValueFactory<TableEntry, String>("note"));
                 noteCol.setStyle("-fx-alignment: CENTER");
-                noteCol.setPrefWidth(50);
+                /* R12: "G, geschätzt 100 %" needs more room than the old one-letter labels; tooltip = mark text */
+                noteCol.setCellFactory(param -> new TableCell<TableEntry, String>() {
+                    @Override
+                    protected void updateItem(String item, boolean empty) {
+                        super.updateItem(item, empty);
+                        TableEntry entry = empty || getTableRow() == null ? null : getTableRow().getItem();
+                        setText(empty ? null : item);
+                        String mark = entry == null ? null : entry.getMark();
+                        setTooltip(empty || mark == null || mark.isEmpty() ? null : new Tooltip(mark));
+                    }
+                });
+                noteCol.setPrefWidth(110);
                 noteCol.setMinWidth(50);
                 noteCol.setSortable(false);
 
@@ -322,6 +350,25 @@ public class TableHeader extends TableView<TableEntry> {
                  */
                 TableColumn<TableEntry, String> sumCol = new TableColumn<>(I18n.getInstance().getString("plugin.graph.table.sum"));
                 sumCol.setCellValueFactory(new PropertyValueFactory<TableEntry, String>("sum"));
+                /* R12: "davon geschätzt 12 %" of the series after the sum */
+                sumCol.setCellFactory(param -> new TableCell<TableEntry, String>() {
+                    @Override
+                    protected void updateItem(String item, boolean empty) {
+                        super.updateItem(item, empty);
+                        TableEntry entry = empty || getTableRow() == null ? null : getTableRow().getItem();
+                        String share = entry == null ? null : entry.getEstimatedShare();
+                        if (empty || item == null) {
+                            setText(null);
+                            setTooltip(null);
+                        } else if (share != null && !share.isEmpty()) {
+                            setText(item + " (" + share + ")");
+                            setTooltip(new Tooltip(share));
+                        } else {
+                            setText(item);
+                            setTooltip(null);
+                        }
+                    }
+                });
                 sumCol.setStyle("-fx-alignment: CENTER-RIGHT");
                 sumCol.setSortable(true);
                 sumCol.setPrefWidth(VALUE_COLUMNS_PREF_SIZE);

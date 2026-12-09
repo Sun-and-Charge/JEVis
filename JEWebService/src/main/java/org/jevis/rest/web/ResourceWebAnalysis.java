@@ -32,6 +32,7 @@ import org.jevis.commons.chart.*;
 import org.jevis.commons.ws.json.JsonObject;
 import org.jevis.commons.dataprocessing.AggregationPeriod;
 import org.jevis.commons.dataprocessing.ManipulationMode;
+import org.jevis.commons.dataprocessing.ValueMarks;
 import org.jevis.commons.ws.sql.Config;
 import org.jevis.commons.ws.sql.SQLDataSource;
 import org.jevis.commons.ws.sql.local.LocalDataSource;
@@ -118,16 +119,19 @@ public class ResourceWebAnalysis {
     @Path("preview/data")
     @Consumes(MediaType.APPLICATION_JSON)
     @Produces(MediaType.APPLICATION_JSON)
-    public Response preview(@Context HttpHeaders httpHeaders, String body) {
+    public Response preview(@Context HttpHeaders httpHeaders, @QueryParam("lang") String lang, String body) {
+        String language = dataLanguage(lang, body, httpHeaders);
         return WebEdit.runSql(httpHeaders, "preview an analysis", (sql, store) -> ResourceWebEditAnalysis.preview(store,
-                ResourceWebEditAnalysis.sqlEngine(sql), body, DateTime.now()));
+                ResourceWebEditAnalysis.sqlEngine(sql), body, DateTime.now(), language));
     }
 
     @POST
     @Path("{id}/data")
     @Consumes(MediaType.APPLICATION_JSON)
     @Produces(MediaType.APPLICATION_JSON)
-    public Response data(@Context HttpHeaders httpHeaders, @PathParam("id") long id, String body) {
+    public Response data(@Context HttpHeaders httpHeaders, @PathParam("id") long id, @QueryParam("lang") String lang,
+                         String body) {
+        String language = dataLanguage(lang, body, httpHeaders);
         EvaluationSettings settings;
         try {
             settings = parseSettings(body);
@@ -145,7 +149,7 @@ public class ResourceWebAnalysis {
             AnalysisResult result = new AnalysisEvaluator(ds).evaluate(analysis, definition, settings);
             Map<String, Map<String, Object>> editInfo = new HashMap<>();
             Map<String, List<Map<String, Object>>> notes = notes(sql, definition, result, editInfo);
-            return json(dataJson(result, notes, editInfo));
+            return json(dataJson(result, notes, editInfo, language));
         } catch (AuthenticationException ex) {
             return Response.status(Response.Status.UNAUTHORIZED).entity(ex.getMessage()).build();
         } catch (Exception ex) {
@@ -245,6 +249,23 @@ public class ResourceWebAnalysis {
      *
      * @throws IllegalArgumentException if the body is no JSON object or {@code CUSTOM} has no valid from/to
      */
+    /**
+     * R12: language of the mark texts of a data request: {@code ?lang=}, else {@code "lang"} of the JSON body, else
+     * Accept-Language
+     */
+    static String dataLanguage(String lang, String body, HttpHeaders headers) {
+        if (lang == null || lang.trim().isEmpty()) {
+            try {
+                JsonNode root = body != null && !body.trim().isEmpty() ? MAPPER.readTree(body) : null;
+                JsonNode node = root != null && root.isObject() ? root.get("lang") : null;
+                if (node != null && node.isTextual() && !node.asText().trim().isEmpty()) lang = node.asText();
+            } catch (Exception e) {
+                /* the data request reports invalid JSON itself */
+            }
+        }
+        return WebEdit.language(lang, headers);
+    }
+
     static EvaluationSettings parseSettings(String body) {
         JsonNode root;
         try {
@@ -481,6 +502,14 @@ public class ResourceWebAnalysis {
      */
     static Map<String, Object> dataJson(AnalysisResult analysisResult, Map<String, List<Map<String, Object>>> notes,
                                         Map<String, Map<String, Object>> editInfo) {
+        return dataJson(analysisResult, notes, editInfo, null);
+    }
+
+    /**
+     * @param language language of the mark texts (R12), null for English
+     */
+    static Map<String, Object> dataJson(AnalysisResult analysisResult, Map<String, List<Map<String, Object>>> notes,
+                                        Map<String, Map<String, Object>> editInfo, String language) {
         Map<String, Object> result = new LinkedHashMap<>();
         result.put("from", analysisResult.getFrom() != null ? analysisResult.getFrom().toString() : null);
         result.put("to", analysisResult.getTo() != null ? analysisResult.getTo().toString() : null);
@@ -490,7 +519,7 @@ public class ResourceWebAnalysis {
             c.put("id", chart.getId());
             List<Map<String, Object>> rows = new ArrayList<>();
             for (RowResult row : chart.getRows()) {
-                Map<String, Object> r = rowDataJson(row);
+                Map<String, Object> r = rowDataJson(row, language);
                 List<Map<String, Object>> rowNotes = notes.get(row.getKey());
                 if (rowNotes != null) r.put("notes", rowNotes);
                 Map<String, Object> info = editInfo.get(row.getKey());
@@ -505,6 +534,13 @@ public class ResourceWebAnalysis {
     }
 
     static Map<String, Object> rowDataJson(RowResult row) {
+        return rowDataJson(row, null);
+    }
+
+    /**
+     * @param language language of the mark texts (R12), null for English
+     */
+    static Map<String, Object> rowDataJson(RowResult row, String language) {
         Map<String, Object> r = new LinkedHashMap<>();
         r.put("key", row.getKey());
         r.put("status", row.getStatus() != null ? row.getStatus().name() : RowStatus.ERROR.name());
@@ -515,6 +551,9 @@ public class ResourceWebAnalysis {
         Double pieValue = finite(row.getPieValue());
         if (pieValue != null) r.put("pieValue", pieValue);
         List<Object[]> samples = new ArrayList<>();
+        /* R12: values and marks of the shown values for the estimated share of the statistics */
+        List<Double> shownValues = new ArrayList<>();
+        List<ValueMarks> shownMarks = new ArrayList<>();
         if (row.getSamples() != null && row.getPieValue() == null) {
             for (ChartSample sample : row.getSamples()) {
                 Object value = sample.getValue();
@@ -523,7 +562,14 @@ public class ResourceWebAnalysis {
                 } else if (value != null && !(value instanceof String)) {
                     value = value.toString();
                 }
-                samples.add(new Object[]{sample.getMillis(), value, sample.getNote()});
+                ValueMarks marks = ValueMarks.of(sample.getNote());
+                Map<String, Object> mark = marks.toJson(language);
+                samples.add(mark != null ? new Object[]{sample.getMillis(), value, sample.getNote(), mark}
+                        : new Object[]{sample.getMillis(), value, sample.getNote()});
+                if (value instanceof Double) {
+                    shownValues.add((Double) value);
+                    shownMarks.add(marks);
+                }
             }
         }
         r.put("samples", samples);
@@ -535,11 +581,22 @@ public class ResourceWebAnalysis {
             s.put("avg", finite(stats.getAvg()));
             s.put("sum", finite(stats.getSum()));
             s.put("count", stats.getCount());
+            double est = estimatedShare(shownValues, shownMarks);
+            if (est > 0) s.put("est", est);
             r.put("stats", s);
         } else {
             r.put("stats", null);
         }
         return r;
+    }
+
+    /**
+     * R12: the value-weighted estimated share (0-1, three decimals) of the shown values
+     */
+    static double estimatedShare(List<Double> values, List<ValueMarks> marks) {
+        if (marks.isEmpty()) return 0;
+        ValueMarks combined = ValueMarks.combine(values, marks);
+        return Math.round(combined.getEstimatedShare() * 1000) / 1000d;
     }
 
     /**

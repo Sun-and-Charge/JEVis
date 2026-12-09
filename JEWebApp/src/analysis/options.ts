@@ -4,7 +4,8 @@ import type { EChartsOption } from 'echarts'
 import { escapeHtml, formatDate, formatDateTime, formatMonth, formatNumber, formatValue } from './format'
 import { expectedSeries, type BandPoint } from './expected'
 import { buildHeatMap, colorScale } from './heatmap'
-import type { LimitLine } from '../api/analysis'
+import type { LimitLine, ValueMark } from '../api/analysis'
+import { isEstimated, markOf, marksByTime } from './marks'
 import { lastValue, numericSamples, rowTotal, type ChartView, type RowView, type XyType } from './model'
 import { noteMarkers, noteMarkPoint } from './notes'
 import { regression } from './regression'
@@ -35,6 +36,8 @@ export interface OptionContext {
   duration?: { label: string }
   /** expected bands per row key (view option of a saved analysis, charts with a time axis) */
   bands?: Record<string, BandPoint[]>
+  /** R12: legend text of a row's estimated share, e.g. "davon geschätzt 23 %" (null: not shown) */
+  estimatedShare?: (est: number) => string | null
 }
 
 /**
@@ -69,9 +72,13 @@ export function stateText(row: Pick<RowView, 'state' | 'message'>, ctx: OptionCo
 /** Legend with greyed entries (and a short text) for rows without values. */
 function legend(rows: RowView[], ctx: OptionContext): EChartsOption['legend'] {
   const suffix = new Map<string, string>()
+  /* R12: "davon geschätzt 23 %" of rows with estimated values */
+  const estimated = new Map<string, string>()
   for (const row of rows) {
     const text = stateText(row, ctx)
     if (text) suffix.set(row.name, text)
+    const est = row.state === 'OK' && row.stats?.est ? ctx.estimatedShare?.(row.stats.est) : null
+    if (est) estimated.set(row.name, est)
   }
   // rich text instead of a text style per item: ECharts then measures the greyed entries correctly
   const rich = (text: string) => text.replace(/[{}|]/g, ' ')
@@ -83,9 +90,14 @@ function legend(rows: RowView[], ctx: OptionContext): EChartsOption['legend'] {
     icon: 'roundRect',
     itemWidth: 14,
     itemHeight: 8,
-    textStyle: { color: INK, fontFamily: 'Montserrat, Segoe UI, Arial, sans-serif', rich: { off: { color: GREY } } },
+    textStyle: { color: INK, fontFamily: 'Montserrat, Segoe UI, Arial, sans-serif', rich: { off: { color: GREY }, est: { color: MUTED } } },
     data: rows.map((row) => (suffix.has(row.name) ? { name: row.name, itemStyle: { color: GREY, opacity: 0.5 } } : { name: row.name })),
-    formatter: (name: string) => (suffix.has(name) ? `{off|${rich(name)} (${rich(suffix.get(name)!)})}` : name),
+    formatter: (name: string) =>
+      suffix.has(name)
+        ? `{off|${rich(name)} (${rich(suffix.get(name)!)})}`
+        : estimated.has(name)
+          ? `${rich(name)} {est|(${rich(estimated.get(name)!)})}`
+          : name,
   }
 }
 
@@ -99,10 +111,15 @@ function valueLabelFormatter(chart: ChartView, ctx: OptionContext) {
 
 const baseText = { fontFamily: 'Montserrat, Segoe UI, Arial, sans-serif', color: INK }
 
-function valueLine(row: RowView, value: unknown, note: string | null, ctx: OptionContext, marker: string, ts?: number): string {
+function valueLine(row: RowView, value: unknown, note: string | null, ctx: OptionContext, marker: string, ts?: number, mark?: ValueMark | null): string {
   const v = typeof value === 'number' || typeof value === 'string' ? formatValue(value, ctx.locale, row.decimals) : ''
   const unit = row.unit ? ' ' + escapeHtml(row.unit) : ''
-  const noteText = note ? `<div style="color:${MUTED};margin-left:14px">${escapeHtml(note)}</div>` : ''
+  /* R12: a marked value shows the readable text of its mark instead of the raw note tokens */
+  const noteText = mark
+    ? `<div style="color:${MUTED};margin-left:14px;font-style:italic">${escapeHtml(mark.text)}</div>`
+    : note
+      ? `<div style="color:${MUTED};margin-left:14px">${escapeHtml(note)}</div>`
+      : ''
   /* R11: a corrected value is marked (the table shows its changes on click) */
   const corrected = ts != null && row.corrected?.has(ts) ? ` <span style="color:#b07d00;font-weight:600">● ${escapeHtml(ctx.labels.corrected ?? 'corrected')}</span>` : ''
   return `<div>${marker}${escapeHtml(row.name)}: <b>${escapeHtml(v)}</b>${unit}${corrected}</div>${noteText}`
@@ -130,7 +147,34 @@ interface TooltipParam {
 
 const markerOf = (p: TooltipParam) => (typeof p.marker === 'string' ? p.marker : '')
 
-function seriesFor(row: RowView, data: [number, number, string | null][], stackCount: Map<string, number>): Record<string, unknown> {
+/** R12: hatching of estimated bars (with reduced opacity, so they also read as lighter without colour vision) */
+export const ESTIMATED_DECAL = {
+  symbol: 'rect',
+  symbolSize: 1,
+  color: 'rgba(255, 255, 255, 0.55)',
+  dashArrayX: [1, 0],
+  dashArrayY: [2, 3],
+  rotation: -Math.PI / 4,
+}
+
+/**
+ * R12: data items of a series; estimated values become objects with their own style: bars lighter and hatched,
+ * line and scatter points hollow and lighter. Unmarked values stay plain tuples.
+ */
+export function markedData(
+  data: [number, number, string | null][],
+  marks: Map<number, ValueMark>,
+  kind: 'line' | 'bar' | 'scatter',
+): unknown[] {
+  if (!marks.size) return data
+  return data.map((item) => {
+    if (!isEstimated(marks.get(item[0]))) return item
+    if (kind === 'bar') return { value: item, itemStyle: { opacity: 0.55, decal: ESTIMATED_DECAL } }
+    return { value: item, symbol: 'emptyCircle', itemStyle: { opacity: 0.75 } }
+  })
+}
+
+function seriesFor(row: RowView, data: [number, number, string | null][], stackCount: Map<string, number>, marks: Map<number, ValueMark> = new Map()): Record<string, unknown> {
   const many = data.length > 60
   const base: Record<string, unknown> = {
     name: row.name,
@@ -152,6 +196,7 @@ function seriesFor(row: RowView, data: [number, number, string | null][], stackC
         symbolSize: 5,
         sampling: data.length > 2000 ? 'lttb' : undefined,
         lineStyle: { width: 2 },
+        data: markedData(data, marks, 'line'),
       })
       if (type === 'LOGICAL') base.step = 'end'
       if (type === 'AREA') base.areaStyle = { opacity: 0.25 }
@@ -163,12 +208,12 @@ function seriesFor(row: RowView, data: [number, number, string | null][], stackC
     }
     case 'COLUMN':
     case 'STACKED_COLUMN':
-      Object.assign(base, { type: 'bar', barMaxWidth: 28 })
+      Object.assign(base, { type: 'bar', barMaxWidth: 28, data: markedData(data, marks, 'bar') })
       if (type === 'STACKED_COLUMN') base.stack = 'column-' + row.axis
       break
     default:
       // SCATTER, and BUBBLE rows inside a chart with a time axis
-      Object.assign(base, { type: 'scatter', symbolSize: 7, large: data.length > 2000 })
+      Object.assign(base, { type: 'scatter', symbolSize: 7, large: data.length > 2000, data: markedData(data, marks, 'scatter') })
   }
   if (base.stack) stackCount.set(base.stack as string, (stackCount.get(base.stack as string) ?? 0) + 1)
   return base
@@ -270,7 +315,9 @@ export function xyOption(chart: ChartView, ctx: OptionContext): EChartsOption {
   const stackCount = new Map<string, number>()
   const duration = ctx.duration
   const samples = rows.map((row) => (duration ? durationSamples(numericSamples(row)) : numericSamples(row)))
-  const series = rows.map((row, i) => seriesFor(row, samples[i], stackCount))
+  /* R12: marks by time stamp (the sorted values of a load duration curve have made-up time stamps: no marks) */
+  const marks = rows.map((row) => (duration ? new Map<number, ValueMark>() : marksByTime(row.samples)))
+  const series = rows.map((row, i) => seriesFor(row, samples[i], stackCount, marks[i]))
   if (!duration) addNoteMarkers(rows, samples, series, ctx)
   if (ctx.noteClicks) {
     rows.forEach((row, i) => {
@@ -352,7 +399,9 @@ export function xyOption(chart: ChartView, ctx: OptionContext): EChartsOption {
           if (bandRow) return expectedLine(bandRow, p.value as unknown[] | undefined, ctx)
           const row = byIndex[p.seriesIndex ?? -1]
           const value = p.value as unknown[] | undefined
-          return row ? valueLine(row, value?.[1], (value?.[2] as string | null) ?? null, ctx, markerOf(p), duration ? undefined : Number(value?.[0])) : ''
+          const ts = duration ? undefined : Number(value?.[0])
+          const mark = ts != null ? marks[p.seriesIndex ?? -1]?.get(ts) : undefined
+          return row ? valueLine(row, value?.[1], (value?.[2] as string | null) ?? null, ctx, markerOf(p), ts, mark) : ''
         })
         const head = duration ? `${formatNumber(ts, ctx.locale, { min: 0, max: 2 })} h` : formatDateTime(ts, ctx.locale)
         return `<div style="font-weight:600;margin-bottom:4px">${escapeHtml(head)}</div>${lines.join('')}`
@@ -364,6 +413,15 @@ export function xyOption(chart: ChartView, ctx: OptionContext): EChartsOption {
     ],
     series: series as EChartsOption['series'],
   } as EChartsOption
+}
+
+/** R12: mark of the last numeric value of a row (the value of the BAR chart). */
+function lastMark(row: RowView): ValueMark | null {
+  for (let i = row.samples.length - 1; i >= 0; i--) {
+    const s = row.samples[i]
+    if (typeof s[1] === 'number' && Number.isFinite(s[1])) return markOf(s)
+  }
+  return null
 }
 
 /** BAR: horizontal bars, one per row (its last value), like the Control Center. */
@@ -397,14 +455,17 @@ export function barOption(chart: ChartView, ctx: OptionContext): EChartsOption {
       formatter: (raw: unknown) => {
         const p = raw as TooltipParam
         const row = rows[p.dataIndex ?? -1]
-        return row ? valueLine(row, p.value, null, ctx, markerOf(p)) : ''
+        return row ? valueLine(row, p.value, null, ctx, markerOf(p), undefined, lastMark(row)) : ''
       },
     },
     series: [
       {
         type: 'bar',
         barMaxWidth: 32,
-        data: rows.map((r) => ({ value: lastValue(r)!, itemStyle: { color: r.color } })),
+        data: rows.map((r) => ({
+          value: lastValue(r)!,
+          itemStyle: isEstimated(lastMark(r)) ? { color: r.color, opacity: 0.55, decal: ESTIMATED_DECAL } : { color: r.color },
+        })),
         label: {
           show: true,
           position: 'right',
@@ -632,6 +693,8 @@ export function regressionOption(chart: ChartView, ctx: OptionContext): EChartsO
       type: 'LINE',
       notes: [],
       canAddNote: false,
+      /* the model has no estimated share of its own */
+      stats: target.stats ? { ...target.stats, est: undefined } : null,
       samples: result.fit.points.map(([t, , modelled]) => [t, modelled, null]),
     })
   }

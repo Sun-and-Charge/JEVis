@@ -37,6 +37,7 @@ import javafx.scene.control.Label;
 import javafx.scene.control.TableCell;
 import javafx.scene.control.TableColumn;
 import javafx.scene.control.TableView;
+import javafx.scene.control.Tooltip;
 import javafx.scene.layout.HBox;
 import javafx.scene.layout.Pane;
 import javafx.scene.layout.VBox;
@@ -49,6 +50,7 @@ import org.jevis.commons.calculation.CalcJob;
 import org.jevis.commons.calculation.CalcJobFactory;
 import org.jevis.commons.database.SampleHandler;
 import org.jevis.commons.dataprocessing.CleanDataObject;
+import org.jevis.commons.dataprocessing.ValueMarks;
 import org.jevis.commons.datetime.PeriodHelper;
 import org.jevis.commons.i18n.I18n;
 import org.jevis.commons.unit.ChartUnits.QuantityUnits;
@@ -60,6 +62,7 @@ import org.jevis.jeconfig.application.Chart.ChartElements.TableSerie;
 import org.jevis.jeconfig.application.Chart.ChartElements.XYChartSerie;
 import org.jevis.jeconfig.application.Chart.data.ChartDataRow;
 import org.jevis.jeconfig.application.Chart.data.ChartModel;
+import org.jevis.jeconfig.application.Chart.data.MarkStyle;
 import org.jevis.jeconfig.application.jevistree.methods.DataMethods;
 import org.jevis.jeconfig.application.tools.TableViewUtils;
 import org.jevis.jeconfig.plugin.charts.DataSettings;
@@ -415,12 +418,21 @@ public class TableChartV extends XYChart {
 
                                         setText(item);
                                         setStyle("-fx-alignment: CENTER-RIGHT;");
+                                        setTooltip(null);
 
                                         if (getTableRow() != null && getTableRow().getItem() != null) {
                                             TableSample tableSample = (TableSample) getTableRow().getItem();
 
                                             if (showRowSums && tableSample.equals(sumSample)) {
                                                 setStyle("-fx-alignment: CENTER-RIGHT; -fx-font-weight: bold;");
+                                            } else if (xyChartSerie.getSampleMap() != null && tableSample.getTimeStamp() != null) {
+                                                /* R12: estimated values lighter and italic, the mark text as tooltip */
+                                                JEVisSample shown = xyChartSerie.getSampleMap().get(tableSample.getTimeStamp());
+                                                ValueMarks marks = shown == null ? ValueMarks.NONE : ValueMarks.of(shown.getNote());
+                                                if (!marks.isEmpty()) {
+                                                    if (marks.isEstimated()) setStyle(getStyle() + MarkStyle.ESTIMATED_CELL_STYLE);
+                                                    setTooltip(new Tooltip(MarkStyle.tag(marks, MarkStyle.language()) + "\n" + marks.text(MarkStyle.language())));
+                                                }
                                             }
                                         }
 
@@ -436,6 +448,7 @@ public class TableChartV extends XYChart {
                                     setText(null);
                                     setGraphic(null);
                                     setStyle(null);
+                                    setTooltip(null);
                                 }
                             }
 

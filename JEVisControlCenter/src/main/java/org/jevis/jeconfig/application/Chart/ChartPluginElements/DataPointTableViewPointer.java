@@ -33,6 +33,7 @@ import org.jevis.commons.datetime.WorkDays;
 import org.jevis.jeconfig.application.Chart.ChartElements.Note;
 import org.jevis.jeconfig.application.Chart.ChartElements.TableEntry;
 import org.jevis.jeconfig.application.Chart.ChartElements.XYChartSerie;
+import org.jevis.jeconfig.application.Chart.data.MarkStyle;
 import org.jevis.jeconfig.application.Chart.ChartType;
 import org.jevis.jeconfig.application.Chart.Charts.BubbleChart;
 import org.jevis.jeconfig.application.Chart.Charts.LogicalChart;
@@ -335,6 +336,16 @@ public class DataPointTableViewPointer extends AbstractDataFormattingPlugin {
                 javafx.scene.layout.HBox line = new javafx.scene.layout.HBox(6, marker, name, spacer, val);
                 line.setAlignment(javafx.geometry.Pos.CENTER_LEFT);
                 lines.add(line);
+                /* R12: an estimated / marked value is lighter, its readable mark text below the row */
+                org.jevis.commons.dataprocessing.ValueMarks marks = org.jevis.commons.dataprocessing.ValueMarks.of(nearest.getValue().getNote());
+                if (!marks.isEmpty()) {
+                    if (marks.isEstimated()) val.setStyle(MarkStyle.ESTIMATED_CELL_STYLE);
+                    javafx.scene.control.Label markLabel = new javafx.scene.control.Label(marks.text(MarkStyle.language()));
+                    markLabel.setStyle(MarkStyle.ESTIMATED_CELL_STYLE + " -fx-font-size: 0.85em; -fx-padding: 0 0 0 16;");
+                    markLabel.setWrapText(true);
+                    markLabel.setMaxWidth(320);
+                    lines.add(markLabel);
+                }
             } catch (Exception e) {
                 logger.debug("No crosshair value for {}", serie.getTableEntryName(), e);
             }
@@ -435,7 +446,14 @@ public class DataPointTableViewPointer extends AbstractDataFormattingPlugin {
                     Platform.runLater(() -> tableEntry.setDate((finalDateTime.getMillis() -
                             timestampOfFirstSample.getMillis()) / 1000 / 60 / 60 + " h"));
                 }
-                Platform.runLater(() -> tableEntry.setNote(formattedNote.getNoteAsString()));
+                /* R12: table note with "geschätzt x %", readable mark text for the tooltip, estimated values lighter */
+                String markText = formattedNote.getMarkText();
+                boolean estimated = formattedNote.getMarks().isEstimated();
+                Platform.runLater(() -> {
+                    tableEntry.setNote(formattedNote.getTableNote());
+                    tableEntry.setMark(markText);
+                    tableEntry.setEstimated(estimated);
+                });
                 /* R11: marker and tooltip for a corrected raw value */
                 String correction = org.jevis.jeconfig.application.correction.SampleHistoryDialog.summary(
                         xyChartSerie.getSingleRow().getCorrections().get(sample.getTimestamp().getMillis()));

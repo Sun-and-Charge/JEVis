@@ -366,4 +366,16 @@ public class RowDataLoaderTest {
         assertEquals(RowStatus.OK, result.getCharts().get(0).getRows().get(0).getStatus());
         assertEquals(RowStatus.NO_PERMISSION, result.getCharts().get(0).getRows().get(1).getStatus());
     }
+
+    @Test
+    public void estNoteOfATotalKeepsTheMarks() {
+        DateTime t = new DateTime(2026, 3, 2, 0, 0);
+        List<ChartSample> samples = new ArrayList<>();
+        samples.add(new ChartSample(t, 30d, "split(100)"));
+        samples.add(new ChartSample(t.plusDays(1), 10d, null));
+        assertEquals("est(75,split)", RowDataLoader.estNote(samples));
+        samples.set(0, new ChartSample(t, 30d, "Aggregation(P1D/P1M,31)"));
+        assertNull(RowDataLoader.estNote(samples));
+        assertNull(RowDataLoader.estNote(new ArrayList<>()));
+    }
 }

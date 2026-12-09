@@ -696,7 +696,7 @@ describe('registers: manual values in the details (E1)', () => {
     const post = vi.fn(async (_path: string, _body: unknown) => ({ timestamp: new Date(2026, 10, 12).toISOString(), value: 1, warnings: [] }))
     const del = vi.fn(async () => undefined)
     const w = await mountWith(RegisterDetails, { get, post, delete: del }, { kind: 'meters', row: meter(100, { canEnter: true }), columns: [], today: '2026-11-12' })
-    expect(get).toHaveBeenCalledWith('/web/registers/objects/100/history?limit=12')
+    expect(get).toHaveBeenCalledWith('/web/registers/objects/100/history?limit=12&lang=de')
     await w.find('.reg-entry').trigger('click')
     await flushPromises()
     expect(get).toHaveBeenCalledWith('/web/rows/9100/entry')

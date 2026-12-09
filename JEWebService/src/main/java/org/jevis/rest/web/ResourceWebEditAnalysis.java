@@ -205,6 +205,14 @@ public class ResourceWebEditAnalysis {
          * @return the answer of {@code POST /web/analyses/{id}/data}
          */
         Map<String, Object> data(AnalysisDefinition definition, Long contextId, EvaluationSettings settings) throws Exception;
+
+        /**
+         * the data answer with the mark texts (R12) in the language
+         */
+        default Map<String, Object> data(AnalysisDefinition definition, Long contextId, EvaluationSettings settings,
+                                         String language) throws Exception {
+            return data(definition, contextId, settings);
+        }
     }
 
     static Engine sqlEngine(SQLDataSource sql) {
@@ -251,13 +259,19 @@ public class ResourceWebEditAnalysis {
 
             @Override
             public Map<String, Object> data(AnalysisDefinition definition, Long contextId, EvaluationSettings settings) {
+                return data(definition, contextId, settings, null);
+            }
+
+            @Override
+            public Map<String, Object> data(AnalysisDefinition definition, Long contextId, EvaluationSettings settings,
+                                            String language) {
                 LocalDataSource ds = local();
                 new AnalysisReader().resolveRows(ds, definition);
                 JEVisObject context = contextId != null ? ds.getObject(contextId) : null;
                 AnalysisResult result = new AnalysisEvaluator(ds).evaluate(context, definition, settings);
                 Map<String, Map<String, Object>> editInfo = new HashMap<>();
                 Map<String, List<Map<String, Object>>> notes = ResourceWebAnalysis.notes(sql, definition, result, editInfo);
-                return ResourceWebAnalysis.dataJson(result, notes, editInfo);
+                return ResourceWebAnalysis.dataJson(result, notes, editInfo, language);
             }
         };
     }
@@ -1730,6 +1744,14 @@ public class ResourceWebEditAnalysis {
      * data answer for an unsaved definition
      */
     static WebEdit.Reply preview(WebEdit.Store store, Engine engine, String body, DateTime now) throws Exception {
+        return preview(store, engine, body, now, null);
+    }
+
+    /**
+     * @param language language of the mark texts (R12), null for English
+     */
+    static WebEdit.Reply preview(WebEdit.Store store, Engine engine, String body, DateTime now, String language)
+            throws Exception {
         JsonNode json = WebEdit.body(body);
         EvaluationSettings settings;
         try {
@@ -1748,6 +1770,6 @@ public class ResourceWebEditAnalysis {
         if (analysis != null) evaluated.setId(analysis.getId());
         Long context = analysis != null ? Long.valueOf(analysis.getId())
                 : directoryId != null && directory(store, directoryId) != null ? directoryId : null;
-        return WebEdit.Reply.ok(engine.data(evaluated, context, settings));
+        return WebEdit.Reply.ok(engine.data(evaluated, context, settings, language));
     }
 }
