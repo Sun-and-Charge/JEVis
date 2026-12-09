@@ -376,7 +376,7 @@ public final class ReplayPlanner {
                 double v = ((Number) value).doubleValue();
                 if (previous != null) running += Math.max(0, v - previous);
                 previous = v;
-                value = running;
+                value = tidy(running);
             }
             result.add(new Sample(t, value));
         }
@@ -387,5 +387,17 @@ public final class ReplayPlanner {
             result.removeIf(s -> s.getTimestamp().isAfter(cap));
         }
         return result;
+    }
+
+    /** decimals kept for replayed counter readings: enough for any meter, short enough to drop binary rest digits */
+    static final int COUNTER_DECIMALS = 6;
+
+    /**
+     * A sum of readings without the binary rest of floating point additions (3024.2999999999997 becomes 3024.3), so
+     * replayed readings look like typed ones.
+     */
+    static double tidy(double value) {
+        if (Double.isNaN(value) || Double.isInfinite(value)) return value;
+        return java.math.BigDecimal.valueOf(value).setScale(COUNTER_DECIMALS, java.math.RoundingMode.HALF_UP).doubleValue();
     }
 }

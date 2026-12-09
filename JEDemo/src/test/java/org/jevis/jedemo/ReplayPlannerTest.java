@@ -392,4 +392,12 @@ public class ReplayPlannerTest {
         assertEquals(57, plan.size()); // first copy plus 8 weeks
         assertEquals(local(plan.get(0).getTimestamp()).plusWeeks(8).toInstant(), plan.get(plan.size() - 1).getTimestamp());
     }
+
+    @Test
+    public void counterReadingsWithoutBinaryRest() {
+        double sum = 2909.8 + 56.9 + 57.6;
+        assertEquals(3024.3, ReplayPlanner.tidy(sum), 0);
+        assertEquals(503.9, ReplayPlanner.tidy(503.90000000000003), 0);
+        assertEquals(0.000001, ReplayPlanner.tidy(0.000001), 0);
+    }
 }

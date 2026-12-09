@@ -461,7 +461,7 @@ public class ResourceWebEditValues {
         List<String> warnings = new ArrayList<>();
         long id = info.row.getId();
         if (info.counter) {
-            Double last = number(store.latest(id, ATTRIBUTE_VALUE));
+            Double last = number(previousSample(store, id, timestamp));
             if (last != null && last > value) {
                 warnings.add(text(KEY_COUNTER_LOWER, language));
             } else if (info.hasLimits) {
@@ -491,6 +491,32 @@ public class ResourceWebEditValues {
             warnings.add(text(KEY_EXISTS, language) + " " + existing.get(0).getValue());
         }
         return warnings;
+    }
+
+    /** windows searched backwards for the reading before a time stamp: one day, 45 days, 400 days, everything */
+    private static final long[] PREVIOUS_WINDOWS = {86400000L, 45L * 86400000L, 400L * 86400000L, Long.MAX_VALUE};
+
+    /**
+     * The last sample before the time stamp (not the one at it, which an overwrite replaces, and not later ones when
+     * a past value is entered): the latest two samples cover entering or correcting the newest reading, else growing
+     * windows before the time stamp are read.
+     */
+    static JsonSample previousSample(WebEdit.Store store, long id, DateTime timestamp) throws Exception {
+        long at = timestamp.getMillis();
+        List<JsonSample> latest = store.latestSamples(id, ATTRIBUTE_VALUE, 2);
+        if (latest == null || latest.isEmpty()) return null;
+        for (JsonSample sample : latest) {
+            Long millis = ResourceWebNotes.millis(sample.getTs());
+            if (millis == null) continue;
+            if (millis < at) return sample;
+        }
+        if (latest.size() < 2) return null;
+        for (long window : PREVIOUS_WINDOWS) {
+            DateTime from = window == Long.MAX_VALUE || at - window < 0 ? new DateTime(0L, DateTimeZone.UTC) : new DateTime(at - window, DateTimeZone.UTC);
+            List<JsonSample> samples = store.samples(id, ATTRIBUTE_VALUE, from, timestamp.minusMillis(1), Long.MAX_VALUE);
+            if (samples != null && !samples.isEmpty()) return samples.get(samples.size() - 1);
+        }
+        return null;
     }
 
     private static Double number(JsonSample sample) {

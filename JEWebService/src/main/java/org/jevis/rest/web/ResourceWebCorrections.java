@@ -357,9 +357,10 @@ public class ResourceWebCorrections {
             json.put("site", row.site);
             json.put("timestamp", WebEdit.iso(entry.timestamp, row.zone));
             json.put("kind", entry.kind);
-            json.put("oldValue", formatValue(entry.oldValue, row.decimals, language));
+            int digits = shownDecimals(entry.oldValue, entry.newValue, row.decimals);
+            json.put("oldValue", formatValue(entry.oldValue, row.decimals, digits, language));
             json.put("oldNote", entry.oldNote);
-            json.put("newValue", formatValue(entry.newValue, row.decimals, language));
+            json.put("newValue", formatValue(entry.newValue, row.decimals, digits, language));
             json.put("newNote", entry.newNote);
             json.put("oldRaw", entry.oldValue);
             json.put("newRaw", entry.newValue);
@@ -387,14 +388,35 @@ public class ResourceWebCorrections {
      * text unchanged if it is no number, null for null
      */
     static String formatValue(String raw, int decimals, String language) {
+        return formatValue(raw, decimals, decimals, language);
+    }
+
+    /** a number with at least minDecimals and at most maxDecimals fraction digits, grouped for display */
+    static String formatValue(String raw, int minDecimals, int maxDecimals, String language) {
         Double number = ResourceWebEditValues.parseDouble(raw);
         if (number == null) return raw;
         Locale locale = "de".equals(language) ? Locale.GERMANY : Locale.ENGLISH;
         DecimalFormat format = new DecimalFormat("#,##0", DecimalFormatSymbols.getInstance(locale));
-        format.setMinimumFractionDigits(Math.max(0, decimals));
-        format.setMaximumFractionDigits(Math.max(0, decimals));
+        format.setMinimumFractionDigits(Math.max(0, minDecimals));
+        format.setMaximumFractionDigits(Math.max(Math.max(0, minDecimals), maxDecimals));
         format.setRoundingMode(RoundingMode.HALF_UP);
         return format.format(number);
+    }
+
+    /**
+     * The fraction digits that show a change: the row's decimals, or more when old and new value would look the same
+     * with them (e.g. 3024.2999999999997 corrected to 3024.3 with one decimal), up to the digits the values have.
+     */
+    static int shownDecimals(String oldRaw, String newRaw, int decimals) {
+        Double a = ResourceWebEditValues.parseDouble(oldRaw), b = ResourceWebEditValues.parseDouble(newRaw);
+        int base = Math.max(0, decimals);
+        if (a == null || b == null || a.equals(b)) return base;
+        BigDecimal x = BigDecimal.valueOf(a), y = BigDecimal.valueOf(b);
+        int most = Math.min(17, Math.max(base, Math.max(x.stripTrailingZeros().scale(), y.stripTrailingZeros().scale())));
+        for (int digits = base; digits < most; digits++) {
+            if (x.setScale(digits, RoundingMode.HALF_UP).compareTo(y.setScale(digits, RoundingMode.HALF_UP)) != 0) return digits;
+        }
+        return most;
     }
 
     /** a number for the export: without grouping, German decimal comma for "de" */
@@ -455,7 +477,8 @@ public class ResourceWebCorrections {
         SampleHistory.Entry e = item.entry;
         return Arrays.asList(item.row.siteName(), item.row.name, item.row.path, item.row.unit,
                 time(e.timestamp, item.row.zone, language), kindText(e.kind, language),
-                plainValue(e.oldValue, item.row.decimals, language), plainValue(e.newValue, item.row.decimals, language),
+                plainValue(e.oldValue, shownDecimals(e.oldValue, e.newValue, item.row.decimals), language),
+                plainValue(e.newValue, shownDecimals(e.oldValue, e.newValue, item.row.decimals), language),
                 e.oldNote, e.newNote, time(e.changedAt, item.row.zone, language), e.userName, e.reason,
                 sourceText(e.source, language));
     }
