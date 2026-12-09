@@ -47,15 +47,17 @@ public class NewAnalysisDialog {
         model.reset();
 
         NewSelectionDialog newSelectionDialog = new NewSelectionDialog(ds, model, true);
-        newSelectionDialog.setOnCloseRequest(event -> {
-            if (newSelectionDialog.getResponse() == Response.OK) {
-
+        /* the save dialog takes the focused window as owner (SucDialog); opened while the selection dialog is still
+           closing it would be owned by that dialog and hidden together with it, so it opens after the hide */
+        newSelectionDialog.setOnHidden(event -> {
+            JEVisHelp.getInstance().deactivatePluginModule();
+            if (newSelectionDialog.getResponse() != Response.OK) return;
+            Platform.runLater(() -> {
                 /* the current analysis still points to the previously opened one, so do not prefill its name */
                 SaveAnalysisDialog saveAnalysisDialog = new SaveAnalysisDialog(ds, chartPlugin.getDataSettings(), chartPlugin, chartPlugin.getToolBarView(), true);
                 saveAnalysisDialog.show();
-                Platform.runLater(() -> chartPlugin.getToolBarView().setDisableToolBarIcons(false));
-            }
-            JEVisHelp.getInstance().deactivatePluginModule();
+                chartPlugin.getToolBarView().setDisableToolBarIcons(false);
+            });
         });
 
         newSelectionDialog.show();
