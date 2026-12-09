@@ -33,6 +33,7 @@ import org.jevis.commons.dataprocessing.processor.workflow.ProcessStep;
 import org.jevis.commons.dataprocessing.processor.workflow.ResourceManager;
 import org.jevis.commons.datetime.PeriodComparator;
 import org.jevis.commons.datetime.WorkDays;
+import org.jevis.commons.dataprocessing.processor.workflow.DifferentialRule;
 import org.joda.time.DateTime;
 import org.joda.time.DateTimeZone;
 import org.joda.time.Period;
@@ -79,17 +80,47 @@ public class ReadingSplitStep implements ProcessStep {
         return raw.getYears() > 0 || raw.getMonths() > 0 || raw.getWeeks() > 0 || raw.getDays() > 0;
     }
 
-    /** whether all intervals of the batch belong to a reading row */
+    /**
+     * Whether all intervals of the batch belong to a reading row. Clean periods before the start of the "Conversion
+     * to Differential" setting are accepted when no reading lies before that start (settings saved on the day of the
+     * first reading): they hold no reading, so the split leaves them empty as the former steps did.
+     */
     public static boolean isReadingRow(CleanDataObject cleanDataObject, List<CleanInterval> intervals) {
         if (intervals == null || intervals.isEmpty()) return false;
         if (!Boolean.TRUE.equals(cleanDataObject.getIsPeriodAligned())) return false;
+        boolean counterSeen = false;
         for (CleanInterval interval : intervals) {
-            if (!Boolean.TRUE.equals(interval.isDifferential())) return false;
+            if (Boolean.TRUE.equals(interval.isDifferential())) {
+                counterSeen = true;
+            } else if (counterSeen || !noReadingBeforeCounterStart(cleanDataObject)) {
+                return false;
+            }
             Period output = interval.getOutputPeriod();
             if (output == null || output.equals(Period.ZERO)) return false;
             if (!isReadingPeriod(interval.getInputPeriod())) return false;
         }
-        return true;
+        return counterSeen;
+    }
+
+    /** whether the first raw reading is not before the first "Conversion to Differential" = true setting */
+    static boolean noReadingBeforeCounterStart(CleanDataObject cleanDataObject) {
+        try {
+            List<DifferentialRule> rules = cleanDataObject.getDifferentialRules();
+            if (rules == null) return false;
+            DateTime counterStart = null;
+            for (DifferentialRule rule : rules) {
+                if (rule.isDifferential()) {
+                    counterStart = rule.getStartOfPeriod();
+                    break;
+                }
+            }
+            if (counterStart == null || cleanDataObject.getRawAttribute() == null) return false;
+            DateTime firstReading = cleanDataObject.getRawAttribute().getTimestampOfFirstSample();
+            return firstReading != null && !firstReading.isBefore(counterStart);
+        } catch (Exception e) {
+            logger.debug("Could not compare the first reading with the counter setting", e);
+            return false;
+        }
     }
 
     @Override

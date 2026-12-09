@@ -68,6 +68,8 @@ final class CleanPipelineHarness {
     Period resetPeriod;
     /** whether the last batch was calculated by the reading split */
     boolean readingSplit;
+    /** start of the "Conversion to Differential" setting (its sample time stamp) */
+    DateTime differentialStart = EPOCH;
 
     CleanPipelineHarness(List<JEVisSample> raw, Period rawPeriod, Period cleanPeriod, boolean differential, boolean quantity, int batchSize) {
         this.raw = raw;
@@ -165,7 +167,7 @@ final class CleanPipelineHarness {
         when(cdo.getIsPeriodAligned()).thenReturn(true);
         when(cdo.getFirstDate()).thenReturn(firstDate);
         when(cdo.getMaxEndDate()).thenReturn(maxEnd);
-        when(cdo.getDifferentialRules()).thenReturn(Collections.singletonList(new DifferentialRule(EPOCH, differential)));
+        when(cdo.getDifferentialRules()).thenReturn(Collections.singletonList(new DifferentialRule(differentialStart, differential)));
         when(cdo.getReprocessingPeriods()).thenReturn(1);
         when(cdo.getMaxProcessingSize()).thenReturn(batchSize);
         when(cdo.getValueIsQuantity()).thenReturn(quantity);
