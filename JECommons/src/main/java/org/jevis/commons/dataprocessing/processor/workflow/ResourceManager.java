@@ -66,6 +66,8 @@ public class ResourceManager {
      */
     private ProcessingType processingType = ProcessingType.CLEAN;
     private DateTimeZone timeZone;
+    /** the batch was calculated by the reading split (R12): ImportStep replaces exactly the batch's time stamps */
+    private boolean readingSplit;
 
     public ResourceManager() {
         numberFormat.setMinimumFractionDigits(4);
@@ -229,6 +231,14 @@ public class ResourceManager {
 
     public NumberFormat getNumberFormat() {
         return numberFormat;
+    }
+
+    public boolean isReadingSplit() {
+        return readingSplit;
+    }
+
+    public void setReadingSplit(boolean readingSplit) {
+        this.readingSplit = readingSplit;
     }
 
     public DateTimeZone getTimeZone() {

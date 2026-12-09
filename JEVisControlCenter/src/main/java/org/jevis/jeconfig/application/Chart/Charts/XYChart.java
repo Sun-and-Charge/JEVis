@@ -1813,7 +1813,14 @@ public class XYChart implements Chart {
                         Platform.runLater(() -> tableEntry.setDate((finalNearest.getMillis() -
                                 timeStampOfFirstSample.get().getMillis()) / 1000 / 60 / 60 + " h"));
                     }
-                    Platform.runLater(() -> tableEntry.setNote(formattedNote.getNoteAsString()));
+                    /* R12: table note with "geschätzt x %", readable mark text for the tooltip, estimated values lighter */
+                    String markText = formattedNote.getMarkText();
+                    boolean estimated = formattedNote.getMarks().isEstimated();
+                    Platform.runLater(() -> {
+                        tableEntry.setNote(formattedNote.getTableNote());
+                        tableEntry.setMark(markText);
+                        tableEntry.setEstimated(estimated);
+                    });
                     /* R11: marker and tooltip for a corrected raw value */
                     String correction = org.jevis.jeconfig.application.correction.SampleHistoryDialog.summary(
                             serie.getSingleRow().getCorrections().get(sample.getTimestamp().getMillis()));

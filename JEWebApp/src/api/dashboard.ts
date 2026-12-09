@@ -1,6 +1,6 @@
 /* SPDX-License-Identifier: GPL-3.0-only
  * Copyright (C) 2026 Sun and Charge Germany GmbH */
-import type { AnalysisChartConfig, AnalysisRowConfig, RowStats, RowStatus, Sample } from './analysis'
+import type { AnalysisChartConfig, AnalysisRowConfig, RowStats, RowStatus, Sample, ValueMark } from './analysis'
 import type { HttpClient } from './http'
 
 /** `FIT_WIDTH`, `FIT_HEIGHT`, `FIT_SCREEN` or a factor (1.0 = native size). */
@@ -106,6 +106,8 @@ export interface DashboardDataRequest {
   from: string | null
   to: string | null
   timeZone: string
+  /** R12: language of the mark texts (de/en) */
+  lang?: string
 }
 
 export interface WidgetRowData {
@@ -115,6 +117,8 @@ export interface WidgetRowData {
   unit?: string | null
   /** one value for the interval */
   value?: number | null
+  /** R12: Value widgets: mark of the value when it is (partly) estimated or marked */
+  mark?: ValueMark
   /** text of String Value and input widgets */
   text?: string | null
   lastTimestamp?: string | null

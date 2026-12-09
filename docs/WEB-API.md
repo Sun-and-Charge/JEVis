@@ -3579,3 +3579,90 @@ Contract and "As built" notes: [CORRECTIONS.md](CORRECTIONS.md). In short:
 - Markers: `corrected: n` per sample in `registers/objects/{id}/history` and `objects/{id}/attributes/{name}/samples`;
   `corrected: [ms]` per row of `analyses/{id}/data`, `analyses/preview/data` and `dashboards/{id}/data` (series).
 - CSV import: plausibility warnings in the preview (`warnings`, `firstWarnings`), `confirmWarnings: true` to apply.
+
+## R12 marks of estimated values (contract, decided 2026-12-09)
+
+Data processing rules in `docs/DATA-PROCESSING.md` ("Readings split day-exactly"). The note of a clean or aggregated
+value is parsed on the server by `org.jevis.commons.dataprocessing.ValueMarks`; the web app never parses note tokens.
+
+- `POST analyses/{id}/data`, `POST analyses/preview/data`, `POST dashboards/{id}/data`: each sample tuple gets a 4th
+  element `mark` when the value is (partly) estimated or otherwise marked, else the tuple stays 3 long:
+  `[millis, value, note, {"est": 0.38, "kinds": ["split"], "text": "38 % anteilig aus Ablesungen verteilt"}]`.
+  `est` 0–1 (share of the value that is estimated; 1 for gap filling, limit/delta replacement), `kinds` from
+  `split|gap|limit|delta|user|exchange|forecast`, `text` in the request language (de/en), several kinds joined with "; ".
+  `note` stays the raw note (old clients).
+- `stats` of a row gets `est` = value-weighted estimated share of the shown values (0–1, omitted when 0).
+- `GET web/admin/objects/{id}/attributes/{name}/samples` (object tree history) and the row history of the meter
+  pages: each sample gets `mark` (same object) when marked.
+- Web app: estimated values in charts lighter (bars hatched, line points hollow), a tag "geschätzt" / "estimated" with
+  the share in tables (cell title = `text`), tooltip line with `text`; the legend/statistics show "davon geschätzt
+  x %" when `stats.est` > 0.
+- Control Center: same `ValueMarks` in `ChartDataRow`/`XYChart`/`TableEntry` (tooltip text, hollow/lighter points,
+  table column note text instead of raw tokens).
+- JEReport: cells filled from a data link whose value has `est` > 0 get the italic grey style and an Excel comment with
+  `text`; the PDF shows the style (comments are not printed).
+
+### As built (web service and web app, 2026-12-09)
+
+- Sample tuples: `[millis, value, note, mark]`, `mark = ValueMarks.of(note).toJson(lang)` = `{"est": 0.38, "kinds":
+  ["split"], "text": "…"}` (`est` rounded to 3 decimals); unmarked samples stay 3 long. Built in
+  `ResourceWebAnalysis.rowDataJson(row, language)`, so analysis data, analysis preview, the series of dashboard widgets
+  and the dashboard preview share it. Marks with `est` 0 (`userValue`, `mx`) also get a `mark` (`est: 0`).
+- `stats.est` = `ValueMarks.combine` over the shown numeric values (weighted by |value|), 3 decimals, omitted when 0.
+- Dashboard Value widgets (not in the contract): the row gets `mark` when the total / manipulated value is made of
+  marked values (`RowDataLoader.estNote`: the virtual total sample carries `est(p,kinds)`).
+- `GET web/admin/objects/{id}/attributes/{name}/samples`: `mark` per sample (language: `lang` of the objects API);
+  `GET web/registers/objects/{id}/history?lang=`: `mark` per sample. Password and file attributes never get a mark.
+- Language: the POST data endpoints (`analyses/{id}/data`, `analyses/preview/data`, `dashboards/{id}/data`,
+  `dashboards/preview`) take `?lang=` **or `"lang"` in the JSON body** (the web app sends it in the body, so the request
+  paths stay unchanged), else Accept-Language, else English.
+- Aggregation (`AggregationProcessor`): the note becomes `Aggregation(…),est(p,kinds)` when any aggregated value is
+  marked; an empty period of a mean value (not a quantity) now stays empty, sums still get 0.
+- Web app: `src/analysis/marks.ts` (helpers), `components/marks/EstimatedTag.vue` (tag "geschätzt 38 %" / "markiert",
+  title and screen reader text = `text`), `styles/marks.css`. Charts: estimated bars `opacity 0.55` + hatching decal,
+  line / scatter points `emptyCircle` (lines with more than 60 points draw no symbols, there only the tooltip shows the
+  mark); tooltip shows `text` instead of the raw note. Analysis table: lighter italic value + tag, cell title `text`;
+  statistics table: "davon geschätzt x %" under the row name; dashboard charts: the same in the legend. Dashboard
+  table / value widgets, object tree history and meter page history: the tag.
+
+### As built (Control Center, JEReport, 2026-12-09)
+
+Control Center (`JEVisControlCenter`), texts from `ValueMarks.text` in the language of the Control Center (German or
+English), helpers in `application/Chart/data/MarkStyle` (`MarkStyleTest`):
+
+- Chart: `Note` also recognises `split(…)`, `est(…)` and `mx`. A split or aggregated estimated value gets the chart label
+  `~38%` (gaps, limits and jumps keep G / L1 / L2 / D1 / D2), a meter exchange `MX`; the labels are joined with ", ".
+  The labelled marker of an estimated value (`CustomMarkerRenderer`, note data set) is drawn in a lighter row colour
+  with a dashed frame. Like all note labels it is shown only with "Symbole anzeigen" (show icons) on; the line and
+  bar renderers are unchanged.
+- Crosshair tooltip: the value of an estimated point is italic and grey, the mark text is shown in a line below the
+  row.
+- Legend table (`TableHeader`, `TableEntry`): the note column shows the classic labels plus the tag "geschätzt 38 %" /
+  "estimated 38 %" ("markiert" / "marked" for `mx`, `userValue`), tooltip = mark text; the value cell of an estimated
+  value is italic and grey, its tooltip = mark text and the R11 correction summary (the ● marker of a corrected value
+  stays). The sum cell gets "(davon geschätzt 12 %)" / "(of which estimated 12 %)" = value-weighted share of the
+  shown values (`ValueMarks.combine`).
+- Table chart (`TableChartV`): estimated values italic and grey, tooltip "geschätzt 38 %" + mark text.
+- Value table in the configuration (`SampleTable`): attribute "Value" of Clean Data (and heirs) gets a read-only column
+  "Kennzeichnung" / "Mark" (key `sampleeditor.column.mark`, fallback via `PluginSidebar.text`) with the mark text,
+  italic grey when estimated; the editable note column keeps the raw note.
+- `RowNote` / `DataPointNoteDialog` (detailed note texts) are unchanged.
+
+JEReport:
+
+- Every value map of a report link (`ProcessHelper.getSampleMap`, also the "last value" links) gets `est` (estimated
+  share 0–1, 3 decimals) and `mark` (German text) when the note is marked (`ReportMarks.put`); unmarked values stay
+  `{value, unit, timestamp}`. Reports have no language setting, the texts are German like `ReportInfo`.
+- A sum or mean that JEReport builds itself (period mode RELATIVE with aggregation) gets the note `est(p,kinds)` of
+  its parts, so it is marked too.
+- Styling without template changes: `TemplateTransformator` uses `MarkingPoiTransformer` (a JXLS `PoiTransformer`).
+  A template cell holding exactly one value expression `${<x>.value}` (e.g. `${link.value[0].value}`, `${s.value}` in a
+  `jx:each`) is checked after filling: when `<x>.est` > 0 the cell gets a copy of its style with an italic grey font
+  and an Excel comment with `<x>.mark` (author "JEVis"). Cells with other or several expressions are not touched.
+  The PDF (LibreOffice from the XLSX) shows the style, comments are not printed.
+- Template variables for own layouts: `${link.value[0].mark}` (text, empty when unmarked), `${link.value[0].est}`
+  (share 0–1, e.g. with a percent number format; empty when unmarked), in loops `${s.mark}` / `${s.est}`. Example
+  remark column: `${s.mark}` next to `${s.value}`.
+- Word templates (`DocxFiller`) take the formatted cell values and show no marks.
+- Tests: `ReportMarksTest` (value maps, combined note, expression matching, a filled template with a split value,
+  a gap in a `jx:each`, a meter exchange without style).

@@ -41,6 +41,7 @@ export const CLEAN_SECTIONS: { key: SectionKey; names: string[] }[] = [
       'Counter Overflow',
       'Reset By Period',
       'Reset Period',
+      'Distribution Reference',
     ],
   },
   { key: 'limits', names: ['Limits Enabled', 'Limits Configuration'] },

@@ -1,5 +1,6 @@
 /**
  * Copyright (C) JEVis contributors
+ * Copyright (C) 2026 Sun and Charge Germany GmbH
  * <p>
  * This file is part of JEVisControlCenter.
  * <p>
@@ -20,6 +21,7 @@
 package org.jevis.jeconfig.application.Chart.ChartElements;
 
 import com.ibm.icu.text.NumberFormat;
+import javafx.beans.property.SimpleBooleanProperty;
 import javafx.beans.property.SimpleObjectProperty;
 import javafx.beans.property.SimpleStringProperty;
 import javafx.scene.paint.Color;
@@ -43,6 +45,12 @@ public class TableEntry {
     private final SimpleStringProperty note = new SimpleStringProperty(this, "note", "");
     /** R11: tooltip text when the shown value was corrected, empty otherwise */
     private final SimpleStringProperty correction = new SimpleStringProperty(this, "correction", "");
+    /** R12: readable text of the marks of the shown value ("" when unmarked) */
+    private final SimpleStringProperty mark = new SimpleStringProperty(this, "mark", "");
+    /** R12: whether the shown value is (partly) estimated */
+    private final SimpleBooleanProperty estimated = new SimpleBooleanProperty(this, "estimated", false);
+    /** R12: "davon geschätzt 12 %" of the whole series ("" when nothing is estimated) */
+    private final SimpleStringProperty estimatedShare = new SimpleStringProperty(this, "estimatedShare", "");
     private final SimpleStringProperty period = new SimpleStringProperty(this, "period", "-");
     private final SimpleStringProperty xValue = new SimpleStringProperty(this, "xValue", "-");
     private final SimpleStringProperty yValue = new SimpleStringProperty(this, "yValue", "-");
@@ -103,6 +111,42 @@ public class TableEntry {
 
     public void setCorrection(String correction) {
         this.correction.set(correction == null ? "" : correction);
+    }
+
+    public String getMark() {
+        return mark.get();
+    }
+
+    public void setMark(String mark) {
+        this.mark.set(mark == null ? "" : mark);
+    }
+
+    public SimpleStringProperty markProperty() {
+        return mark;
+    }
+
+    public boolean isEstimated() {
+        return estimated.get();
+    }
+
+    public void setEstimated(boolean estimated) {
+        this.estimated.set(estimated);
+    }
+
+    public SimpleBooleanProperty estimatedProperty() {
+        return estimated;
+    }
+
+    public String getEstimatedShare() {
+        return estimatedShare.get();
+    }
+
+    public void setEstimatedShare(String estimatedShare) {
+        this.estimatedShare.set(estimatedShare == null ? "" : estimatedShare);
+    }
+
+    public SimpleStringProperty estimatedShareProperty() {
+        return estimatedShare;
     }
 
     public SimpleStringProperty correctionProperty() {

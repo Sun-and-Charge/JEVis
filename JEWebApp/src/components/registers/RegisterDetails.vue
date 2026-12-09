@@ -19,6 +19,8 @@ import { useAuthStore } from '../../stores/auth'
 import MeterQr from './MeterQr.vue'
 import { correctedCount, reasonOk } from '../../corrections/corrections'
 import CorrectedMarker from '../corrections/CorrectedMarker.vue'
+import EstimatedTag from '../marks/EstimatedTag.vue'
+import { asMark } from '../../analysis/marks'
 import CorrectionDetailDialog from '../corrections/CorrectionDetailDialog.vue'
 import CorrectionReason from '../corrections/CorrectionReason.vue'
 import RegisterFile from './RegisterFile.vue'
@@ -48,7 +50,7 @@ async function loadHistory() {
   if (!hasHistory.value) return
   historyState.value = 'loading'
   try {
-    history.value = await loadRegisterHistory(auth.http, props.row.id, 12)
+    history.value = await loadRegisterHistory(auth.http, props.row.id, 12, locale.value)
     historyState.value = 'ready'
   } catch {
     historyState.value = 'error'
@@ -96,6 +98,8 @@ function askDelete(timestamp: string, time: string) {
 
 /* ---- R11: changes of a corrected value ---- */
 const correctedAt = (index: number) => correctedCount(history.value?.samples?.[index])
+/** R12: mark of an estimated / marked value of the history */
+const markAt = (index: number) => asMark(history.value?.samples?.[index]?.mark)
 const detailOf = ref<{ timestamp: string; time: string } | null>(null)
 
 async function confirmDelete() {
@@ -258,6 +262,7 @@ const id = (suffix: string) => `reg-${props.row.id}-${suffix}`
               <td class="num num-text">
                 {{ l.value }}
                 <CorrectedMarker v-if="correctedAt(i) > 0 && historyRowId != null" :time="l.time" :count="correctedAt(i)" @open="detailOf = { timestamp: l.timestamp, time: l.time }" />
+                <EstimatedTag v-if="markAt(i)" :mark="markAt(i)!" />
               </td>
               <td>
                 <span v-if="l.exchange" class="mod-badge is-dueSoon">{{ t('registers.history.exchange') }}</span>

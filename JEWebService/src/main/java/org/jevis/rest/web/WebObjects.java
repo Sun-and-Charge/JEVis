@@ -26,6 +26,7 @@ import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
 import org.jevis.api.JEVisConstants;
 import org.jevis.commons.constants.GUIConstants;
+import org.jevis.commons.dataprocessing.ValueMarks;
 import org.jevis.commons.i18n.I18n;
 import org.jevis.commons.json.JsonAlarmConfig;
 import org.jevis.commons.json.JsonDeltaConfig;
@@ -2010,6 +2011,9 @@ final class WebObjects {
                 s.put("value", sample.getValue());
             }
             s.put("note", sample.getNote());
+            /* R12: marks of estimated values (split, gap filling, replacement, ...) */
+            Map<String, Object> mark = password || file ? null : ValueMarks.of(sample.getNote()).toJson(ctx.lang);
+            if (mark != null) s.put("mark", mark);
             Integer count = corrected.get(SampleHistory.millis(sample.getTs()));
             if (count != null && count > 0) s.put("corrected", count);
             samples.add(s);

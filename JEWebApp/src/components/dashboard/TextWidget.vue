@@ -8,6 +8,8 @@ import type { WidgetContext } from '../../dashboard/context'
 import { alignment } from '../../dashboard/style'
 import { parseTime, valueDisplay, widgetDecimals, widgetRows } from '../../dashboard/values'
 import { timeFrameText, widgetKind } from '../../dashboard/widgets'
+import { asMark } from '../../analysis/marks'
+import EstimatedTag from '../marks/EstimatedTag.vue'
 
 /** Widgets that show one line of text: Title, Value, String Value, Time Frame, Alarm Count. */
 const props = defineProps<{ widget: WidgetConfig; data: WidgetData | undefined; ctx: WidgetContext }>()
@@ -29,6 +31,9 @@ const stateText = computed(() => {
       return null
   }
 })
+
+/** R12: mark of the value of a Value widget (total or manipulation of estimated values) */
+const mark = computed(() => (kind.value === 'value' && first.value?.state === 'OK' && first.value.value != null ? asMark(first.value.data?.mark) : null))
 
 const display = computed(() => {
   switch (kind.value) {
@@ -56,7 +61,7 @@ const display = computed(() => {
 <template>
   <div class="text" :style="{ justifyContent: align.justifyContent, alignItems: align.alignItems, textAlign: align.textAlign }">
     <span v-if="stateText" class="state" :title="first?.data?.message ?? undefined">{{ stateText }}</span>
-    <span v-else class="value" :class="{ dimmed: display.dimmed }" :style="display.color ? { color: display.color } : undefined">{{ display.text }}</span>
+    <span v-else class="value" :class="{ dimmed: display.dimmed }" :style="display.color ? { color: display.color } : undefined">{{ display.text }}<EstimatedTag v-if="mark" :mark="mark" scaled /></span>
   </div>
 </template>
 

@@ -135,7 +135,21 @@ public class ImportStep implements ProcessStep {
             }
         }
 
-        if ((resourceManager.isClean() && !resourceManager.getIntervals().isEmpty() && !monthPeriods) || resourceManager.isForecast() && !resourceManager.getIntervals().isEmpty()) {
+        if (resourceManager.isClean() && resourceManager.isReadingSplit() && !resourceManager.getIntervals().isEmpty()) {
+            /* reading split (R12): exactly the time stamps of the recalculated periods, also months, so that a period
+               that is open again or has no value any more loses its old value */
+            for (CleanInterval interval : resourceManager.getIntervals()) {
+                DateTime ts = interval.getResult().getTimestamp();
+                if (ts == null) continue;
+                if (firstDateTimeOfResults == null || ts.isBefore(firstDateTimeOfResults)) firstDateTimeOfResults = ts;
+                if (lastDateTimeOfResults == null || ts.isAfter(lastDateTimeOfResults)) lastDateTimeOfResults = ts;
+            }
+            if (firstDateTimeOfResults != null) {
+                for (JEVisSample jeVisSample : attribute.getSamples(firstDateTimeOfResults, lastDateTimeOfResults)) {
+                    listOldSamples.put(jeVisSample.getTimestamp(), jeVisSample);
+                }
+            }
+        } else if ((resourceManager.isClean() && !resourceManager.getIntervals().isEmpty() && !monthPeriods) || resourceManager.isForecast() && !resourceManager.getIntervals().isEmpty()) {
             firstDateTimeOfResults = resourceManager.getIntervals().get(0).getInterval().getStart();
             lastDateTimeOfResults = resourceManager.getIntervals().get(resourceManager.getIntervals().size() - 1).getInterval().getEnd();
 

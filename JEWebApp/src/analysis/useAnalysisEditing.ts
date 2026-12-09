@@ -122,7 +122,7 @@ export function useAnalysisEditing(options: AnalysisEditingOptions) {
     previewAbort = controller
     previewState.value = 'loading'
     try {
-      const answer = await loadPreviewData(auth.http, toDefinition(draft.value), options.request(), controller?.signal, options.id())
+      const answer = await loadPreviewData(auth.http, toDefinition(draft.value), { ...options.request(), lang: locale.value }, controller?.signal, options.id())
       if (seq !== previewSeq) return
       previewData.value = answer
       previewMessages.value = []

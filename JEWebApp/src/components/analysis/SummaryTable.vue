@@ -6,6 +6,8 @@ import { formatNumber } from '../../analysis/format'
 import type { ChartView, RowView } from '../../analysis/model'
 import { rowOffersBand } from '../../analysis/expected'
 import { stateText, type OptionContext } from '../../analysis/options'
+import { estimatedShareText } from '../../analysis/marks'
+import '../../styles/marks.css'
 
 /* `bandable`: the chart offers the expected band per row; `banded`: row keys whose band is switched on */
 const props = defineProps<{ chart: ChartView; ctx: OptionContext; bandable?: boolean; banded?: readonly string[] }>()
@@ -16,6 +18,8 @@ const hasActions = computed(() => props.chart.rows.some((r) => r.canEnter || (r.
 const { t, locale } = useI18n()
 
 const hasSum = computed(() => props.chart.rows.some((r) => r.stats?.sum != null))
+/** R12: "davon geschätzt 23 %" of rows with estimated values */
+const estShare = (row: RowView) => (row.state === 'OK' ? estimatedShareText(row.stats?.est, locale.value, t) : null)
 </script>
 
 <template>
@@ -38,6 +42,7 @@ const hasSum = computed(() => props.chart.rows.some((r) => r.stats?.sum != null)
           <th scope="row" class="name">
             <span class="swatch" :style="{ background: row.state === 'OK' ? row.color : 'var(--line)' }" aria-hidden="true" />
             {{ row.name }}
+            <span v-if="estShare(row)" class="est-share">{{ estShare(row) }}</span>
           </th>
           <template v-if="row.state === 'OK'">
             <td>{{ formatNumber(row.stats?.min, locale, row.decimals) }}</td>

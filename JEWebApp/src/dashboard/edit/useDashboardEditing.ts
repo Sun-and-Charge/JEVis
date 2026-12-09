@@ -228,7 +228,7 @@ export function useDashboardEditing(options: DashboardEditingOptions) {
     previewAbort = controller
     previewState.value = 'loading'
     try {
-      const answer = await previewDashboard(auth.http, clone(source.value), options.request(), controller?.signal, options.id())
+      const answer = await previewDashboard(auth.http, clone(source.value), { ...options.request(), lang: locale.value }, controller?.signal, options.id())
       if (seq !== previewSeq) return
       if (answer?.dashboard && Array.isArray(answer.dashboard.widgets)) previewConfig.value = answer.dashboard
       previewData.value = answer?.data ?? null
