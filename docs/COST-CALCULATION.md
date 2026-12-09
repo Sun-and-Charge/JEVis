@@ -42,4 +42,8 @@ billing period is split exactly by day; high/low tariff (HT/NT) by the times of 
   zone. A value counts to the time just before its time stamp (consumption values are stamped at the end of their
   interval: the value at 06:00 is 05:45–06:00 and NT). Values coarser than one hour cannot be split: they count
   completely to HT, warning `TARIFF_ZONE_COARSE`; unreadable times: default, warning `TARIFF_TIMES_INVALID`.
-- Registers with their own HT/NT counters come with R05 (multi-register meters).
+- **Meters with HT/NT registers (R05, docs/METER-REGISTERS.md):** an HT or NT register ("Meter Register" below the
+  meter) has its own row that holds only HT or only NT consumption. Cost templates use these register rows as
+  inputs directly (one `SUM` input per register, `tariffZone` empty, no "HT Times" dependency): no time split. The
+  split by "HT Times" stays for meters with a single register. A total register next to HT/NT does not count to
+  the consumption ("Counts to Consumption" off), so it must not be added as a further input.

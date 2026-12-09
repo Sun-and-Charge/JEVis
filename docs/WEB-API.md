@@ -3540,3 +3540,23 @@ usedIn: [{id, name, path, variable, via: {id, name} | null}]
 - Object form head: "Berechnet von" and "Verwendet in" with links to the calculations, next to "Quelle".
 - Links ("Gehe zu"): the output of a calculation, the inputs of a formula, and every known target of an object or
   attribute target field open the target object.
+
+## R05: meters with several registers
+
+Contract and rules: docs/METER-REGISTERS.md ("Meter Register" objects below a meter, logic in
+`org.jevis.commons.object.MeterRegisters`; server code `WebMeterRegisters`). All additions are additive: a meter
+without "Meter Register" objects answers exactly as before.
+
+- `GET /web/readings`: `registers` per meter with registers (main first, then by kind and name; duplicates left
+  out); the meter's `due` is the most urgent `due` of its read registers. With `?round=`: `doneInRound` needs a
+  reading of every read register with a usable manual row that is not filled automatically.
+- `POST /web/readings/{meterId}`: optional `row` (any register row of the meter, including the main row).
+- `POST /web/registers/meters/{id}/exchange`: `registers: [{row, oldReading, newReading}]`; answer
+  `registers: [{row, samples}]`; all or nothing.
+- `GET /web/reading-rounds/{id}/sheet.pdf`: one line per additional read register below the meter.
+- `GET /web/readings/review`: items of a register carry `register: {id, name, code, kind}`;
+  `POST /web/readings/review/{meterId}` takes `row`.
+- `GET /web/registers/meters`: `canEditRegisters` on every meter row; `meterRegisters` and `exchangeRegisters` on
+  meters with registers.
+- `POST /web/registers/meters/{id}/meter-registers`, `PUT …/meter-registers/{registerId}`,
+  `DELETE …/meter-registers/{registerId}?version=` (recycle bin), `GET …/meter-registers/candidates`.
