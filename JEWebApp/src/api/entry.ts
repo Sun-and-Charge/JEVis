@@ -37,6 +37,8 @@ export interface NewValue {
   value: number
   /** true: save despite plausibility warnings */
   confirm: boolean
+  /** R11: why an existing value is overwritten (required then, max. 1000) */
+  reason?: string
 }
 
 /** Answer of POST /web/rows/{id}/values (201); 409 bodies have the same `warnings`. */
@@ -56,7 +58,8 @@ export function saveValue(http: Pick<HttpClient, 'post'>, rowId: number, value: 
   return http.post<SavedValue>(`/web/rows/${rowId}/values${q}`, value)
 }
 
-/** Deletes a manually entered value (only samples with the manual-entry note, else 403). */
-export function deleteValue(http: Pick<HttpClient, 'delete'>, rowId: number, timestamp: string): Promise<void> {
-  return http.delete<void>(`/web/rows/${rowId}/values?timestamp=${encodeURIComponent(timestamp)}`)
+/** Deletes a manually entered value (only samples with the manual-entry note, else 403); R11: `reason` is required. */
+export function deleteValue(http: Pick<HttpClient, 'delete'>, rowId: number, timestamp: string, reason?: string | null): Promise<void> {
+  const r = reason && reason.trim() ? `&reason=${encodeURIComponent(reason.trim())}` : ''
+  return http.delete<void>(`/web/rows/${rowId}/values?timestamp=${encodeURIComponent(timestamp)}${r}`)
 }

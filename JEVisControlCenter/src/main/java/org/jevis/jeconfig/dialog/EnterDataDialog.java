@@ -777,6 +777,26 @@ public class EnterDataDialog extends org.jevis.jeconfig.application.ui.SucDialog
     }
 
     private void buildSample(JEVisAttribute valueAttribute, DateTime ts, Double newVal) {
+        /* R11: a value at an existing time stamp of a raw row is a correction and needs a reason */
+        String reason = "";
+        if (org.jevis.jeconfig.application.correction.Corrections.needsReason(valueAttribute)) {
+            boolean exists = false;
+            try {
+                exists = !valueAttribute.getSamples(ts, ts).isEmpty();
+            } catch (Exception e) {
+                logger.warn("Could not check for an existing value at {}", ts, e);
+            }
+            if (exists) {
+                java.util.Optional<String> answer = org.jevis.jeconfig.application.ui.ReasonDialog.ask(String.format(
+                        org.jevis.jeconfig.application.navigation.PluginSidebar.text("correction.reason.exists",
+                                "Zum Zeitpunkt %s gibt es schon einen Wert. Er wird überschrieben und bleibt im Änderungsverlauf erhalten.",
+                                "There is already a value at %s. It is overwritten and kept in the change history."),
+                        ts.toString("yyyy-MM-dd HH:mm:ss")));
+                if (!answer.isPresent()) return;
+                reason = answer.get();
+            }
+        }
+        final String correctionReason = reason;
         JEVisSample sample = null;
         try {
             sample = valueAttribute.buildSample(ts, newVal, I18n.getInstance().getString("menu.file.import.manual") + " " + DateTime.now());
@@ -785,7 +805,8 @@ public class EnterDataDialog extends org.jevis.jeconfig.application.ui.SucDialog
         }
         if (sample != null) {
             try {
-                sample.commit();
+                JEVisSample toCommit = sample;
+                org.jevis.jeconfig.application.correction.Corrections.run(correctionReason, toCommit::commit);
                 String message = sample.getTimestamp() + " : " + sample.getValueAsDouble() + " " + I18n.getInstance().getString("plugin.object.dialog.data.import");
                 /* J25.5: success as a notification, then the question with its consequence */
                 org.jevis.jeconfig.application.ui.Notify.success(message);

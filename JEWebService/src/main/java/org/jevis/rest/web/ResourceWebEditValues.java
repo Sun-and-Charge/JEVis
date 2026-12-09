@@ -33,6 +33,7 @@ import org.jevis.commons.datetime.PeriodHelper;
 import org.jevis.commons.json.JsonLimitsConfig;
 import org.jevis.commons.ws.json.JsonObject;
 import org.jevis.commons.ws.json.JsonSample;
+import org.jevis.commons.ws.sql.SampleHistory;
 import org.joda.time.DateTime;
 import org.joda.time.DateTimeZone;
 import org.joda.time.LocalDate;
@@ -109,8 +110,8 @@ public class ResourceWebEditValues {
     @Path("rows/{id}/values")
     @Produces(MediaType.APPLICATION_JSON)
     public Response deleteValue(@Context HttpHeaders httpHeaders, @PathParam("id") long id,
-                                @QueryParam("timestamp") String timestamp) {
-        return WebEdit.run(httpHeaders, "delete a value of " + id, store -> deleteValue(store, id, timestamp));
+                                @QueryParam("timestamp") String timestamp, @QueryParam("reason") String reason) {
+        return WebEdit.run(httpHeaders, "delete a value of " + id, store -> deleteValue(store, id, timestamp, reason));
     }
 
     // ---------------------------------------------------------------- row settings
@@ -364,7 +365,8 @@ public class ResourceWebEditValues {
     // ---------------------------------------------------------------- POST value
 
     /**
-     * {@code POST /rows/{id}/values} with {@code {timestamp, value, confirm}}
+     * {@code POST /rows/{id}/values} with {@code {timestamp, value, confirm, reason, source}} (R11: {@code reason}
+     * required when a value exists at the time; {@code source: "web:review"} for the review's "Korrigieren")
      */
     static WebEdit.Reply enter(WebEdit.Store store, long id, String body, String language, DateTime now) throws Exception {
         JsonNode json = WebEdit.body(body);
@@ -380,7 +382,8 @@ public class ResourceWebEditValues {
         JsonObject row = manualRow(store, id);
         if (row == null) return WebEdit.Reply.notFound("Row not found");
         if (!store.rights().canWrite(row)) return WebEdit.Reply.forbidden("Not allowed to enter values for this row");
-        return write(store, info(store, row), value, timestampText, confirm, language, now, null, ACTION_ENTER, null);
+        return write(store, info(store, row), value, timestampText, confirm, language, now, null, ACTION_ENTER, null,
+                WebEdit.reason(json, "reason"), WebEdit.source(json, SampleHistory.SOURCE_ENTRY));
     }
 
     /**
@@ -401,10 +404,15 @@ public class ResourceWebEditValues {
      * @param noteSuffix appended to the note as {@code " – <suffix>"} (null: none)
      * @param action     the web action of the user action log
      * @param extra      more warnings (null: none)
-     * @return {@code 201 {timestamp, value, warnings}} or {@code 409} with the same keys
+     * @param reason     R11: reason of the correction, required (else {@code 400 reasonRequired}) if a value exists
+     *                   at the time
+     * @param source     R11: source of the correction ({@code web:entry} or {@code web:review})
+     * @return {@code 201 {timestamp, value, warnings}} or {@code 409} with the same keys and
+     * {@code reasonRequired: true} if a value exists at the time
      */
     static WebEdit.Reply write(WebEdit.Store store, Info info, double value, String timestampText, boolean confirm,
-                               String language, DateTime now, String noteSuffix, String action, ExtraWarnings extra)
+                               String language, DateTime now, String noteSuffix, String action, ExtraWarnings extra,
+                               String reason, String source)
             throws Exception {
         JsonObject row = info.row;
         long id = row.getId();
@@ -417,13 +425,18 @@ public class ResourceWebEditValues {
 
         List<String> warnings = warnings(store, info, timestamp, value, language);
         if (extra != null) extra.add(info, timestamp, value, warnings);
+        List<JsonSample> atTime = store.samples(id, ATTRIBUTE_VALUE, timestamp, timestamp, 1);
+        boolean overwrites = atTime != null && !atTime.isEmpty();
         if (!warnings.isEmpty() && !confirm) {
             Map<String, Object> conflict = new LinkedHashMap<>();
             conflict.put("timestamp", WebEdit.iso(timestamp.getMillis(), zone));
             conflict.put("value", value);
             conflict.put("warnings", warnings);
+            if (overwrites) conflict.put("reasonRequired", true);
             return WebEdit.Reply.conflict(conflict);
         }
+        if (overwrites && SampleHistory.reason(reason) == null) return WebEdit.Reply.reasonRequired();
+        store.correction(reason, source != null ? source : SampleHistory.SOURCE_ENTRY);
 
         String note = manualText(language) + " " + now + (noteSuffix != null ? " – " + noteSuffix : "");
         WebEdit.writeSample(store, id, ATTRIBUTE_VALUE,
@@ -563,10 +576,10 @@ public class ResourceWebEditValues {
     // ---------------------------------------------------------------- DELETE value
 
     /**
-     * {@code DELETE /rows/{id}/values?timestamp=…}: only manually entered samples; the dependent rows are reset from
-     * that time on as after an entry.
+     * {@code DELETE /rows/{id}/values?timestamp=…&reason=…}: only manually entered samples; the dependent rows are
+     * reset from that time on as after an entry. R11: {@code reason} is required ({@code 400 reasonRequired}).
      */
-    static WebEdit.Reply deleteValue(WebEdit.Store store, long id, String timestampText) throws Exception {
+    static WebEdit.Reply deleteValue(WebEdit.Store store, long id, String timestampText, String reason) throws Exception {
         JsonObject row = manualRow(store, id);
         if (row == null) return WebEdit.Reply.notFound("Row not found");
         DateTime timestamp = WebEdit.timestamp(timestampText, store.workDay(row).zone, "timestamp");
@@ -574,6 +587,8 @@ public class ResourceWebEditValues {
         List<JsonSample> samples = store.samples(id, ATTRIBUTE_VALUE, timestamp, timestamp, 1);
         if (samples == null || samples.isEmpty()) return WebEdit.Reply.notFound("No value at this time");
         if (!isManual(samples.get(0).getNote())) return WebEdit.Reply.forbidden("Only manually entered values can be deleted");
+        if (SampleHistory.reason(reason) == null) return WebEdit.Reply.reasonRequired();
+        store.correction(reason, SampleHistory.SOURCE_DELETE);
         WebEdit.deleteSamples(store, id, ATTRIBUTE_VALUE, timestamp, timestamp, ACTION_DELETE);
         resetDependents(store, row, timestamp);
         return WebEdit.Reply.noContent();

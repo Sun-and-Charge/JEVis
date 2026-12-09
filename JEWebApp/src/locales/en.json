@@ -280,6 +280,7 @@
     }
   },
   "modules": {
+    "corrections": "Corrections",
     "title": "Modules",
     "appointments": "Appointments",
     "maintenance": "Maintenance",
@@ -4203,6 +4204,88 @@
       "count": "{n} registers",
       "savedAll": "{n} readings of “{name}” saved on {time}.",
       "savedNoPhoto": "{n} readings of “{name}” saved on {time} (without photo)."
+    }
+  },
+  "corrections": {
+    "title": "Corrections",
+    "intro": "Measured values changed or deleted afterwards, with old and new value, user, time and reason. Only data rows you may read are listed.",
+    "loading": "Loading corrections …",
+    "loadError": "The corrections could not be loaded.",
+    "empty": "There are no corrections in the chosen period.",
+    "count": "{from}–{to} of {total} corrections",
+    "exportCsv": "CSV",
+    "exportXlsx": "Excel",
+    "exporting": "Exporting …",
+    "exportError": "The export failed.",
+    "fileName": "corrections",
+    "filter": {
+      "from": "Changed from",
+      "until": "Changed until",
+      "all": "All",
+      "searchPlaceholder": "Data row, reason …",
+      "reset": "Reset",
+      "invalid": "Please enter a valid period.",
+      "order": "The end of the period is before its start."
+    },
+    "pager": {
+      "label": "Pages",
+      "prev": "Previous",
+      "next": "Next",
+      "page": "Page {page} of {pages}"
+    },
+    "col": {
+      "timestamp": "Time of the value",
+      "row": "Data row",
+      "kind": "Kind",
+      "oldValue": "Old value",
+      "newValue": "New value",
+      "user": "User",
+      "changedAt": "Changed on",
+      "reason": "Reason",
+      "source": "Source",
+      "note": "Note"
+    },
+    "kind": {
+      "UPDATE": "Corrected",
+      "DELETE": "Deleted"
+    },
+    "source": {
+      "webEntry": "Web: value entry",
+      "webReview": "Web: reading review",
+      "webImport": "Web: CSV import",
+      "webAdmin": "Web: objects",
+      "webDelete": "Web: value deleted",
+      "cc": "Control Center",
+      "app": "Sun and Charge app",
+      "api": "Interface"
+    },
+    "reason": {
+      "label": "Reason for the correction",
+      "placeholder": "e.g. typing error, misreading, meter replaced",
+      "hint": "Required – stored with the old and new value in the change history.",
+      "required": "Please enter a reason for the correction.",
+      "tooLong": "The reason may be at most {max} characters long.",
+      "invalid": "The reason contains invalid characters.",
+      "overwriteWarning": "There is already a value at this time – it will be overwritten."
+    },
+    "marker": {
+      "text": "corrected",
+      "label": "Show the change history of the value of {time}",
+      "cellLabel": "Show the change history of “{name}” at {time}",
+      "title": "{n} changes – show | 1 change – show | {n} changes – show"
+    },
+    "detail": {
+      "title": "Change history – {time}",
+      "empty": "No changes are stored for this value.",
+      "to": "changed to",
+      "deleted": "deleted"
+    },
+    "import": {
+      "col": "Warnings",
+      "count": "{n} warnings | 1 warning | {n} warnings",
+      "more": "… and {n} more",
+      "checked": "Warnings checked ({n}) – import anyway",
+      "confirmMissing": "Please check the warnings and tick “Warnings checked”."
     }
   }
 }

@@ -705,9 +705,10 @@ describe('registers: manual values in the details (E1)', () => {
     await flushPromises()
     expect(post.mock.calls[0][0]).toBe('/web/rows/9100/values?lang=de')
     await w.find('.reg-value-delete').trigger('click')
+    await dialog(w).find('.corr-reason textarea').setValue('Tippfehler')
     await dialog(w).find('.edit-submit').trigger('click')
     await flushPromises()
-    expect(del).toHaveBeenCalledWith('/web/rows/9100/values?timestamp=2026-11-01T00%3A00%3A00.000%2B01%3A00')
+    expect(del).toHaveBeenCalledWith('/web/rows/9100/values?timestamp=2026-11-01T00%3A00%3A00.000%2B01%3A00&reason=Tippfehler')
   })
 
   it('only samples with canDelete get a delete button, deleted after a question via the history row', async () => {
@@ -717,9 +718,12 @@ describe('registers: manual values in the details (E1)', () => {
     expect(buttons).toHaveLength(1)
     await buttons[0].trigger('click')
     expect(sp(dialog(w).text())).toContain('Den manuell erfassten Wert vom')
+    /* R11: "Grund der Korrektur" is required */
+    expect(dialog(w).find('.edit-submit').attributes('disabled')).toBeDefined()
+    await dialog(w).find('.corr-reason textarea').setValue('Doppelt erfasst')
     await dialog(w).find('.edit-submit').trigger('click')
     await flushPromises()
-    expect(del).toHaveBeenCalledWith('/web/rows/5100/values?timestamp=2026-11-01T00%3A00%3A00.000%2B01%3A00')
+    expect(del).toHaveBeenCalledWith('/web/rows/5100/values?timestamp=2026-11-01T00%3A00%3A00.000%2B01%3A00&reason=Doppelt%20erfasst')
     expect(dialog(w).exists()).toBe(false)
     expect(w.emitted('changed')).toHaveLength(1)
   })
@@ -730,9 +734,10 @@ describe('registers: manual values in the details (E1)', () => {
     })
     const w = await mountWith(RegisterDetails, { get: api(history(5100)), delete: del }, props(true))
     await w.find('.reg-value-delete').trigger('click')
+    await dialog(w).find('.corr-reason textarea').setValue('Falscher Wert')
     await dialog(w).find('.edit-submit').trigger('click')
     await flushPromises()
-    expect(dialog(w).find('[role="alert"]').text()).toBe('Dafür fehlt Ihnen die Berechtigung. (Kein manueller Wert)')
+    expect(dialog(w).find('.alert-error[role="alert"]').text()).toBe('Dafür fehlt Ihnen die Berechtigung. (Kein manueller Wert)')
   })
 })
 

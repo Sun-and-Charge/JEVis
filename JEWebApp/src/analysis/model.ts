@@ -3,6 +3,7 @@
 import type { AnalysisChartConfig, AnalysisConfig, AnalysisData, AnalysisRowData, LimitLine, RowNote, RowStats, RowTimeOffset, Sample } from '../api/analysis'
 import { decimalsFor, type Decimals } from './format'
 import { rowNotes } from './notes'
+import { correctedTimes } from '../corrections/corrections'
 
 /** Row types that can be drawn in one chart with a time axis. */
 export type XyType = 'LINE' | 'AREA' | 'STACKED_AREA' | 'COLUMN' | 'STACKED_COLUMN' | 'SCATTER' | 'LOGICAL' | 'BUBBLE'
@@ -40,6 +41,8 @@ export interface RowView {
   canAddNote?: boolean
   /** E1: raw data row the user may enter values for */
   canEnter?: boolean
+  /** R11: time stamps (epoch ms) of corrected values (marker in table and tooltip) */
+  corrected?: Set<number>
 }
 
 export interface ChartView {
@@ -145,6 +148,12 @@ function uniqueName(name: string, used: Set<string>): string {
   return result
 }
 
+/** R11: `corrected` only when the row has corrected values (keeps the view model of other rows unchanged). */
+function correctedOf(list: unknown): { corrected?: Set<number> } {
+  const set = correctedTimes(list)
+  return set.size ? { corrected: set } : {}
+}
+
 /** Limit lines with a finite value (others cannot be drawn). */
 function limitLines(lines: LimitLine[] | null | undefined): LimitLine[] {
   return (lines ?? []).filter((l) => l && typeof l.value === 'number' && Number.isFinite(l.value))
@@ -186,6 +195,7 @@ export function buildChartViews(config: AnalysisConfig, data: AnalysisData | nul
         objectId: row.objectId,
         canAddNote: readable && (row.canAddNote === true || d?.canAddNote === true),
         canEnter: readable && (row.canEnter === true || d?.canEnter === true),
+        ...correctedOf(state === 'OK' ? d?.corrected : null),
       }
     })
     return {

@@ -1814,6 +1814,10 @@ public class XYChart implements Chart {
                                 timeStampOfFirstSample.get().getMillis()) / 1000 / 60 / 60 + " h"));
                     }
                     Platform.runLater(() -> tableEntry.setNote(formattedNote.getNoteAsString()));
+                    /* R11: marker and tooltip for a corrected raw value */
+                    String correction = org.jevis.jeconfig.application.correction.SampleHistoryDialog.summary(
+                            serie.getSingleRow().getCorrections().get(sample.getTimestamp().getMillis()));
+                    Platform.runLater(() -> tableEntry.setCorrection(correction));
                     String unit = serie.getUnit();
 
                     if (!sample.getNote().contains("Zeros")) {

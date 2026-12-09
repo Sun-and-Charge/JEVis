@@ -29,6 +29,7 @@ import org.apache.logging.log4j.Logger;
 import org.jevis.api.JEVisConstants;
 import org.jevis.commons.ws.json.JsonObject;
 import org.jevis.commons.ws.json.JsonSample;
+import org.jevis.commons.ws.sql.SampleHistory;
 import org.joda.time.DateTime;
 import org.joda.time.DateTimeZone;
 
@@ -484,7 +485,8 @@ public class ResourceWebReadingsReview {
     // ---------------------------------------------------------------- POST
 
     /**
-     * {@code POST /readings/review/{meterId}} with {@code {timestamp, action, comment, value}}.
+     * {@code POST /readings/review/{meterId}} with {@code {timestamp, action, comment, value}}. R11: {@code IGNORE}
+     * needs the {@code comment} (or {@code reason}) as reason of the correction ({@code 400 reasonRequired}).
      */
     static WebEdit.Reply review(WebEdit.Store store, long meterId, String body, String language, DateTime now)
             throws Exception {
@@ -558,6 +560,9 @@ public class ResourceWebReadingsReview {
         if (listedValue != null && Double.compare(listedValue, stored) != 0) {
             return WebEdit.Reply.conflict(itemJson(store, meterRow, rowJson, check));
         }
+        /* R11: ignoring deletes the reading, the comment is the reason of the correction and required */
+        String reason = comment != null ? comment : WebEdit.reason(json, "reason");
+        if (ACTION_IGNORE.equals(action) && reason == null) return WebEdit.Reply.reasonRequired();
 
         String unit = store.unit(row.getId(), ResourceWebReadings.ATTRIBUTE_VALUE);
         String text = ACTION_CONFIRM.equals(action) ? confirmText(stored, unit, language)
@@ -567,6 +572,7 @@ public class ResourceWebReadingsReview {
         if (ACTION_CONFIRM.equals(action)) {
             writeReviewNote(store, rowJson.notes, timestamp, text);
         } else {
+            store.correction(reason, SampleHistory.SOURCE_REVIEW);
             WebEdit.deleteSamples(store, row.getId(), ResourceWebReadings.ATTRIBUTE_VALUE, timestamp, timestamp, LOG_ACTION);
             try {
                 writeReviewNote(store, rowJson.notes, timestamp, text);
@@ -721,6 +727,7 @@ public class ResourceWebReadingsReview {
      * Writes the deleted sample back (same time stamp, value and note) after the note could not be written.
      */
     private static void restore(WebEdit.Store store, JsonObject row, JsonSample sample) {
+        store.historySuppressed(true);
         try {
             JsonSample copy = new JsonSample();
             copy.setTs(sample.getTs());
@@ -731,6 +738,8 @@ public class ResourceWebReadingsReview {
                     copy, LOG_ACTION_ROLLBACK);
         } catch (Exception e) {
             logger.error("Could not write back the sample of {} at {}", row.getId(), sample.getTs(), e);
+        } finally {
+            store.historySuppressed(false);
         }
     }
 }

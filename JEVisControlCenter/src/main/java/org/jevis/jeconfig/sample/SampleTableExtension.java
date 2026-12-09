@@ -50,6 +50,7 @@ import org.jevis.jeconfig.Icon;
 import org.jevis.jeconfig.JEConfig;
 import org.jevis.jeconfig.TopMenu;
 import org.jevis.jeconfig.application.Chart.ChartPluginElements.DataPointNoteDialog;
+import org.jevis.jeconfig.application.correction.Corrections;
 import org.jevis.jeconfig.dialog.ConfirmDialog;
 import org.jevis.jeconfig.dialog.ProgressForm;
 import org.jevis.jeconfig.sample.tableview.SampleTable;
@@ -119,11 +120,14 @@ public class SampleTableExtension implements SampleEditorExtension {
                 if (dia.show(this.owner, I18n.getInstance().getString("sampleeditor.confirmationdialog.deleteall.title"),
                         I18n.getInstance().getString("sampleeditor.confirmationdialog.deleteall.titlelong"),
                         I18n.getInstance().getString("sampleeditor.confirmationdialog.deleteall.message")) == ConfirmDialog.Response.YES) {
+                    /* R11: deleting raw values needs a reason; "Abbrechen" deletes nothing */
+                    java.util.Optional<String> reason = Corrections.askIfNeeded(table.needsCorrectionReason(), table.correctionWhat());
+                    if (!reason.isPresent()) return;
 
                     taskWithAnimation(new Task<Void>() {
                         @Override
                         protected Void call() throws Exception {
-                            att.deleteAllSample();
+                            Corrections.run(reason.get(), att::deleteAllSample);
                             setSamples(att, att.getAllSamples());
                             update();
                             return null;
@@ -150,10 +154,12 @@ public class SampleTableExtension implements SampleEditorExtension {
                         if (dia.show(this.owner, I18n.getInstance().getString("sampleeditor.confirmationdialog.deleteselected.title"),
                                 I18n.getInstance().getString("sampleeditor.confirmationdialog.deleteselected.titlelong"),
                                 I18n.getInstance().getString("sampleeditor.confirmationdialog.deleteselected.message")) == ConfirmDialog.Response.YES) {
+                            java.util.Optional<String> reason = Corrections.askIfNeeded(table.needsCorrectionReason(), table.correctionWhat());
+                            if (!reason.isPresent()) return;
                             taskWithAnimation(new Task<Void>() {
                                 @Override
                                 protected Void call() throws Exception {
-                                    table.deleteSelectedData();
+                                    table.deleteSelectedData(reason.get());
                                     update();
                                     return null;
                                 }
@@ -221,11 +227,13 @@ public class SampleTableExtension implements SampleEditorExtension {
                         if (dia.show(this.owner, I18n.getInstance().getString("sampleeditor.confirmationdialog.deleteinbetween.title"),
                                 I18n.getInstance().getString("sampleeditor.confirmationdialog.deleteinbetween.titlelong"),
                                 message) == ConfirmDialog.Response.YES) {
+                            java.util.Optional<String> reason = Corrections.askIfNeeded(table.needsCorrectionReason(), table.correctionWhat());
+                            if (!reason.isPresent()) return;
 
                             taskWithAnimation(new Task<Void>() {
                                 @Override
                                 protected Void call() throws Exception {
-                                    table.deleteInBetween();
+                                    table.deleteInBetween(reason.get());
                                     update();
                                     return null;
                                 }
@@ -342,6 +350,9 @@ public class SampleTableExtension implements SampleEditorExtension {
                 okButton.setOnAction(evt -> {
                     try {
                         BigDecimal d = new BigDecimal(dv.validate(valueField.getText(), I18n.getInstance().getLocale()).toString());
+                        /* R11: the values between the two selected ones overwrite existing raw values */
+                        java.util.Optional<String> reason = Corrections.askIfNeeded(table.needsCorrectionReason(), table.correctionWhat());
+                        if (!reason.isPresent()) return;
 
                         final ProgressForm pForm = new ProgressForm("Setting values...");
                         List<PeriodRule> periodAlignmentForObject = CleanDataObject.getPeriodAlignmentForObject(att.getObject());
@@ -371,9 +382,9 @@ public class SampleTableExtension implements SampleEditorExtension {
                         set.setOnSucceeded(task -> {
                             try {
                                 pForm.addMessage("Adding " + set.getValue().size() + " samples.");
-                                att.addSamples(set.getValue());
+                                Corrections.run(reason.get(), () -> att.addSamples(set.getValue()));
                                 pForm.addMessage("Finished importing samples.");
-                            } catch (JEVisException e) {
+                            } catch (Exception e) {
                                 e.printStackTrace();
                             }
                             pForm.getDialogStage().close();

@@ -3560,3 +3560,22 @@ without "Meter Register" objects answers exactly as before.
   meters with registers.
 - `POST /web/registers/meters/{id}/meter-registers`, `PUT …/meter-registers/{registerId}`,
   `DELETE …/meter-registers/{registerId}?version=` (recycle bin), `GET …/meter-registers/candidates`.
+
+## R11: traceable corrections (decided 2026-12-09)
+
+Contract and "As built" notes: [CORRECTIONS.md](CORRECTIONS.md). In short:
+
+- Table `sample_history` (migration `V18__Sample_History.sql`), written by `SQLDataSource.setSamples` /
+  `deleteSamplesBetween` / `deleteAllSample` for "Value" of raw data rows (Data, String Data, Base Data and heirs, not
+  calculation outputs) when a person (access token, session, Basic; not API key) overwrites a value with another value
+  or note, or deletes values.
+- `reason` required (`400 {"error": "reasonRequired"}`) on: `POST rows/{id}/values` and `POST readings/{meterId}` at an
+  existing time stamp (the `409` says `reasonRequired: true`), `DELETE rows/{id}/values?reason=`, review `IGNORE`
+  (`comment`), `POST registers/meters/{id}/exchange` at existing time stamps, `PUT objects/{id}/attributes/Value`
+  over an existing sample, `DELETE objects/{id}/attributes/Value/samples?reason=`, `POST import` with
+  `conflict: "overwrite"` and conflicts; dashboards' value editor passes `reason` through.
+- New: `GET rows/{id}/corrections`, `GET corrections`, `GET corrections/export?format=csv|xlsx`, REST v1
+  `GET objects/{id}/attributes/{att}/history`; v1 `POST`/`DELETE …/samples` take `reason` and `source=cc|app|api`.
+- Markers: `corrected: n` per sample in `registers/objects/{id}/history` and `objects/{id}/attributes/{name}/samples`;
+  `corrected: [ms]` per row of `analyses/{id}/data`, `analyses/preview/data` and `dashboards/{id}/data` (series).
+- CSV import: plausibility warnings in the preview (`warnings`, `firstWarnings`), `confirmWarnings: true` to apply.

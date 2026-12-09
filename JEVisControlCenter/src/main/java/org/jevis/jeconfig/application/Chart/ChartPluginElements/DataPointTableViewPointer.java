@@ -436,6 +436,10 @@ public class DataPointTableViewPointer extends AbstractDataFormattingPlugin {
                             timestampOfFirstSample.getMillis()) / 1000 / 60 / 60 + " h"));
                 }
                 Platform.runLater(() -> tableEntry.setNote(formattedNote.getNoteAsString()));
+                /* R11: marker and tooltip for a corrected raw value */
+                String correction = org.jevis.jeconfig.application.correction.SampleHistoryDialog.summary(
+                        xyChartSerie.getSingleRow().getCorrections().get(sample.getTimestamp().getMillis()));
+                Platform.runLater(() -> tableEntry.setCorrection(correction));
                 String unit = xyChartSerie.getUnit();
 
                 if (!sample.getNote().contains("Zeros")) {

@@ -38,6 +38,7 @@ import org.jevis.commons.unit.JEVisUnitImp;
 import org.jevis.commons.utils.JEVisDates;
 import org.jevis.commons.ws.json.*;
 import org.jevis.commons.ws.sql.SQLDataSource;
+import org.jevis.commons.ws.sql.SampleHistory;
 import org.jevis.commons.ws.sql.auth.PasswordResetPolicy;
 import org.jevis.commons.ws.sql.tables.SampleTable;
 import org.joda.time.DateTime;
@@ -167,6 +168,20 @@ final class WebObjects {
         int writeSamples(long id, String attribute, int primitiveType, List<JsonSample> samples) throws Exception;
 
         void deleteSamples(long id, String attribute, DateTime from, DateTime until) throws Exception;
+
+        /** R11: reason and source recorded with the corrections of the following writes and deletes */
+        default void correction(String reason, String source) {
+        }
+
+        /** R11: whether overwriting or deleting samples of the attribute is recorded (default: by class only) */
+        default boolean correctionsRecorded(JsonObject object, String attribute) {
+            return object != null && SampleHistory.appliesTo(object.getJevisClass(), attribute, classes());
+        }
+
+        /** R11: number of recorded corrections per sample time stamp (ms) in the frame (null = open) */
+        default Map<Long, Integer> correctionCounts(long id, String attribute, Long from, Long until) throws Exception {
+            return new HashMap<>();
+        }
 
         /** the stored file of a FILE sample, null if missing */
         byte[] file(long id, String attribute, JsonSample sample) throws Exception;
@@ -1257,6 +1272,13 @@ final class WebObjects {
             }
         }
         String stored = validate(ctx, object, type, editor, value);
+        if (env.correctionsRecorded(object, name)) {
+            /* R11: overwriting a value of a raw data row needs a reason */
+            List<JsonSample> atTime = env.samples(object.getId(), name, from, from, 1);
+            String reason = WebEdit.reason(json, "reason");
+            if (atTime != null && !atTime.isEmpty() && reason == null) return WebEdit.Reply.reasonRequired();
+            env.correction(reason, SampleHistory.SOURCE_ADMIN);
+        }
         writeValue(env, object, type, from, stored, note);
         if ("boolean".equals(editor) && "true".equals(stored)) writeDefaultConfig(ctx, object, name, from);
         return WebEdit.Reply.ok(currentField(ctx, object, type));
@@ -1957,6 +1979,22 @@ final class WebObjects {
         }
         boolean password = "password".equals(editor) || "passwordHash".equals(editor);
         boolean file = type.getPrimitiveType() == JEVisConstants.PrimitiveType.FILE;
+        /* R11: number of corrections per time stamp of the listed samples */
+        Map<Long, Integer> corrected = new HashMap<>();
+        if (!list.isEmpty() && env.correctionsRecorded(object, name)) {
+            Long first = null, last = null;
+            for (JsonSample sample : list) {
+                Long millis = SampleHistory.millis(sample.getTs());
+                if (millis == null) continue;
+                first = first == null ? millis : Math.min(first, millis);
+                last = last == null ? millis : Math.max(last, millis);
+            }
+            try {
+                if (first != null) corrected = env.correctionCounts(object.getId(), name, first, last);
+            } catch (Exception e) {
+                corrected = new HashMap<>();
+            }
+        }
         List<Map<String, Object>> samples = new ArrayList<>();
         for (JsonSample sample : list) {
             Map<String, Object> s = new LinkedHashMap<>();
@@ -1972,6 +2010,8 @@ final class WebObjects {
                 s.put("value", sample.getValue());
             }
             s.put("note", sample.getNote());
+            Integer count = corrected.get(SampleHistory.millis(sample.getTs()));
+            if (count != null && count > 0) s.put("corrected", count);
             samples.add(s);
         }
         Map<String, Object> result = new LinkedHashMap<>();
@@ -1985,7 +2025,7 @@ final class WebObjects {
 
     /** {@code DELETE objects/{id}/attributes/{name}/samples?ts=} or {@code ?from=&until=}: delete right */
     static WebEdit.Reply deleteSamples(Ctx ctx, long id, String name, String ts, String fromText, String untilText) throws Exception {
-        return deleteSamples(ctx, id, name, ts, fromText, untilText, false);
+        return deleteSamples(ctx, id, name, ts, fromText, untilText, false, null);
     }
 
     /**
@@ -1993,7 +2033,7 @@ final class WebObjects {
      * the derived dependents from {@code from} on (write right on each) and answers {@code dependents: {rows, samples}}.
      */
     static WebEdit.Reply deleteSamples(Ctx ctx, long id, String name, String ts, String fromText, String untilText,
-                                       boolean dependents) throws Exception {
+                                       boolean dependents, String reason) throws Exception {
         Env env = ctx.env;
         requireInteractive(env);
         JsonObject object = formObject(env, id);
@@ -2008,6 +2048,11 @@ final class WebObjects {
             from = WebEdit.timestamp(fromText, ctx.zone, "from");
             until = WebEdit.timestamp(untilText, ctx.zone, "until");
             if (until.isBefore(from)) throw WebEdit.Stop.badRequest("until before from");
+        }
+        if (env.correctionsRecorded(object, name)) {
+            /* R11: deleting values of a raw data row needs a reason */
+            if (SampleHistory.reason(reason) == null) return WebEdit.Reply.reasonRequired();
+            env.correction(reason, SampleHistory.SOURCE_ADMIN);
         }
         env.deleteSamples(object.getId(), name, from, until);
         env.log(SQLDataSource.LOG_EVENT.DELETE_SAMPLE, WebEdit.deleteLog(object.getId(), name, from, until, WEB_LOG + "-samples"));

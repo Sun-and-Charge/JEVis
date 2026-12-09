@@ -9,12 +9,15 @@ import { parseUserNumber, useBusy, writeErrorKind, writeErrorText } from '../../
 import { entryInputType, entryMode, entryTimestamp, formatEntryTime, toEntryInput } from '../../edit/entry'
 import { browserTimeZone } from '../../analysis/settings'
 import { useAuthStore } from '../../stores/auth'
+import { isReasonRequired, overwriteConflict, reasonField, reasonOk } from '../../corrections/corrections'
+import CorrectionReason from '../corrections/CorrectionReason.vue'
 import EditDialog from './EditDialog.vue'
 
 /*
  * "Wert erfassen" (E1) like the Control Center's EnterDataDialog: loads what the row needs (mode, unit, last value,
  * suggested time), the timestamp input matches the mode (date-time, day, month, year). Plausibility warnings of
- * the server (409) are shown and can be overridden with "Trotzdem speichern".
+ * the server (409) are shown and can be overridden with "Trotzdem speichern". R11: when the value overwrites an
+ * existing one (409 / 400 with `reasonRequired`), "Grund der Korrektur" is required before saving anyway.
  */
 
 const props = defineProps<{ rowId: number; rowName?: string }>()
@@ -30,6 +33,10 @@ const when = ref('')
 const value = ref('')
 const error = ref<string | null>(null)
 const warnings = ref<string[]>([])
+/* R11: an existing value is overwritten: the reason is required */
+const reasonNeeded = ref(false)
+const reason = ref('')
+const forceDisabled = computed(() => busy.value || (reasonNeeded.value && !reasonOk(reason.value)))
 const uid = `entry-dlg-${Math.random().toString(36).slice(2, 9)}`
 
 async function load() {
@@ -73,6 +80,7 @@ const otherZone = computed(() => {
 function changed() {
   // a changed input needs a new plausibility check
   warnings.value = []
+  reasonNeeded.value = false
 }
 
 async function save(confirm: boolean) {
@@ -90,14 +98,20 @@ async function save(confirm: boolean) {
   }
   await run(async () => {
     try {
-      const result = await saveValue(auth.http, props.rowId, { timestamp, value: number, confirm }, locale.value)
+      const result = await saveValue(auth.http, props.rowId, { timestamp, value: number, confirm, ...reasonField(reasonNeeded.value, reason.value) }, locale.value)
       warnings.value = []
       emit('saved', result ?? { timestamp, value: number, warnings: [] }, info.value!)
     } catch (e) {
-      if (writeErrorKind(e) === 'conflict') {
-        const body = e instanceof HttpError ? e.json<{ warnings?: unknown }>() : null
-        const list = Array.isArray(body?.warnings) ? body!.warnings.filter((w): w is string => typeof w === 'string') : []
-        warnings.value = list.length ? list : [t('entry.warningUnknown')]
+      if (isReasonRequired(e)) {
+        reasonNeeded.value = true
+        if (!warnings.value.length) warnings.value = [t('corrections.reason.overwriteWarning')]
+        error.value = t('corrections.reason.required')
+        return
+      }
+      const conflict = overwriteConflict(e)
+      if (conflict && writeErrorKind(e) === 'conflict') {
+        warnings.value = conflict.warnings.length ? conflict.warnings : [t('entry.warningUnknown')]
+        if (conflict.reasonRequired) reasonNeeded.value = true
         return
       }
       error.value = writeErrorText(e, t)
@@ -169,13 +183,14 @@ async function save(confirm: boolean) {
             <li v-for="(w, i) in warnings" :key="i">{{ w }}</li>
           </ul>
         </div>
+        <CorrectionReason v-if="reasonNeeded" v-model="reason" :disabled="busy" />
         <p v-if="error" class="alert alert-error edit-error" role="alert">{{ error }}</p>
       </form>
     </template>
     <template #footer>
       <button type="button" class="edit-btn" :disabled="busy" @click="emit('close')">{{ t('edit.cancel') }}</button>
       <template v-if="state === 'ready' && info?.canEnter">
-        <button v-if="warnings.length" type="button" class="btn btn-primary is-danger entry-force" :disabled="busy" @click="save(true)">
+        <button v-if="warnings.length" type="button" class="btn btn-primary is-danger entry-force" :disabled="forceDisabled" @click="save(true)">
           {{ busy ? t('edit.saving') : t('entry.saveAnyway') }}
         </button>
         <button v-else type="submit" class="btn btn-primary edit-submit" :form="uid + '-form'" :disabled="busy">{{ busy ? t('edit.saving') : t('edit.save') }}</button>

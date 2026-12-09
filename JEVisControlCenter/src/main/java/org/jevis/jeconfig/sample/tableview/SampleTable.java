@@ -41,6 +41,9 @@ import org.jevis.commons.i18n.I18n;
 import org.jevis.commons.object.ValueFormat;
 import org.jevis.jeconfig.Icon;
 import org.jevis.jeconfig.JEConfig;
+import org.jevis.jeapi.ws.SampleHistoryEntry;
+import org.jevis.jeconfig.application.correction.Corrections;
+import org.jevis.jeconfig.application.correction.SampleHistoryDialog;
 import org.jevis.jeconfig.dialog.ImageViewerDialog;
 import org.jevis.jeconfig.dialog.PDFViewerDialog;
 import org.jevis.jeconfig.dialog.ProgressForm;
@@ -88,6 +91,12 @@ public class SampleTable extends TableView<TableSample> {
      * Text of the "Data Notes" objects of the attribute's object, by timestamp in millis (#2238)
      */
     private final Map<Long, String> dataNotes = new ConcurrentHashMap<>();
+    /**
+     * R11: whether overwriting or deleting values of this attribute needs a reason (raw rows), and the correction
+     * history of the shown range by sample timestamp in millis
+     */
+    private final boolean correctionsTracked;
+    private volatile Map<Long, List<SampleHistoryEntry>> corrections = new ConcurrentHashMap<>();
     boolean canDelete = false;
     private DateTime minDate = null;
     private DateTime maxDate = null;
@@ -104,6 +113,7 @@ public class SampleTable extends TableView<TableSample> {
         this.dateTimeZone = dateTimeZone;
         this.dateViewFormat = DateTimeFormat.forPattern("yyyy-MM-dd HH:mm:ssZ").withZone(dateTimeZone);
         this.displayFormat = valueDisplayFormat(attribute);
+        this.correctionsTracked = Corrections.needsReason(attribute);
 
         try {
             if (attribute.getObject().getDataSource().getCurrentUser().canWrite(attribute.getObject().getID())) {
@@ -173,6 +183,20 @@ public class SampleTable extends TableView<TableSample> {
             getColumns().add(dataNotesColumn);
             loadDataNotes();
         }
+        if (correctionsTracked) {
+            TableColumn<TableSample, Integer> correctionColumn = createCorrectionColumn(
+                    org.jevis.jeconfig.application.navigation.PluginSidebar.text("correction.column", "Korrektur", "Correction"));
+            correctionColumn.setPrefWidth(90);
+            getColumns().add(2, correctionColumn);
+            setRowFactory(tableView -> {
+                TableRow<TableSample> row = new TableRow<>();
+                MenuItem history = new MenuItem(org.jevis.jeconfig.application.navigation.PluginSidebar.text("correction.history.title", "Änderungsverlauf", "Change history"));
+                history.setOnAction(event -> showCorrections(row.getItem()));
+                ContextMenu rowMenu = new ContextMenu(history);
+                row.contextMenuProperty().bind(javafx.beans.binding.Bindings.when(row.emptyProperty()).then((ContextMenu) null).otherwise(rowMenu));
+                return row;
+            });
+        }
 
 //        setEditable(true);
 
@@ -208,6 +232,74 @@ public class SampleTable extends TableView<TableSample> {
         });
 
         findMinMaxDate();
+        loadCorrections();
+    }
+
+    /**
+     * R11: loads the correction history of the shown range once (in the background) for the column "Korrektur"
+     */
+    private void loadCorrections() {
+        if (!correctionsTracked || minDate == null || maxDate == null) return;
+        DateTime from = minDate;
+        DateTime until = maxDate;
+        Thread loader = new Thread(() -> {
+            Map<Long, List<SampleHistoryEntry>> loaded = Corrections.byTimestamp(Corrections.loadHistory(attribute, from, until));
+            corrections = new ConcurrentHashMap<>(loaded);
+            Platform.runLater(this::refresh);
+        }, "SampleTable corrections");
+        loader.setDaemon(true);
+        loader.start();
+    }
+
+    /** number of corrections at the timestamp of the row */
+    private int correctionCount(TableSample tableSample) {
+        if (tableSample == null || tableSample.getTimeStamp() == null) return 0;
+        List<SampleHistoryEntry> entries = corrections.get(tableSample.getTimeStamp().getMillis());
+        return entries == null ? 0 : entries.size();
+    }
+
+    /** "Änderungsverlauf" of the timestamp of the row */
+    private void showCorrections(TableSample tableSample) {
+        if (tableSample == null || tableSample.getTimeStamp() == null) return;
+        String rowName = null;
+        try {
+            rowName = attribute.getObject().getName();
+        } catch (Exception ignored) {
+        }
+        List<SampleHistoryEntry> entries = corrections.getOrDefault(tableSample.getTimeStamp().getMillis(), new ArrayList<>());
+        SampleHistoryDialog.show(rowName, tableSample.getTimeStamp(), entries);
+    }
+
+    /**
+     * R11: read-only column with a marker for timestamps that were corrected; double click shows the history
+     */
+    private TableColumn<TableSample, Integer> createCorrectionColumn(String columnName) {
+        TableColumn<TableSample, Integer> column = new TableColumn<>(columnName);
+        column.setEditable(false);
+        column.setSortable(false);
+        column.setCellValueFactory(param -> new ReadOnlyObjectWrapper<>(correctionCount(param.getValue())));
+        column.setCellFactory(param -> new TableCell<TableSample, Integer>() {
+            {
+                setOnMouseClicked(event -> {
+                    if (event.getClickCount() == 2 && !isEmpty() && getItem() != null && getItem() > 0) {
+                        showCorrections(getTableRow() == null ? null : getTableRow().getItem());
+                    }
+                });
+            }
+
+            @Override
+            protected void updateItem(Integer count, boolean empty) {
+                super.updateItem(count, empty);
+                if (empty || count == null || count == 0) {
+                    setText(null);
+                    setTooltip(null);
+                } else {
+                    setText("\u25CF " + count);
+                    setTooltip(new Tooltip(SampleHistoryDialog.markerText(count)));
+                }
+            }
+        });
+        return column;
     }
 
     /**
@@ -273,6 +365,36 @@ public class SampleTable extends TableView<TableSample> {
      * Delete all selected samples
      */
     public void deleteSelectedData() {
+        deleteSelectedData(null);
+    }
+
+    /**
+     * R11: whether overwriting or deleting values of this table needs a reason ("Grund der Korrektur")
+     */
+    public boolean needsCorrectionReason() {
+        return correctionsTracked;
+    }
+
+    /**
+     * R11: whether saving the changes overwrites existing values (an existing sample with a changed value, note or
+     * timestamp), so that a reason is needed
+     */
+    public boolean changesOverwriteValues() {
+        if (!correctionsTracked) return false;
+        for (TableSample tableSample : changedSamples) {
+            if (!tableSample.isNew() && tableSample.hasChanged()) return true;
+        }
+        return false;
+    }
+
+    /**
+     * Delete all selected samples, with the reason of the correction (R11, null for none)
+     */
+    public void deleteSelectedData(String reason) {
+        Corrections.runLogged(reason, this::deleteSelectedDataNow);
+    }
+
+    private void deleteSelectedDataNow() {
         if (deleteSelected.getValue()) {
             getItems().forEach(tableSample -> {
                 if (tableSample.isSelected()) {
@@ -310,6 +432,17 @@ public class SampleTable extends TableView<TableSample> {
      * Delete all samples in between the two selected including the two selected
      */
     public void deleteInBetween() {
+        deleteInBetween(null);
+    }
+
+    /**
+     * Delete all samples in between the two selected, with the reason of the correction (R11, null for none)
+     */
+    public void deleteInBetween(String reason) {
+        Corrections.runLogged(reason, this::deleteInBetweenNow);
+    }
+
+    private void deleteInBetweenNow() {
         if (deleteInBetween.getValue()) {
             /**
              DateTime firstDate = null;
@@ -368,6 +501,10 @@ public class SampleTable extends TableView<TableSample> {
      * Try to commit all changed to the JEVisDataSource
      */
     public void commitChanges() {
+        /* R11: overwriting existing raw values needs a reason; "Abbrechen" saves nothing */
+        Optional<String> reason = Corrections.askIfNeeded(changesOverwriteValues(), correctionWhat());
+        if (!reason.isPresent()) return;
+        final String correctionReason = reason.get();
 
         final ProgressForm pForm = new ProgressForm(I18n.getInstance().getString("plugin.object.waitsave"));
 
@@ -375,13 +512,13 @@ public class SampleTable extends TableView<TableSample> {
             @Override
             protected Void call() throws Exception {
 
-                changedSamples.forEach(tableSample -> {
+                Corrections.run(correctionReason, () -> new ArrayList<>(changedSamples).forEach(tableSample -> {
                     try {
                         commit(tableSample);
                     } catch (Exception ex) {
                         logger.error("Error while committing sample", ex);
                     }
-                });
+                }));
 
                 Thread.sleep(60);
                 reloadSamples();
@@ -407,6 +544,17 @@ public class SampleTable extends TableView<TableSample> {
 
     }
 
+
+    /** description line of the reason dialog: which row is corrected */
+    public String correctionWhat() {
+        try {
+            return String.format(org.jevis.jeconfig.application.navigation.PluginSidebar.text("correction.reason.row",
+                    "Werte von „%s“ werden überschrieben oder gelöscht. Der alte Wert bleibt im Änderungsverlauf erhalten.",
+                    "Values of \"%s\" are overwritten or deleted. The old value is kept in the change history."), attribute.getObject().getName());
+        } catch (Exception ex) {
+            return null;
+        }
+    }
 
     /**
      * Add an new sample to the table
