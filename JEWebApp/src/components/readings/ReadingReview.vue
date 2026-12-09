@@ -22,6 +22,7 @@ import {
   ALL_SITES,
   commentProblem,
   exchangePrefill,
+  exchangeMeterOf,
   issueClass,
   itemsOfSite,
   reviewActions,
@@ -29,6 +30,7 @@ import {
   reviewRowClass,
   reviewSites,
 } from '../../readings/review'
+import { reviewName } from '../../readings/registers'
 import { useAuthStore } from '../../stores/auth'
 import { useNavigationStore } from '../../stores/navigation'
 import ConfirmDialog from '../edit/ConfirmDialog.vue'
@@ -105,7 +107,8 @@ const correcting = shallowRef<ReviewItem | null>(null)
 const correctMeter = computed(() => (correcting.value ? reviewMeter(correcting.value, props.meters) : null))
 const correction = computed(() => {
   const i = correcting.value
-  return i ? { timestamp: i.timestamp, value: i.value, previous: i.previous, expected: i.expected } : null
+  /* R05: a register's sample is corrected in its row */
+  return i ? { timestamp: i.timestamp, value: i.value, previous: i.previous, expected: i.expected, ...(i.register ? { row: i.row.id } : {}) } : null
 })
 
 function correct(item: ReviewItem) {
@@ -122,8 +125,10 @@ async function onCorrected(e: ReadingSavedEvent) {
 
 /* ---- Zählerwechsel ---- */
 const exchanging = shallowRef<ReviewItem | null>(null)
-const exchangeMeter = computed(() => (exchanging.value ? exchangeRow(reviewMeter(exchanging.value, props.meters)) : null))
-const exchangeInitial = computed(() => (exchanging.value ? exchangePrefill(exchanging.value, locale.value) : null))
+const exchangeMeter = computed(() => (exchanging.value ? exchangeRow(exchangeMeterOf(exchanging.value, props.meters)) : null))
+const exchangePrefilled = computed(() => (exchanging.value ? exchangePrefill(exchanging.value, locale.value) : null))
+const exchangeInitial = computed(() => (exchangePrefilled.value ? { when: exchangePrefilled.value.when, newReading: exchangePrefilled.value.newReading } : null))
+const exchangeInitialRegisters = computed(() => exchangePrefilled.value?.registers ?? null)
 
 function exchange(item: ReviewItem) {
   message.value = null
@@ -171,7 +176,14 @@ async function confirmDecide() {
       await reviewReading(
         auth.http,
         item.meterId,
-        { timestamp: item.timestamp, action, comment: text || null, ...(typeof item.value === 'number' ? { value: item.value } : {}) },
+        {
+          timestamp: item.timestamp,
+          action,
+          comment: text || null,
+          ...(typeof item.value === 'number' ? { value: item.value } : {}),
+          /* R05: the register of the item */
+          ...(item.register ? { row: item.row.id } : {}),
+        },
         locale.value,
       )
     } catch (e) {
@@ -179,7 +191,7 @@ async function confirmDecide() {
       if (kind === 'conflict' || kind === 'notFound') {
         /* the value changed or is gone since it was listed: show the current list */
         deciding.value = null
-        message.value = { ok: false, text: t(kind === 'conflict' ? 'readings.review.conflict' : 'readings.review.gone', { name: item.meterName }) }
+        message.value = { ok: false, text: t(kind === 'conflict' ? 'readings.review.conflict' : 'readings.review.gone', { name: itemName(item) }) }
         await reload()
         return
       }
@@ -187,7 +199,7 @@ async function confirmDecide() {
       return
     }
     deciding.value = null
-    const args = { name: item.meterName, value: valueText(item), time: timeText(item) }
+    const args = { name: itemName(item), value: valueText(item), time: timeText(item) }
     await done(t(action === 'CONFIRM' ? 'readings.review.confirmed' : 'readings.review.ignored', args))
   })
 }
@@ -196,7 +208,7 @@ const decideTitle = computed(() => (deciding.value?.action === 'IGNORE' ? t('rea
 const decideMessage = computed(() => {
   const d = deciding.value
   if (!d) return ''
-  const args = { name: d.item.meterName, value: valueText(d.item), time: timeText(d.item) }
+  const args = { name: itemName(d.item), value: valueText(d.item), time: timeText(d.item) }
   return d.action === 'IGNORE' ? t('readings.review.ignoreQuestion', args) : t('readings.review.confirmQuestion', args)
 })
 
@@ -211,8 +223,10 @@ const rangeText = (item: ReviewItem) => (item.expected ? formatRange(item.expect
 const noteText = (item: ReviewItem) => userNote(item)
 const issueText = (issue: string) => (te('readings.review.issue.' + issue) ? t('readings.review.issue.' + issue) : issue)
 const daysText = (n: number) => t('readings.review.days.' + n)
-const itemKey = (item: ReviewItem) => `${item.meterId}@${item.timestamp}`
-const label = (key: string, item: ReviewItem) => t('readings.review.' + key + 'Label', { name: item.meterName, time: timeText(item) })
+const itemKey = (item: ReviewItem) => `${item.meterId}@${item.row?.id ?? ''}@${item.timestamp}`
+/* R05: "Hauptzähler · NT" for a register's item */
+const itemName = (item: ReviewItem) => reviewName(item)
+const label = (key: string, item: ReviewItem) => t('readings.review.' + key + 'Label', { name: itemName(item), time: timeText(item) })
 const showSite = computed(() => current.value === ALL_SITES && sites.value.length > 1)
 const emptyText = computed(() => (current.value === ALL_SITES ? t('readings.review.empty', { days: daysText(days.value) }) : t('readings.review.emptySite')))
 
@@ -272,7 +286,9 @@ const id = (suffix: string) => `rd-review-${suffix}`
         <ul v-else-if="narrow" class="mod-cards rd-cards rd-review-cards">
           <li v-for="item in list" :key="itemKey(item)" class="mod-card rd-card rd-review-card" :class="reviewRowClass(item)">
             <div class="rd-card-head">
-              <h2>{{ item.meterName }}</h2>
+              <h2>
+                {{ item.meterName }}<span v-if="item.register" class="rd-review-register">{{ item.register.name }}<template v-if="item.register.code"> ({{ item.register.code }})</template></span>
+              </h2>
             </div>
             <div class="rd-issues">
               <span v-for="issue in item.issues" :key="issue" class="mod-badge rd-issue" :class="issueClass(issue)">{{ issueText(issue) }}</span>
@@ -335,6 +351,7 @@ const id = (suffix: string) => `rd-review-${suffix}`
               <tr v-for="item in list" :key="itemKey(item)" class="mod-row rd-row rd-review-row" :class="reviewRowClass(item)">
                 <td class="iso-text">
                   <strong class="rd-round-name rd-review-meter">{{ item.meterName }}</strong>
+                  <span v-if="item.register" class="rd-review-register">{{ item.register.name }}<template v-if="item.register.code"> ({{ item.register.code }})</template></span>
                   <span v-if="showSite && item.site" class="rd-round-sub">{{ item.site.name }}</span>
                 </td>
                 <td class="nowrap">{{ timeText(item) }}</td>
@@ -380,7 +397,12 @@ const id = (suffix: string) => `rd-review-${suffix}`
     </template>
 
     <ReadingPanel v-if="correcting && correctMeter" :key="itemKey(correcting)" :meter="correctMeter" :correction="correction" @close="correcting = null" @saved="onCorrected" @changed="reload" />
-    <MeterExchangeDialog v-if="exchanging && exchangeMeter" :row="exchangeMeter" :initial="exchangeInitial" @close="exchanging = null" @saved="onExchanged" />
+    <MeterExchangeDialog
+      v-if="exchanging && exchangeMeter"
+      :row="exchangeMeter"
+      :initial="exchangeInitial"
+      :initial-registers="exchangeInitialRegisters"
+      @close="exchanging = null" @saved="onExchanged" />
     <ConfirmDialog
       v-if="deciding"
       :title="decideTitle"

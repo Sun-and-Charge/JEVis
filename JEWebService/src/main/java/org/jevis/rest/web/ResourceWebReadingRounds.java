@@ -445,20 +445,44 @@ public class ResourceWebReadingRounds {
             state.row = row;
             if (row != null) {
                 if (WebEdit.MANUAL_ROW_CLASSES.contains(row.getJevisClass())) {
-                    Period rowPeriod = ResourceWebEditValues.period(value(store.latest(row.getId(), ResourceWebRegisters.ATTRIBUTE_PERIOD)));
-                    List<JsonSample> samples = context.automatic().contains(row.getId()) || !ResourceWebReadings.subDaily(rowPeriod)
-                            ? Collections.emptyList()
-                            : store.latestSamples(row.getId(), ResourceWebReadings.ATTRIBUTE_VALUE, ResourceWebReadings.READINGS);
-                    state.automatic = ResourceWebReadings.isAutomatic(context.automatic(), row.getId(), rowPeriod,
-                            samples != null ? samples : Collections.emptyList());
+                    state.automatic = automaticRow(context, row);
                 }
                 state.last = store.latest(row.getId(), ResourceWebReadings.ATTRIBUTE_VALUE);
                 state.done = state.automatic || (due != null && nextDue != null
                         && hasSample(store, row.getId(), due.minusDays(round.leadDays), nextDue, zone));
             }
+            /* R05: every other read register with a usable row that is not filled automatically needs a reading too */
+            if (state.done) {
+                for (WebMeterRegisters.Register register : WebMeterRegisters.active(
+                        WebMeterRegisters.registers(store, meter, target[0], true))) {
+                    if (register.main || !register.read || register.row == null
+                            || !WebEdit.MANUAL_ROW_CLASSES.contains(register.row.getJevisClass())
+                            || automaticRow(context, register.row)) {
+                        continue;
+                    }
+                    if (due == null || nextDue == null
+                            || !hasSample(store, register.row.getId(), due.minusDays(round.leadDays), nextDue, zone)) {
+                        state.done = false;
+                        break;
+                    }
+                }
+            }
             states.add(state);
         }
         return states;
+    }
+
+    /**
+     * @return whether the "Data"/"Base Data" row is filled automatically (E8.1 {@code AUTOMATIC}), server-internal
+     */
+    static boolean automaticRow(Session context, JsonObject row) throws Exception {
+        WebEdit.Store store = context.store;
+        Period rowPeriod = ResourceWebEditValues.period(value(store.latest(row.getId(), ResourceWebRegisters.ATTRIBUTE_PERIOD)));
+        List<JsonSample> samples = context.automatic().contains(row.getId()) || !ResourceWebReadings.subDaily(rowPeriod)
+                ? Collections.emptyList()
+                : store.latestSamples(row.getId(), ResourceWebReadings.ATTRIBUTE_VALUE, ResourceWebReadings.READINGS);
+        return ResourceWebReadings.isAutomatic(context.automatic(), row.getId(), rowPeriod,
+                samples != null ? samples : Collections.emptyList());
     }
 
     /**
@@ -1362,37 +1386,68 @@ public class ResourceWebReadingRounds {
             row.link = meterLink(appBase, meter.getId());
 
             ResourceWebReadings.Target target = ResourceWebReadings.target(store, meter, attributes);
+            Integer decimals = ValueFormat.parse(ResourceWebRegisters.text(attributes, ValueFormat.ATTRIBUTE_NAME));
             if (target.row != null) {
-                Integer decimals = ValueFormat.parse(ResourceWebRegisters.text(attributes, ValueFormat.ATTRIBUTE_NAME));
-                int places = decimals != null ? decimals : 3;
-                String unit = store.unit(target.row.getId(), ResourceWebReadings.ATTRIBUTE_VALUE);
-                String unitText = unit != null && !unit.trim().isEmpty() ? " " + unit.trim() : "";
-                List<JsonSample> samples = store.latestSamples(target.row.getId(), ResourceWebReadings.ATTRIBUTE_VALUE,
-                        ResourceWebReadings.READINGS);
-                if (samples == null) samples = Collections.emptyList();
-                JsonSample last = samples.isEmpty() ? null : samples.get(0);
-                Long lastMillis = last != null ? ResourceWebNotes.millis(last.getTs()) : null;
-                Double lastValue = last != null ? ResourceWebEditValues.parseDouble(last.getValue()) : null;
-                if (lastMillis != null && lastValue != null) {
-                    row.last = ResourceWebReadings.format(lastValue, language, places) + unitText + " ("
-                            + formatDate(new DateTime(lastMillis, zone).toLocalDate(), language) + ")";
+                String[] texts = sheetTexts(store, target.row, decimals != null ? decimals : 3, language, zone, due);
+                row.last = texts[0];
+                row.expected = texts[1];
+            }
+            /* R05: one line per additional register that is read by hand */
+            Long mainRowId = WebMeterRegisters.rowId(ResourceWebRegisters.text(attributes, ResourceWebRegisters.ATTRIBUTE_ONLINE_ID));
+            for (WebMeterRegisters.Register register : WebMeterRegisters.active(
+                    WebMeterRegisters.registers(store, meter, mainRowId, false))) {
+                if (register.main) {
+                    row.mainRegister = register.name + (register.code != null ? " (" + register.code + ")" : "");
+                    continue;
                 }
-                if (due != null) {
-                    ResourceWebEditValues.Info info = ResourceWebEditValues.info(store, target.row);
-                    ReadingExpectation.Expected expected = ReadingExpectation.estimate(info.counter,
-                            ResourceWebReadings.hasPeriod(info), ResourceWebReadings.readings(samples),
-                            due.toDateTimeAtStartOfDay(zone).getMillis());
-                    if (expected != null) {
-                        row.expected = ResourceWebReadings.format(expected.low, language, places) + " … "
-                                + ResourceWebReadings.format(expected.high, language, places) + unitText;
-                    }
-                }
+                if (!register.read) continue;
+                ResourceWebReadings.Target registerTarget = ResourceWebReadings.rowTarget(store, register.rowId, true);
+                if (registerTarget.row == null || automaticRow(context, registerTarget.row)) continue;
+                Integer places = register.decimals != null ? register.decimals : decimals;
+                String[] texts = sheetTexts(store, registerTarget.row, places != null ? places : 3, language, zone, due);
+                RouteSheetPdf.RegisterLine line = new RouteSheetPdf.RegisterLine();
+                line.name = register.name + (register.code != null ? " (" + register.code + ")" : "");
+                line.last = texts[0];
+                line.expected = texts[1];
+                row.registers.add(line);
             }
             sheet.rows.add(row);
         }
         byte[] bytes = RouteSheetPdf.render(sheet);
         String name = "Laufzettel_" + object.getName() + "_" + (due != null ? due.toString() : "") + ".pdf";
         return WebEdit.Reply.ok(new Pdf(bytes, name));
+    }
+
+    /**
+     * @return the last reading with unit and date and the expected range at the due date with unit of a row (null if
+     * unknown), formatted for the route sheet
+     */
+    private static String[] sheetTexts(WebEdit.Store store, JsonObject row, int places, String language,
+                                       DateTimeZone zone, LocalDate due) throws Exception {
+        String[] texts = new String[2];
+        String unit = store.unit(row.getId(), ResourceWebReadings.ATTRIBUTE_VALUE);
+        String unitText = unit != null && !unit.trim().isEmpty() ? " " + unit.trim() : "";
+        List<JsonSample> samples = store.latestSamples(row.getId(), ResourceWebReadings.ATTRIBUTE_VALUE,
+                ResourceWebReadings.READINGS);
+        if (samples == null) samples = Collections.emptyList();
+        JsonSample last = samples.isEmpty() ? null : samples.get(0);
+        Long lastMillis = last != null ? ResourceWebNotes.millis(last.getTs()) : null;
+        Double lastValue = last != null ? ResourceWebEditValues.parseDouble(last.getValue()) : null;
+        if (lastMillis != null && lastValue != null) {
+            texts[0] = ResourceWebReadings.format(lastValue, language, places) + unitText + " ("
+                    + formatDate(new DateTime(lastMillis, zone).toLocalDate(), language) + ")";
+        }
+        if (due != null) {
+            ResourceWebEditValues.Info info = ResourceWebEditValues.info(store, row);
+            ReadingExpectation.Expected expected = ReadingExpectation.estimate(info.counter,
+                    ResourceWebReadings.hasPeriod(info), ResourceWebReadings.readings(samples),
+                    due.toDateTimeAtStartOfDay(zone).getMillis());
+            if (expected != null) {
+                texts[1] = ResourceWebReadings.format(expected.low, language, places) + " … "
+                        + ResourceWebReadings.format(expected.high, language, places) + unitText;
+            }
+        }
+        return texts;
     }
 
     private static String text(Map<String, JsonAttribute> attributes, String name) {

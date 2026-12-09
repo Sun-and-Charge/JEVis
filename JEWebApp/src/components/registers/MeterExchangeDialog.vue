@@ -5,8 +5,10 @@ import { useI18n } from 'vue-i18n'
 import { HttpError } from '../../api/http'
 import { saveMeterExchange, type RegisterRow } from '../../api/registers'
 import { fromDateTimeInput, isoWithOffset, toDateTimeInput, toMinute, useBusy, writeErrorKind, writeErrorText } from '../../edit/edit'
+import { formatNumber } from '../../analysis/format'
 import { checkExchange, warningsOf, type ExchangeInput, type RegisterProblem } from '../../registers/edit'
 import { targetText } from '../../registers/format'
+import { checkExchangeRegisters, exchangeLast, exchangeRegistersOf, type ExchangeRegisterInput, type ExchangeRegisterProblems } from '../../registers/meterRegisters'
 import { useAuthStore } from '../../stores/auth'
 import EditDialog from '../edit/EditDialog.vue'
 import '../../styles/isoEdit.css'
@@ -18,9 +20,15 @@ import '../../styles/registersEdit.css'
  * meter's data row with the note "Meter Tausch". Plausibility warnings of the server (409) can be overridden with
  * "Trotzdem speichern" as in the entry dialog (E1). `initial` prefills the inputs (E8.5: the time and value of a reviewed
  * reading as the new meter's first reading).
+ * R05: a meter with registers gets an old and a new reading per further read register (`exchangeRegisters`); all are
+ * required and sent together, the server writes all or nothing. `initialRegisters` prefills them by row id.
  */
 
-const props = defineProps<{ row: RegisterRow; initial?: Partial<ExchangeInput> | null }>()
+const props = defineProps<{
+  row: RegisterRow
+  initial?: Partial<ExchangeInput> | null
+  initialRegisters?: Record<number, Partial<ExchangeRegisterInput>> | null
+}>()
 const emit = defineEmits<{ close: []; saved: [time: string] }>()
 
 const { t, locale } = useI18n()
@@ -35,6 +43,34 @@ const error = ref<string | null>(null)
 const maxTime = computed(() => toDateTimeInput(Date.now()))
 const unit = computed(() => props.row.last?.unit || '')
 const rowName = computed(() => targetText(props.row.target, (k) => t(k)))
+
+/* ---- R05: further read registers ---- */
+const registers = computed(() => exchangeRegistersOf(props.row))
+const regInputs = ref<Record<number, ExchangeRegisterInput>>(
+  Object.fromEntries(registers.value.map((r) => [r.row, { oldReading: '', newReading: '', ...props.initialRegisters?.[r.row] }])),
+)
+const regProblems = ref<ExchangeRegisterProblems>({})
+const regId = (row: number, field: keyof ExchangeRegisterInput) => `${uid}-r${row}-${field}`
+const regLast = (r: (typeof registers.value)[number]) => {
+  const v = exchangeLast(r)
+  return v == null ? '' : formatNumber(v, locale.value, { min: 0, max: 3 }) + (r.unit ? ' ' + r.unit : '')
+}
+
+function setReg(row: number, field: keyof ExchangeRegisterInput, e: Event) {
+  regInputs.value = { ...regInputs.value, [row]: { ...regInputs.value[row], [field]: (e.target as HTMLInputElement).value } }
+  warnings.value = []
+  const p = regProblems.value[row]
+  if (p?.[field]) {
+    const rest = { ...p }
+    delete rest[field]
+    regProblems.value = { ...regProblems.value, [row]: rest }
+  }
+}
+
+const regProblemText = (row: number, field: keyof ExchangeRegisterInput) => {
+  const p = regProblems.value[row]?.[field]
+  return p ? t(p.key, p.params ?? {}) : ''
+}
 
 function changed(field: keyof ExchangeInput) {
   /* a changed input needs a new plausibility check */
@@ -57,17 +93,35 @@ async function save(confirm: boolean) {
   error.value = null
   const check = checkExchange(input.value, locale.value, Date.now(), fromDateTimeInput)
   problems.value = Object.fromEntries(Object.entries(check.problems).filter(([, p]) => !!p)) as Partial<Record<keyof ExchangeInput, RegisterProblem>>
-  if (!check.values) {
+  const regCheck = checkExchangeRegisters(registers.value, regInputs.value, locale.value)
+  regProblems.value = regCheck.problems
+  if (!check.values || !regCheck.values) {
     const first = (['when', 'oldReading', 'newReading'] as const).find((f) => problems.value[f])
     await nextTick()
     if (first) document.getElementById(fieldId(first))?.focus()
+    else {
+      const r = registers.value.find((x) => regCheck.problems[x.row])
+      if (r) document.getElementById(regId(r.row, regCheck.problems[r.row].oldReading ? 'oldReading' : 'newReading'))?.focus()
+    }
     return
   }
   const values = check.values
+  const regValues = regCheck.values
   const timestamp = isoWithOffset(values.timestamp)
   await run(async () => {
     try {
-      await saveMeterExchange(auth.http, props.row.id, { timestamp, oldReading: values.oldReading, newReading: values.newReading, confirm }, locale.value)
+      await saveMeterExchange(
+        auth.http,
+        props.row.id,
+        {
+          timestamp,
+          oldReading: values.oldReading,
+          newReading: values.newReading,
+          confirm,
+          ...(registers.value.length ? { registers: regValues } : {}),
+        },
+        locale.value,
+      )
       warnings.value = []
       emit('saved', timestamp)
     } catch (e) {
@@ -92,6 +146,7 @@ const describedBy = (field: keyof ExchangeInput, hint?: string) => [problems.val
   <EditDialog :title="t('registerEdit.exchange.title')" :busy="busy" class="reg-edit-backdrop" :described-by="uid + '-intro'" @close="emit('close')">
     <form :id="uid + '-form'" novalidate @submit.prevent="save(false)">
       <p :id="uid + '-intro'" class="edit-message">{{ t('registerEdit.exchange.intro') }}</p>
+      <p v-if="registers.length" class="edit-hint reg-xchg-registers-hint">{{ t('meterRegisters.exchange.hint') }}</p>
       <dl class="edit-facts">
         <dt>{{ t('registers.col.name') }}</dt>
         <dd>{{ row.name }}</dd>
@@ -153,6 +208,34 @@ const describedBy = (field: keyof ExchangeInput, hint?: string) => [problems.val
         <p :id="uid + '-new-hint'" class="edit-hint">{{ t('registerEdit.exchange.newHint') }}</p>
         <p v-if="problems.newReading" :id="fieldId('newReading') + '-err'" class="iso-field-error">{{ problemText('newReading') }}</p>
       </div>
+
+      <fieldset v-for="r in registers" :key="r.row" class="reg-xchg-register">
+        <legend>
+          {{ t('meterRegisters.exchange.register', { name: r.name }) }}<span v-if="r.code" class="muted"> ({{ r.code }})</span>
+        </legend>
+        <p v-if="regLast(r)" :id="regId(r.row, 'oldReading') + '-last'" class="edit-hint">{{ t('meterRegisters.exchange.last', { value: regLast(r) }) }}</p>
+        <div class="reg-xchg-pair">
+          <div v-for="f in (['oldReading', 'newReading'] as const)" :key="f" class="edit-field">
+            <label :for="regId(r.row, f)">{{ t('registerEdit.exchange.' + f) }}<template v-if="r.unit"> [{{ r.unit }}]</template></label>
+            <input
+              :id="regId(r.row, f)"
+              :value="regInputs[r.row]?.[f] ?? ''"
+              type="text"
+              inputmode="decimal"
+              autocomplete="off"
+              required
+              :disabled="busy"
+              :aria-invalid="regProblems[r.row]?.[f] ? 'true' : undefined"
+              :aria-describedby="
+                [regProblems[r.row]?.[f] ? regId(r.row, f) + '-err' : '', f === 'oldReading' && regLast(r) ? regId(r.row, 'oldReading') + '-last' : ''].filter(Boolean).join(' ') ||
+                undefined
+              "
+              @input="setReg(r.row, f, $event)"
+            />
+            <p v-if="regProblems[r.row]?.[f]" :id="regId(r.row, f) + '-err'" class="iso-field-error">{{ regProblemText(r.row, f) }}</p>
+          </div>
+        </div>
+      </fieldset>
 
       <div v-if="warnings.length" class="alert alert-error entry-warnings" role="alert">
         <strong>{{ t('entry.warningsTitle') }}</strong>

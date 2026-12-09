@@ -156,11 +156,20 @@ public class ResourceWebReadings {
     static Target target(WebEdit.Store store, JsonObject meter, Map<String, JsonAttribute> attributes) throws Exception {
         String online = attributes != null ? ResourceWebRegisters.text(attributes, ResourceWebRegisters.ATTRIBUTE_ONLINE_ID)
                 : value(store.latest(meter.getId(), ResourceWebRegisters.ATTRIBUTE_ONLINE_ID));
-        Long[] targetId = new Long[1];
-        if (!ResourceWebRegisters.parseTarget(online, targetId, new String[1])) return new Target(null, PROBLEM_NO_TARGET);
-        JsonObject row = WebEdit.readable(store, targetId[0]);
+        return rowTarget(store, WebMeterRegisters.rowId(online), true);
+    }
+
+    /**
+     * R05: the row of a register (or of the meter) or the problem why it cannot be read in.
+     *
+     * @param manualOnly whether the row must take manual values ("Data", "Base Data"): for registers that are read
+     *                   by hand; other registers only show their last values
+     */
+    static Target rowTarget(WebEdit.Store store, Long rowId, boolean manualOnly) throws Exception {
+        if (rowId == null) return new Target(null, PROBLEM_NO_TARGET);
+        JsonObject row = WebEdit.readable(store, rowId);
         if (row == null) return new Target(null, PROBLEM_NOT_READABLE);
-        if (!WebEdit.MANUAL_ROW_CLASSES.contains(row.getJevisClass())) return new Target(null, PROBLEM_NOT_MANUAL);
+        if (manualOnly && !WebEdit.MANUAL_ROW_CLASSES.contains(row.getJevisClass())) return new Target(null, PROBLEM_NOT_MANUAL);
         return new Target(row, null);
     }
 
@@ -357,40 +366,106 @@ public class ResourceWebReadings {
         json.put("canPhoto", hasPhoto && rights.canWrite(meter));
 
         Target target = target(store, meter, attributes);
+        Integer meterDecimals = ValueFormat.parse(ResourceWebRegisters.text(attributes, ValueFormat.ATTRIBUTE_NAME));
+        RowPart main = rowPart(store, data, meter, hasPhoto, target, meterDecimals, true, automatic, now);
+        json.put("canExchange", main.info != null && main.info.counter && rights.canWrite(meter) && rights.canWrite(target.row));
+        json.putAll(main.json);
+
+        /* R05: the registers of a meter with "Meter Register" objects; the top level stays the main register */
+        Long mainRowId = WebMeterRegisters.rowId(ResourceWebRegisters.text(attributes, ResourceWebRegisters.ATTRIBUTE_ONLINE_ID));
+        List<WebMeterRegisters.Register> registers = WebMeterRegisters.active(
+                WebMeterRegisters.registers(store, meter, mainRowId, false));
+        if (registers.isEmpty()) return json;
+        List<Map<String, Object>> list = new ArrayList<>();
+        List<String> dues = new ArrayList<>();
+        for (WebMeterRegisters.Register register : registers) {
+            Integer decimals = register.decimals != null ? register.decimals : meterDecimals;
+            RowPart part;
+            if (register.main && Objects.equals(decimals, meterDecimals)) {
+                part = main;
+            } else {
+                part = rowPart(store, data, meter, hasPhoto,
+                        register.main ? target : rowTarget(store, register.rowId, register.read), decimals,
+                        register.read, automatic, now);
+            }
+            Map<String, Object> entry = register.header();
+            entry.put("main", register.main);
+            entry.put("read", register.read);
+            entry.put("countsToConsumption", register.countsToConsumption);
+            entry.putAll(copy(part.json));
+            list.add(entry);
+            if (register.read) dues.add((String) part.json.get("due"));
+        }
+        json.put("due", WebMeterRegisters.urgent(dues));
+        json.put("registers", list);
+        return json;
+    }
+
+    @SuppressWarnings("unchecked")
+    private static Map<String, Object> copy(Map<String, Object> json) {
+        Map<String, Object> copy = new LinkedHashMap<>(json);
+        if (copy.get("row") instanceof Map) copy.put("row", new LinkedHashMap<>((Map<String, Object>) copy.get("row")));
+        return copy;
+    }
+
+    /**
+     * The part of a meter of {@code GET /readings} that belongs to one row (the meter's or a register's):
+     * {@code row, due, suggestedTimestamp, expected, readings, problem}.
+     */
+    static final class RowPart {
+        final Map<String, Object> json;
+        /**
+         * null without usable row
+         */
+        final ResourceWebEditValues.Info info;
+
+        RowPart(Map<String, Object> json, ResourceWebEditValues.Info info) {
+            this.json = json;
+            this.info = info;
+        }
+    }
+
+    /**
+     * @param decimals  decimal places of the register or meter, null for those of the row
+     * @param read      whether the row is read by hand (else: only its last values, {@code due} NONE, no expected
+     *                  value, never {@value #PROBLEM_AUTOMATIC})
+     * @param automatic rows written by data sources or calculations ({@link #writtenAutomatically})
+     */
+    static RowPart rowPart(WebEdit.Store store, ResourceWebRegisters.Data data, JsonObject meter, boolean hasPhoto,
+                           Target target, Integer decimals, boolean read, Set<Long> automatic, DateTime now)
+            throws Exception {
+        Map<String, Object> json = new LinkedHashMap<>();
         if (target.row == null) {
-            json.put("canExchange", false);
             json.put("row", null);
             json.put("due", ReadingExpectation.Due.NONE.name());
             json.put("suggestedTimestamp", null);
             json.put("expected", null);
             json.put("readings", new ArrayList<>());
             json.put("problem", target.problem);
-            return json;
+            return new RowPart(json, null);
         }
         JsonObject row = target.row;
         ResourceWebEditValues.Info info = ResourceWebEditValues.info(store, row);
         DateTimeZone zone = info.workDay.zone;
-        json.put("canExchange", info.counter && rights.canWrite(meter) && rights.canWrite(row));
 
         Map<String, Object> rowJson = ResourceWebEditValues.rowJson(store, info);
         rowJson.put("limits", ResourceWebEditValues.limitsJson(info));
-        Integer decimals = ValueFormat.parse(ResourceWebRegisters.text(attributes, ValueFormat.ATTRIBUTE_NAME));
-        if (decimals == null) decimals = data.decimals(row.getId(), new HashMap<>());
-        rowJson.put("decimals", decimals);
+        rowJson.put("decimals", decimals != null ? decimals : data.decimals(row.getId(), new HashMap<>()));
         json.put("row", rowJson);
 
         List<JsonSample> samples = store.latestSamples(row.getId(), ATTRIBUTE_VALUE, READINGS);
         if (samples == null) samples = Collections.emptyList();
         Long lastMillis = samples.isEmpty() ? null : ResourceWebNotes.millis(samples.get(0).getTs());
         DateTime last = lastMillis != null ? new DateTime(lastMillis, zone) : null;
-        DateTime suggested = last != null ? ResourceWebEditValues.suggested(last, info.period, info.workDay) : null;
+        DateTime suggested = read && last != null ? ResourceWebEditValues.suggested(last, info.period, info.workDay) : null;
 
-        boolean isAutomatic = isAutomatic(automatic, row.getId(), info.period, samples);
-        json.put("due", isAutomatic ? ReadingExpectation.Due.NONE.name()
+        boolean isAutomatic = read && isAutomatic(automatic, row.getId(), info.period, samples);
+        json.put("due", isAutomatic || !read ? ReadingExpectation.Due.NONE.name()
                 : ReadingExpectation.due(last, info.period, info.workDay, now).name());
         json.put("suggestedTimestamp", suggested != null ? WebEdit.iso(suggested.getMillis(), zone) : null);
         long at = suggested != null && !suggested.isAfter(now) ? suggested.getMillis() : now.getMillis();
-        json.put("expected", expectedJson(ReadingExpectation.estimate(info.counter, hasPeriod(info), readings(samples), at)));
+        json.put("expected", read
+                ? expectedJson(ReadingExpectation.estimate(info.counter, hasPeriod(info), readings(samples), at)) : null);
 
         Set<Long> photos = hasPhoto ? photoTimes(store, meter.getId(), samples) : Collections.emptySet();
         List<Map<String, Object>> readings = new ArrayList<>();
@@ -406,7 +481,7 @@ public class ResourceWebReadings {
         }
         json.put("readings", readings);
         json.put("problem", isAutomatic ? PROBLEM_AUTOMATIC : null);
-        return json;
+        return new RowPart(json, info);
     }
 
     private static String text(Map<String, JsonAttribute> attributes, String name) {
@@ -448,7 +523,8 @@ public class ResourceWebReadings {
 
     /**
      * {@code POST /readings/{meterId}} with {@code {timestamp, value, note, confirm}}: as {@code POST /rows/{id}/values}
-     * for the meter's row, the note appended to the manual entry note, plus the expected value warning.
+     * for the meter's row, the note appended to the manual entry note, plus the expected value warning. R05: with
+     * {@code row} the row of another register of the meter that is read by hand (default: the main register).
      */
     static WebEdit.Reply enter(WebEdit.Store store, long meterId, String body, String language, DateTime now)
             throws Exception {
@@ -462,10 +538,32 @@ public class ResourceWebReadings {
         boolean confirm = WebEdit.optionalBool(json, "confirm");
         String timestampText = WebEdit.text(json, "timestamp");
         String note = note(json);
+        JsonNode rowNode = json.get("row");
+        Long rowId = null;
+        if (rowNode != null && !rowNode.isNull()) {
+            if (!rowNode.isIntegralNumber() || !rowNode.canConvertToLong()) {
+                throw ResourceWebEditIso.invalid(Collections.singletonList("Invalid row"));
+            }
+            rowId = rowNode.asLong();
+        }
 
         JsonObject meter = meter(store, meterId);
         if (meter == null) return WebEdit.Reply.notFound("Meter not found");
         Target target = target(store, meter, null);
+        Long mainRowId = WebMeterRegisters.mainRowId(store, meter);
+        if (rowId != null && !rowId.equals(mainRowId)) {
+            /* R05: the reading of another register of the meter */
+            WebMeterRegisters.Register register = WebMeterRegisters.byRow(
+                    WebMeterRegisters.registers(store, meter, mainRowId, false), rowId);
+            if (register == null) {
+                throw ResourceWebEditIso.invalid(Collections.singletonList("The row is not a register row of this meter"));
+            }
+            if (!register.read) {
+                throw ResourceWebEditIso.invalid(Collections.singletonList("The register " + register.name
+                        + " is not read by hand"));
+            }
+            target = rowTarget(store, rowId, true);
+        }
         if (target.row == null) {
             Map<String, Object> problem = new LinkedHashMap<>();
             problem.put("messages", Collections.singletonList(problemMessage(target.problem)));

@@ -2,6 +2,7 @@
  * Copyright (C) 2026 Sun and Charge Germany GmbH */
 import type { HttpClient } from './http'
 import type { NavItem } from './navigation'
+import type { MeterRegisterKind } from './readings'
 
 /*
  * Meters, base data and equipment (W4.3, view only): tables over the native attributes of the objects, like the
@@ -97,6 +98,79 @@ export interface RegisterRow {
   versions?: Record<string, string | null>
   /** E5: input unit per attribute where it differs from the column's (subclasses) */
   inputUnits?: Record<string, string | null>
+  /** R05: the meter's registers (main register first), absent for meters without "Meter Register" objects */
+  meterRegisters?: MeterRegister[]
+  /** R05: registers may be created, changed and deleted below this meter */
+  canEditRegisters?: boolean
+  /** R05: the read registers for the meter exchange dialog (other than the main register) */
+  exchangeRegisters?: ExchangeRegister[]
+}
+
+/** A register of a meter as GET /web/registers/meters lists it (R05, docs/METER-REGISTERS.md). */
+export interface MeterRegister {
+  /** the "Meter Register" object, null for a main register without its own object */
+  id: number | null
+  name: string
+  code: string | null
+  kind: MeterRegisterKind | string
+  main: boolean
+  read: boolean
+  countsToConsumption: boolean
+  /** "Decimal Places" of the register, null = the meter's */
+  decimals: number | null
+  remarks: string | null
+  /** newest sample time of the register's attributes (ISO), null / "none" without */
+  version: string | null
+  row: { id: number; name: string; unit: string | null } | null
+  last: { value: number | string | null; timestamp: string | null } | null
+  /** a second register with the same row (ignored by the server) */
+  duplicate?: boolean
+}
+
+/** A read register in the exchange dialog (R05). */
+export interface ExchangeRegister {
+  /** the register's row */
+  row: number
+  name: string
+  code?: string | null
+  unit: string | null
+  /** last value of the row (number, or with timestamp) */
+  last?: { value: number | string | null; timestamp?: string | null } | number | null
+  /** the server may list the main register too; the dialog leaves it out */
+  main?: boolean
+}
+
+/** Body of POST / PUT …/meter-registers (R05). */
+export interface MeterRegisterBody {
+  name: string
+  code: string | null
+  kind: MeterRegisterKind | string
+  rowId: number | null
+  /** missing: the server's default for the kind */
+  countsToConsumption?: boolean
+  decimals: number | null
+  remarks: string | null
+  /** PUT only: `version` of the register as loaded ("none" without) */
+  version?: string
+}
+
+/** A register the server proposes from the channels of the data source (R05). */
+export interface RegisterCandidate {
+  channel: { id: number; name: string; className: string }
+  row: { id: number; name: string; unit: string | null }
+  code: string | null
+  kind: MeterRegisterKind | string
+  name: string
+  countsToConsumption: boolean
+  /** DEVICE: same device as a channel of the meter (preselected); SOURCE: same data source only */
+  match: 'DEVICE' | 'SOURCE' | string
+  /** the meter's own channel row: describes the main register */
+  main: boolean
+}
+
+export interface RegisterCandidates {
+  candidates: RegisterCandidate[]
+  canCreate: boolean
 }
 
 export interface RegisterGroup {
@@ -219,6 +293,8 @@ export interface MeterExchange {
   oldReading: number
   newReading: number
   confirm: boolean
+  /** R05: the read registers other than the main one */
+  registers?: { row: number; oldReading: number; newReading: number }[]
 }
 
 /** 25 MB, checked here and on the server. */
@@ -266,4 +342,28 @@ export function uploadRegisterFile(http: Pick<HttpClient, 'postForm'>, id: numbe
 /** POST /web/registers/meters/{id}/exchange: final reading of the old meter and first reading of the new one. */
 export function saveMeterExchange(http: Pick<HttpClient, 'post'>, id: number, body: MeterExchange, lang: string): Promise<{ samples?: unknown[] }> {
   return http.post<{ samples?: unknown[] }>(`/web/registers/meters/${id}/exchange?${langParam(lang)}`, body)
+}
+
+/* ------------------------------------------------------------------ R05: registers of a meter */
+
+const registersPath = (meterId: number) => `/web/registers/meters/${meterId}/meter-registers`
+
+/** POST …/meter-registers → 201 the new register. */
+export function createMeterRegister(http: Pick<HttpClient, 'post'>, meterId: number, body: MeterRegisterBody, lang: string): Promise<MeterRegister> {
+  return http.post<MeterRegister>(`${registersPath(meterId)}?${langParam(lang)}`, body)
+}
+
+/** PUT …/meter-registers/{registerId} with `version`; 409 with the current register. */
+export function updateMeterRegister(http: Pick<HttpClient, 'put'>, meterId: number, registerId: number, body: MeterRegisterBody, lang: string): Promise<MeterRegister> {
+  return http.put<MeterRegister>(`${registersPath(meterId)}/${registerId}?${langParam(lang)}`, body)
+}
+
+/** DELETE …/meter-registers/{registerId}?version=… (recycle bin; the data row stays). */
+export function deleteMeterRegister(http: Pick<HttpClient, 'delete'>, meterId: number, registerId: number, version: string): Promise<void> {
+  return http.delete(`${registersPath(meterId)}/${registerId}?version=${encodeURIComponent(version)}`)
+}
+
+/** GET …/meter-registers/candidates: registers proposed from the channels of the data source. */
+export function loadRegisterCandidates(http: GetClient, meterId: number, lang: string): Promise<RegisterCandidates> {
+  return http.get<RegisterCandidates>(`${registersPath(meterId)}/candidates?${langParam(lang)}`)
 }

@@ -4105,5 +4105,104 @@
       "BAD_CYCLE": "Der Zyklus muss zwischen 10 Sekunden und 7 Tagen liegen.",
       "conflict": "Der Dienst wurde inzwischen geändert. Die Liste ist neu geladen – bitte erneut versuchen."
     }
+  },
+  "meterRegisters": {
+    "title": "Zählwerke",
+    "caption": "Zählwerke von „{name}“",
+    "empty": "Keine weiteren Zählwerke – der Zähler hat nur seine Datenreihe (Online-ID).",
+    "meter": "Zähler",
+    "main": "Hauptzählwerk",
+    "duplicate": "Doppelt",
+    "duplicateHint": "Ein anderes Zählwerk hat dieselbe Datenreihe; dieses wird ignoriert.",
+    "notRead": "wird nicht abgelesen",
+    "countsYes": "zählt zum Verbrauch",
+    "countsNo": "zählt nicht",
+    "noRow": "keine Datenreihe",
+    "doubleCounted": "Achtung: HT/NT und das Gesamtzählwerk ({names}) zählen beide zum Verbrauch – der Verbrauch wird doppelt gezählt. Beim Gesamtzählwerk „zählt zum Verbrauch“ abwählen.",
+    "col": {
+      "name": "Zählwerk",
+      "code": "Kennung",
+      "kind": "Art",
+      "counts": "Verbrauch",
+      "row": "Datenreihe",
+      "last": "Letzter Wert"
+    },
+    "kind": {
+      "TOTAL": "Gesamt",
+      "HT": "HT (Hochtarif)",
+      "NT": "NT (Niedertarif)",
+      "ENERGY": "Energie",
+      "VOLUME": "Volumen",
+      "FLOW": "Durchfluss",
+      "TEMPERATURE": "Temperatur",
+      "OTHER": "Sonstiges"
+    },
+    "add": "Zählwerk hinzufügen",
+    "addLabel": "Zählwerk zu „{name}“ hinzufügen",
+    "editLabel": "Zählwerk „{name}“ bearbeiten",
+    "deleteLabel": "Zählwerk „{name}“ löschen",
+    "newTitle": "Zählwerk hinzufügen",
+    "editTitle": "Zählwerk „{name}“ bearbeiten",
+    "created": "Zählwerk „{name}“ angelegt.",
+    "saved": "Zählwerk „{name}“ gespeichert.",
+    "deleted": "Zählwerk „{name}“ in den Papierkorb verschoben. Die Datenreihe bleibt erhalten.",
+    "deleteTitle": "Zählwerk löschen",
+    "deleteQuestion": "Zählwerk „{name}“ in den Papierkorb verschieben? Die Datenreihe und ihre Werte bleiben erhalten.",
+    "deleteConflict": "Zählwerk „{name}“ wurde inzwischen geändert oder gelöscht. Die Liste ist neu geladen – bitte erneut versuchen.",
+    "conflict": "Das Zählwerk wurde inzwischen von jemand anderem geändert. „Neu laden“ zeigt die aktuelle Fassung (Ihre Änderungen gehen verloren); „Weiter bearbeiten“ behält Ihre Eingaben.",
+    "problem": {
+      "decimals": "Bitte eine ganze Zahl von 0 bis {max} eingeben oder leer lassen."
+    },
+    "field": {
+      "name": "Name",
+      "nameHint": "Zum Beispiel „HT“, „NT“, „Energie“ oder „Vorlauf“.",
+      "code": "Kennung",
+      "codeHint": "OBIS-Kennzahl (z. B. 1-0:1.8.1), M-Bus-Datensatz, Wertindex oder Knoten-ID; freier Text.",
+      "kind": "Art",
+      "kindHint": "Gesamt, HT, NT, Energie und Volumen werden abgelesen; Durchfluss und Temperatur werden nur angezeigt.",
+      "row": "Datenreihe",
+      "rowPick": "Datenreihe des Zählwerks wählen",
+      "counts": "Zählt zum Verbrauch",
+      "countsHint": "HT und NT zählen zum Verbrauch, das Gesamtzählwerk dann nicht.",
+      "decimals": "Nachkommastellen",
+      "decimalsPlaceholder": "wie Zähler",
+      "decimalsHint": "0 bis {max}; leer = Nachkommastellen des Zählers.",
+      "remarks": "Bemerkungen"
+    },
+    "candidates": {
+      "action": "Aus Datenquelle übernehmen",
+      "actionLabel": "Zählwerke für „{name}“ aus der Datenquelle übernehmen",
+      "title": "Zählwerke aus der Datenquelle übernehmen",
+      "intro": "Kanäle neben dem Kanal von „{name}“. Kanäle desselben Geräts sind vorausgewählt, andere Kanäle derselben Datenquelle nicht.",
+      "loading": "Vorschläge werden geladen …",
+      "error": "Die Vorschläge konnten nicht geladen werden.",
+      "none": "Keine passenden Kanäle gefunden: die Datenquelle des Zählers hat keine weiteren Kanäle mit lesbarer Datenreihe.",
+      "noRight": "Sie dürfen bei diesem Zähler keine Zählwerke anlegen.",
+      "match": {
+        "DEVICE": "Gleiches Gerät",
+        "SOURCE": "Gleiche Datenquelle"
+      },
+      "channel": "Kanal „{name}“ ({className})",
+      "chosen": "Ausgewählt: {n}",
+      "take": "Übernehmen ({n})",
+      "failed": "„{name}“ konnte nicht angelegt werden: {reason}",
+      "created": "Ein Zählwerk übernommen. | {n} Zählwerke übernommen."
+    },
+    "exchange": {
+      "hint": "Der Zähler hat mehrere Zählwerke: bitte für jedes Zählwerk den alten und den neuen Stand angeben. Oben stehen die Stände des Hauptzählwerks.",
+      "register": "Zählwerk „{name}“",
+      "last": "Letzter Stand: {value}"
+    },
+    "reading": {
+      "legend": "Zählerstände",
+      "hint": "Für jedes abgelesene Zählwerk den Stand eingeben; leere Felder werden nicht gespeichert.",
+      "last": "Letzter Stand: {value} am {time}",
+      "saved": "gespeichert",
+      "oneRequired": "Bitte mindestens einen Zählerstand eingeben.",
+      "others": "Weitere Zählwerke (nur Anzeige)",
+      "count": "{n} Zählwerke",
+      "savedAll": "{n} Zählerstände von „{name}“ am {time} gespeichert.",
+      "savedNoPhoto": "{n} Zählerstände von „{name}“ am {time} gespeichert (ohne Foto)."
+    }
   }
 }

@@ -1122,6 +1122,43 @@ public class JEVisDataSourceWS implements JEVisDataSource {
         }
     }
 
+    /**
+     * Answer of {@link #postJsonAnswer}: HTTP status and body as JSON (empty object for an empty or non-JSON body).
+     */
+    public static final class JsonAnswer {
+        public final int code;
+        public final com.fasterxml.jackson.databind.JsonNode body;
+
+        JsonAnswer(int code, com.fasterxml.jackson.databind.JsonNode body) {
+            this.code = code;
+            this.body = body;
+        }
+    }
+
+    /**
+     * Like {@link #postJson(String, Object)}, but returns every HTTP answer instead of throwing for non-2xx, for
+     * resources whose 4xx answers carry content (e.g. {@code 409} with warnings to confirm).
+     *
+     * @throws JEVisException with code 402 if the request failed
+     */
+    public JsonAnswer postJsonAnswer(String resource, Object body) throws JEVisException {
+        HTTPConnection.HttpResult result;
+        try {
+            result = this.con.postJson(REQUEST.API_PATH_V1 + resource, this.objectMapper.writeValueAsString(body), true);
+        } catch (IOException ex) {
+            logger.error("Request failed: {}", resource, ex);
+            throw new JEVisException(ex.getMessage() != null ? ex.getMessage() : ex.toString(), 402, ex);
+        }
+        String answer = result.getBody() != null ? result.getBody().trim() : "";
+        com.fasterxml.jackson.databind.JsonNode node;
+        try {
+            node = answer.isEmpty() ? this.objectMapper.createObjectNode() : this.objectMapper.readTree(answer);
+        } catch (IOException ex) {
+            node = this.objectMapper.createObjectNode().put("message", answer);
+        }
+        return new JsonAnswer(result.getCode(), node);
+    }
+
     private HTTPConnection.HttpBytes getResource(String resource, String accept) throws JEVisException {
         HTTPConnection.HttpBytes result;
         try {

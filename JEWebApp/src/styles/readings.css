@@ -1040,3 +1040,55 @@ p.rd-review-ignore-note {
     width: 9%;
   }
 }
+
+/* R05: meters with several registers – one input per read register in the entry panel */
+.rd-registers {
+  margin: 0 0 0.75rem;
+  padding: 0;
+  border: 0;
+  min-width: 0;
+}
+
+.rd-registers-legend {
+  padding: 0;
+  font-weight: 600;
+}
+
+.rd-register {
+  padding: 0.6rem 0.75rem;
+  border: 1px solid var(--line);
+  border-left: 3px solid var(--sun);
+  border-radius: var(--radius);
+  background: var(--surface);
+}
+
+.rd-register + .rd-register {
+  margin-top: 0.6rem;
+}
+
+.rd-register.is-saved {
+  border-left-color: var(--ok);
+}
+
+.rd-register label {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.4rem;
+}
+
+.rd-register-last {
+  margin: 0.3rem 0 0;
+}
+
+.rd-register-count,
+.rd-review-register {
+  display: block;
+  font-size: 0.78rem;
+  font-weight: normal;
+  color: var(--muted);
+}
+
+.rd-other-registers {
+  margin-bottom: 1rem;
+}

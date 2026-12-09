@@ -136,8 +136,9 @@ public final class ValueFormat {
     }
 
     /**
-     * @return map of the data object id an "Online ID" points to, to the decimal places of the measurement instrument;
-     * meters without decimal places are left out
+     * @return map of the data object id an "Online ID" points to, to the decimal places of the measurement instrument,
+     * and of the rows of meter registers to the register's (else the meter's) decimal places; meters without decimal
+     * places are left out
      */
     public static Map<Long, Integer> meterDecimalsByOnlineId(JEVisDataSource ds) {
         Map<Long, Integer> result = new HashMap<>();
@@ -149,6 +150,20 @@ public final class ValueFormat {
                 }
             } catch (Exception e) {
                 logger.warn("Could not read decimal places of measurement instrument {}", entry.getValue(), e);
+            }
+        }
+        /* rows of meter registers (R05): the register's decimal places, else the meter's */
+        for (Map.Entry<Long, JEVisObject[]> entry : DataObjectChain.registersByTarget(ds).entrySet()) {
+            try {
+                Integer own = fromAttribute(entry.getValue()[0]);
+                if (own != null) {
+                    result.put(entry.getKey(), own);
+                } else if (entry.getValue()[1] != null) {
+                    Integer meter = fromAttribute(entry.getValue()[1]);
+                    if (meter != null) result.putIfAbsent(entry.getKey(), meter);
+                }
+            } catch (Exception e) {
+                logger.warn("Could not read decimal places of meter register {}", entry.getValue()[0], e);
             }
         }
         return result;

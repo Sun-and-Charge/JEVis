@@ -83,6 +83,32 @@ public class MeterForm extends org.jevis.jeconfig.application.ui.SucDialog<Butto
     }
 
 
+    /**
+     * @return null when the input can be saved, otherwise the message to show (R05: readings of all registers in a
+     * meter exchange)
+     */
+    public String validate() {
+        for (Tab tab : tabs) {
+            if (tab instanceof MeterFormReadingsTab) {
+                String message = ((MeterFormReadingsTab) tab).validate();
+                if (message != null) return message;
+            }
+        }
+        return null;
+    }
+
+    /**
+     * Writes a meter exchange entered in the readings tab through the web service (R05: as the web app).
+     *
+     * @return false when the dialog must stay open
+     */
+    public boolean exchange() {
+        for (Tab tab : tabs) {
+            if (tab instanceof MeterFormReadingsTab && !((MeterFormReadingsTab) tab).exchange()) return false;
+        }
+        return true;
+    }
+
     public JEVisObject commit() {
         tabs.forEach(tab -> {
             MeterFormTab meterFormTab = (MeterFormTab) tab;

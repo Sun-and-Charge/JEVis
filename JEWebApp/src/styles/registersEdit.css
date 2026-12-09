@@ -190,3 +190,100 @@
   min-height: 2.1rem;
   padding: 0.25rem 0.9rem;
 }
+
+/* R05: section "Zählwerke" of a meter and its dialogs */
+.mreg-table .mreg-sub {
+  display: block;
+  font-size: 0.78rem;
+}
+
+.mreg-table .mod-badge {
+  margin-left: 0.35rem;
+}
+
+.mreg-row.is-duplicate td {
+  color: var(--muted);
+}
+
+.mreg-double {
+  margin: 0.6rem 0 0;
+  background: var(--bg);
+  color: var(--ink);
+  border-left: 4px solid var(--sun);
+}
+
+.mreg-empty {
+  margin: 0 0 0.5rem;
+}
+
+.mreg-candidate-list {
+  margin: 0;
+  padding: 0;
+  border: 0;
+  display: grid;
+  gap: 0.5rem;
+}
+
+.mreg-candidate {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.6rem;
+  padding: 0.55rem 0.75rem;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: var(--surface);
+  cursor: pointer;
+}
+
+.mreg-candidate.is-selected {
+  border-color: var(--blueberry);
+}
+
+.mreg-candidate:focus-within {
+  outline: 3px solid var(--sun);
+  outline-offset: 1px;
+}
+
+.mreg-candidate input {
+  margin-top: 0.25rem;
+}
+
+.mreg-candidate-text {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.25rem 0.5rem;
+}
+
+.mreg-candidate-info {
+  flex-basis: 100%;
+  font-size: 0.85rem;
+}
+
+.mreg-candidate-channel {
+  white-space: nowrap;
+}
+
+/* meter exchange: old / new reading per further register */
+.reg-xchg-register {
+  margin: 0.75rem 0 0;
+  padding: 0.5rem 0.75rem 0.25rem;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+}
+
+.reg-xchg-register legend {
+  padding: 0 0.25rem;
+  font-weight: 600;
+}
+
+.reg-xchg-pair {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(11rem, 1fr));
+  gap: 0 0.75rem;
+}
+
+/* R05: the register table needs the full width of the meter details (a column of the grid is too narrow) */
+.reg-details > .mreg-section {
+  grid-column: 1 / -1;
+}

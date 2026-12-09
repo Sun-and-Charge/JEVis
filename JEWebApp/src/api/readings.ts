@@ -76,6 +76,34 @@ export interface ReadingMeter {
   problem: ReadingProblem | string | null
   /** only with `?round=`: read for the round's current due date (E8.2) */
   doneInRound?: boolean
+  /** R05: the meter's registers (main register first), absent for meters without "Meter Register" objects */
+  registers?: ReadingRegister[]
+}
+
+/** Kind of a register (R05, docs/METER-REGISTERS.md); empty or unknown = OTHER. */
+export type MeterRegisterKind = 'TOTAL' | 'HT' | 'NT' | 'ENERGY' | 'VOLUME' | 'FLOW' | 'TEMPERATURE' | 'OTHER'
+
+/**
+ * A register of a meter in GET /web/readings (R05): `row`, `readings`, `expected`, `due`, `suggestedTimestamp` and
+ * `problem` exactly as for a meter; registers with `read: false` (flow, temperature) are shown with their last value.
+ */
+export interface ReadingRegister {
+  /** the "Meter Register" object, null for a main register without its own object */
+  id: number | null
+  name: string
+  code: string | null
+  kind: MeterRegisterKind | string
+  /** the row of the meter's "Online ID" */
+  main: boolean
+  /** read by hand */
+  read: boolean
+  countsToConsumption?: boolean
+  row: ReadingRow | null
+  due: DueState
+  suggestedTimestamp: string | null
+  expected: ExpectedRange | null
+  readings: ReadingSample[]
+  problem: ReadingProblem | string | null
 }
 
 export interface ReadingGroup {
@@ -109,6 +137,8 @@ export interface NewReading {
   value: number
   note: string | null
   confirm: boolean
+  /** R05: the row of one of the meter's read registers (default: the main register) */
+  row?: number
 }
 
 /** 201 answer (the confirmed warnings); a 409 body has the same fields with the warnings to confirm. */
@@ -204,6 +234,8 @@ export interface ReviewItem {
   issues: (ReviewIssue | string)[]
   /** meter exchange allowed (E5/E8.1) */
   canExchange: boolean
+  /** R05: the register of the row, absent for meters without registers and for the main register */
+  register?: { id: number | null; name: string; code: string | null; kind: MeterRegisterKind | string } | null
 }
 
 export interface ReviewList {
@@ -222,6 +254,8 @@ export interface ReviewDecision {
   comment: string | null
   /** the listed value: the server answers 409 if the stored value differs */
   value?: number
+  /** R05: the register row of the item (default: the main register) */
+  row?: number
 }
 
 /** GET /web/readings/review?lang=…&days=…(&site=…). */

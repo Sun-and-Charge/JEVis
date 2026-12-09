@@ -45,6 +45,10 @@ final class RouteSheetPdf {
     static final float FOOTER_Y = 24f;
     static final float BOTTOM = 46f;
     static final float ROW_HEIGHT = 96f;
+    /**
+     * R05: height of the line of an additional register below its meter
+     */
+    static final float REGISTER_HEIGHT = 30f;
     static final float QR_SIZE = 72f;
     static final int MAX_READER_LINES = 3;
     static final int MAX_REMARK_LINES = 6;
@@ -96,6 +100,31 @@ final class RouteSheetPdf {
         /**
          * expected range with unit, e.g. {@code "12.100 … 12.600 kWh"}
          */
+        String expected;
+        /**
+         * R05: the additional registers of the meter that are read by hand, printed below the meter
+         */
+        List<RegisterLine> registers = new ArrayList<>();
+        /**
+         * R05: name and code of the main register (the meter's own boxes), printed before its last reading when the
+         * meter has further registers, e.g. {@code "HT (1-0:1.8.1)"}; null for none
+         */
+        String mainRegister;
+
+        float height() {
+            return ROW_HEIGHT + REGISTER_HEIGHT * registers.size();
+        }
+    }
+
+    /**
+     * R05: one additional register of a meter; all texts formatted, null if unknown.
+     */
+    static final class RegisterLine {
+        /**
+         * name and code, e.g. {@code "NT (1-0:1.8.2)"}
+         */
+        String name;
+        String last;
         String expected;
     }
 
@@ -169,12 +198,25 @@ final class RouteSheetPdf {
                     + 12 + (sheet.hidden > 0 ? 12 : 0) + 10;
             float otherHeader = 22;
 
-            int perFirst = Math.max(1, (int) Math.floor((top - firstHeader - BOTTOM) / ROW_HEIGHT));
-            int perOther = Math.max(1, (int) Math.floor((top - otherHeader - BOTTOM) / ROW_HEIGHT));
+            /* blocks are not split: as many as fit on a page (a block higher than a page gets a page of its own) */
+            List<List<Row>> pageRows = new ArrayList<>();
+            List<Row> current = new ArrayList<>();
+            float available = top - firstHeader - BOTTOM;
+            float used = 0;
+            for (Row row : sheet.rows) {
+                if (!current.isEmpty() && used + row.height() > available) {
+                    pageRows.add(current);
+                    current = new ArrayList<>();
+                    used = 0;
+                    available = top - otherHeader - BOTTOM;
+                }
+                current.add(row);
+                used += row.height();
+            }
+            pageRows.add(current);
             int rows = sheet.rows.size();
-            int pages = rows <= perFirst ? 1 : 1 + (int) Math.ceil((rows - perFirst) / (double) perOther);
+            int pages = pageRows.size();
 
-            int index = 0;
             for (int page = 1; page <= pages; page++) {
                 PDPage pdPage = new PDPage(size);
                 document.addPage(pdPage);
@@ -211,10 +253,9 @@ final class RouteSheetPdf {
                     if (rows == 0 && page == 1) {
                         canvas.text(canvas.regular, 10, MARGIN, y - 14, text("none", lang));
                     }
-                    int count = page == 1 ? perFirst : perOther;
-                    for (int i = 0; i < count && index < rows; i++, index++) {
-                        drawRow(canvas, sheet.rows.get(index), MARGIN, y, width, lang);
-                        y -= ROW_HEIGHT;
+                    for (Row row : pageRows.get(page - 1)) {
+                        drawRow(canvas, row, MARGIN, y, width, lang);
+                        y -= row.height();
                     }
                     String footer = String.format(text("page", lang), page, pages);
                     float footerWidth = width(canvas.regular, 8, footer);
@@ -255,7 +296,9 @@ final class RouteSheetPdf {
         canvas.text(canvas.regular, 8, x, top - 24, fit(canvas.regular, 8, String.join("  |  ", details), textWidth));
 
         List<String> values = new ArrayList<>();
-        values.add(text("last", lang) + ": " + (row.last != null ? row.last : "–"));
+        String lastLabel = text("last", lang);
+        if (row.mainRegister != null && !row.registers.isEmpty()) lastLabel = row.mainRegister + "  " + lastLabel;
+        values.add(lastLabel + ": " + (row.last != null ? row.last : "–"));
         values.add(text("expected", lang) + ": " + (row.expected != null ? row.expected : "–"));
         canvas.text(canvas.regular, 8, x, top - 35, fit(canvas.regular, 8, String.join("  |  ", values), textWidth));
 
@@ -282,9 +325,38 @@ final class RouteSheetPdf {
             }
         }
 
+        /* R05: the additional registers below the boxes of the meter: name, last reading, expected range, a box for
+           the reading and one for a remark */
+        float lineTop = top - ROW_HEIGHT + 8;
+        for (RegisterLine line : row.registers) {
+            List<String> parts = new ArrayList<>();
+            parts.add(text("last", lang) + ": " + (line.last != null ? line.last : "–"));
+            parts.add(text("expected", lang) + ": " + (line.expected != null ? line.expected : "–"));
+            String name = line.name != null ? line.name : "";
+            float nameWidth = Math.min(width(canvas.bold, 8, safe(canvas.bold, name)) + 8, textWidth * 0.4f);
+            canvas.text(canvas.bold, 8, x, lineTop - 8, fit(canvas.bold, 8, name, nameWidth - 4));
+            canvas.text(canvas.regular, 8, x + nameWidth, lineTop - 8,
+                    fit(canvas.regular, 8, String.join("  |  ", parts), textWidth - nameWidth));
+            float registerBoxTop = lineTop - 11;
+            float registerBoxHeight = REGISTER_HEIGHT - 14;
+            float[] registerShares = {0.30f, 0.70f};
+            String[] registerLabels = {text("reading", lang), text("remark", lang)};
+            float registerBoxX = x;
+            stream.setLineWidth(0.6f);
+            for (int i = 0; i < registerShares.length; i++) {
+                float boxWidth = textWidth * registerShares[i];
+                stream.addRect(registerBoxX, registerBoxTop - registerBoxHeight, boxWidth - 4, registerBoxHeight);
+                stream.stroke();
+                canvas.text(canvas.regular, 6.5f, registerBoxX + 3, registerBoxTop - 7,
+                        fit(canvas.regular, 6.5f, registerLabels[i], boxWidth - 10));
+                registerBoxX += boxWidth;
+            }
+            lineTop -= REGISTER_HEIGHT;
+        }
+
         stream.setLineWidth(0.3f);
-        stream.moveTo(x, top - ROW_HEIGHT + 4);
-        stream.lineTo(x + width, top - ROW_HEIGHT + 4);
+        stream.moveTo(x, top - row.height() + 4);
+        stream.lineTo(x + width, top - row.height() + 4);
         stream.stroke();
     }
 

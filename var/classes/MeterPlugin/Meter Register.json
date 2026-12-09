@@ -1,0 +1,68 @@
+{
+  "name": "Meter Register",
+  "description": "Register of a meter with several registers (HT/NT, energy/volume, ...): its own data row, code (OBIS/M-Bus) and kind",
+  "unique": false,
+  "relationships": [
+    {
+      "start": "Meter Register",
+      "end": "Measurement Instrument",
+      "type": 3
+    }
+  ],
+  "types": [
+    {
+      "name": "Code",
+      "primitiveType": 0,
+      "guiType": "Text",
+      "guiposition": 0,
+      "validity": 0,
+      "inherited": false,
+      "jevisClass": "Meter Register"
+    },
+    {
+      "name": "Target",
+      "primitiveType": 0,
+      "guiType": "Object Target",
+      "guiposition": 1,
+      "validity": 0,
+      "inherited": false,
+      "jevisClass": "Meter Register"
+    },
+    {
+      "name": "Kind",
+      "primitiveType": 0,
+      "guiType": "Text",
+      "guiposition": 2,
+      "validity": 0,
+      "inherited": false,
+      "jevisClass": "Meter Register"
+    },
+    {
+      "name": "Counts to Consumption",
+      "primitiveType": 4,
+      "guiType": "Check Box",
+      "guiposition": 3,
+      "validity": 0,
+      "inherited": false,
+      "jevisClass": "Meter Register"
+    },
+    {
+      "name": "Decimal Places",
+      "primitiveType": 2,
+      "guiType": "Text",
+      "guiposition": 4,
+      "validity": 0,
+      "inherited": false,
+      "jevisClass": "Meter Register"
+    },
+    {
+      "name": "Remarks",
+      "primitiveType": 0,
+      "guiType": "Text Area",
+      "guiposition": 5,
+      "validity": 0,
+      "inherited": false,
+      "jevisClass": "Meter Register"
+    }
+  ]
+}
