@@ -119,7 +119,7 @@ final class Anomalies {
                 if (previous != null && factor != 1) extra += Math.max(0, v - previous) * (factor - 1);
                 previous = v;
                 if (extra != 0) changed = true;
-                result.add(new Sample(s.getTimestamp(), v + extra));
+                result.add(new Sample(s.getTimestamp(), ReplayPlanner.tidy(v + extra)));
             } else if (factor != 1) {
                 changed = true;
                 result.add(new Sample(s.getTimestamp(), v * factor));

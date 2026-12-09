@@ -230,6 +230,33 @@ public class ResourceWebEditValuesTest {
         assertEquals("990", store.at(20, "Value", D11).getValue());
     }
 
+    /** overwriting the newest reading compares with the reading before it, not with the value being replaced */
+    @Test
+    public void counterCorrectionComparesWithThePreviousReading() throws Exception {
+        FakeEditStore store = store();
+        store.write.add(20L);
+        store.sample(20, "Value", D11, "1020.0000000001", "import");
+        assertEquals("1000", ResourceWebEditValues.previousSample(store, 20, D11).getValue());
+        WebEdit.Reply reply = WebEdit.call(store, s -> ResourceWebEditValues.enter(s, 20, body("2026-11-11", "1020", null), "en", NOW));
+        assertEquals(409, reply.status);
+        JsonNode warnings = FakeEditStore.json(reply).get("warnings");
+        assertEquals(1, warnings.size());
+        assertTrue(warnings.get(0).asText().startsWith(ResourceWebEditValues.text(ResourceWebEditValues.KEY_EXISTS, "en")));
+    }
+
+    /** a past reading is compared with the reading before it, later readings do not count */
+    @Test
+    public void previousSampleOfAPastTime() throws Exception {
+        FakeEditStore store = store();
+        store.sample(20, "Value", D10.minusDays(30), "900", null);
+        store.sample(20, "Value", D11.plusDays(5), "1100", null);
+        store.sample(20, "Value", D11.plusDays(6), "1110", null);
+        assertEquals("1000", ResourceWebEditValues.previousSample(store, 20, D11).getValue());
+        assertEquals("900", ResourceWebEditValues.previousSample(store, 20, D10).getValue());
+        assertNull(ResourceWebEditValues.previousSample(store, 20, D10.minusDays(30)));
+        assertEquals("1100", ResourceWebEditValues.previousSample(store, 20, D11.plusDays(6)).getValue());
+    }
+
     @Test
     public void counterDifferenceOutsideTheLimits() throws Exception {
         FakeEditStore store = store();

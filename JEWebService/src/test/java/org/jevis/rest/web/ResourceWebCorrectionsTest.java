@@ -75,6 +75,19 @@ public class ResourceWebCorrectionsTest {
         assertEquals("1234.50", ResourceWebCorrections.plainValue("1234.5", 2, "en"));
     }
 
+    /** a correction that only changes digits beyond the row's decimals shows them */
+    @Test
+    public void moreDigitsWhenTheChangeWouldNotShow() {
+        assertEquals(13, ResourceWebCorrections.shownDecimals("3024.2999999999997", "3024.3", 1));
+        assertEquals("3.024,2999999999997", ResourceWebCorrections.formatValue("3024.2999999999997", 1, 13, "de"));
+        assertEquals("3.024,3", ResourceWebCorrections.formatValue("3024.3", 1, 13, "de"));
+        assertEquals(1, ResourceWebCorrections.shownDecimals("18.6", "16.8", 1));
+        assertEquals(2, ResourceWebCorrections.shownDecimals("1.5", "1.5", 2));
+        assertEquals(0, ResourceWebCorrections.shownDecimals("on", "off", 0));
+        assertEquals(3, ResourceWebCorrections.shownDecimals("10.004", "10.0", 0));
+        assertEquals(1, ResourceWebCorrections.shownDecimals("5", null, 1));
+    }
+
     @Test
     public void itemJson() {
         Map<String, Object> json = new ResourceWebCorrections.Item(
