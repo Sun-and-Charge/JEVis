@@ -380,11 +380,23 @@ public class TreeHelper {
 
                     alert.showAndWait().ifPresent(buttonType -> {
                         if (confirmed(buttonType)) {
+                            /* R11: deleting raw values needs a reason; "Abbrechen" deletes nothing */
+                            java.util.Optional<String> reason = org.jevis.jeconfig.application.correction.Corrections.askIfNeeded(
+                                    rawData.selectedProperty().get(),
+                                    org.jevis.jeconfig.application.navigation.PluginSidebar.text("correction.reason.deleteraw",
+                                            "Die Rohdaten werden gelöscht. Die alten Werte bleiben im Änderungsverlauf erhalten.",
+                                            "The raw data is deleted. The old values are kept in the change history."));
+                            if (!reason.isPresent()) return;
                             try {
                                 Task<Void> reload = new Task<Void>() {
                                     @Override
                                     protected Void call() {
                                         updateTitle(I18n.getInstance().getString("jevistree.dialog.deleteCleanAndRaw.title"));
+                                        org.jevis.jeconfig.application.correction.Corrections.runLogged(reason.get(), () -> deleteCleanAndRaw());
+                                        return null;
+                                    }
+
+                                    private void deleteCleanAndRaw() {
                                         for (TreeItem<JEVisTreeRow> item : items) {
                                             if (!changedFrom.get() && !changedTo.get()) {
                                                 DataMethods.deleteAllSamples(item.getValue().getJEVisObject(),
@@ -442,8 +454,6 @@ public class TreeHelper {
                                                         cleanData.selectedProperty().get());
                                             }
                                         }
-
-                                        return null;
                                     }
                                 };
 
@@ -604,12 +614,29 @@ public class TreeHelper {
                                         timePickerFrom.valueProperty().get().getMinute(),
                                         timePickerFrom.valueProperty().get().getSecond(), DateTimeZone.getDefault());
 
+                                /* R11: deleting values of raw rows needs a reason; "Abbrechen" deletes nothing */
+                                List<JEVisObject> selectedDependencies = new ArrayList<>();
+                                for (SelectableObject dependency : objects) {
+                                    if (dependency.isSelected()) selectedDependencies.add(dependency.getObject());
+                                }
+                                java.util.Optional<String> reason = org.jevis.jeconfig.application.correction.Corrections.askIfNeeded(
+                                        org.jevis.jeconfig.application.correction.Corrections.anyNeedsReason(selectedDependencies),
+                                        org.jevis.jeconfig.application.navigation.PluginSidebar.text("correction.reason.deleteraw",
+                                                "Die Rohdaten werden gelöscht. Die alten Werte bleiben im Änderungsverlauf erhalten.",
+                                                "The raw data is deleted. The old values are kept in the change history."));
+                                if (!reason.isPresent()) return;
+
                                 confirm.close();
 
                                 Task<Void> deleteTask = new Task<Void>() {
                                     @Override
                                     protected Void call() {
                                         updateTitle(I18n.getInstance().getString("plugin.objects.dialog.deletedependencies.title"));
+                                        org.jevis.jeconfig.application.correction.Corrections.runLogged(reason.get(), this::deleteDependencies);
+                                        return null;
+                                    }
+
+                                    private void deleteDependencies() {
                                         for (SelectableObject dependency : objects) {
                                             if (dependency.isSelected()) {
                                                 logger.info("deleting samples from {}:{} starting with {}", dependency.getObject().getName(), dependency.getObject().getID(), dateTimeFrom.toString());
@@ -620,7 +647,6 @@ public class TreeHelper {
                                                 }
                                             }
                                         }
-                                        return null;
                                     }
                                 };
 

@@ -181,6 +181,7 @@ const ctx = computed<OptionContext>(() => ({
     note: t('notes.note'),
     model: t('analysis.regression.model'),
     expected: t('analysis.band.expected'),
+    corrected: t('corrections.marker.text'),
   },
   tagName: i18nTagName(t, te),
   /* sorted values: load duration curve with an hours axis */

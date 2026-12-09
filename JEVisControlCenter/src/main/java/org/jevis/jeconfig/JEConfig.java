@@ -659,6 +659,8 @@ public class JEConfig extends Application {
                 I18n.getInstance().selectBundle(login.getSelectedLocale());
                 Locale.setDefault(login.getSelectedLocale());
                 I18nWS.setDataSource((JEVisDataSourceWS) _mainDS);
+                /* R11: every sample write of the Control Center says where it comes from */
+                org.jevis.jeapi.ws.CorrectionContext.setDefaultSource(org.jevis.jeapi.ws.CorrectionContext.SOURCE_CC);
                 I18nWS.getInstance();
                 I18nWS.setLocale(login.getSelectedLocale());
                 _config.setLocale(login.getSelectedLocale());

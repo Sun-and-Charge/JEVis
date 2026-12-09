@@ -200,6 +200,8 @@ export interface HistorySample {
   manual?: boolean
   /** E1: may be deleted via DELETE /web/rows/{rowId}/values */
   canDelete?: boolean
+  /** R11: number of recorded changes at this time stamp (omitted when 0) */
+  corrected?: number
 }
 
 export interface RegisterHistory {

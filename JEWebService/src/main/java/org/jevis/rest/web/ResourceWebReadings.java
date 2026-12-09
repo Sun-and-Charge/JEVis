@@ -31,6 +31,7 @@ import org.jevis.commons.object.ValueFormat;
 import org.jevis.commons.ws.json.JsonAttribute;
 import org.jevis.commons.ws.json.JsonObject;
 import org.jevis.commons.ws.json.JsonSample;
+import org.jevis.commons.ws.sql.SampleHistory;
 import org.jevis.commons.ws.json.JsonType;
 import org.jevis.commons.ws.sql.SQLDataSource;
 import org.jevis.rest.ResourceI18n;
@@ -522,7 +523,7 @@ public class ResourceWebReadings {
     // ---------------------------------------------------------------- POST reading
 
     /**
-     * {@code POST /readings/{meterId}} with {@code {timestamp, value, note, confirm}}: as {@code POST /rows/{id}/values}
+     * {@code POST /readings/{meterId}} with {@code {timestamp, value, note, confirm, reason, source}}: as {@code POST /rows/{id}/values}
      * for the meter's row, the note appended to the manual entry note, plus the expected value warning. R05: with
      * {@code row} the row of another register of the meter that is read by hand (default: the main register).
      */
@@ -575,7 +576,8 @@ public class ResourceWebReadings {
         }
         ResourceWebEditValues.Info info = ResourceWebEditValues.info(store, target.row);
         return ResourceWebEditValues.write(store, info, value, timestampText, confirm, language, now, note,
-                ACTION_ENTER, (i, timestamp, v, warnings) -> expectedWarning(store, i, timestamp, v, language, warnings));
+                ACTION_ENTER, (i, timestamp, v, warnings) -> expectedWarning(store, i, timestamp, v, language, warnings),
+                WebEdit.reason(json, "reason"), WebEdit.source(json, SampleHistory.SOURCE_ENTRY));
     }
 
     private static String problemMessage(String problem) {

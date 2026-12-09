@@ -181,6 +181,8 @@ public class CSVTable extends TableView<ImportLine> {
                 }
 
                 Integer importedSize = 0;
+                /* R11: first build all samples, then ask once for a reason if existing raw values are overwritten */
+                java.util.Map<CSVColumnHeader, List<JEVisSample>> toWrite = new java.util.LinkedHashMap<>();
                 //find values and import them
                 for (CSVColumnHeader header1 : header) {
                     if (header1.getMeaning() == CSVColumnHeader.Meaning.Value || header1.getMeaning() == CSVColumnHeader.Meaning.Text) {
@@ -218,15 +220,39 @@ public class CSVTable extends TableView<ImportLine> {
                                 setException(ex);
                             }
                         }
-                        try {
-                            logger.debug("Import " + _newSamples.size() + " sample(s) into " + header1.getTarget().getObject().getID() + "." + header1.getTarget().getName());
-                            header1.getTarget().addSamples(_newSamples);
-                            importedSize += _newSamples.size();
-                        } catch (Exception ex) {
-                            hadErrors = true;
-                            setException(ex);
-                            logger.error("Error while importing sample(s) into " + header1.getTarget().getObject().getID() + "." + header1.getTarget().getName(), ex);
-                        }
+                        toWrite.put(header1, _newSamples);
+                    }
+                }
+
+                int overwritten = 0;
+                for (java.util.Map.Entry<CSVColumnHeader, List<JEVisSample>> entry : toWrite.entrySet()) {
+                    overwritten += countOverwrites(entry.getKey().getTarget(), entry.getValue());
+                }
+                String reason = "";
+                if (overwritten > 0) {
+                    java.util.Optional<String> answer = org.jevis.jeconfig.application.ui.ReasonDialog.ask(String.format(
+                            org.jevis.jeconfig.application.navigation.PluginSidebar.text("correction.reason.import",
+                                    "Der Import überschreibt %d vorhandene Werte. Die alten Werte bleiben im Änderungsverlauf erhalten.",
+                                    "The import overwrites %d existing values. The old values are kept in the change history."), overwritten));
+                    if (!answer.isPresent()) {
+                        throw new JEVisException(org.jevis.jeconfig.application.navigation.PluginSidebar.text("correction.reason.import.cancelled",
+                                "Import abgebrochen: ohne Grund werden keine vorhandenen Werte überschrieben.",
+                                "Import cancelled: existing values are not overwritten without a reason."), 34253327);
+                    }
+                    reason = answer.get();
+                }
+
+                for (java.util.Map.Entry<CSVColumnHeader, List<JEVisSample>> entry : toWrite.entrySet()) {
+                    CSVColumnHeader header1 = entry.getKey();
+                    List<JEVisSample> _newSamples = entry.getValue();
+                    try {
+                        logger.debug("Import " + _newSamples.size() + " sample(s) into " + header1.getTarget().getObject().getID() + "." + header1.getTarget().getName());
+                        org.jevis.jeconfig.application.correction.Corrections.run(reason, () -> header1.getTarget().addSamples(_newSamples));
+                        importedSize += _newSamples.size();
+                    } catch (Exception ex) {
+                        hadErrors = true;
+                        setException(ex);
+                        logger.error("Error while importing sample(s) into " + header1.getTarget().getObject().getID() + "." + header1.getTarget().getName(), ex);
                     }
                 }
 
@@ -240,6 +266,39 @@ public class CSVTable extends TableView<ImportLine> {
             }
         };
 
+    }
+
+    /**
+     * R11: number of samples that would overwrite an existing value of a raw row (same timestamp, other value or note)
+     */
+    static int countOverwrites(JEVisAttribute target, List<JEVisSample> samples) {
+        if (target == null || samples == null || samples.isEmpty()
+                || !org.jevis.jeconfig.application.correction.Corrections.needsReason(target)) return 0;
+        try {
+            DateTime from = null;
+            DateTime until = null;
+            for (JEVisSample sample : samples) {
+                DateTime ts = sample.getTimestamp();
+                if (from == null || ts.isBefore(from)) from = ts;
+                if (until == null || ts.isAfter(until)) until = ts;
+            }
+            java.util.Map<Long, JEVisSample> existing = new java.util.HashMap<>();
+            for (JEVisSample sample : target.getSamples(from, until)) {
+                existing.put(sample.getTimestamp().getMillis(), sample);
+            }
+            int count = 0;
+            for (JEVisSample sample : samples) {
+                JEVisSample old = existing.get(sample.getTimestamp().getMillis());
+                if (old != null && (!java.util.Objects.equals(old.getValueAsString(), sample.getValueAsString())
+                        || !java.util.Objects.equals(old.getNote(), sample.getNote()))) {
+                    count++;
+                }
+            }
+            return count;
+        } catch (Exception ex) {
+            logger.warn("Could not check the import for existing values", ex);
+            return 0;
+        }
     }
 
     /**

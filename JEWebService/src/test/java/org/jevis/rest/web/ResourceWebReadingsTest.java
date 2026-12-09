@@ -326,7 +326,10 @@ public class ResourceWebReadingsTest {
         /* an imported value at 06:00 on a daily row (E8.5 "Korrigieren" sends the listed time with offset) */
         DateTime six = D9.plusHours(6);
         store.sample(201, "Value", six, "105", "import");
-        WebEdit.Reply reply = enter(store, 101, body("2026-11-09T06:00:00.000+01:00", "106", "null", true));
+        assertEquals("R11: a correction needs a reason", 400,
+                enter(store, 101, body("2026-11-09T06:00:00.000+01:00", "106", "null", true)).status);
+        WebEdit.Reply reply = enter(store, 101, body("2026-11-09T06:00:00.000+01:00", "106", "null", true)
+                .replaceFirst("}$", ",\"reason\":\"Misread\",\"source\":\"web:review\"}"));
         assertEquals(201, reply.status);
         assertEquals("2026-11-09T06:00:00.000+01:00", FakeEditStore.json(reply).get("timestamp").asText());
         assertEquals("106", store.at(201, "Value", six).getValue());

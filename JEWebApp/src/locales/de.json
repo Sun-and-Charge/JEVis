@@ -280,6 +280,7 @@
     }
   },
   "modules": {
+    "corrections": "Korrekturen",
     "title": "Module",
     "appointments": "Termine",
     "maintenance": "Wartung",
@@ -4203,6 +4204,88 @@
       "count": "{n} Zählwerke",
       "savedAll": "{n} Zählerstände von „{name}“ am {time} gespeichert.",
       "savedNoPhoto": "{n} Zählerstände von „{name}“ am {time} gespeichert (ohne Foto)."
+    }
+  },
+  "corrections": {
+    "title": "Korrekturen",
+    "intro": "Nachträglich geänderte oder gelöschte Messwerte mit altem und neuem Wert, Benutzer, Zeitpunkt und Grund. Angezeigt werden nur Datenreihen, die Sie lesen dürfen.",
+    "loading": "Korrekturen werden geladen …",
+    "loadError": "Die Korrekturen konnten nicht geladen werden.",
+    "empty": "Im gewählten Zeitraum gibt es keine Korrekturen.",
+    "count": "{from}–{to} von {total} Korrekturen",
+    "exportCsv": "CSV",
+    "exportXlsx": "Excel",
+    "exporting": "Export läuft …",
+    "exportError": "Der Export ist fehlgeschlagen.",
+    "fileName": "korrekturen",
+    "filter": {
+      "from": "Geändert von",
+      "until": "Geändert bis",
+      "all": "Alle",
+      "searchPlaceholder": "Datenreihe, Grund …",
+      "reset": "Zurücksetzen",
+      "invalid": "Bitte einen gültigen Zeitraum angeben.",
+      "order": "Das Ende des Zeitraums liegt vor dem Anfang."
+    },
+    "pager": {
+      "label": "Seiten",
+      "prev": "Zurück",
+      "next": "Weiter",
+      "page": "Seite {page} von {pages}"
+    },
+    "col": {
+      "timestamp": "Zeitpunkt des Werts",
+      "row": "Datenreihe",
+      "kind": "Art",
+      "oldValue": "Alter Wert",
+      "newValue": "Neuer Wert",
+      "user": "Benutzer",
+      "changedAt": "Geändert am",
+      "reason": "Grund",
+      "source": "Quelle",
+      "note": "Notiz"
+    },
+    "kind": {
+      "UPDATE": "Korrigiert",
+      "DELETE": "Gelöscht"
+    },
+    "source": {
+      "webEntry": "Web: Werterfassung",
+      "webReview": "Web: Ablesungsprüfung",
+      "webImport": "Web: CSV-Import",
+      "webAdmin": "Web: Objekte",
+      "webDelete": "Web: Wert gelöscht",
+      "cc": "Control Center",
+      "app": "Sun and Charge App",
+      "api": "Schnittstelle"
+    },
+    "reason": {
+      "label": "Grund der Korrektur",
+      "placeholder": "z. B. Tippfehler, Ablesefehler, Zähler getauscht",
+      "hint": "Pflichtfeld – wird mit altem und neuem Wert im Änderungsverlauf gespeichert.",
+      "required": "Bitte einen Grund der Korrektur angeben.",
+      "tooLong": "Der Grund darf höchstens {max} Zeichen lang sein.",
+      "invalid": "Der Grund enthält ungültige Zeichen.",
+      "overwriteWarning": "Zu diesem Zeitpunkt gibt es bereits einen Wert – er wird überschrieben."
+    },
+    "marker": {
+      "text": "korrigiert",
+      "label": "Änderungsverlauf des Werts vom {time} anzeigen",
+      "cellLabel": "Änderungsverlauf von „{name}“ am {time} anzeigen",
+      "title": "{n} Änderungen – anzeigen | 1 Änderung – anzeigen | {n} Änderungen – anzeigen"
+    },
+    "detail": {
+      "title": "Änderungsverlauf – {time}",
+      "empty": "Für diesen Wert sind keine Änderungen gespeichert.",
+      "to": "geändert in",
+      "deleted": "gelöscht"
+    },
+    "import": {
+      "col": "Warnungen",
+      "count": "{n} Warnungen | 1 Warnung | {n} Warnungen",
+      "more": "… und {n} weitere",
+      "checked": "Warnungen geprüft ({n}) – trotzdem importieren",
+      "confirmMissing": "Bitte die Warnungen prüfen und „Warnungen geprüft“ ankreuzen."
     }
   }
 }

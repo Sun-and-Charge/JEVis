@@ -191,9 +191,10 @@ public class ResourceWebObjects {
     @Produces(MediaType.APPLICATION_JSON)
     public Response deleteSamples(@Context HttpHeaders headers, @PathParam("id") long id, @PathParam("name") String name,
                                   @QueryParam("ts") String ts, @QueryParam("from") String from, @QueryParam("until") String until,
-                                  @QueryParam("dependents") String dependents, @QueryParam("lang") String lang) {
+                                  @QueryParam("dependents") String dependents, @QueryParam("reason") String reason,
+                                  @QueryParam("lang") String lang) {
         return run(headers, lang, "delete samples of " + name + " of " + id,
-                (ctx, ds) -> WebObjects.deleteSamples(ctx, id, name, ts, from, until, "true".equalsIgnoreCase(dependents)));
+                (ctx, ds) -> WebObjects.deleteSamples(ctx, id, name, ts, from, until, "true".equalsIgnoreCase(dependents), reason));
     }
 
     // ---------------------------------------------------------------- E10.3 calculation output, recalculation, bulk changes

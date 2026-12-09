@@ -1,0 +1,157 @@
+/* SPDX-License-Identifier: GPL-3.0-only
+ * Copyright (C) 2026 Sun and Charge Germany GmbH */
+
+/* R11 traceable corrections: reason field, marker "korrigiert", change detail and the page "Korrekturen". */
+
+.corr-required {
+  color: var(--error);
+}
+
+.corr-reason textarea {
+  min-height: 3.2rem;
+}
+
+/* marker of a corrected value (row histories, analysis table) */
+.corr-marker {
+  display: inline-block;
+  margin-left: 0.35rem;
+  padding: 0 0.4rem;
+  font: inherit;
+  font-size: 0.7rem;
+  font-weight: 600;
+  line-height: 1.5;
+  color: var(--blueberry);
+  background: #fff6bf;
+  border: 1px solid #e6c700;
+  border-radius: 999px;
+  cursor: pointer;
+  white-space: nowrap;
+  vertical-align: middle;
+}
+
+.corr-marker:hover {
+  background: var(--sun);
+}
+
+.corr-marker:focus-visible {
+  outline: 3px solid var(--sun);
+  outline-offset: 1px;
+}
+
+/* analysis table: small dot in a corrected cell (the cell is the button) */
+.corr-cell {
+  cursor: pointer;
+}
+
+.corr-dot {
+  display: inline-block;
+  width: 7px;
+  height: 7px;
+  margin-right: 0.3rem;
+  border-radius: 50%;
+  background: #e6a700;
+  vertical-align: middle;
+}
+
+/* detail */
+.corr-detail-row {
+  margin: 0 0 0.5rem;
+}
+
+.corr-detail-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.corr-detail-item + .corr-detail-item {
+  margin-top: 0.75rem;
+  padding-top: 0.75rem;
+  border-top: 1px solid var(--line);
+}
+
+.corr-change {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.25rem 0.4rem;
+  margin: 0 0 0.35rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.corr-old {
+  text-decoration: line-through;
+  color: var(--muted);
+}
+
+.corr-new {
+  font-weight: 600;
+}
+
+.corr-reason-text {
+  white-space: pre-line;
+}
+
+/* page "Korrekturen" */
+.corr-page .mod-filters input[type='date'],
+.corr-page .mod-filters input[type='text'] {
+  font: inherit;
+  font-size: 0.9rem;
+  color: var(--ink);
+  height: 2.25rem;
+  padding: 0 0.5rem;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: var(--surface);
+}
+
+.corr-page .mod-filters input[aria-invalid='true'] {
+  border-color: var(--error);
+}
+
+.corr-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  margin-left: auto;
+}
+
+.corr-table td.num {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.corr-path {
+  display: block;
+  font-size: 0.8rem;
+  color: var(--muted);
+}
+
+.corr-pager {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  margin-top: 0.75rem;
+}
+
+/* CSV import: warnings of a target row */
+.corr-import-warnings {
+  margin: 0.25rem 0 0;
+  padding-left: 1.1rem;
+  font-size: 0.8rem;
+}
+
+.corr-dot-btn {
+  padding: 0 0.1rem;
+  font: inherit;
+  line-height: 1;
+  background: none;
+  border: none;
+  cursor: pointer;
+}
+
+.corr-dot-btn:focus-visible {
+  outline: 3px solid var(--sun);
+  outline-offset: 1px;
+}

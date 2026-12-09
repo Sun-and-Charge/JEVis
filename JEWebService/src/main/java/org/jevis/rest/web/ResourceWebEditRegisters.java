@@ -33,6 +33,7 @@ import org.jevis.commons.constants.GUIConstants;
 import org.jevis.commons.ws.json.JsonAttribute;
 import org.jevis.commons.ws.json.JsonObject;
 import org.jevis.commons.ws.json.JsonSample;
+import org.jevis.commons.ws.sql.SampleHistory;
 import org.jevis.commons.ws.json.JsonType;
 import org.jevis.commons.ws.sql.SQLDataSource;
 import org.jevis.rest.ResourceI18n;
@@ -1101,6 +1102,15 @@ public class ResourceWebEditRegisters {
             return WebEdit.Reply.conflict(conflict);
         }
 
+        /* R11: an exchange at a time stamp that already has a value overwrites it and needs a reason */
+        boolean overwrites = hasSample(store, row, before) || hasSample(store, row, timestamp);
+        for (RegisterExchange register : registers) {
+            overwrites |= hasSample(store, register.info.row, before) || hasSample(store, register.info.row, timestamp);
+        }
+        String reason = WebEdit.reason(json, "reason");
+        if (overwrites && reason == null) return WebEdit.Reply.reasonRequired();
+        store.correction(reason, SampleHistory.SOURCE_ENTRY);
+
         /* all or nothing: what was written before a failure is undone */
         List<Object[]> undo = new ArrayList<>();
         try {
@@ -1229,7 +1239,21 @@ public class ResourceWebEditRegisters {
     /**
      * Undoes the samples of a failed exchange: deletes them and writes back what they replaced.
      */
+    private static boolean hasSample(WebEdit.Store store, JsonObject row, DateTime time) throws Exception {
+        List<JsonSample> existing = store.samples(row.getId(), ATTRIBUTE_VALUE, time, time, 1);
+        return existing != null && !existing.isEmpty();
+    }
+
     private static void rollbackExchange(WebEdit.Store store, List<Object[]> undo) {
+        store.historySuppressed(true);
+        try {
+            rollbackSamples(store, undo);
+        } finally {
+            store.historySuppressed(false);
+        }
+    }
+
+    private static void rollbackSamples(WebEdit.Store store, List<Object[]> undo) {
         for (int i = undo.size() - 1; i >= 0; i--) {
             JsonObject row = (JsonObject) undo.get(i)[0];
             DateTime time = (DateTime) undo.get(i)[1];

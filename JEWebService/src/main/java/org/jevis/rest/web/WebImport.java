@@ -32,6 +32,8 @@ import org.jevis.commons.ws.json.JsonObject;
 import org.jevis.commons.ws.json.JsonSample;
 import org.jevis.commons.ws.json.JsonType;
 import org.jevis.commons.ws.sql.SQLDataSource;
+import org.jevis.commons.ws.sql.SamplePlausibility;
+import org.jevis.commons.ws.sql.SampleHistory;
 import org.joda.time.DateTime;
 import org.joda.time.DateTimeZone;
 
@@ -879,6 +881,12 @@ final class WebImport {
         boolean overwrite;
         boolean recalculate;
         String note;
+        /** R11: reason of overwritten conflicts (one for the whole import) */
+        String reason;
+        /** R11: the plausibility warnings are confirmed */
+        boolean confirmWarnings;
+        /** R11: language of the warning texts */
+        String language;
     }
 
     private static Stamp stamp(JsonNode node, String field) throws WebEdit.Stop {
@@ -950,6 +958,9 @@ final class WebImport {
         }
         request.overwrite = "overwrite".equals(conflict);
         request.recalculate = WebEdit.optionalBool(json, "recalculate");
+        request.reason = WebEdit.reason(json, "reason");
+        request.confirmWarnings = WebEdit.optionalBool(json, "confirmWarnings");
+        request.language = ctx.lang;
         String note = WebObjects.text(json.get("note"));
         request.note = note == null || note.trim().isEmpty() ? null : note.trim();
         return request;
@@ -1098,8 +1109,13 @@ final class WebImport {
             row.put("values", values.size());
             row.put("first", values.isEmpty() ? null : iso(values.firstKey(), request.zone));
             row.put("last", values.isEmpty() ? null : iso(values.lastKey(), request.zone));
-            row.put("conflicts", existing(ctx, c, values).size());
+            Set<Long> conflicts = existing(ctx, c, values);
+            row.put("conflicts", conflicts.size());
             row.put("errors", parsed.errorCount[i]);
+            List<SamplePlausibility.Warning> warnings = c.allowed ? warnings(ctx, request, c, values, conflicts)
+                    : Collections.emptyList();
+            row.put("warnings", warnings.size());
+            row.put("firstWarnings", warningsJson(warnings, request.zone));
             row.put("allowed", c.allowed);
             row.put("reason", c.allowed ? null : WebDataSettings.REASON_NO_RIGHT);
             rows.add(row);
@@ -1129,6 +1145,32 @@ final class WebImport {
         Parsed parsed = parse(request);
         String note = "CSV Import by " + account(env) + (request.note != null ? "; " + request.note : "");
         DateTimeZone zone = DateTimeZone.forID(request.zone.getId());
+
+        /* R11: plausibility warnings need confirmWarnings, overwritten conflicts a reason */
+        boolean overwritesConflicts = false;
+        List<Map<String, Object>> warningRows = new ArrayList<>();
+        for (int i = 0; i < request.columns.size(); i++) {
+            Column c = request.columns.get(i);
+            if (!c.allowed) continue;
+            Set<Long> conflicts = existing(ctx, c, parsed.values.get(i));
+            if (request.overwrite && !conflicts.isEmpty()) overwritesConflicts = true;
+            List<SamplePlausibility.Warning> warnings = warnings(ctx, request, c, parsed.values.get(i), conflicts);
+            if (warnings.isEmpty()) continue;
+            Map<String, Object> w = new LinkedHashMap<>();
+            w.put("column", c.index);
+            w.put("target", target(ctx, c));
+            w.put("count", warnings.size());
+            w.put("first", warningsJson(warnings, request.zone));
+            warningRows.add(w);
+        }
+        if (!warningRows.isEmpty() && !request.confirmWarnings) {
+            Map<String, Object> conflict = new LinkedHashMap<>();
+            conflict.put("warnings", warningRows);
+            if (overwritesConflicts) conflict.put("reasonRequired", true);
+            return WebEdit.Reply.conflict(conflict);
+        }
+        if (overwritesConflicts && request.reason == null) return WebEdit.Reply.reasonRequired();
+        env.correction(request.reason, SampleHistory.SOURCE_IMPORT);
         List<Map<String, Object>> rows = new ArrayList<>();
         Map<Long, Long> firstWritten = new LinkedHashMap<>();
         for (int i = 0; i < request.columns.size(); i++) {
@@ -1174,6 +1216,100 @@ final class WebImport {
         result.put("rows", rows);
         result.put("dependents", request.recalculate ? resetDependents(ctx, request, firstWritten) : null);
         return WebEdit.Reply.ok(result);
+    }
+
+    // ---------------------------------------------------------------- R11 plausibility
+
+    static final int MAX_WARNINGS_SHOWN = 5;
+    static final String ATTRIBUTE_DIFFERENTIAL = "Conversion to Differential";
+    static final String ATTRIBUTE_LIMITS_ENABLED = "Limits Enabled";
+    static final String ATTRIBUTE_LIMITS = "Limits Configuration";
+
+    /**
+     * R11: the plausibility warnings of the values a column writes (without the kept conflicts), like the manual
+     * entry: only the "Value" of raw number rows; counters (clean data child, or base data, with "Conversion to
+     * Differential") are compared with the reading before, the limits of "Stufe 1" of the clean data count when
+     * "Limits Enabled" is not switched off.
+     */
+    static List<SamplePlausibility.Warning> warnings(WebObjects.Ctx ctx, Request request, Column c,
+                                                     TreeMap<Long, String> values, Set<Long> conflicts) {
+        try {
+            WebObjects.Env env = ctx.env;
+            if (!c.numeric() || values.isEmpty() || !WebObjects.ATTRIBUTE_VALUE.equals(c.attribute)
+                    || !SampleHistory.isRawClass(c.object.getJevisClass(), env.classes())) {
+                return Collections.emptyList();
+            }
+            JsonObject clean = cleanChild(ctx, c.object);
+            JsonObject differential = clean != null ? clean
+                    : ResourceWebEditValues.CLASS_BASE_DATA.equals(c.object.getJevisClass()) ? c.object : null;
+            boolean counter = differential != null && "true".equalsIgnoreCase(latest(env, differential.getId(), ATTRIBUTE_DIFFERENTIAL));
+            Double min = null, max = null;
+            if (clean != null) {
+                String enabled = latest(env, clean.getId(), ATTRIBUTE_LIMITS_ENABLED);
+                if (enabled == null || "true".equalsIgnoreCase(enabled.trim()) || "1".equals(enabled.trim())) {
+                    JsonSample limitsSample = new JsonSample();
+                    limitsSample.setValue(latest(env, clean.getId(), ATTRIBUTE_LIMITS));
+                    org.jevis.commons.json.JsonLimitsConfig limits = ResourceWebEditValues.firstLimits(limitsSample);
+                    if (limits != null) {
+                        min = ResourceWebEditValues.parseDouble(limits.getMin());
+                        max = ResourceWebEditValues.parseDouble(limits.getMax());
+                    }
+                }
+            }
+            if (!counter && min == null && max == null) return Collections.emptyList();
+            TreeMap<Long, Double> numbers = new TreeMap<>();
+            for (Map.Entry<Long, String> e : values.entrySet()) {
+                if (!request.overwrite && conflicts.contains(e.getKey())) continue;
+                Double d = ResourceWebEditValues.parseDouble(e.getValue());
+                if (d != null) numbers.put(e.getKey(), d);
+            }
+            if (numbers.isEmpty()) return Collections.emptyList();
+            Double previous = null;
+            if (counter) {
+                long first = numbers.firstKey();
+                List<JsonSample> before = env.samples(c.object.getId(), c.attribute,
+                        new DateTime(first, DateTimeZone.UTC).minusDays(366), new DateTime(first - 1, DateTimeZone.UTC), 100_000);
+                if (before != null && !before.isEmpty()) {
+                    previous = ResourceWebEditValues.parseDouble(before.get(before.size() - 1).getValue());
+                }
+            }
+            return SamplePlausibility.check(numbers, previous, counter, min, max, request.language);
+        } catch (Exception e) {
+            return Collections.emptyList();
+        }
+    }
+
+    /** the first (lowest id) Clean Data (or heir) child of the row outside the recycle bin, null if none */
+    private static JsonObject cleanChild(WebObjects.Ctx ctx, JsonObject row) {
+        Set<String> classes = new HashSet<>(ctx.heirs(WebObjects.CLASS_CLEAN_DATA));
+        classes.add(WebObjects.CLASS_CLEAN_DATA);
+        JsonObject clean = null;
+        for (Long id : ctx.env.children(row.getId())) {
+            JsonObject child = ctx.env.object(id);
+            if (child == null || WebAdmin.deleted(child) || !classes.contains(child.getJevisClass())) continue;
+            if (clean == null || child.getId() < clean.getId()) clean = child;
+        }
+        return clean;
+    }
+
+    private static String latest(WebObjects.Env env, long id, String attribute) throws Exception {
+        List<JsonSample> latest = env.latestSamples(id, attribute, 1);
+        return latest != null && !latest.isEmpty() ? latest.get(0).getValue() : null;
+    }
+
+    /** the first {@value #MAX_WARNINGS_SHOWN} warnings as {@code [{timestamp, value, code, text}]} */
+    static List<Map<String, Object>> warningsJson(List<SamplePlausibility.Warning> warnings, ZoneId zone) {
+        List<Map<String, Object>> result = new ArrayList<>();
+        for (SamplePlausibility.Warning w : warnings) {
+            if (result.size() >= MAX_WARNINGS_SHOWN) break;
+            Map<String, Object> json = new LinkedHashMap<>();
+            json.put("timestamp", iso(w.timestamp, zone));
+            json.put("value", w.value);
+            json.put("code", w.code);
+            json.put("text", w.text);
+            result.add(json);
+        }
+        return result;
     }
 
     /**

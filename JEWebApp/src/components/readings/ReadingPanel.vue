@@ -34,6 +34,8 @@ import {
 import { canReadRegister, prefixedWarnings, registerEntries, registerKey, registerLabel, registerMeter, registersOf } from '../../readings/registers'
 import { mediumLabel } from '../../registers/format'
 import { useAuthStore } from '../../stores/auth'
+import { isReasonRequired, overwriteConflict, reasonField, reasonOk } from '../../corrections/corrections'
+import CorrectionReason from '../corrections/CorrectionReason.vue'
 import RowAlarmSettingsDialog from '../alarms/RowAlarmSettingsDialog.vue'
 import ConfirmDialog from '../edit/ConfirmDialog.vue'
 import EditDialog from '../edit/EditDialog.vue'
@@ -105,6 +107,10 @@ const note = ref('')
 const photo = ref<File | null>(null)
 const photoUrl = ref<string | null>(null)
 const warnings = ref<string[]>([])
+/* R11: an existing reading is overwritten (always in correction mode): "Grund der Korrektur" is required */
+const reasonNeeded = ref(!!props.correction)
+const reason = ref('')
+const reasonMissing = computed(() => reasonNeeded.value && !reasonOk(reason.value))
 const pendingNext = ref(false)
 const error = ref<string | null>(null)
 const problems = ref<{ when?: string; value?: string; note?: string; photo?: string }>({})
@@ -186,6 +192,7 @@ const problemText = computed(() => {
 function changed(field?: keyof typeof problems.value) {
   /* a changed input needs a new plausibility check */
   warnings.value = []
+  reasonNeeded.value = !!props.correction
   error.value = null
   if (field && problems.value[field]) {
     const next = { ...problems.value }
@@ -241,6 +248,10 @@ async function save(confirm: boolean, next: boolean) {
     next = false
   }
   if (!timestamp) found.when = t('entry.timeRequired')
+  if (reasonMissing.value) {
+    error.value = t('corrections.reason.required')
+    return
+  }
   const number = parsed.value
   if (number == null) found.value = t('entry.valueRequired')
   const np = noteProblem(note.value, NOTE_MAX)
@@ -259,13 +270,25 @@ async function save(confirm: boolean, next: boolean) {
       const text = note.value.trim()
       /* R05: a reviewed register sample is corrected in its own row */
       const target = fixed.value?.row ? { row: fixed.value.row } : {}
-      const answer = await saveReading(auth.http, props.meter.id, { timestamp: timestamp!, value: number!, note: text || null, confirm, ...target }, locale.value)
+      const answer = await saveReading(
+        auth.http,
+        props.meter.id,
+        { timestamp: timestamp!, value: number!, note: text || null, confirm, ...target, ...reasonField(reasonNeeded.value, reason.value), ...(props.correction ? { source: 'web:review' } : {}) },
+        locale.value,
+      )
       result = answer ?? { timestamp: timestamp!, value: number!, warnings: [] }
       warnings.value = []
     } catch (e) {
+      if (isReasonRequired(e)) {
+        reasonNeeded.value = true
+        if (!warnings.value.length) warnings.value = [t('corrections.reason.overwriteWarning')]
+        error.value = t('corrections.reason.required')
+        return
+      }
       const list = readingWarnings(e)
       if (list) {
         warnings.value = list.length ? list : [t('entry.warningUnknown')]
+        if (overwriteConflict(e)?.reasonRequired) reasonNeeded.value = true
         return
       }
       error.value = writeErrorText(e, t)
@@ -292,6 +315,10 @@ async function saveRegisters(confirm: boolean, next: boolean) {
   if (!timeOk) found.when = t('entry.timeRequired')
   const np = noteProblem(note.value, NOTE_MAX)
   if (np) found.note = t('readings.note.' + np, { max: NOTE_MAX })
+  if (reasonMissing.value) {
+    error.value = t('corrections.reason.required')
+    return
+  }
   const open = readRegs.value.filter((reg) => !isSaved(reg))
   const { entries, problems: invalid, empty } = registerEntries(readRegs.value, regValues.value)
   const todo = entries.filter((e) => open.includes(e.register))
@@ -317,11 +344,18 @@ async function saveRegisters(confirm: boolean, next: boolean) {
       const reg = entry.register
       const timestamp = readingTimestamp(when.value, reg.row!.mode)!
       try {
-        const answer = await saveReading(auth.http, props.meter.id, { timestamp, value: entry.value, note: text || null, confirm, row: reg.row!.id }, locale.value)
+        const answer = await saveReading(
+          auth.http,
+          props.meter.id,
+          { timestamp, value: entry.value, note: text || null, confirm, row: reg.row!.id, ...reasonField(reasonNeeded.value, reason.value), ...(props.correction ? { source: 'web:review' } : {}) },
+          locale.value,
+        )
         regSaved.value = [...regSaved.value, { key: entry.key, register: reg, result: answer ?? { timestamp, value: entry.value, warnings: [] } }]
       } catch (e) {
         const list = readingWarnings(e)
-        if (list) warned.push({ register: reg, warnings: list.length ? list : [t('entry.warningUnknown')] })
+        if (isReasonRequired(e) || overwriteConflict(e)?.reasonRequired) reasonNeeded.value = true
+        if (isReasonRequired(e)) warned.push({ register: reg, warnings: [t('corrections.reason.overwriteWarning')] })
+        else if (list) warned.push({ register: reg, warnings: list.length ? list : [t('entry.warningUnknown')] })
         else failed.push(`${reg.name}: ${writeErrorText(e, t)}`)
       }
     }
@@ -599,6 +633,7 @@ const describedBy = (field: keyof typeof problems.value, hint?: string) => [prob
           <li v-for="(w, i) in warnings" :key="i">{{ w }}</li>
         </ul>
       </div>
+      <CorrectionReason v-if="reasonNeeded && !photoFailed" v-model="reason" :disabled="busy" />
       <div v-if="photoFailed" class="alert alert-error rd-photo-failed" role="alert">
         <p>{{ t('readings.photo.savedWithout') }}</p>
         <p v-if="error" class="rd-photo-reason">{{ error }}</p>
@@ -666,12 +701,12 @@ const describedBy = (field: keyof typeof problems.value, hint?: string) => [prob
       </span>
       <button type="button" class="edit-btn" :disabled="busy" @click="requestClose">{{ readable ? t('edit.cancel') : t('edit.close') }}</button>
       <template v-if="readable && !photoFailed">
-        <button v-if="warnings.length" type="button" class="btn btn-primary is-danger entry-force" :disabled="busy" @click="save(true, pendingNext)">
+        <button v-if="warnings.length" type="button" class="btn btn-primary is-danger entry-force" :disabled="busy || reasonMissing" @click="save(true, pendingNext)">
           {{ busy ? t('edit.saving') : t('entry.saveAnyway') }}
         </button>
         <template v-else>
           <button v-if="next" type="button" class="edit-btn rd-save-only" :disabled="busy" @click="save(false, false)">{{ t('edit.save') }}</button>
-          <button type="submit" class="btn btn-primary edit-submit rd-save" :form="id('form')" :disabled="busy" :title="next ? t('readings.nextTitle', { name: next }) : undefined">
+          <button type="submit" class="btn btn-primary edit-submit rd-save" :form="id('form')" :disabled="busy || reasonMissing" :title="next ? t('readings.nextTitle', { name: next }) : undefined">
             {{ busy ? t('edit.saving') : next ? t('readings.saveNext') : fixed ? t('readings.review.saveCorrection') : t('edit.save') }}
           </button>
         </template>

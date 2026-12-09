@@ -7,11 +7,15 @@ import { colorScale } from '../../analysis/heatmap'
 import type { ChartView } from '../../analysis/model'
 import { stateText, type OptionContext } from '../../analysis/options'
 import { buildTimeTable, cellColors, cellMatches, filterTimestamps, rowTotalOf, textOn, timestampSum } from '../../analysis/table'
+import { valuePeriod } from '../../corrections/corrections'
+import CorrectionDetailDialog from '../corrections/CorrectionDetailDialog.vue'
+import '../../styles/corrections.css'
 
 /*
  * TABLE, TABLE_V (timestamps as lines) and TABLE_H (timestamps as columns). E3: the table options of the Control
  * Center – sums of the rows ("Reihensummen"), sums per timestamp ("Spaltensummen", column "Summe"), colouring of the
- * values by the colour mapping and filter fields per column (`filterTexts`, keyed by the row name).
+ * values by the colour mapping and filter fields per column (`filterTexts`, keyed by the row name). R11: corrected
+ * values get a small dot; a click shows their changes.
  */
 const props = defineProps<{ chart: ChartView; ctx: OptionContext }>()
 /** E3: a filter text was changed (edit mode stores it in the analysis, as the Control Center) */
@@ -76,6 +80,22 @@ function cellStyle(r: number, i: number) {
   return bg ? { background: bg, color: textOn(bg) } : undefined
 }
 const filterLabel = (name: string) => t('analysisEdit.table.filterLabel', { name })
+
+/* ---- R11: corrected values ---- */
+const isCorrected = (r: number, i: number) => {
+  const row = props.chart.rows[r]
+  return !!row.corrected?.size && typeof row.objectId === 'number' && row.corrected.has(table.value.timestamps[i]) && table.value.values[r][i] != null
+}
+const correctedLabel = (r: number, i: number) => t('corrections.marker.cellLabel', { name: props.chart.rows[r].name, time: time(i) })
+const detail = ref<{ rowId: number; from: string; until: string; name: string; time: string } | null>(null)
+function openDetail(r: number, i: number) {
+  const row = props.chart.rows[r]
+  if (typeof row.objectId !== 'number') return
+  const stamps = row.samples.map((s) => s[0])
+  const index = stamps.indexOf(table.value.timestamps[i])
+  const period = valuePeriod(stamps, index < 0 ? 0 : index)
+  detail.value = { rowId: row.objectId, ...period, name: row.name, time: time(i) }
+}
 </script>
 
 <template>
@@ -105,7 +125,10 @@ const filterLabel = (name: string) => t('analysisEdit.table.filterLabel', { name
         <tbody>
           <tr v-for="i in indexes" :key="i">
             <th scope="row" class="time">{{ time(i) }}</th>
-            <td v-for="(row, r) in chart.rows" :key="row.key" :title="note(r, i)" :class="{ noted: note(r, i) }" :style="cellStyle(r, i)">{{ cell(r, i) }}</td>
+            <td v-for="(row, r) in chart.rows" :key="row.key" :title="note(r, i)" :class="{ noted: note(r, i) }" :style="cellStyle(r, i)">
+              <button v-if="isCorrected(r, i)" type="button" class="corr-dot-btn" :aria-label="correctedLabel(r, i)" :title="t('corrections.marker.text')" @click="openDetail(r, i)">
+                <span class="corr-dot" aria-hidden="true" /></button>{{ cell(r, i) }}
+            </td>
             <td v-if="chart.showColumnSums" class="sum">{{ lineSum(i) }}</td>
           </tr>
         </tbody>
@@ -139,7 +162,10 @@ const filterLabel = (name: string) => t('analysisEdit.table.filterLabel', { name
         <tbody>
           <tr v-for="{ row, r } in shownRows" :key="row.key">
             <th scope="row" class="time"><span class="swatch" :style="{ background: row.color }" aria-hidden="true" />{{ header(row.name, row.unit) }}</th>
-            <td v-for="i in indexes" :key="i" :title="note(r, i)" :class="{ noted: note(r, i) }" :style="cellStyle(r, i)">{{ cell(r, i) }}</td>
+            <td v-for="i in indexes" :key="i" :title="note(r, i)" :class="{ noted: note(r, i) }" :style="cellStyle(r, i)">
+              <button v-if="isCorrected(r, i)" type="button" class="corr-dot-btn" :aria-label="correctedLabel(r, i)" :title="t('corrections.marker.text')" @click="openDetail(r, i)">
+                <span class="corr-dot" aria-hidden="true" /></button>{{ cell(r, i) }}
+            </td>
             <td v-if="chart.showRowSums" class="sum">{{ total(r) }}</td>
           </tr>
         </tbody>
@@ -159,6 +185,7 @@ const filterLabel = (name: string) => t('analysisEdit.table.filterLabel', { name
     <ul v-if="rowsWithState.length" class="states">
       <li v-for="row in rowsWithState" :key="row.key" :class="{ error: row.state === 'ERROR' }">{{ row.name }}: {{ stateText(row, ctx) }}</li>
     </ul>
+    <CorrectionDetailDialog v-if="detail" :row-id="detail.rowId" :from="detail.from" :until="detail.until" :row-name="detail.name" :time="detail.time" @close="detail = null" />
   </div>
 </template>
 

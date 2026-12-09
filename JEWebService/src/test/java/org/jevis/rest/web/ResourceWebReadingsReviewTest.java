@@ -434,8 +434,9 @@ public class ResourceWebReadingsReviewTest {
         store.write.add(202L);
         store.sample(202, "Value", NOV, "0", null);
         store.failWritesOf.add("9000/User");
+        assertEquals("R11: ignoring needs a reason", 400, post(store, 101, body("IGNORE", null, null), "de").status);
         try {
-            post(store, 101, body("IGNORE", null, null), "de");
+            post(store, 101, body("IGNORE", "\"Misread\"", null), "de");
             fail("the failure reaches the request (500)");
         } catch (IllegalStateException e) {
             assertEquals("write failed", e.getMessage());
@@ -455,7 +456,7 @@ public class ResourceWebReadingsReviewTest {
         store.delete.add(201L);
         store.failWritesOf.add("207/User");
         try {
-            post(store, 101, body("IGNORE", null, null), "de");
+            post(store, 101, body("IGNORE", "\"Misread\"", null), "de");
             fail();
         } catch (IllegalStateException e) {
             /* expected */

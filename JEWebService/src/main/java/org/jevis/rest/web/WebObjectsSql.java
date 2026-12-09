@@ -26,6 +26,7 @@ import org.jevis.commons.ws.json.*;
 import org.jevis.commons.ws.sql.CachedAccessControl;
 import org.jevis.commons.ws.sql.Config;
 import org.jevis.commons.ws.sql.SQLDataSource;
+import org.jevis.commons.ws.sql.SampleHistory;
 import org.jevis.commons.ws.sql.UserRightManagerForWS;
 import org.jevis.commons.ws.sql.tables.SampleTable;
 import org.jevis.rest.ResourceI18n;
@@ -204,6 +205,22 @@ final class WebObjectsSql implements WebObjects.Env {
     @Override
     public void deleteSamples(long id, String attribute, DateTime from, DateTime until) {
         ds.deleteSamplesBetween(id, attribute, from, until);
+    }
+
+    @Override
+    public void correction(String reason, String source) {
+        ds.setCorrection(reason, source);
+    }
+
+    @Override
+    public boolean correctionsRecorded(JsonObject object, String attribute) {
+        return object != null && ds.historyApplies(object.getId(), attribute);
+    }
+
+    @Override
+    public Map<Long, Integer> correctionCounts(long id, String attribute, Long from, Long until) throws Exception {
+        if (!SampleHistory.isAvailable(ds.getConnection())) return new HashMap<>();
+        return SampleHistory.counts(ds.getConnection(), id, attribute, from, until);
     }
 
     @Override

@@ -5,7 +5,8 @@ import EditDialog from './EditDialog.vue'
 
 /* Yes/no question before a write action (E1); the confirm button is disabled while the request runs. */
 
-defineProps<{ title: string; message: string; confirmLabel: string; busy?: boolean; danger?: boolean; error?: string | null }>()
+/* R11: `confirmDisabled` keeps the confirm button disabled (e.g. while a required reason in the slot is empty) */
+defineProps<{ title: string; message: string; confirmLabel: string; busy?: boolean; danger?: boolean; error?: string | null; confirmDisabled?: boolean }>()
 const emit = defineEmits<{ confirm: []; cancel: [] }>()
 const { t } = useI18n()
 const msgId = `confirm-msg-${Math.random().toString(36).slice(2, 9)}`
@@ -18,7 +19,7 @@ const msgId = `confirm-msg-${Math.random().toString(36).slice(2, 9)}`
     <p v-if="error" class="alert alert-error edit-error" role="alert">{{ error }}</p>
     <template #footer>
       <button type="button" class="edit-btn" :disabled="busy" @click="emit('cancel')">{{ t('edit.cancel') }}</button>
-      <button type="button" class="btn btn-primary edit-submit" :class="{ 'is-danger': danger }" :disabled="busy" autofocus @click="emit('confirm')">
+      <button type="button" class="btn btn-primary edit-submit" :class="{ 'is-danger': danger }" :disabled="busy || confirmDisabled" autofocus @click="emit('confirm')">
         {{ busy ? t('edit.saving') : confirmLabel }}
       </button>
     </template>
