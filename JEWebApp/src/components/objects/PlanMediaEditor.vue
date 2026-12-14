@@ -153,6 +153,15 @@ function setCo2(index: number, text: string) {
   padding: 0.5rem 0.75rem 0.75rem;
   margin: 0.75rem 0;
 }
+.obj-plan-media select {
+  font: inherit;
+  font-size: 0.95rem;
+  padding: 0.4rem 0.5rem;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: var(--surface);
+  color: var(--ink);
+}
 .plan-co2 {
   width: 8rem;
 }
