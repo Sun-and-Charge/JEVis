@@ -26,10 +26,19 @@ import java.util.List;
  * Maths of the target comparison (tender point R17, docs/CO2-TARGETS.md 2.2): per month actual, previous year and
  * target with the deviations, and a year row over the months that have an actual value (year to date).
  * <p>
+ * A month can be marked: {@link #RUNNING} (the current month, not over yet) or {@link #INCOMPLETE} (a total where
+ * only some of the rows have a value). A marked month shows its values but no deviations and is left out of the
+ * year row, so the year compares only complete months.
+ * <p>
  * {@code deltaX = actual − X}; {@code deltaXPct = deltaX / |X| × 100}, null when X is 0 or null (the UI shows "–").
  * A missing value is null, never 0.
  */
 public final class Compare {
+
+    /** the month is not over yet */
+    public static final String RUNNING = "RUNNING";
+    /** a total where only some of the rows have a value in the month */
+    public static final String INCOMPLETE = "INCOMPLETE";
 
     private Compare() {
     }
@@ -45,16 +54,29 @@ public final class Compare {
         public final Double deltaTargetPct;
         /** estimated share of the actual value 0..1, null if none is estimated or there is no actual value */
         public final Double est;
+        /** null, {@link #RUNNING} or {@link #INCOMPLETE}; a marked line has no deviations */
+        public final String status;
+        /** for a total: the rows with a value in the month and all rows; null for a single row */
+        public final Integer rowsWithValue;
+        public final Integer rowCount;
 
         public Line(Double actual, Double previousYear, Double target, Double est) {
+            this(actual, previousYear, target, est, null, null, null);
+        }
+
+        public Line(Double actual, Double previousYear, Double target, Double est, String status, Integer rowsWithValue, Integer rowCount) {
+            boolean compare = status == null;
             this.actual = actual;
             this.previousYear = previousYear;
             this.target = target;
-            this.deltaPrevious = delta(actual, previousYear);
-            this.deltaPreviousPct = pct(actual, previousYear);
-            this.deltaTarget = delta(actual, target);
-            this.deltaTargetPct = pct(actual, target);
+            this.deltaPrevious = compare ? delta(actual, previousYear) : null;
+            this.deltaPreviousPct = compare ? pct(actual, previousYear) : null;
+            this.deltaTarget = compare ? delta(actual, target) : null;
+            this.deltaTargetPct = compare ? pct(actual, target) : null;
             this.est = actual != null ? est : null;
+            this.status = status;
+            this.rowsWithValue = rowsWithValue;
+            this.rowCount = rowCount;
         }
     }
 
@@ -62,7 +84,7 @@ public final class Compare {
     public static final class Result {
         public final List<Line> months;
         public final Line year;
-        /** index (0..11) of the last month with an actual value, -1 if none */
+        /** index (0..11) of the last month in the year row (an actual value, not marked), -1 if none */
         public final int lastMonth;
 
         Result(List<Line> months, Line year, int lastMonth) {
@@ -90,6 +112,15 @@ public final class Compare {
      * @param est      12 estimated shares (0..1, null = none), or null
      */
     public static Result compute(Double[] actual, Double[] previous, Double[] target, Double[] est) {
+        return compute(actual, previous, target, est, -1, null, 0);
+    }
+
+    /**
+     * @param running  index (0..11) of the month that is not over yet, -1 if none
+     * @param present  per month the number of rows with a value (a total), or null for a single row
+     * @param rowCount the number of rows of the total
+     */
+    public static Result compute(Double[] actual, Double[] previous, Double[] target, Double[] est, int running, int[] present, int rowCount) {
         List<Line> months = new ArrayList<>();
         int last = -1;
         double sumActual = 0, sumPrevious = 0, sumTarget = 0, weighted = 0, weight = 0;
@@ -97,8 +128,12 @@ public final class Compare {
         int count = 0;
         for (int m = 0; m < 12; m++) {
             Double a = at(actual, m), p = at(previous, m), t = at(target, m), e = at(est, m);
-            months.add(new Line(a, p, t, e));
-            if (a == null) continue;
+            Integer with = present != null && m < present.length ? present[m] : null;
+            String status = null;
+            if (a != null && m == running) status = RUNNING;
+            else if (a != null && with != null && with < rowCount) status = INCOMPLETE;
+            months.add(new Line(a, p, t, e, status, present != null ? with : null, present != null ? rowCount : null));
+            if (a == null || status != null) continue;
             last = m;
             count++;
             sumActual += a;

@@ -157,6 +157,18 @@ export interface CompareValues {
   deltaTargetPct: number | null
   /** estimated share 0…1 (R12) */
   est: number | null
+  /** a marked month: values without deviations, not in the year (running month, total with missing rows) */
+  status?: CompareStatus | null
+  /** a total: rows with a value in the month and all rows */
+  rowsWithValue?: number | null
+  rowCount?: number | null
+}
+
+export type CompareStatus = 'RUNNING' | 'INCOMPLETE'
+
+export interface CompareYear extends CompareValues {
+  /** yyyy-MM of the last month in the year row, null if none */
+  lastMonth?: string | null
 }
 
 export interface CompareMonth extends CompareValues {
@@ -168,7 +180,7 @@ export interface CompareResult {
   unit: string | null
   rows: { id: number; name: string }[]
   months: CompareMonth[]
-  year: CompareValues
+  year: CompareYear
   notes: string[]
 }
 
@@ -300,7 +312,17 @@ function valuesOf(raw: unknown): CompareValues {
     deltaTarget: num(v.deltaTarget),
     deltaTargetPct: num(v.deltaTargetPct),
     est: num(v.est),
+    status: v.status === 'RUNNING' || v.status === 'INCOMPLETE' ? v.status : null,
+    rowsWithValue: int(v.rowsWithValue),
+    rowCount: int(v.rowCount),
   }
+}
+
+/** the year row's last month: yyyy-MM, null for none, undefined when the server does not send it */
+function lastMonthOf(year: Record<string, unknown>): string | null | undefined {
+  if (!('lastMonth' in year)) return undefined
+  const v = year.lastMonth
+  return typeof v === 'string' && /^\d{4}-\d{2}/.test(v) ? v.slice(0, 7) : null
 }
 
 export function compareResultOf(answer: unknown): CompareResult {
@@ -316,7 +338,7 @@ export function compareResultOf(answer: unknown): CompareResult {
       .filter((m) => typeof m.month === 'string' && /^\d{4}-\d{2}/.test(m.month))
       .map((m) => ({ month: (m.month as string).slice(0, 7), ...valuesOf(m) }))
       .sort((x, y) => x.month.localeCompare(y.month)),
-    year: valuesOf(a.year),
+    year: { ...valuesOf(a.year), lastMonth: lastMonthOf(obj(a.year)) },
     notes: list(a.notes).filter((n): n is string => typeof n === 'string' && n.trim() !== ''),
   }
 }

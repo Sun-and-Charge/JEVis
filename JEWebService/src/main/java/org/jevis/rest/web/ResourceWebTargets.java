@@ -31,6 +31,7 @@ import org.jevis.commons.ws.json.JsonObject;
 import org.joda.time.DateTime;
 import org.joda.time.DateTimeZone;
 import org.joda.time.format.DateTimeFormat;
+import org.joda.time.format.DateTimeFormatter;
 
 import java.util.*;
 
@@ -231,12 +232,36 @@ public class ResourceWebTargets {
         }
         List<Double[]> actualSums = new ArrayList<>();
         for (WebCo2.Monthly m : actual) actualSums.add(m.sums);
+        /* the month that is not over yet, and for a total the rows with a value per month (like for like) */
+        DateTime now = DateTime.now(zone);
+        int running = year == now.getYear() ? now.getMonthOfYear() - 1 : -1;
+        int[] present = null;
+        if (!single) {
+            present = new int[12];
+            for (Double[] sums : actualSums) {
+                for (int m = 0; m < 12; m++) if (sums != null && sums[m] != null) present[m]++;
+            }
+        }
         Compare.Result result = Compare.compute(Compare.sum(actualSums), Compare.sum(previous),
-                parts.isEmpty() ? null : Compare.sumAll(targets), WebCo2.estimated(actual));
+                parts.isEmpty() ? null : Compare.sumAll(targets), WebCo2.estimated(actual), running, present, parts.size());
+        DateTimeFormatter monthFormat = DateTimeFormat.forPattern("MMMM yyyy").withLocale(de ? Locale.GERMAN : Locale.ENGLISH);
+        for (int m = 0; m < 12; m++) {
+            Compare.Line line = result.months.get(m);
+            String month = monthFormat.print(new DateTime(year, m + 1, 1, 0, 0, zone));
+            if (Compare.RUNNING.equals(line.status)) {
+                notes.add(de ? month + " läuft noch: ohne Abweichungen, nicht im Jahr" : month + " is still running: no deviations, not in the year");
+            } else if (Compare.INCOMPLETE.equals(line.status)) {
+                List<String> missing = new ArrayList<>();
+                for (int i = 0; i < parts.size(); i++) {
+                    Double[] sums = actualSums.get(i);
+                    if (sums == null || sums[m] == null) missing.add(parts.get(i).row.name);
+                }
+                notes.add((de ? month + " unvollständig (" + line.rowsWithValue + " von " + line.rowCount + " Zeilen, ohne Abweichungen, nicht im Jahr), es fehlt: "
+                        : month + " incomplete (" + line.rowsWithValue + " of " + line.rowCount + " rows, no deviations, not in the year), missing: ") + String.join(", ", missing));
+            }
+        }
         if (result.lastMonth >= 0) {
-            String month = DateTimeFormat.forPattern("MMMM yyyy").withLocale(de ? Locale.GERMAN : Locale.ENGLISH)
-                    .print(new DateTime(year, result.lastMonth + 1, 1, 0, 0, zone));
-            notes.add((de ? "Jahr: bis einschließlich " : "Year: up to and including ") + month);
+            notes.add((de ? "Jahr: bis einschließlich " : "Year: up to and including ") + monthFormat.print(new DateTime(year, result.lastMonth + 1, 1, 0, 0, zone)));
         }
 
         List<Map<String, Object>> months = new ArrayList<>();
@@ -246,7 +271,9 @@ public class ResourceWebTargets {
         Map<String, Object> answer = new LinkedHashMap<>();
         answer.put("unit", unit);
         answer.put("kind", kind);
-        answer.put("year", line(null, result.year));
+        Map<String, Object> yearLine = line(null, result.year);
+        yearLine.put("lastMonth", result.lastMonth >= 0 ? String.format("%04d-%02d", year, result.lastMonth + 1) : null);
+        answer.put("year", yearLine);
         answer.put("rows", rows);
         answer.put("months", months);
         answer.put("notes", notes);
@@ -302,6 +329,9 @@ public class ResourceWebTargets {
         json.put("deltaTarget", line.deltaTarget);
         json.put("deltaTargetPct", line.deltaTargetPct);
         json.put("est", line.est);
+        json.put("status", line.status);
+        json.put("rowsWithValue", line.rowsWithValue);
+        json.put("rowCount", line.rowCount);
         return json;
     }
 }

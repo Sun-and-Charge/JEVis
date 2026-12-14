@@ -324,6 +324,26 @@ describe('page "Zielvergleich"', () => {
     expect(wrapper.find('.compare-dash-hint').exists()).toBe(true)
   })
 
+  it('marks a running and an incomplete month: values without deviations, the year without them', async () => {
+    const year = new Date().getFullYear()
+    const answer = compareAnswer(year)
+    answer.months[1] = { ...answer.months[1], deltaPrevious: null, deltaPreviousPct: null, deltaTarget: null, deltaTargetPct: null, status: 'INCOMPLETE', rowsWithValue: 1, rowCount: 2 } as never
+    answer.months[2] = { month: `${year}-03`, actual: 300, previousYear: 1000, target: null, deltaPrevious: null, deltaPreviousPct: null, deltaTarget: null, deltaTargetPct: null, est: null, status: 'RUNNING' } as never
+    ;(answer.year as Record<string, unknown>).lastMonth = `${year}-01`
+    const post = vi.fn(async () => answer)
+    const { wrapper } = await mountCompare({ post }, '/compare?row=20&name=Gas%20-%20Werkstatt')
+    await flushPromises()
+    const months = wrapper.findAll('tr.compare-month')
+    expect(months[1].find('.compare-status').text()).toBe('unvollständig (1 von 2 Zeilen)')
+    expect(months[1].classes()).toContain('is-marked')
+    expect(months[1].findAll('td').map((c) => c.text()).slice(1), 'previous year and target shown, no deviations').toEqual(['0', '', '', '900', '', ''])
+    expect(months[2].find('.compare-status').text()).toBe('läuft noch')
+    expect(months[2].findAll('td').map((c) => c.text())).toEqual(['300', '1.000', '', '', '', '', ''])
+    expect(months[0].find('.compare-status').exists()).toBe(false)
+    expect(wrapper.find('tr.compare-year-row th').text()).toBe(`Jahr ${year} (bis einschließlich Januar)`)
+    expect(wrapper.find('.compare-status-hint').exists()).toBe(true)
+  })
+
   it('compares a row from the query with a normalised row', async () => {
     const post = vi.fn(async () => compareAnswer())
     const { wrapper } = await mountCompare({ post }, '/compare?row=20&name=Gas%20-%20Werkstatt')

@@ -116,4 +116,43 @@ public class CompareTest {
         assertNull(Compare.sumAll(Collections.emptyList()));
         assertEquals(2d, Compare.sumAll(Arrays.asList(months(1d), months(1d)))[0], 1e-9);
     }
+
+    @Test
+    public void runningMonthIsShownButNotCompared() {
+        /* December runs until the 14th: half a month against a whole previous December */
+        Double[] actual = months(100d, 100d, 100d, 100d, 100d, 100d, 100d, 100d, 100d, 100d, 100d, 40d);
+        Double[] previous = months(110d, 110d, 110d, 110d, 110d, 110d, 110d, 110d, 110d, 110d, 110d, 110d);
+        Compare.Result r = Compare.compute(actual, previous, previous, null, 11, null, 0);
+        Compare.Line december = r.months.get(11);
+        assertEquals(Compare.RUNNING, december.status);
+        assertEquals("the value is shown", 40d, december.actual, 1e-9);
+        assertEquals(110d, december.previousYear, 1e-9);
+        assertNull("no deviation for a running month", december.deltaPrevious);
+        assertNull(december.deltaPreviousPct);
+        assertNull(december.deltaTarget);
+        assertNull("single row: no row counts", december.rowCount);
+        assertEquals("the year ends with November", 10, r.lastMonth);
+        assertEquals(1100d, r.year.actual, 1e-9);
+        assertEquals(1210d, r.year.previousYear, 1e-9);
+        assertEquals(-10d, r.months.get(0).deltaPrevious, 1e-9);
+    }
+
+    @Test
+    public void incompleteMonthOfATotal() {
+        /* two rows: October and November only one of them has a value */
+        Double[] actual = months(10d, 10d, 10d, 10d, 10d, 10d, 10d, 10d, 10d, 4d, 6d, null);
+        Double[] previous = months(11d, 11d, 11d, 11d, 11d, 11d, 11d, 11d, 11d, 11d, 11d, 11d);
+        int[] present = {2, 2, 2, 2, 2, 2, 2, 2, 2, 1, 1, 0};
+        Compare.Result r = Compare.compute(actual, previous, null, null, -1, present, 2);
+        assertEquals(Compare.INCOMPLETE, r.months.get(9).status);
+        assertEquals(Integer.valueOf(1), r.months.get(9).rowsWithValue);
+        assertEquals(Integer.valueOf(2), r.months.get(9).rowCount);
+        assertNull(r.months.get(9).deltaPrevious);
+        assertNull("complete month", r.months.get(8).status);
+        assertEquals(Integer.valueOf(2), r.months.get(8).rowsWithValue);
+        assertNull("no value at all: not marked", r.months.get(11).status);
+        assertEquals("the year ends with September", 8, r.lastMonth);
+        assertEquals(90d, r.year.actual, 1e-9);
+        assertEquals(99d, r.year.previousYear, 1e-9);
+    }
 }

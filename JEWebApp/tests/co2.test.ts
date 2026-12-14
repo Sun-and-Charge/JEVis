@@ -4,7 +4,7 @@ import { describe, expect, it, vi } from 'vitest'
 import { co2SiteOf, compare, compareResultOf, loadCo2Site, loadTargets, previewSetup, rowTargetsOf, runSetup, saveFactors, saveTargets, setCountsToTotal, type CompareResult } from '../src/api/co2'
 import { buildXlsxGrid } from '../src/analysis/fileExport'
 import { factorDraft, factorWrite, isSetupCandidate, newValueDraft, planMediumMatch, statusBadge, suggestionWrite, valueAt } from '../src/co2/co2'
-import { compareChartOption, compareCsv, deltaText, exportGrid, fullYear, lastActualMonth, pctCell, percentText, yearLabel } from '../src/co2/compare'
+import { compareChartOption, compareCsv, deltaText, exportGrid, fullYear, lastActualMonth, pctCell, percentText, statusText, yearLabel } from '../src/co2/compare'
 import { parsePlanMedia, planMediaText, sourceOf, withCo2, withDataMedium } from '../src/co2/planMedia'
 import { newTargetDraft, targetDrafts, targetsDirty, targetsFromDrafts } from '../src/co2/targets'
 import { i18n } from '../src/i18n'
@@ -67,6 +67,17 @@ describe('comparison texts', () => {
     i18n.global.locale.value = 'de'
   })
 
+  it('marks running and incomplete months and ends the year where the server says', () => {
+    expect(statusText({ status: 'RUNNING' }, t)).toBe('läuft noch')
+    expect(statusText({ status: 'INCOMPLETE', rowsWithValue: 1, rowCount: 2 }, t)).toBe('unvollständig (1 von 2 Zeilen)')
+    expect(statusText({ status: null }, t)).toBeNull()
+    expect(statusText({}, t)).toBeNull()
+    const r = result()
+    expect(yearLabel(2026, r.months, 'de', t, '2026-02')).toBe('Jahr 2026 (bis einschließlich Februar)')
+    expect(yearLabel(2026, r.months, 'de', t, '2026-12')).toBe('Jahr 2026')
+    expect(yearLabel(2026, r.months, 'de', t, null), 'no month in the year').toBe('Jahr 2026')
+  })
+
   it('fills the twelve months', () => {
     const months = fullYear(result(), 2026)
     expect(months).toHaveLength(12)
@@ -94,6 +105,16 @@ describe('comparison export and chart', () => {
     expect(lines[13]).toBe('Jahr 2026 (bis einschließlich März);2500;1000;1500;150;2000;500;25;8')
   })
 
+  it('exports the note of marked months in its own column', () => {
+    const months = result().months.map((m) => (m.month === '2026-03' ? { ...m, status: 'RUNNING' as const } : m))
+    const grid = exportGrid(result({ months }), 2026, { ...header, status: 'Hinweis' }, 'Jahr 2026 (bis einschließlich Februar)', 'de', (v) => statusText(v, t))
+    expect(grid.header).toHaveLength(10)
+    expect(grid.header[9]).toBe('Hinweis')
+    expect(grid.rows[2][9]).toBe('läuft noch')
+    expect(grid.rows[0][9]).toBeNull()
+    expect(exportGrid(result(), 2026, header, 'Jahr', 'de').header, 'without the column as before').toHaveLength(9)
+  })
+
   it('builds an XLSX grid with numbers and texts', () => {
     const bytes = buildXlsxGrid(['Monat', 'Ist'], [['Januar 2026', 1200], ['Februar 2026', null]], 'Zielvergleich')
     const text = new TextDecoder().decode(bytes)
@@ -118,6 +139,9 @@ describe('comparison export and chart', () => {
     expect(option.series[0].data[5]).toBeNull()
     expect(option.series[1].data.slice(0, 3)).toEqual([1000, 0, null])
     expect(option.series[2].data[2]).toBeNull()
+    const marked = result().months.map((m) => (m.month === '2026-01' ? { ...m, status: 'INCOMPLETE' as const, rowsWithValue: 1, rowCount: 2 } : m))
+    const o2 = compareChartOption(result({ months: marked }), 2026, { actual: 'Ist', previous: 'Vorjahr', target: 'Ziel' }, 'de', t) as { series: { data: unknown[] }[] }
+    expect(o2.series[0].data[0], 'a marked month is lighter with a dashed outline').toMatchObject({ value: 1200, itemStyle: { opacity: 0.4, borderType: 'dashed' } })
   })
 })
 
@@ -138,8 +162,26 @@ describe('API mapping', () => {
       ['2026-02', 3],
     ])
     expect(r.rows).toEqual([{ id: 1, name: '1' }])
-    expect(r.year).toEqual(empty)
+    expect(r.year).toEqual({ ...empty, status: null, rowsWithValue: null, rowCount: null })
+    expect(r.year.lastMonth, 'an older server: the client counts itself').toBeUndefined()
     expect(r.notes).toEqual([])
+  })
+
+  it('maps the marks of months and the last month of the year', () => {
+    const r = compareResultOf({
+      months: [
+        { month: '2026-10', actual: 4, status: 'INCOMPLETE', rowsWithValue: 1, rowCount: 2 },
+        { month: '2026-12', actual: 3, status: 'RUNNING' },
+        { month: '2026-11', actual: 5, status: 'SOMETHING' },
+      ],
+      year: { actual: 90, lastMonth: '2026-09' },
+    })
+    expect(r.months.map((m) => [m.month, m.status, m.rowsWithValue ?? null, m.rowCount ?? null])).toEqual([
+      ['2026-10', 'INCOMPLETE', 1, 2],
+      ['2026-11', null, null, null],
+      ['2026-12', 'RUNNING', null, null],
+    ])
+    expect(r.year.lastMonth).toBe('2026-09')
   })
 
   it('maps the site answer (paths, values, suggestions)', () => {

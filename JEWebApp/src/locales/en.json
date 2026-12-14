@@ -4536,6 +4536,12 @@
     "rows": "Rows included",
     "notes": "Notes",
     "dashHint": "\"–\": no percentage because the reference is 0 or missing.",
+    "statusHint": "Marked months show their values without deviations and do not count to the year: a running month is not over yet, an incomplete month lacks values of single rows.",
+    "status": {
+      "RUNNING": "still running",
+      "INCOMPLETE": "incomplete ({with} of {count} rows)",
+      "column": "Note"
+    },
     "chartLabel": "Chart: actual, previous year and target per month",
     "fileName": "Target comparison",
     "export": {
