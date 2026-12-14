@@ -2,8 +2,8 @@
 <script setup lang="ts">
 import { computed, onMounted, ref, shallowRef, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { loadCo2Site, loadCo2Sites, saveFactors, setCountsToTotal, type Co2Row, type Co2Site, type Co2SiteSummary, type EmissionFactor, type SetupResult } from '../api/co2'
-import { co2ErrorText, dayText, factorValueText, isSetupCandidate, mediumLabel, statusBadge, suggestionWrite, todayDay, valueAt } from '../co2/co2'
+import { loadCo2Site, loadCo2Sites, saveFactors, setCountsToTotal, setMedium, setMediumBulk, type Co2Row, type Co2Site, type Co2SiteSummary, type EmissionFactor, type SetupResult } from '../api/co2'
+import { co2ErrorText, dayText, factorValueText, isSetupCandidate, mediumLabel, mediumOptions, statusBadge, suggestionWrite, todayDay, valueAt } from '../co2/co2'
 import FactorDialog from '../components/co2/FactorDialog.vue'
 import SetupDialog from '../components/co2/SetupDialog.vue'
 import { useBusy } from '../edit/edit'
@@ -18,7 +18,9 @@ import '../styles/admin.css'
  * "Verwaltung → CO₂-Faktoren" (R17, docs/CO2-TARGETS.md 3): per site the factor table (medium, name, source, values
  * with "gültig ab", conflicts), the consumption rows with medium, unit, "Zählt zur Summe", factor (table or own,
  * link to the object form) and status, the wizard "CO₂-Zeilen anlegen …" (preview → run) and "Faktoren aus
- * Aktionsplänen übernehmen" when plan media have a factor the table lacks. The top bar's site is the default.
+ * Aktionsplänen übernehmen" when plan media have a factor the table lacks. The medium is a select on writable rows;
+ * rows without one are listed with the suggestion from their name or folder ("Zeilen ohne Medium", tick and take
+ * over). The top bar's site is the default.
  */
 
 const { t, locale } = useI18n()
@@ -75,6 +77,7 @@ async function fetchSite() {
 watch(siteId, () => {
   message.value = null
   selected.value = new Set()
+  unticked.value = new Set()
   void fetchSite()
 })
 watch(locale, () => {
@@ -160,6 +163,56 @@ function factorText(r: Co2Row): string {
   const name = f ? f.name || mediumLabel(f.medium, t) : r.factorId !== null ? String(r.factorId) : null
   if (!name) return '–'
   return r.factorReason === 'OVERRIDE' ? t('co2.rows.factorOverride', { name }) : t('co2.rows.factorTable', { name })
+}
+
+/* ---------- media ---------- */
+const media = computed(() => mediumOptions(t))
+const withoutMedium = computed(() => rows.value.filter((r) => !r.medium))
+/* rows the suggestion can be taken over for; all ticked unless unticked */
+const proposals = computed(() => withoutMedium.value.filter((r) => r.suggestedMedium && r.canWrite))
+const unticked = ref<Set<number>>(new Set())
+const takeRows = computed(() => proposals.value.filter((r) => !unticked.value.has(r.id)))
+
+function toggleTake(r: Co2Row, on: boolean) {
+  const next = new Set(unticked.value)
+  if (on) next.delete(r.id)
+  else next.add(r.id)
+  unticked.value = next
+}
+
+async function changeMedium(r: Co2Row, select: HTMLSelectElement) {
+  const value = select.value
+  if (!value || value === r.medium || pendingRow.value[r.id]) return
+  pendingRow.value = { ...pendingRow.value, [r.id]: true }
+  message.value = null
+  try {
+    await setMedium(auth.http, r.id, value, locale.value)
+    message.value = { ok: true, text: t('co2.rows.mediumSaved', { name: r.name, medium: mediumLabel(value, t) }) }
+    /* status, factor and the nested warnings follow the medium */
+    await fetchSite()
+  } catch (e) {
+    message.value = { ok: false, text: co2ErrorText(e, t) }
+    select.value = r.medium ?? ''
+  } finally {
+    pendingRow.value = { ...pendingRow.value, [r.id]: false }
+  }
+}
+
+async function takeMedia() {
+  const id = siteId.value
+  const items = takeRows.value.map((r) => ({ rowId: r.id, medium: r.suggestedMedium as string }))
+  if (id === null || !items.length) return
+  message.value = null
+  await run(async () => {
+    try {
+      await setMediumBulk(auth.http, id, items, locale.value)
+      message.value = { ok: true, text: t('co2.media.taken', { n: items.length }) }
+      unticked.value = new Set()
+      await fetchSite()
+    } catch (e) {
+      message.value = { ok: false, text: co2ErrorText(e, t) }
+    }
+  })
 }
 
 const statusText = (status: string) => t('co2.status.' + statusBadge(status).key)
@@ -280,6 +333,36 @@ function onSetupDone(result: SetupResult) {
           <p v-if="factors.some((f) => f.conflict)" class="muted">{{ t('co2.factors.conflictHint') }}</p>
         </section>
 
+        <!-- rows without a medium, with the suggestions from name or folder -->
+        <section v-if="withoutMedium.length" class="co2-media" aria-labelledby="co2-media-title">
+          <h2 id="co2-media-title">{{ t('co2.media.title') }}</h2>
+          <p class="muted">{{ t('co2.media.hint') }}</p>
+          <p class="co2-media-summary">{{ t('co2.media.summary', { without: withoutMedium.length, suggested: withoutMedium.filter((r) => r.suggestedMedium).length }) }}</p>
+          <template v-if="proposals.length">
+            <ul class="co2-media-list">
+              <li v-for="r in proposals" :key="r.id" class="co2-media-item" :data-id="r.id">
+                <label>
+                  <input
+                    type="checkbox"
+                    class="co2-media-take"
+                    :checked="!unticked.has(r.id)"
+                    :disabled="busy"
+                    :aria-label="t('co2.media.takeOf', { name: r.name })"
+                    @change="toggleTake(r, ($event.target as HTMLInputElement).checked)"
+                  />
+                  <span>{{ r.name }}</span>
+                  <span v-if="r.path" class="muted co2-path-inline">{{ r.path }}</span>
+                  <span aria-hidden="true">→</span>
+                  <strong>{{ mediumLabel(r.suggestedMedium, t) }}</strong>
+                </label>
+              </li>
+            </ul>
+            <button type="button" class="edit-btn co2-media-apply" :disabled="busy || !takeRows.length" @click="takeMedia">
+              {{ t('co2.media.take', { n: takeRows.length }) }}
+            </button>
+          </template>
+        </section>
+
         <!-- consumption rows -->
         <section class="co2-rows" aria-labelledby="co2-rows-title">
           <div class="mod-head">
@@ -319,7 +402,21 @@ function onSetupDone(result: SetupResult) {
                     <RouterLink :to="{ name: 'adminObjects', params: { id: r.id } }">{{ r.name }}</RouterLink>
                     <span v-if="r.path" class="muted co2-path">{{ r.path }}</span>
                   </th>
-                  <td>{{ mediumLabel(r.medium, t) }}</td>
+                  <td>
+                    <select
+                      v-if="r.canWrite"
+                      class="co2-medium"
+                      :value="r.medium ?? ''"
+                      :disabled="pendingRow[r.id] || busy"
+                      :aria-label="t('co2.rows.mediumOf', { name: r.name })"
+                      @change="changeMedium(r, $event.target as HTMLSelectElement)"
+                    >
+                      <option v-if="!r.medium" value="" disabled>{{ t('co2.rows.mediumChoose') }}</option>
+                      <option v-for="m in media" :key="m.value" :value="m.value">{{ m.label }}</option>
+                    </select>
+                    <template v-else>{{ mediumLabel(r.medium, t) }}</template>
+                    <span v-if="r.suggestedMedium" class="muted co2-suggested">{{ t('co2.rows.suggested', { medium: mediumLabel(r.suggestedMedium, t) }) }}</span>
+                  </td>
                   <td>{{ r.unit ?? '–' }}</td>
                   <td>
                     <label class="co2-switch">
@@ -397,6 +494,41 @@ function onSetupDone(result: SetupResult) {
   border: 1px solid var(--line, #d9dee6);
   border-radius: 4px;
   padding: 0.75rem 1rem;
+}
+.co2-media {
+  border: 1px solid var(--line, #d9dee6);
+  border-radius: 4px;
+  padding: 0.75rem 1rem;
+}
+.co2-media-list {
+  list-style: none;
+  margin: 0.5rem 0 0.75rem;
+  padding: 0;
+  max-height: 18rem;
+  overflow-y: auto;
+}
+.co2-media-item label {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0.4rem;
+  padding: 0.15rem 0;
+}
+.co2-path-inline {
+  font-size: 0.85em;
+}
+.co2-medium {
+  font: inherit;
+  font-size: 0.95rem;
+  padding: 0.3rem 0.4rem;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: var(--surface);
+  color: var(--ink);
+}
+.co2-suggested {
+  display: block;
+  font-size: 0.85em;
 }
 .co2-message-lines {
   margin: 0.25rem 0 0;

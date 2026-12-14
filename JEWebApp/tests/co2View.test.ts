@@ -160,6 +160,62 @@ describe('page "CO₂-Faktoren"', () => {
     expect(sw2.element.checked).toBe(false)
   })
 
+  it('changes the medium of a row in its select', async () => {
+    const get = getMock({ '/web/co2/sites': sitesAnswer, '/web/co2/sites/1': SITE })
+    const put = vi.fn(async () => ({}))
+    const { wrapper } = await mountView(AdminCo2View, '/admin/co2', { get, put })
+    const rows = wrapper.findAll('tr.co2-row')
+    expect(rows[3].find('select.co2-medium').exists()).toBe(false)
+    expect(rows[3].text()).toContain('Strom')
+    const select = rows[0].find<HTMLSelectElement>('select.co2-medium')
+    expect(select.element.value).toBe('GAS')
+    await typeInto(select.element, 'HEAT', 'change')
+    expect(put).toHaveBeenCalledWith('/web/rows/20/medium', { medium: 'HEAT' })
+    expect(wrapper.find('.co2-message').text()).toContain('„Gas - Werkstatt“: Medium Wärme gespeichert.')
+    expect(get.mock.calls.filter((c) => c[0] === '/web/co2/sites/1')).toHaveLength(2)
+
+    put.mockRejectedValueOnce(new HttpError(403, JSON.stringify({ messages: ['Keine Schreibberechtigung auf „Gas - Werkstatt“.'] })))
+    const again = wrapper.findAll('tr.co2-row')[0].find<HTMLSelectElement>('select.co2-medium')
+    await typeInto(again.element, 'STEAM', 'change')
+    expect(wrapper.find('.co2-message').text()).toBe('Dafür fehlt Ihnen die Berechtigung.')
+    expect(again.element.value).toBe('GAS')
+  })
+
+  it('lists rows without a medium and takes the ticked suggestions over', async () => {
+    const without = {
+      ...SITE,
+      planSuggestions: [],
+      rows: [
+        ...SITE.rows,
+        { id: 40, dataId: 41, name: 'Stromzähler Lager', path: null, medium: null, suggestedMedium: 'ELECTRICITY', unit: 'kWh', countsToTotal: false, factorReason: 'NO_MEDIUM', status: 'NO_MEDIUM' },
+        { id: 42, dataId: 43, name: 'Halle 3', path: ['Musterwerk', 'Gas'], medium: null, suggestedMedium: 'GAS', unit: 'kWh', countsToTotal: false, factorReason: 'NO_MEDIUM', status: 'NO_MEDIUM' },
+        { id: 44, dataId: 45, name: 'Außentemperatur', path: null, medium: null, suggestedMedium: null, unit: '°C', countsToTotal: false, factorReason: 'NO_MEDIUM', status: 'NO_MEDIUM' },
+        { id: 46, dataId: 47, name: 'Wasser Kantine', path: null, medium: null, suggestedMedium: 'WATER', unit: 'm³', countsToTotal: false, factorReason: 'NO_MEDIUM', status: 'NO_MEDIUM', canWrite: false },
+      ],
+    }
+    const get = getMock({ '/web/co2/sites': sitesAnswer, '/web/co2/sites/1': without })
+    const put = vi.fn(async () => ({ changed: 1 }))
+    const { wrapper } = await mountView(AdminCo2View, '/admin/co2', { get, put })
+    const section = wrapper.find('.co2-media')
+    expect(section.find('.co2-media-summary').text()).toBe('4 Zeilen ohne Medium, für 3 gibt es einen Vorschlag.')
+    const items = section.findAll('.co2-media-item')
+    expect(items).toHaveLength(2)
+    expect(items[0].text()).toContain('Stromzähler Lager')
+    expect(items[0].find('strong').text()).toBe('Strom')
+    expect(items[1].text()).toContain('Musterwerk › Gas')
+    /* the row table shows the suggestion and an empty select */
+    const row = wrapper.findAll('tr.co2-row').find((r) => r.attributes('data-id') === '40')!
+    expect(row.find<HTMLSelectElement>('select.co2-medium').element.value).toBe('')
+    expect(row.find('.co2-suggested').text()).toBe('Vorschlag: Strom')
+
+    await items[1].find('input.co2-media-take').setValue(false)
+    expect(section.find('button.co2-media-apply').text()).toBe('Ausgewählte übernehmen (1)')
+    await section.find('button.co2-media-apply').trigger('click')
+    await flushPromises()
+    expect(put).toHaveBeenCalledWith('/web/co2/sites/1/medium', [{ rowId: 40, medium: 'ELECTRICITY' }])
+    expect(wrapper.find('.co2-message').text()).toBe('Medium für 1 Zeilen gespeichert.')
+  })
+
   it('creates CO₂ rows: preview, then run', async () => {
     const get = getMock({ '/web/co2/sites': sitesAnswer, '/web/co2/sites/1': SITE })
     const post = vi.fn(async (p: string) => {

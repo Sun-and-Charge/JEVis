@@ -53,6 +53,7 @@ public class ResourceWebCo2 {
     static final String LOG_FACTORS = "co2-factors";
     static final String LOG_SETUP = "co2-setup";
     static final String LOG_COUNTS = "co2-counts-to-total";
+    static final String LOG_MEDIUM = "co2-medium";
     static final String CREATE = "CREATE", UPDATE = "UPDATE", SKIP = "SKIP";
     static final String REASON_NO_RIGHT = "NO_RIGHT", REASON_NOT_FOUND = "NOT_FOUND";
 
@@ -120,6 +121,22 @@ public class ResourceWebCo2 {
     @Produces(MediaType.APPLICATION_JSON)
     public Response countsToTotalBulk(@Context HttpHeaders headers, @PathParam("id") long id, @QueryParam("lang") String lang, String body) {
         return ResourceWebObjects.run(headers, lang, "set counts to total below " + id, (ctx, ds) -> countsToTotalBulk(ctx, id, body));
+    }
+
+    @PUT
+    @Path("rows/{id}/medium")
+    @Consumes(MediaType.APPLICATION_JSON)
+    @Produces(MediaType.APPLICATION_JSON)
+    public Response medium(@Context HttpHeaders headers, @PathParam("id") long id, @QueryParam("lang") String lang, String body) {
+        return ResourceWebObjects.run(headers, lang, "set the medium of " + id, (ctx, ds) -> medium(ctx, id, body));
+    }
+
+    @PUT
+    @Path("co2/sites/{id}/medium")
+    @Consumes(MediaType.APPLICATION_JSON)
+    @Produces(MediaType.APPLICATION_JSON)
+    public Response mediumBulk(@Context HttpHeaders headers, @PathParam("id") long id, @QueryParam("lang") String lang, String body) {
+        return ResourceWebObjects.run(headers, lang, "set the medium of rows below " + id, (ctx, ds) -> mediumBulk(ctx, id, body));
     }
 
     // ---------------------------------------------------------------- reading
@@ -202,8 +219,13 @@ public class ResourceWebCo2 {
         json.put("id", row.clean.getId());
         json.put("dataId", row.data != null ? row.data.getId() : null);
         json.put("name", row.name);
-        json.put("path", WebDataSettings.pathNames(ctx, row.clean.getId()));
+        List<String> path = WebDataSettings.pathNames(ctx, row.clean.getId());
+        json.put("path", path);
         json.put("medium", row.medium != null ? row.medium.name() : null);
+        if (row.medium == null) {
+            DataMedium suggested = suggestedMedium(row.name, path);
+            json.put("suggestedMedium", suggested != null ? suggested.name() : null);
+        }
         json.put("unit", row.unit);
         json.put("kwhFactor", row.kwhFactor);
         json.put("countsToTotal", row.counts);
@@ -215,6 +237,13 @@ public class ResourceWebCo2 {
         json.put("nested", row.nested);
         json.put("canWrite", ctx.env.canWrite(row.data != null ? row.data : row.clean));
         return json;
+    }
+
+    /** the medium by the row name, else by the nearest folder of its path that names one */
+    static DataMedium suggestedMedium(String name, List<String> path) {
+        DataMedium medium = EmissionFactors.rowMedium(name);
+        for (int i = path.size() - 1; medium == null && i >= 0; i--) medium = EmissionFactors.rowMedium(path.get(i));
+        return medium;
     }
 
     /** media of the site's action plans with their own factor whose data medium has no factor in the site table */
@@ -846,6 +875,71 @@ public class ResourceWebCo2 {
         }
         Map<String, Object> result = new LinkedHashMap<>();
         result.put("changed", changed);
+        return WebEdit.Reply.ok(result);
+    }
+
+    /** @return the {@link DataMedium} of exactly its name, else null */
+    private static DataMedium exactMedium(JsonNode value) {
+        DataMedium medium = value != null && value.isTextual() ? DataMedium.parse(value.asText()) : null;
+        return medium != null && value.asText().equals(medium.name()) ? medium : null;
+    }
+
+    /** {@code PUT rows/{id}/medium} {@code {medium}} → {@code {id, dataId, medium}} */
+    static WebEdit.Reply medium(WebObjects.Ctx ctx, long id, String body) throws Exception {
+        WebObjects.requireInteractive(ctx.env);
+        JsonNode json;
+        try {
+            json = WebEdit.body(body);
+        } catch (WebEdit.Stop stop) {
+            throw WebCo2.stop(400, String.valueOf(stop.reply.body));
+        }
+        DataMedium medium = exactMedium(json.get("medium"));
+        if (medium == null) throw WebCo2.stop(400, "medium must be one of " + Arrays.toString(DataMedium.values()));
+        JsonObject row = requireRow(ctx, id);
+        List<JsonObject> targets = resolvedTargets(ctx, row, WebCo2.ATTRIBUTE_MEDIUM);
+        DateTime now = DateTime.now(ctx.zone);
+        for (JsonObject target : targets) WebCo2.write(ctx, target, WebCo2.ATTRIBUTE_MEDIUM, now, medium.name(), LOG_MEDIUM);
+        Map<String, Object> result = new LinkedHashMap<>();
+        result.put("id", row.getId());
+        result.put("dataId", targets.get(0).getId());
+        result.put("medium", medium.name());
+        return WebEdit.Reply.ok(result);
+    }
+
+    /** {@code PUT co2/sites/{id}/medium} {@code [{rowId, medium}]} → {@code {changed}}; all checked first */
+    static WebEdit.Reply mediumBulk(WebObjects.Ctx ctx, long id, String body) throws Exception {
+        WebObjects.requireInteractive(ctx.env);
+        JsonObject site = WebCo2.requireSite(ctx.env, id);
+        JsonNode list = array(body);
+        List<String> messages = new ArrayList<>();
+        List<JsonObject> rows = new ArrayList<>();
+        List<DataMedium> media = new ArrayList<>();
+        int index = 0;
+        for (JsonNode entry : list) {
+            index++;
+            Long rowId = entry != null && entry.isObject() ? WebObjects.id(entry.get("rowId")) : null;
+            DataMedium medium = entry != null && entry.isObject() ? exactMedium(entry.get("medium")) : null;
+            if (rowId == null || medium == null) {
+                messages.add("Entry " + index + ": rowId and medium (one of " + Arrays.toString(DataMedium.values()) + ") required");
+                continue;
+            }
+            JsonObject row = WebObjects.readable(ctx.env, rowId);
+            if (row == null || !WebDataSettings.isDataRow(ctx, row.getJevisClass()) || !WebObjects.atOrBelow(ctx.env, rowId, site.getId())) {
+                messages.add("Entry " + index + ": row " + rowId + " not found below the site");
+                continue;
+            }
+            rows.add(row);
+            media.add(medium);
+        }
+        if (!messages.isEmpty()) throw new WebEdit.Stop(WebCo2.reply(400, messages));
+        List<List<JsonObject>> targets = new ArrayList<>();
+        for (JsonObject row : rows) targets.add(resolvedTargets(ctx, row, WebCo2.ATTRIBUTE_MEDIUM));
+        DateTime now = DateTime.now(ctx.zone);
+        for (int i = 0; i < rows.size(); i++) {
+            for (JsonObject target : targets.get(i)) WebCo2.write(ctx, target, WebCo2.ATTRIBUTE_MEDIUM, now, media.get(i).name(), LOG_MEDIUM);
+        }
+        Map<String, Object> result = new LinkedHashMap<>();
+        result.put("changed", rows.size());
         return WebEdit.Reply.ok(result);
     }
 }

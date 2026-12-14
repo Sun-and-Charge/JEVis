@@ -51,6 +51,8 @@ export interface Co2Row {
   name: string
   path: string | null
   medium: string | null
+  /** without a medium: the one its name or folder suggests (only a suggestion) */
+  suggestedMedium: string | null
   unit: string | null
   kwhFactor: number | null
   countsToTotal: boolean
@@ -61,7 +63,7 @@ export interface Co2Row {
   status: RowStatus | string
   /** counts to the total, and a parent or child row of the same medium counts too (warning only) */
   nested: boolean
-  /** write right on the row's Data object ("Zählt zur Summe") */
+  /** write right on the row's Data object ("Zählt zur Summe", medium) */
   canWrite: boolean
 }
 
@@ -228,6 +230,7 @@ function rowOf(raw: unknown): Co2Row | null {
     name: str(r.name) ?? String(r.id),
     path: path || null,
     medium: str(r.medium),
+    suggestedMedium: str(r.medium) ? null : str(r.suggestedMedium),
     unit: str(r.unit),
     kwhFactor: num(r.kwhFactor),
     countsToTotal: r.countsToTotal === true,
@@ -375,6 +378,16 @@ export function setCountsToTotal(http: Pick<HttpClient, 'put'>, rowId: number, v
 /** "Zählt zur Summe" of several rows of a site. */
 export function setCountsToTotalBulk(http: Pick<HttpClient, 'put'>, siteId: number, items: { rowId: number; value: boolean }[], lang: string): Promise<unknown> {
   return http.put<unknown>(`/web/co2/sites/${siteId}/counts-to-total?${q(lang)}`, items)
+}
+
+/** The medium of one row (written on its Data object); a `DataMedium` name. */
+export function setMedium(http: Pick<HttpClient, 'put'>, rowId: number, medium: string, lang: string): Promise<unknown> {
+  return http.put<unknown>(`/web/rows/${rowId}/medium?${q(lang)}`, { medium })
+}
+
+/** The medium of several rows of a site, all or nothing. */
+export function setMediumBulk(http: Pick<HttpClient, 'put'>, siteId: number, items: { rowId: number; medium: string }[], lang: string): Promise<unknown> {
+  return http.put<unknown>(`/web/co2/sites/${siteId}/medium?${q(lang)}`, items)
 }
 
 export async function loadTargets(http: Pick<HttpClient, 'get'>, rowId: number, lang: string): Promise<RowTargets> {
