@@ -74,7 +74,11 @@ public class ResourceWebCo2Test {
             cls(env, c, false);
         }
         cls(env, "Data", false, rowTypes("Data"));
-        cls(env, "Clean Data", false, rowTypes("Clean Data"));
+        List<JsonType> cleanTypes = new ArrayList<>(Arrays.asList(rowTypes("Clean Data")));
+        cleanTypes.add(type("Clean Data", "Enabled", PrimitiveType.BOOLEAN, "Check Box", 3));
+        cleanTypes.add(type("Clean Data", "Conversion to Differential", PrimitiveType.BOOLEAN, "Check Box", 6));
+        cleanTypes.add(type("Clean Data", "Period Alignment", PrimitiveType.BOOLEAN, "Check Box", 8));
+        cls(env, "Clean Data", false, cleanTypes.toArray(new JsonType[0]));
         cls(env, "Emission Factor", false,
                 type("Emission Factor", "Value", PrimitiveType.DOUBLE, "Number with Unit", 0),
                 type("Emission Factor", "Medium", PrimitiveType.STRING, "Dynamic Enum", 2),
@@ -409,6 +413,9 @@ public class ResourceWebCo2Test {
         assertEquals("kg", env.settings.get(clean.getId() + ":Value").getDisplayUnit().getLabel());
         assertEquals("PT15M", env.latest(clean.getId(), "Period"));
         assertEquals("true", env.latest(clean.getId(), "Value is a Quantity"));
+        assertEquals("processed by JEDataProcessor", "true", env.latest(clean.getId(), "Enabled"));
+        assertEquals("false", env.latest(clean.getId(), "Conversion to Differential"));
+        assertEquals("true", env.latest(clean.getId(), "Period Alignment"));
         assertEquals("GAS", env.latest(data.getId(), "Medium"));
         assertEquals("true", env.latest(data.getId(), "Counts to Total"));
 

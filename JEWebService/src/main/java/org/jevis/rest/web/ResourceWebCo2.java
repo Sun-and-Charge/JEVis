@@ -666,7 +666,12 @@ public class ResourceWebCo2 {
             org.jevis.commons.ws.json.JsonUnit kg = WebCo2.unitOf(WebCo2.CO2_UNIT);
             WebObjects.rates(ctx, data, period, kg);
             WebObjects.rates(ctx, clean, period, kg);
-            WebCo2.write(ctx, clean, WebCo2.ATTRIBUTE_QUANTITY, new DateTime(1990, 1, 1, 0, 0, ctx.zone), "true", LOG_SETUP);
+            DateTime settingsStart = new DateTime(1990, 1, 1, 0, 0, ctx.zone);
+            WebCo2.write(ctx, clean, WebCo2.ATTRIBUTE_QUANTITY, settingsStart, "true", LOG_SETUP);
+            /* processed by JEDataProcessor only when enabled; the CO₂ values are already consumption per period */
+            WebCo2.write(ctx, clean, WebCo2.ATTRIBUTE_ENABLED, settingsStart, "true", LOG_SETUP);
+            WebCo2.write(ctx, clean, "Conversion to Differential", settingsStart, "false", LOG_SETUP);
+            WebCo2.write(ctx, clean, "Period Alignment", settingsStart, "true", LOG_SETUP);
             if (row.medium != null) WebCo2.write(ctx, data, WebCo2.ATTRIBUTE_MEDIUM, now, row.medium.name(), LOG_SETUP);
             WebCo2.write(ctx, data, WebCo2.ATTRIBUTE_COUNTS, now, String.valueOf(row.counts), LOG_SETUP);
 
