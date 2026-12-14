@@ -70,6 +70,12 @@ final class WebObjectsSql implements WebObjects.Env {
     public org.joda.time.DateTimeZone siteZone(JsonObject object) {
         if (object == null) return null;
         try {
+            /* WorkDays looks for the site among the parents only: for the site itself read its own time zone */
+            if ("Building".equals(object.getJevisClass())) {
+                org.jevis.commons.ws.json.JsonAttribute zone = ds.getAttribute(object.getId(), "Timezone");
+                String id = zone != null && zone.getLatestValue() != null ? zone.getLatestValue().getValue() : null;
+                return id != null && !id.trim().isEmpty() ? org.joda.time.DateTimeZone.forID(id.trim()) : null;
+            }
             return new org.jevis.commons.datetime.WorkDays(ds, object).getDateTimeZone();
         } catch (Exception e) {
             return null;
