@@ -219,4 +219,25 @@ public class EmissionFactorsTest {
         assertNull(EmissionFactors.targetId("x"));
         assertNull(EmissionFactors.targetId(null));
     }
+    @Test
+    public void rowMediumFromNamesAndFolders() {
+        assertEquals(DataMedium.ELECTRICITY, EmissionFactors.rowMedium("Strom - Außenlager Süd"));
+        assertEquals(DataMedium.ELECTRICITY, EmissionFactors.rowMedium("Stromzähler Halle 2"));
+        assertEquals(DataMedium.ELECTRICITY, EmissionFactors.rowMedium("Elektroheizung"));
+        assertEquals(DataMedium.GAS, EmissionFactors.rowMedium("Gasverbrauch Kantine"));
+        assertEquals(DataMedium.HEAT, EmissionFactors.rowMedium("Fernwärmezähler"));
+        assertEquals(DataMedium.HEAT, EmissionFactors.rowMedium("Wärmemenge Verwaltung"));
+        assertEquals(DataMedium.OIL, EmissionFactors.rowMedium("Heizöltank"));
+        assertEquals(DataMedium.WATER, EmissionFactors.rowMedium("Wasserzähler"));
+        assertEquals(DataMedium.COMPRESSED_AIR, EmissionFactors.rowMedium("Druckluftnetz"));
+        assertEquals(DataMedium.COLD, EmissionFactors.rowMedium("Kältemaschine 1"));
+        /* not a medium */
+        assertNull(EmissionFactors.rowMedium("Gastronomie"));
+        assertNull(EmissionFactors.rowMedium("Ölfilter"));
+        assertNull(EmissionFactors.rowMedium("Wärmepumpe Halle"));
+        assertNull(EmissionFactors.rowMedium("Hauptstromzähler"));
+        assertNull(EmissionFactors.rowMedium("Außentemperatur"));
+        assertNull(EmissionFactors.rowMedium(""));
+        assertNull(EmissionFactors.rowMedium(null));
+    }
 }

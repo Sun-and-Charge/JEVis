@@ -4368,7 +4368,20 @@
       "changeOverride": "Change factor",
       "changeOverrideOf": "Change the factor of \"{name}\" in the object form",
       "co2Row": "CO₂ row",
-      "countsSaved": "\"{name}\": \"Counts to total\" saved."
+      "countsSaved": "\"{name}\": \"Counts to total\" saved.",
+      "mediumOf": "Medium of \"{name}\"",
+      "mediumChoose": "– choose –",
+      "mediumSaved": "\"{name}\": medium {medium} saved.",
+      "suggested": "Suggestion: {medium}"
+    },
+    "media": {
+      "title": "Rows without a medium",
+      "hint": "Without a medium a row finds no CO₂ factor and counts in no consumption total. Suggestions come from the name of the row or its folder; check them before you take them over.",
+      "summary": "{without} rows without a medium, {suggested} with a suggestion.",
+      "take": "Take over selected ({n})",
+      "takeOf": "Take over the suggestion for \"{name}\"",
+      "taken": "Medium saved for {n} rows.",
+      "noRight": "no write right"
     },
     "status": {
       "OK": "up to date",

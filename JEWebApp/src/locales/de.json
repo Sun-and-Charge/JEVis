@@ -4368,7 +4368,20 @@
       "changeOverride": "Faktor ändern",
       "changeOverrideOf": "Faktor von „{name}“ im Objektformular ändern",
       "co2Row": "CO₂-Zeile",
-      "countsSaved": "„{name}“: „Zählt zur Summe“ gespeichert."
+      "countsSaved": "„{name}“: „Zählt zur Summe“ gespeichert.",
+      "mediumOf": "Medium von „{name}“",
+      "mediumChoose": "– wählen –",
+      "mediumSaved": "„{name}“: Medium {medium} gespeichert.",
+      "suggested": "Vorschlag: {medium}"
+    },
+    "media": {
+      "title": "Zeilen ohne Medium",
+      "hint": "Ohne Medium findet eine Zeile keinen CO₂-Faktor und zählt in keiner Verbrauchssumme. Vorschläge kommen aus dem Namen der Zeile oder ihres Ordners; prüfen Sie sie, bevor Sie sie übernehmen.",
+      "summary": "{without} Zeilen ohne Medium, für {suggested} gibt es einen Vorschlag.",
+      "take": "Ausgewählte übernehmen ({n})",
+      "takeOf": "Vorschlag für „{name}“ übernehmen",
+      "taken": "Medium für {n} Zeilen gespeichert.",
+      "noRight": "kein Schreibrecht"
     },
     "status": {
       "OK": "aktuell",

@@ -386,6 +386,33 @@ public final class EmissionFactors {
         return null;
     }
 
+    /** word beginnings for row names ("Stromzähler", "Gasverbrauch"); longer ones first, no "öl" (Ölfilter) */
+    private static final String[][] ROW_PREFIXES = {
+            {"fernwarme", "HEAT"}, {"heizwarme", "HEAT"}, {"nahwarme", "HEAT"}, {"fernkalte", "COLD"},
+            {"druckluft", "COMPRESSED_AIR"}, {"heizol", "OIL"}, {"erdgas", "GAS"}, {"elektr", "ELECTRICITY"},
+            {"strom", "ELECTRICITY"}, {"wasser", "WATER"}, {"warme", "HEAT"}, {"kalte", "COLD"}, {"dampf", "STEAM"},
+            {"gas", "GAS"}};
+
+    /**
+     * A medium suggested by the name of a data row or folder: {@link #planMedium(String)}, else a word that starts with
+     * a medium ("Stromzähler Halle", "Gasverbrauch"; not "Gast…", "Wärmepumpe…"); compounds with the medium inside ("Hauptstromzähler",
+     * "Warmwasser") are not matched.
+     *
+     * @return the medium or null
+     */
+    public static DataMedium rowMedium(String name) {
+        DataMedium medium = planMedium(name);
+        if (medium != null || name == null) return medium;
+        for (String word : fold(name).split("[^a-z]+")) {
+            /* Gastronomie; a heat pump row is mostly its electricity */
+            if (word.startsWith("gast") || word.startsWith("warmepumpe")) continue;
+            for (String[] prefix : ROW_PREFIXES) {
+                if (word.startsWith(prefix[0])) return DataMedium.valueOf(prefix[1]);
+            }
+        }
+        return null;
+    }
+
     /** @return the stored {@code dataMedium} of a plan medium if valid, else the match by name */
     public static DataMedium planMedium(String dataMedium, String planMediumName) {
         DataMedium stored = DataMedium.parse(dataMedium);

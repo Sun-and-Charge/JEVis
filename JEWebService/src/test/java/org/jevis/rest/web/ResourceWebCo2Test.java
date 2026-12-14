@@ -568,4 +568,54 @@ public class ResourceWebCo2Test {
                 "[{\"rowId\": " + WATER_CLEAN + ", \"value\": false}, {\"rowId\": " + GAS_CLEAN + ", \"value\": false}]")).status);
         assertEquals(before, env.log.size());
     }
+    // ---------------------------------------------------------------- medium
+
+    @Test
+    public void suggestedMediumFromNameOrFolder() throws Exception {
+        env.add(95, "Strom", "Data Directory", DATA_DIR);
+        row(env, 96, 97, "Halle 3", 95L, null, "kWh", false);
+        row(env, 98, 99, "Gasverbrauch Kantine", DATA_DIR, null, "kWh", false);
+        for (long id = 95; id <= 99; id++) env.rights(id, true, true, true, true);
+        JsonNode site = json(ResourceWebCo2.site(ctx, ORG));
+        assertEquals("by the folder", "ELECTRICITY", rowOf(site, 97).get("suggestedMedium").asText());
+        assertEquals("by the name", "GAS", rowOf(site, 99).get("suggestedMedium").asText());
+        assertTrue("nothing to suggest", rowOf(site, NOMED_CLEAN).get("suggestedMedium").isNull());
+        assertFalse("rows with a medium have none", rowOf(site, GAS_CLEAN).has("suggestedMedium"));
+    }
+
+    @Test
+    public void medium() throws Exception {
+        WebEdit.Reply reply = ResourceWebCo2.medium(ctx, NOMED_CLEAN, "{\"medium\": \"GAS\"}");
+        assertEquals(200, reply.status);
+        assertEquals(NOMED, body(reply).get("dataId").asLong());
+        assertEquals("GAS", env.latest(NOMED, "Medium"));
+        assertNull("not on the clean row", env.latest(NOMED_CLEAN, "Medium"));
+        JsonNode row = rowOf(json(ResourceWebCo2.site(ctx, ORG)), NOMED_CLEAN);
+        assertEquals("GAS", row.get("medium").asText());
+        assertEquals("MISSING", row.get("status").asText());
+        assertTrue(env.log.stream().anyMatch(l -> l.startsWith("CREATE_SAMPLE " + NOMED + ":Medium") && l.endsWith("web:co2-medium")));
+
+        assertEquals("enum names only", 400, call(store -> ResourceWebCo2.medium(ctx, NOMED_CLEAN, "{\"medium\": \"Gas\"}")).status);
+        assertEquals(400, call(store -> ResourceWebCo2.medium(ctx, NOMED_CLEAN, "{}")).status);
+        assertEquals(404, call(store -> ResourceWebCo2.medium(ctx, DATA_DIR, "{\"medium\": \"GAS\"}")).status);
+        env.writable.remove(NOMED);
+        assertEquals(403, call(store -> ResourceWebCo2.medium(ctx, NOMED_CLEAN, "{\"medium\": \"HEAT\"}")).status);
+    }
+
+    @Test
+    public void mediumBulk() throws Exception {
+        WebEdit.Reply reply = ResourceWebCo2.mediumBulk(ctx, ORG,
+                "[{\"rowId\": " + NOMED_CLEAN + ", \"medium\": \"HEAT\"}, {\"rowId\": " + BY_METER + ", \"medium\": \"ELECTRICITY\"}]");
+        assertEquals(2, body(reply).get("changed").asInt());
+        assertEquals("HEAT", env.latest(NOMED, "Medium"));
+        assertEquals("ELECTRICITY", env.latest(BY_METER, "Medium"));
+        reply = call(store -> ResourceWebCo2.mediumBulk(ctx, BUILDING, "[{\"rowId\": " + NOMED_CLEAN + ", \"medium\": \"GAS\"}, {\"rowId\": " + GAS + ", \"medium\": \"steam\"}]"));
+        assertEquals("not below the building, bad medium", 400, reply.status);
+        assertEquals(2, body(reply).get("messages").size());
+        env.writable.remove(GAS);
+        int before = env.log.size();
+        assertEquals("all or nothing", 403, call(store -> ResourceWebCo2.mediumBulk(ctx, ORG,
+                "[{\"rowId\": " + NOMED_CLEAN + ", \"medium\": \"GAS\"}, {\"rowId\": " + GAS_CLEAN + ", \"medium\": \"GAS\"}]")).status);
+        assertEquals(before, env.log.size());
+    }
 }
