@@ -27,9 +27,9 @@ import java.util.ArrayList;
 import java.util.List;
 
 /**
- * A medium of an action plan (attribute "Custom Medium" of the plan): id, name and CO₂ factor (kg/kWh), stored as
- * JSON list. Old plans store a {@code ;} separated list of names (starting with {@code ;}); for those the name is the
- * id and the CO₂ factor is 0.4, like the Control Center.
+ * A medium of an action plan (attribute "Custom Medium" of the plan): id, name, CO₂ factor (kg/kWh) and optional
+ * data medium (R17), stored as JSON list. Old plans store a {@code ;} separated list of names (starting with
+ * {@code ;}); for those the name is the id and the CO₂ factor is 0.4, like the Control Center.
  */
 @JsonIgnoreProperties(ignoreUnknown = true)
 public class Medium {
@@ -46,6 +46,11 @@ public class Medium {
     private String name = "";
     @JsonProperty("co2")
     private Double co2 = DEFAULT_CO2;
+    /**
+     * R17 (docs/CO2-TARGETS.md 4): the {@code DataMedium} name the medium stands for, null = matched by name
+     */
+    @JsonProperty("dataMedium")
+    private String dataMedium;
 
     public Medium() {
     }
@@ -108,5 +113,12 @@ public class Medium {
      */
     public Double getCo2() {
         return IsoJson.finite(co2);
+    }
+
+    /**
+     * @return the stored {@code DataMedium} name, null if none
+     */
+    public String getDataMedium() {
+        return dataMedium == null || dataMedium.trim().isEmpty() ? null : dataMedium.trim();
     }
 }

@@ -1,0 +1,46 @@
+{
+  "jevisclass": "Emission Factor",
+  "names": {
+    "de": "CO₂-Faktor",
+    "en": "Emission Factor"
+  },
+  "descriptions": {
+    "de": "CO₂-Faktor eines Mediums für einen Standort in g/kWh; jeder Wert gilt ab seinem Zeitstempel bis zum nächsten. Die Faktoren unter einem Standort (Organisation oder Gebäude) bilden seine Faktortabelle.",
+    "en": "CO₂ factor of a medium for a site in g/kWh; each value is valid from its time stamp until the next one. The factors below a site (organisation or building) form its factor table."
+  },
+  "types": [
+    {
+      "type": "Value",
+      "descriptions": {
+        "de": "CO₂-Faktor in g/kWh, gültig ab dem Zeitstempel",
+        "en": "CO₂ factor in g/kWh, valid from the time stamp"
+      },
+      "names": {
+        "de": "Faktor",
+        "en": "Factor"
+      }
+    },
+    {
+      "type": "Medium",
+      "descriptions": {
+        "de": "Medium, für das der Faktor gilt (Pflichtangabe)",
+        "en": "Medium the factor applies to (required)"
+      },
+      "names": {
+        "de": "Medium",
+        "en": "Medium"
+      }
+    },
+    {
+      "type": "Source",
+      "descriptions": {
+        "de": "Herkunft des Faktors, z. B. \"UBA Strommix 2025\" oder \"Lieferantenangabe\"",
+        "en": "Where the factor comes from, e.g. \"UBA electricity mix 2025\" or \"supplier statement\""
+      },
+      "names": {
+        "de": "Quelle",
+        "en": "Source"
+      }
+    }
+  ]
+}

@@ -58,6 +58,13 @@ public class WebObjectsTest {
         final Map<String, JsonAttribute> settings = new HashMap<>();
         final Map<String, byte[]> files = new HashMap<>();
         final List<String> log = new ArrayList<>();
+        /** time zone of every site, null = unknown (server zone) */
+        org.joda.time.DateTimeZone siteZone;
+
+        @Override
+        public org.joda.time.DateTimeZone siteZone(JsonObject object) {
+            return siteZone;
+        }
         final List<String> moves = new ArrayList<>();
         final Map<Long, List<Long>> deletedParents = new HashMap<>();
         final List<Long> deletedForever = new ArrayList<>();

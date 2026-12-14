@@ -708,6 +708,9 @@ public interface JC {
         String a_Period = "Period";
         String a_Medium = "Medium";
         String a_DecimalPlaces = "Decimal Places";
+        String a_EmissionFactor = "Emission Factor";
+        String a_CountsToTotal = "Counts to Total";
+        String a_Targets = "Targets";
 
         interface CleanData {
             String name = "Clean Data";
@@ -738,6 +741,12 @@ public interface JC {
 
             String a_Value = "Value";
             String a_Period = "Period";
+
+            interface EmissionFactor {
+                String name = "Emission Factor";
+
+                String a_Source = "Source";
+            }
         }
 
         interface EnergyInvoiceData {

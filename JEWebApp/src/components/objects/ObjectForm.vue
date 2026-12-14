@@ -13,7 +13,10 @@ import AttributeHistory from './AttributeHistory.vue'
 import AttributeSettingsDialog from './AttributeSettingsDialog.vue'
 import BulkDialog from './BulkDialog.vue'
 import ObjectPickerDialog from './ObjectPickerDialog.vue'
+import PlanMediaEditor from './PlanMediaEditor.vue'
 import RecalcDialog from './RecalcDialog.vue'
+import TargetsEditor from './TargetsEditor.vue'
+import { parsePlanMedia } from '../../co2/planMedia'
 
 /*
  * Generic attribute form of one object (E10.2, GET /web/admin/objects/{id}): all attributes in the order of the class,
@@ -23,6 +26,8 @@ import RecalcDialog from './RecalcDialog.vue'
  * E10.3: Clean Data in sections (Allgemein, Grenzwerte, Delta-Prüfung, Lückenfüllung, Alarm, Weitere Eigenschaften),
  * the output of a calculation, the "Stand" of data rows, and "Neu berechnen …" / "Massenänderung …" in the head.
  * E10.4: "Quelle: <channel> (<data source>)" of Data / String Data rows and "CSV importieren …" for Data rows.
+ * R17: "Targets" of Data / Clean Data rows in an own editor (saved on its own), "Custom Medium" of action plans as a
+ * table with "Datenmedium" and the CO₂ factor (a factor of the site table read-only).
  */
 
 const props = defineProps<{ objectId: number }>()
@@ -88,6 +93,14 @@ const canLinkObjects = hasRoute('adminObjects')
 const calculatedBy = computed(() => (Array.isArray(detail.value?.calculatedBy) ? detail.value!.calculatedBy! : []))
 const usedIn = computed(() => (Array.isArray(detail.value?.usedIn) ? detail.value!.usedIn! : []))
 const canImport = computed(() => hasRoute('adminImport') && className.value === 'Data' && canWrite.value && !linkGone.value && !linkMissing.value)
+
+/* ---------- R17: targets and action plan media ---------- */
+const TARGET_CLASSES = ['Data', CLEAN_DATA_CLASS]
+const PLAN_CLASS = 'Action Plan v2'
+const rawMedia = ref(false)
+const isTargets = (f: Field) => f.name === 'Targets' && TARGET_CLASSES.includes(className.value ?? '') && !linkGone.value && !linkMissing.value
+const isPlanMedia = (f: Field) =>
+  f.name === 'Custom Medium' && className.value === PLAN_CLASS && !rawMedia.value && typeof drafts.value[f.name] === 'string' && parsePlanMedia(drafts.value[f.name] as string) !== null
 
 function onRecalcFromBulk() {
   bulkOpen.value = false
@@ -330,22 +343,34 @@ defineExpose({ dirty, reload: () => load(new Set(dirtyNames.value)), reset })
             <p v-if="outputInfo" class="alert alert-ok edit-result" role="status">{{ outputInfo }}</p>
             <p v-if="outputError" class="alert alert-error" role="alert">{{ outputError }}</p>
           </template>
-          <AttributeField
-            v-for="f in s.fields"
-            :key="f.name"
-            :field="f"
-            :object-id="objectId"
-            :draft="drafts[f.name]"
-            :valid-from="validFrom[f.name] ?? ''"
-            :disabled="!canWrite || busy"
-            :dirty="dirtyNames.includes(f.name)"
-            :error="errors[f.name]"
-            :value-unit="valueUnit"
-            @update:draft="setDraft(f.name, $event)"
-            @update:valid-from="setValidFrom(f.name, $event)"
-            @history="history = f"
-            @settings="settings = f"
-          />
+          <template v-for="f in s.fields" :key="f.name">
+            <TargetsEditor v-if="isTargets(f)" :row-id="ownerId" :row-name="nodeName(detail.object)" :can-write="canWrite && f.readOnly !== true" @saved="onHistoryChanged" />
+            <template v-else-if="isPlanMedia(f)">
+              <PlanMediaEditor
+                :plan-id="ownerId"
+                :draft="drafts[f.name] as string"
+                :disabled="!canWrite || busy || f.readOnly === true"
+                @update:draft="setDraft(f.name, $event)"
+                @raw="rawMedia = true"
+              />
+              <p v-if="errors[f.name]" class="alert alert-error" role="alert">{{ errors[f.name] }}</p>
+            </template>
+            <AttributeField
+              v-else
+              :field="f"
+              :object-id="objectId"
+              :draft="drafts[f.name]"
+              :valid-from="validFrom[f.name] ?? ''"
+              :disabled="!canWrite || busy"
+              :dirty="dirtyNames.includes(f.name)"
+              :error="errors[f.name]"
+              :value-unit="valueUnit"
+              @update:draft="setDraft(f.name, $event)"
+              @update:valid-from="setValidFrom(f.name, $event)"
+              @history="history = f"
+              @settings="settings = f"
+            />
+          </template>
           <p v-if="s.key === 'alarm'" class="obj-inline obj-alarm-link">
             <button type="button" class="edit-btn is-small" data-action="alarm" @click="alarmOpen = true">{{ t('objects.clean.alarmSettings') }}</button>
             <span class="edit-hint">{{ t('objects.clean.alarmHint') }}</span>

@@ -111,11 +111,17 @@ public class ResourceWebIso {
             DateTimeZone zone = DateTimeZone.getDefault();
             List<Map<String, Object>> plans = new ArrayList<>();
             String language = ResourceWebEditIso.statusLanguage(lang, httpHeaders);
+            /* R17: the CO₂ factors of the media from the site tables (read once, only if there are plans) */
+            WebCo2.Model co2Model = null;
+            long now = System.currentTimeMillis();
             for (JsonObject plan : plans(lookup, ActionItem.PLAN_CLASS_NAME)) {
+                if (co2Model == null) co2Model = new WebCo2.Model(new WebObjects.Ctx(new WebObjectsSql(ds, false), language));
+                WebCo2.Model model = co2Model;
                 plans.add(ResourceWebEditIso.addDefaultStatuses(language, ResourceWebEditIso.addEditInfo(ResourceWebEditIso.Kind.ACTIONS,
                         actionPlanJson(plan, name -> source.text(plan.getId(), name),
                                 itemsOf(plan, ActionItem.CLASS_NAME, lookup), source::data, source::unit,
-                                source::attachmentCount, lookup, today, zone),
+                                source::attachmentCount, lookup, today, zone,
+                                medium -> WebCo2.planMedium(model, plan.getId(), medium, now)),
                         plan, lookup, rights, source::latestData)));
             }
             Map<String, Object> result = new LinkedHashMap<>();
@@ -345,6 +351,19 @@ public class ResourceWebIso {
                                               List<JsonObject> items, Function<Long, String> dataOf,
                                               Function<Long, String> unitOf, ToIntFunction<Long> attachmentCount,
                                               ResourceWebModules.Lookup lookup, LocalDate today, DateTimeZone zone) {
+        return actionPlanJson(plan, planAttribute, items, dataOf, unitOf, attachmentCount, lookup, today, zone,
+                medium -> WebCo2.planMedium(null, plan.getId(), medium, 0L));
+    }
+
+    /**
+     * @param co2Of R17: the CO₂ keys of a medium ({@code co2} effective, {@code co2Source}, {@code dataMedium},
+     *              {@code ownCo2}; {@link WebCo2#planMedium})
+     */
+    static Map<String, Object> actionPlanJson(JsonObject plan, Function<String, String> planAttribute,
+                                              List<JsonObject> items, Function<Long, String> dataOf,
+                                              Function<Long, String> unitOf, ToIntFunction<Long> attachmentCount,
+                                              ResourceWebModules.Lookup lookup, LocalDate today, DateTimeZone zone,
+                                              Function<Medium, Map<String, Object>> co2Of) {
         String prefix = text(planAttribute.apply(ActionItem.PLAN_ATTRIBUTE_PREFIX));
         List<Medium> media = Medium.parseList(planAttribute.apply(ActionItem.PLAN_ATTRIBUTE_MEDIUM));
         List<String> statuses = IsoJson.splitList(planAttribute.apply(ActionItem.PLAN_ATTRIBUTE_STATUS));
@@ -374,6 +393,7 @@ public class ResourceWebIso {
             m.put("id", medium.getId());
             m.put("name", medium.getName());
             m.put("co2", medium.getCo2());
+            m.putAll(co2Of.apply(medium));
             mediaJson.add(m);
         }
 

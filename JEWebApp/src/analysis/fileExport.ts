@@ -120,6 +120,37 @@ export function buildXlsx(rows: Pick<RowView, 'name' | 'unit' | 'samples'>[], ti
     '<worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main">' +
     '<sheetViews><sheetView workbookViewId="0"><pane ySplit="1" topLeftCell="A2" activePane="bottomLeft" state="frozen"/></sheetView></sheetViews>' +
     `<cols>${widths}</cols><sheetData>${lines.join('')}</sheetData></worksheet>`
+  return xlsxPackage(sheet, sheetName)
+}
+
+/**
+ * XLSX with one sheet of plain cells (R17 comparison table): a bold header line, then the lines; numbers as numbers,
+ * text as text, null as empty cell. The first column is wider (labels).
+ */
+export function buildXlsxGrid(header: readonly string[], rows: readonly (readonly (string | number | null)[])[], sheetName: string): Uint8Array {
+  const lines: string[] = []
+  lines.push(`<row r="1">${header.map((h, c) => `<c r="${column(c)}1" t="inlineStr" s="1"><is><t>${xml(h)}</t></is></c>`).join('')}</row>`)
+  rows.forEach((cells, i) => {
+    const r = i + 2
+    const out: string[] = []
+    cells.forEach((v, c) => {
+      const ref = `${column(c)}${r}`
+      if (typeof v === 'number' && Number.isFinite(v)) out.push(`<c r="${ref}"><v>${v}</v></c>`)
+      else if (typeof v === 'string' && v) out.push(`<c r="${ref}" t="inlineStr"><is><t>${xml(v)}</t></is></c>`)
+    })
+    lines.push(`<row r="${r}">${out.join('')}</row>`)
+  })
+  const widths = header.map((h, c) => `<col min="${c + 1}" max="${c + 1}" width="${c === 0 ? 34 : Math.min(40, Math.max(12, h.length + 2))}" customWidth="1"/>`).join('')
+  const sheet =
+    '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>' +
+    '<worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main">' +
+    '<sheetViews><sheetView workbookViewId="0"><pane ySplit="1" topLeftCell="A2" activePane="bottomLeft" state="frozen"/></sheetView></sheetViews>' +
+    `<cols>${widths}</cols><sheetData>${lines.join('')}</sheetData></worksheet>`
+  return xlsxPackage(sheet, sheetName)
+}
+
+/** The ZIP package of a workbook with the one sheet (styles: 0 plain, 1 bold, 2 date and time). */
+function xlsxPackage(sheet: string, sheetName: string): Uint8Array {
   const name = xml(sheetName.replace(/[\\/?*[\]:]/g, ' ').slice(0, 31).trim() || 'Daten')
   const files: Record<string, string> = {
     '[Content_Types].xml':

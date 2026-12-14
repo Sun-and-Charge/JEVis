@@ -8,11 +8,22 @@ import type { NavItem } from './navigation'
  * by the Control Center (null if not set); they are shown with the date as written (see iso/filter.ts).
  */
 
-/** A medium of an action plan; co2 = t CO₂ per MWh (CO₂ in t = co2 · kWh / 1000). */
+/**
+ * R17: where the CO₂ factor of a plan medium comes from: the site's factor table (valid today, `factorId`, `validFrom`,
+ * `name`) or the plan's own value.
+ */
+export type Co2Source = { kind: 'TABLE'; factorId?: number | null; validFrom?: string | null; name?: string | null; source?: string | null } | { kind: 'PLAN' }
+
+/**
+ * A medium of an action plan; co2 = t CO₂ per MWh (CO₂ in t = co2 · kWh / 1000). R17: `co2` is the effective factor
+ * (site table or the plan's own), `dataMedium` the stored DataMedium name (missing: matched by name).
+ */
 export interface Medium {
   id: string
   name: string
   co2: number | null
+  dataMedium?: string | null
+  co2Source?: Co2Source | null
 }
 
 export interface NpvYearRow {

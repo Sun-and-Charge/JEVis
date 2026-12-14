@@ -155,6 +155,39 @@
         "de": "Nachkommastellen",
         "en": "Decimal places"
       }
+    },
+    {
+      "type": "Emission Factor",
+      "descriptions": {
+        "de": "CO₂-Faktor (Objekt der Klasse CO₂-Faktor), der für diese Datenreihe statt der Faktortabelle des Standorts gilt. Leer: der Faktor der Standorttabelle für das Medium der Datenreihe; bei bereinigten Daten der Wert des übergeordneten Datenobjekts",
+        "en": "CO₂ factor (object of the class Emission Factor) used for this data row instead of the factor table of the site. Empty: the factor of the site table for the medium of the row; for clean data the value of the parent data object"
+      },
+      "names": {
+        "de": "CO₂-Faktor",
+        "en": "Emission Factor"
+      }
+    },
+    {
+      "type": "Counts to Total",
+      "descriptions": {
+        "de": "Die Datenreihe ist ein Hauptzähler und wird zu den Summen von Gebäude, Standort und Campus addiert (Zielvergleich, CO₂). Leer: nein; bei bereinigten Daten gilt der Wert des übergeordneten Datenobjekts",
+        "en": "The data row is a main meter and is added to the building, site and campus totals (target comparison, CO₂). Empty: no; for clean data the value of the parent data object applies"
+      },
+      "names": {
+        "de": "Zählt zur Summe",
+        "en": "Counts to Total"
+      }
+    },
+    {
+      "type": "Targets",
+      "descriptions": {
+        "de": "Jahresziele der Datenreihe als JSON, z. B. {\"targets\": [{\"year\": 2026, \"mode\": \"REDUCTION\", \"baseYear\": 2024, \"percent\": 10}]}; mode REDUCTION (Prozent gegenüber dem Basisjahr) oder ABSOLUTE (value in der Einheit der Datenreihe)",
+        "en": "Yearly targets of the data row as JSON, e.g. {\"targets\": [{\"year\": 2026, \"mode\": \"REDUCTION\", \"baseYear\": 2024, \"percent\": 10}]}; mode REDUCTION (percent below the base year) or ABSOLUTE (value in the unit of the row)"
+      },
+      "names": {
+        "de": "Ziele",
+        "en": "Targets"
+      }
     }
   ]
 }

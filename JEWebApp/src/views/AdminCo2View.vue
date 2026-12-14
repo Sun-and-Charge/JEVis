@@ -1,0 +1,405 @@
+<!-- SPDX-License-Identifier: GPL-3.0-only · Copyright (C) 2026 Sun and Charge Germany GmbH -->
+<script setup lang="ts">
+import { computed, onMounted, ref, shallowRef, watch } from 'vue'
+import { useI18n } from 'vue-i18n'
+import { loadCo2Site, loadCo2Sites, saveFactors, setCountsToTotal, type Co2Row, type Co2Site, type Co2SiteSummary, type EmissionFactor, type SetupResult } from '../api/co2'
+import { co2ErrorText, dayText, factorValueText, isSetupCandidate, mediumLabel, statusBadge, suggestionWrite, todayDay, valueAt } from '../co2/co2'
+import FactorDialog from '../components/co2/FactorDialog.vue'
+import SetupDialog from '../components/co2/SetupDialog.vue'
+import { useBusy } from '../edit/edit'
+import { useAdminStore } from '../stores/admin'
+import { useAuthStore } from '../stores/auth'
+import { useNavPrefsStore } from '../stores/navPrefs'
+import '../styles/modules.css'
+import '../styles/edit.css'
+import '../styles/admin.css'
+
+/*
+ * "Verwaltung → CO₂-Faktoren" (R17, docs/CO2-TARGETS.md 3): per site the factor table (medium, name, source, values
+ * with "gültig ab", conflicts), the consumption rows with medium, unit, "Zählt zur Summe", factor (table or own,
+ * link to the object form) and status, the wizard "CO₂-Zeilen anlegen …" (preview → run) and "Faktoren aus
+ * Aktionsplänen übernehmen" when plan media have a factor the table lacks. The top bar's site is the default.
+ */
+
+const { t, locale } = useI18n()
+const auth = useAuthStore()
+const admin = useAdminStore()
+const prefs = useNavPrefsStore()
+const { busy, run } = useBusy()
+
+const sites = shallowRef<Co2SiteSummary[]>([])
+const sitesState = ref<'loading' | 'ready' | 'error'>('loading')
+const siteId = ref<number | null>(null)
+const data = shallowRef<Co2Site | null>(null)
+const state = ref<'idle' | 'loading' | 'ready' | 'error'>('idle')
+const message = ref<{ ok: boolean; text: string; lines?: string[] } | null>(null)
+const pendingRow = ref<Record<number, boolean>>({})
+
+const forbidden = computed(() => admin.loaded && !admin.visible)
+const today = todayDay()
+
+async function fetchSites() {
+  sitesState.value = 'loading'
+  try {
+    sites.value = await loadCo2Sites(auth.http, locale.value)
+    sitesState.value = 'ready'
+    if (siteId.value === null || !sites.value.some((s) => s.id === siteId.value)) {
+      const preferred = typeof prefs.site === 'number' ? sites.value.find((s) => s.id === prefs.site) : undefined
+      siteId.value = (preferred ?? sites.value[0])?.id ?? null
+    }
+  } catch {
+    sitesState.value = 'error'
+  }
+}
+
+let seq = 0
+async function fetchSite() {
+  const id = siteId.value
+  if (id === null) {
+    data.value = null
+    state.value = 'idle'
+    return
+  }
+  const current = ++seq
+  if (!data.value || data.value.site.id !== id) state.value = 'loading'
+  try {
+    const answer = await loadCo2Site(auth.http, id, locale.value)
+    if (current !== seq) return
+    data.value = answer
+    state.value = 'ready'
+  } catch {
+    if (current === seq) state.value = 'error'
+  }
+}
+
+watch(siteId, () => {
+  message.value = null
+  selected.value = new Set()
+  void fetchSite()
+})
+watch(locale, () => {
+  void fetchSites()
+  void fetchSite()
+})
+
+onMounted(() => {
+  void admin.load()
+  void fetchSites()
+})
+
+/* ---------- factors ---------- */
+const factors = computed(() => data.value?.factors ?? [])
+const factorById = computed(() => new Map(factors.value.map((f) => [f.id, f])))
+const editing = ref<{ factor: EmissionFactor | null } | null>(null)
+
+function currentValue(f: EmissionFactor) {
+  return valueAt(f.values, today)
+}
+
+function onFactorSaved(name: string) {
+  editing.value = null
+  message.value = { ok: true, text: t('co2.dialog.saved', { name }) }
+  void fetchSite()
+  void fetchSites()
+}
+
+/* ---------- plan suggestions ---------- */
+const suggestions = computed(() => data.value?.planSuggestions ?? [])
+
+async function takeSuggestions() {
+  const id = siteId.value
+  if (id === null || !suggestions.value.length) return
+  message.value = null
+  await run(async () => {
+    try {
+      const year = new Date().getFullYear()
+      const writes = suggestions.value.map((s) => suggestionWrite(s, year, t('co2.suggestions.source', { plan: s.planName || s.mediumName })))
+      await saveFactors(auth.http, id, writes, locale.value)
+      message.value = { ok: true, text: t('co2.suggestions.taken', { n: writes.length }) }
+      void fetchSites()
+      await fetchSite()
+    } catch (e) {
+      message.value = { ok: false, text: co2ErrorText(e, t) }
+    }
+  })
+}
+
+/* ---------- rows ---------- */
+const rows = computed(() => data.value?.rows ?? [])
+const selected = ref<Set<number>>(new Set())
+
+function toggleSelected(r: Co2Row, on: boolean) {
+  const next = new Set(selected.value)
+  if (on) next.add(r.id)
+  else next.delete(r.id)
+  selected.value = next
+}
+
+async function toggleCounts(r: Co2Row, input: HTMLInputElement) {
+  const value = input.checked
+  if (pendingRow.value[r.id]) return
+  pendingRow.value = { ...pendingRow.value, [r.id]: true }
+  message.value = null
+  try {
+    await setCountsToTotal(auth.http, r.id, value, locale.value)
+    if (data.value) data.value = { ...data.value, rows: data.value.rows.map((x) => (x.id === r.id ? { ...x, countsToTotal: value } : x)) }
+    message.value = { ok: true, text: t('co2.rows.countsSaved', { name: r.name }) }
+    /* the NESTED warnings depend on the other rows */
+    void fetchSite()
+  } catch (e) {
+    message.value = { ok: false, text: co2ErrorText(e, t) }
+    /* the switch shows the stored state again */
+    input.checked = !value
+  } finally {
+    pendingRow.value = { ...pendingRow.value, [r.id]: false }
+  }
+}
+
+function factorText(r: Co2Row): string {
+  const f = r.factorId !== null ? factorById.value.get(r.factorId) : undefined
+  const name = f ? f.name || mediumLabel(f.medium, t) : r.factorId !== null ? String(r.factorId) : null
+  if (!name) return '–'
+  return r.factorReason === 'OVERRIDE' ? t('co2.rows.factorOverride', { name }) : t('co2.rows.factorTable', { name })
+}
+
+const statusText = (status: string) => t('co2.status.' + statusBadge(status).key)
+const statusHint = (status: string) => t('co2.statusHint.' + statusBadge(status).key) || undefined
+
+/* ---------- wizard ---------- */
+const setupOpen = ref(false)
+const candidates = computed(() => rows.value.filter((r) => isSetupCandidate(r.status)))
+const setupIds = computed(() => [...selected.value])
+
+function onSetupDone(result: SetupResult) {
+  setupOpen.value = false
+  const names = new Map(rows.value.map((r) => [r.id, r.name]))
+  message.value = {
+    ok: result.failed.length === 0,
+    text: t('co2.setup.done', { created: result.created, updated: result.updated, skipped: result.skipped }),
+    lines: result.failed.map((f) => t('co2.setup.failed', { name: names.get(f.rowId) ?? String(f.rowId), message: f.message })),
+  }
+  selected.value = new Set()
+  void fetchSite()
+  void fetchSites()
+}
+</script>
+
+<template>
+  <section class="admin-page co2-page" aria-labelledby="co2-title">
+    <div class="mod-head">
+      <h1 id="co2-title">{{ t('admin.nav.adminCo2') }}</h1>
+    </div>
+    <p class="muted adm-hint">{{ t('co2.hint') }}</p>
+    <p v-if="forbidden" class="alert alert-error" role="alert">{{ t('admin.forbidden') }}</p>
+
+    <p v-if="sitesState === 'loading'" class="muted" role="status">{{ t('admin.loading') }}</p>
+    <div v-else-if="sitesState === 'error'" class="alert alert-error" role="alert">
+      {{ t('modules.loadError') }}
+      <button type="button" class="btn-link" @click="fetchSites">{{ t('modules.retry') }}</button>
+    </div>
+    <p v-else-if="!sites.length" class="muted">{{ t('co2.noSites') }}</p>
+    <template v-else>
+      <div class="edit-field co2-site">
+        <label for="co2-site">{{ t('co2.site') }}</label>
+        <select id="co2-site" v-model="siteId">
+          <option v-for="s in sites" :key="s.id" :value="s.id">{{ s.name }} ({{ t('co2.siteCounts', { factors: s.factors, rows: s.co2Rows }) }})</option>
+        </select>
+      </div>
+
+      <div v-if="message" class="alert edit-result co2-message" :class="message.ok ? 'alert-ok' : 'alert-error'" :role="message.ok ? 'status' : 'alert'">
+        {{ message.text }}
+        <ul v-if="message.lines?.length" class="co2-message-lines">
+          <li v-for="(line, i) in message.lines" :key="i">{{ line }}</li>
+        </ul>
+      </div>
+
+      <p v-if="state === 'loading'" class="muted" role="status">{{ t('admin.loading') }}</p>
+      <div v-else-if="state === 'error'" class="alert alert-error" role="alert">
+        {{ t('modules.loadError') }}
+        <button type="button" class="btn-link" @click="fetchSite">{{ t('modules.retry') }}</button>
+      </div>
+      <template v-else-if="state === 'ready' && data">
+        <!-- plan media with an own factor whose medium the table lacks -->
+        <section v-if="suggestions.length" class="co2-suggestions" aria-labelledby="co2-sugg-title">
+          <h2 id="co2-sugg-title">{{ t('co2.suggestions.title') }}</h2>
+          <p class="muted">{{ t('co2.suggestions.hint') }}</p>
+          <ul>
+            <li v-for="s in suggestions" :key="(s.planId ?? '') + s.mediumId">
+              {{ t('co2.suggestions.line', { plan: s.planName || '–', medium: s.mediumName, dataMedium: mediumLabel(s.dataMedium, t), value: factorValueText(s.co2 * 1000, locale) }) }}
+            </li>
+          </ul>
+          <button v-if="data.canEditFactors" type="button" class="edit-btn co2-take" :disabled="busy" @click="takeSuggestions">{{ t('co2.suggestions.take') }}</button>
+        </section>
+
+        <!-- factor table -->
+        <section class="co2-factors" aria-labelledby="co2-factors-title">
+          <div class="mod-head">
+            <h2 id="co2-factors-title">{{ t('co2.factors.title') }}</h2>
+            <button v-if="data.canEditFactors" type="button" class="edit-btn co2-new-factor" :disabled="busy" @click="editing = { factor: null }">{{ t('co2.factors.new') }}</button>
+          </div>
+          <p v-if="!factors.length" class="muted">{{ t('co2.factors.empty') }}</p>
+          <div v-else class="mod-table-wrap">
+            <table class="mod-table co2-factor-table">
+              <caption class="visually-hidden">{{ t('co2.factors.title') }}</caption>
+              <thead>
+                <tr>
+                  <th scope="col">{{ t('co2.factors.col.medium') }}</th>
+                  <th scope="col">{{ t('co2.factors.col.name') }}</th>
+                  <th scope="col">{{ t('co2.factors.col.source') }}</th>
+                  <th scope="col" class="num">{{ t('co2.factors.col.current') }}</th>
+                  <th scope="col">{{ t('co2.factors.col.values') }}</th>
+                  <th scope="col"><span class="visually-hidden">{{ t('co2.factors.col.actions') }}</span></th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr v-for="f in factors" :key="f.id" class="co2-factor" :data-id="f.id">
+                  <th scope="row">
+                    {{ mediumLabel(f.medium, t) }}
+                    <span v-if="f.conflict" class="mod-badge is-overdue co2-conflict" :title="t('co2.factors.conflictHint')">{{ t('co2.factors.conflict') }}</span>
+                  </th>
+                  <td>{{ f.name || '–' }}</td>
+                  <td>{{ f.source || '–' }}</td>
+                  <td class="num nowrap">
+                    <template v-if="currentValue(f)">{{ factorValueText(currentValue(f)!.value, locale) }}</template>
+                    <span v-else class="muted">{{ t('co2.factors.none') }}</span>
+                  </td>
+                  <td>
+                    <ul class="co2-value-list">
+                      <li v-for="v in f.values" :key="v.validFrom">{{ t('co2.factors.validFrom', { date: dayText(v.validFrom, locale) }) }}: {{ factorValueText(v.value, locale) }}</li>
+                    </ul>
+                  </td>
+                  <td>
+                    <button v-if="f.canWrite" type="button" class="edit-btn is-small" data-action="edit-factor" :disabled="busy" :aria-label="t('co2.factors.editOf', { name: f.name || mediumLabel(f.medium, t) })" @click="editing = { factor: f }">
+                      {{ t('co2.factors.edit') }}
+                    </button>
+                  </td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+          <p v-if="factors.some((f) => f.conflict)" class="muted">{{ t('co2.factors.conflictHint') }}</p>
+        </section>
+
+        <!-- consumption rows -->
+        <section class="co2-rows" aria-labelledby="co2-rows-title">
+          <div class="mod-head">
+            <h2 id="co2-rows-title">{{ t('co2.rows.title') }}</h2>
+            <button type="button" class="btn btn-primary co2-setup" :disabled="busy || (!selected.size && !candidates.length)" @click="setupOpen = true">
+              {{ selected.size ? t('co2.setup.buttonSelected', { n: selected.size }) : t('co2.setup.button') }}
+            </button>
+          </div>
+          <p v-if="!rows.length" class="muted">{{ t('co2.rows.empty') }}</p>
+          <div v-else class="mod-table-wrap">
+            <table class="mod-table co2-row-table">
+              <caption class="visually-hidden">{{ t('co2.rows.title') }}</caption>
+              <thead>
+                <tr>
+                  <th scope="col"><span class="visually-hidden">{{ t('co2.rows.col.select') }}</span></th>
+                  <th scope="col">{{ t('co2.rows.col.row') }}</th>
+                  <th scope="col">{{ t('co2.rows.col.medium') }}</th>
+                  <th scope="col">{{ t('co2.rows.col.unit') }}</th>
+                  <th scope="col">{{ t('co2.rows.col.counts') }}</th>
+                  <th scope="col">{{ t('co2.rows.col.factor') }}</th>
+                  <th scope="col">{{ t('co2.rows.col.status') }}</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr v-for="r in rows" :key="r.id" class="co2-row" :data-id="r.id" :data-status="r.status">
+                  <td>
+                    <input
+                      v-if="isSetupCandidate(r.status)"
+                      type="checkbox"
+                      class="co2-select"
+                      :checked="selected.has(r.id)"
+                      :aria-label="t('co2.rows.selectOf', { name: r.name })"
+                      @change="toggleSelected(r, ($event.target as HTMLInputElement).checked)"
+                    />
+                  </td>
+                  <th scope="row">
+                    <RouterLink :to="{ name: 'adminObjects', params: { id: r.id } }">{{ r.name }}</RouterLink>
+                    <span v-if="r.path" class="muted co2-path">{{ r.path }}</span>
+                  </th>
+                  <td>{{ mediumLabel(r.medium, t) }}</td>
+                  <td>{{ r.unit ?? '–' }}</td>
+                  <td>
+                    <label class="co2-switch">
+                      <input
+                        type="checkbox"
+                        role="switch"
+                        class="co2-counts"
+                        :checked="r.countsToTotal"
+                        :disabled="pendingRow[r.id] || !r.canWrite"
+                        :aria-label="t('co2.rows.countsOf', { name: r.name })"
+                        @change="toggleCounts(r, $event.target as HTMLInputElement)"
+                      />
+                    </label>
+                  </td>
+                  <td>
+                    <span class="co2-factor-text">{{ factorText(r) }}</span>
+                    <RouterLink
+                      v-if="r.dataId !== null"
+                      :to="{ name: 'adminObjects', params: { id: r.dataId } }"
+                      class="co2-override"
+                      :aria-label="t('co2.rows.changeOverrideOf', { name: r.name })"
+                    >
+                      {{ t('co2.rows.changeOverride') }}
+                    </RouterLink>
+                  </td>
+                  <td>
+                    <span class="mod-badge co2-status" :class="statusBadge(r.status).cls" :title="statusHint(r.status)">{{ statusText(r.status) }}</span>
+                    <span v-if="r.nested && r.status !== 'NESTED'" class="mod-badge co2-nested" :class="statusBadge('NESTED').cls" :title="statusHint('NESTED')">{{ statusText('NESTED') }}</span>
+                    <RouterLink v-if="r.co2RowId !== null" :to="{ name: 'adminObjects', params: { id: r.co2RowId } }" class="co2-row-link">{{ t('co2.rows.co2Row') }}</RouterLink>
+                  </td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </section>
+      </template>
+    </template>
+
+    <FactorDialog v-if="editing && siteId !== null" :site-id="siteId" :factor="editing.factor" @close="editing = null" @saved="onFactorSaved" />
+    <SetupDialog v-if="setupOpen && siteId !== null" :site-id="siteId" :row-ids="setupIds" :rows="rows" @close="setupOpen = false" @done="onSetupDone" />
+  </section>
+</template>
+
+<style scoped>
+.co2-site {
+  max-width: 28rem;
+}
+.co2-page section {
+  margin-top: 1.25rem;
+}
+.co2-page h2 {
+  font-size: 1.1rem;
+  margin: 0;
+}
+.co2-value-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.co2-path {
+  display: block;
+  font-weight: 400;
+  font-size: 0.85em;
+}
+.co2-override,
+.co2-row-link {
+  margin-left: 0.5rem;
+  font-size: 0.85em;
+}
+.co2-conflict,
+.co2-nested {
+  margin-left: 0.4rem;
+}
+.co2-suggestions {
+  border: 1px solid var(--line, #d9dee6);
+  border-radius: 4px;
+  padding: 0.75rem 1rem;
+}
+.co2-message-lines {
+  margin: 0.25rem 0 0;
+  padding-left: 1.25rem;
+}
+</style>

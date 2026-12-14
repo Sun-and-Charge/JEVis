@@ -65,6 +65,33 @@
       "validity": 0,
       "inherited": false,
       "jevisClass": "Data"
+    },
+    {
+      "name": "Emission Factor",
+      "primitiveType": 0,
+      "guiType": "Object Target",
+      "guiposition": 23,
+      "validity": 0,
+      "inherited": false,
+      "jevisClass": "Data"
+    },
+    {
+      "name": "Counts to Total",
+      "primitiveType": 4,
+      "guiType": "Check Box",
+      "guiposition": 24,
+      "validity": 0,
+      "inherited": false,
+      "jevisClass": "Data"
+    },
+    {
+      "name": "Targets",
+      "primitiveType": 0,
+      "guiType": "Text Area",
+      "guiposition": 25,
+      "validity": 0,
+      "inherited": false,
+      "jevisClass": "Data"
     }
   ]
 }

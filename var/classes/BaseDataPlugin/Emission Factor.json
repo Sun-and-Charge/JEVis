@@ -1,0 +1,28 @@
+{
+  "name": "Emission Factor",
+  "description": "CO2 factor of a medium for a site in g/kWh, each value valid from its time stamp until the next one.",
+  "unique": false,
+  "relationships": [
+    {
+      "start": "Emission Factor",
+      "end": "Base Data",
+      "type": 0
+    },
+    {
+      "start": "Emission Factor",
+      "end": "Base Data Directory",
+      "type": 3
+    }
+  ],
+  "types": [
+    {
+      "name": "Source",
+      "primitiveType": 0,
+      "guiType": "Text",
+      "guiposition": 4,
+      "validity": 0,
+      "inherited": false,
+      "jevisClass": "Emission Factor"
+    }
+  ]
+}

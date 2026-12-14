@@ -283,7 +283,7 @@ public class Statistics {
 
                 Optional<Medium> medium = actionPlan.getMedium().stream().filter(m -> m.getId().equals(actionData.mediaTags.get())).findFirst();
                 if (medium.isPresent()) {
-                    co2Value = medium.get().getCo2();
+                    co2Value = medium.get().getEffectiveCo2();
                 }
 
 
