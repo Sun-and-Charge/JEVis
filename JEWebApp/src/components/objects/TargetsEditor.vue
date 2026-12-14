@@ -176,6 +176,15 @@ const label = (d: TargetDraft, i: number) => d.year || String(i + 1)
 .targets-table input.target-base {
   width: 5rem;
 }
+.targets-table select.target-mode {
+  font: inherit;
+  font-size: 0.95rem;
+  padding: 0.4rem 0.5rem;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: var(--surface);
+  color: var(--ink);
+}
 .targets-table input.target-percent,
 .targets-table input.target-value {
   width: 8rem;
