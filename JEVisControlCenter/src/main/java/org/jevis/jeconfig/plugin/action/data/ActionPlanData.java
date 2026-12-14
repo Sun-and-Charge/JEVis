@@ -29,6 +29,7 @@ import javafx.collections.ObservableList;
 import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
 import org.jevis.api.*;
+import org.jevis.commons.co2.EmissionFactors;
 import org.jevis.commons.i18n.I18n;
 import org.jevis.commons.object.plugin.TargetHelper;
 import org.jevis.jeconfig.gson.GsonBuilder;
@@ -168,6 +169,7 @@ public class ActionPlanData {
         } catch (Exception e) {
             logger.error(e);
         }
+        updateTableFactors();
 
         actions.addAll(FXCollections.observableArrayList());
         actions.addListener(new ListChangeListener<ActionData>() {
@@ -411,6 +413,35 @@ public class ActionPlanData {
 
     public void delete() throws Exception {
         object.delete();
+    }
+
+    /**
+     * R17 (docs/CO2-TARGETS.md 4): the CO₂ factor of each medium from the factor table of the plan's site, valid
+     * today; media without a table factor keep the plan's own value.
+     */
+    public void updateTableFactors() {
+        try {
+            if (object == null || mediumTags == null || mediumTags.isEmpty()) return;
+            JEVisDataSource ds = object.getDataSource();
+            EmissionFactors.Tree tree = EmissionFactors.tree(ds);
+            Map<Long, EmissionFactors.SiteTable> tables = EmissionFactors.tables(tree, EmissionFactors.factors(ds));
+            long now = DateTime.now().getMillis();
+            for (Medium medium : mediumTags) {
+                EmissionFactors.Effective effective = EmissionFactors.effective(tree, object.getID(),
+                        EmissionFactors.planMedium(medium.getDataMedium(), medium.getName()), tables, now);
+                if (effective == null) {
+                    medium.setTableFactor(null, null);
+                } else {
+                    EmissionFactors.Factor factor = effective.getFactor();
+                    String source = factor.getName()
+                            + (factor.getSource() != null && !factor.getSource().isEmpty() ? " (" + factor.getSource() + ")" : "")
+                            + (effective.getValidFrom() != null ? ", " + new DateTime(effective.getValidFrom()).toString("dd.MM.yyyy") : "");
+                    medium.setTableFactor(effective.getKgPerKwh(), source);
+                }
+            }
+        } catch (Exception e) {
+            logger.warn("Could not read the CO2 factor table", e);
+        }
     }
 
     public JEVisObject getObject() {

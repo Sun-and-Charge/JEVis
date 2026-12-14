@@ -35,6 +35,20 @@ public class Medium {
     @Expose
     @SerializedName("co2")
     private final SimpleDoubleProperty co2 = new SimpleDoubleProperty(0.366);
+    /**
+     * R17: the DataMedium name the medium stands for (kept when saving; empty = matched by name)
+     */
+    @Expose
+    @SerializedName("dataMedium")
+    private String dataMedium;
+    /**
+     * R17: the factor of the site table in kg/kWh, null if the plan's own value applies (not saved)
+     */
+    private Double tableCo2;
+    /**
+     * R17: readable source of the table factor (not saved)
+     */
+    private String tableSource;
 
     public Medium() {
     }
@@ -79,6 +93,40 @@ public class Medium {
 
     public SimpleDoubleProperty co2Property() {
         return co2;
+    }
+
+    public String getDataMedium() {
+        return dataMedium;
+    }
+
+    public void setDataMedium(String dataMedium) {
+        this.dataMedium = dataMedium;
+    }
+
+    /**
+     * R17: sets the factor of the site table (null: the plan's own value applies)
+     */
+    public void setTableFactor(Double kgPerKwh, String source) {
+        this.tableCo2 = kgPerKwh;
+        this.tableSource = source;
+    }
+
+    /**
+     * @return whether the CO₂ factor comes from the factor table of the site (read only)
+     */
+    public boolean isTableFactor() {
+        return tableCo2 != null;
+    }
+
+    public String getTableSource() {
+        return tableSource;
+    }
+
+    /**
+     * @return the CO₂ factor in kg/kWh that applies: the site table's, else the plan's own value
+     */
+    public double getEffectiveCo2() {
+        return tableCo2 != null ? tableCo2 : getCo2();
     }
 
     @Override

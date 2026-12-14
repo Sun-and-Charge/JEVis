@@ -9,7 +9,7 @@ import type { ModuleCounts } from '../api/navigation'
  */
 
 export type ModuleKey = Exclude<keyof ModuleCounts, 'alarmsOpen' | 'readingsReview'>
-export type GroupId = 'iso' | 'operations' | 'assets' | 'finance' | 'admin'
+export type GroupId = 'iso' | 'operations' | 'assets' | 'finance' | 'analytics' | 'admin'
 
 export type NavIconName = GroupId | 'home' | 'dashboard' | 'analysis' | 'reports' | 'collapse' | 'expand' | 'search' | 'star' | 'chevron' | 'site' | 'user'
 
@@ -23,13 +23,16 @@ export const MENU_GROUPS: readonly MenuGroupDef[] = [
   { id: 'operations', modules: ['readings', 'appointments', 'maintenance', 'alarms', 'notes'] },
   { id: 'assets', modules: ['meters', 'basedata', 'equipment', 'certificates'] },
   { id: 'finance', modules: ['contracts', 'invoices', 'costs'] },
+  /* R17: "Analysen und Kennzahlen" has only pages (no counted modules) */
+  { id: 'analytics', modules: [] },
 ]
 
 /*
- * R11: pages of a group shown to everyone (not counted modules): "Betrieb → Korrekturen". The route name is the key.
+ * R11: pages of a group shown to everyone (not counted modules): "Betrieb → Korrekturen"; R17: "Analysen und
+ * Kennzahlen → Zielvergleich". The route name is the key.
  */
-export type GroupPageKey = 'corrections'
-export const GROUP_PAGES: Readonly<Partial<Record<GroupId, readonly GroupPageKey[]>>> = { operations: ['corrections'] }
+export type GroupPageKey = 'corrections' | 'compare'
+export const GROUP_PAGES: Readonly<Partial<Record<GroupId, readonly GroupPageKey[]>>> = { operations: ['corrections'], analytics: ['compare'] }
 
 /** Modules outside the groups (own sidebar entry). */
 export const SINGLE_MODULES: readonly ModuleKey[] = ['reports']
@@ -101,8 +104,19 @@ export function visibleModules(counts: ModuleCounts): MenuModule[] {
  * (`admin.objects` = Sys Admin or `canManage` on a site), E10.4 "Datenquellen" and "CSV-Import" likewise, E10.5
  * "Dienste" too. The route name of a page is its key.
  */
-export type AdminPageKey = 'adminUsers' | 'adminGroups' | 'adminSharing' | 'adminRights' | 'adminObjects' | 'adminDataSources' | 'adminImport' | 'adminServices' | 'adminApiKeys'
-export const ADMIN_PAGES: readonly AdminPageKey[] = ['adminUsers', 'adminGroups', 'adminSharing', 'adminRights', 'adminObjects', 'adminDataSources', 'adminImport', 'adminServices', 'adminApiKeys']
+export type AdminPageKey =
+  | 'adminUsers'
+  | 'adminGroups'
+  | 'adminSharing'
+  | 'adminRights'
+  | 'adminObjects'
+  | 'adminDataSources'
+  | 'adminImport'
+  | 'adminServices'
+  | 'adminCo2'
+  | 'adminApiKeys'
+/* R17: "CO₂-Faktoren" (factor table, CO₂ rows, "Zählt zur Summe") for the same users */
+export const ADMIN_PAGES: readonly AdminPageKey[] = ['adminUsers', 'adminGroups', 'adminSharing', 'adminRights', 'adminObjects', 'adminDataSources', 'adminImport', 'adminServices', 'adminCo2', 'adminApiKeys']
 
 /** The administration pages the user gets: none without administration, API keys only for Sys Admins. */
 export function adminPages(visible: boolean, sysAdmin: boolean): AdminPageKey[] {

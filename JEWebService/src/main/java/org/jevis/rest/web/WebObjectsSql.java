@@ -66,6 +66,16 @@ final class WebObjectsSql implements WebObjects.Env {
         this.owned = owned;
     }
 
+    @Override
+    public org.joda.time.DateTimeZone siteZone(JsonObject object) {
+        if (object == null) return null;
+        try {
+            return new org.jevis.commons.datetime.WorkDays(ds, object).getDateTimeZone();
+        } catch (Exception e) {
+            return null;
+        }
+    }
+
     private void load() {
         if (objects != null) return;
         try {

@@ -21,6 +21,7 @@
 package org.jevis.jeconfig.plugin.action.ui;
 
 import javafx.scene.control.TextField;
+import javafx.beans.property.ReadOnlyObjectWrapper;
 import javafx.beans.value.ChangeListener;
 import javafx.beans.value.ObservableValue;
 import javafx.collections.FXCollections;
@@ -368,8 +369,42 @@ public class ActionPlanForm extends org.jevis.jeconfig.application.ui.SucDialog<
         nameCol.setCellValueFactory(new PropertyValueFactory<>("name"));
         nameCol.setCellFactory(TextFieldTableCell.forTableColumn());
         listView.setColumnResizePolicy(TableView.CONSTRAINED_RESIZE_POLICY);
-        co2Col.setCellValueFactory(new PropertyValueFactory<>("co2"));
-        co2Col.setCellFactory(TextFieldTableCell.forTableColumn(new DoubleStringConverter()));
+        /* R17: a factor of the site's factor table is shown read only with its source; the plan's own value stays
+           editable and is what is saved */
+        co2Col.setCellValueFactory(param -> param.getValue().isTableFactor()
+                ? new ReadOnlyObjectWrapper<>(param.getValue().getEffectiveCo2())
+                : param.getValue().co2Property().asObject());
+        co2Col.setCellFactory(column -> new TextFieldTableCell<Medium, Double>(new DoubleStringConverter()) {
+            private Medium medium() {
+                return getTableRow() != null ? getTableRow().getItem() : null;
+            }
+
+            @Override
+            public void startEdit() {
+                Medium medium = medium();
+                if (medium != null && medium.isTableFactor()) return;
+                super.startEdit();
+            }
+
+            @Override
+            public void updateItem(Double item, boolean empty) {
+                super.updateItem(item, empty);
+                Medium medium = empty ? null : medium();
+                if (medium != null && medium.isTableFactor()) {
+                    setTooltip(new Tooltip(I18n.getInstance().getString("plugin.action.medium.co2.table", medium.getTableSource())));
+                    setStyle("-fx-font-style: italic;");
+                } else {
+                    setTooltip(null);
+                    setStyle("");
+                }
+            }
+        });
+        nameCol.setOnEditCommit(event -> {
+            event.getRowValue().setName(event.getNewValue());
+            /* a renamed medium may match another medium of the factor table */
+            actionPlan.updateTableFactors();
+            listView.refresh();
+        });
 
         listView.getColumns().addAll(nameCol, co2Col);
         nameCol.setEditable(true);

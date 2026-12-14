@@ -122,6 +122,11 @@ final class WebObjects {
      * Data access and rights of one request or job (production: {@link WebObjectsSql}).
      */
     interface Env {
+        /** time zone of the site of the object ({@code WorkDays}), null if unknown */
+        default DateTimeZone siteZone(JsonObject object) {
+            return null;
+        }
+
         long userId();
 
         boolean sysAdmin();

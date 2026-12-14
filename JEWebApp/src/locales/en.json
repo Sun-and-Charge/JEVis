@@ -53,7 +53,7 @@
     "main": "Main navigation",
     "start": "Start",
     "favouritesOf": "Favourites: {title}",
-    "groups": { "iso": "ISO 50001", "operations": "Operations", "assets": "Assets", "finance": "Finance", "admin": "Administration" },
+    "groups": { "iso": "ISO 50001", "operations": "Operations", "assets": "Assets", "finance": "Finance", "analytics": "Analytics and KPIs", "admin": "Administration" },
     "groupModules": "no modules | 1 module | {n} modules",
     "collapse": "Collapse",
     "collapseLabel": "Collapse navigation",
@@ -281,6 +281,7 @@
   },
   "modules": {
     "corrections": "Corrections",
+    "compare": "Target comparison",
     "title": "Modules",
     "appointments": "Appointments",
     "maintenance": "Maintenance",
@@ -3129,6 +3130,7 @@
       "adminDataSources": "Data sources",
       "adminImport": "CSV import",
       "adminServices": "Services",
+      "adminCo2": "CO₂ factors",
       "adminApiKeys": "API keys"
     },
     "loading": "Loading …",
@@ -4291,6 +4293,278 @@
       "more": "… and {n} more",
       "checked": "Warnings checked ({n}) – import anyway",
       "confirmMissing": "Please check the warnings and tick “Warnings checked”."
+    }
+  },
+  "co2": {
+    "hint": "CO₂ factors per site and medium (g/kWh, valid from a date) and the CO₂ rows of the consumption rows. Totals of buildings and sites only add rows marked \"Counts to total\".",
+    "site": "Site",
+    "chooseSite": "Please choose a site.",
+    "noSites": "No sites found.",
+    "siteCounts": "{factors} factors, {rows} CO₂ rows",
+    "saved": "Saved.",
+    "factors": {
+      "title": "Factor table",
+      "empty": "No factors for this site yet.",
+      "new": "New factor",
+      "edit": "Edit",
+      "editOf": "Edit factor \"{name}\"",
+      "col": {
+        "medium": "Medium",
+        "name": "Name",
+        "source": "Source",
+        "current": "Current",
+        "values": "Values",
+        "actions": "Actions"
+      },
+      "conflict": "Conflict",
+      "conflictHint": "This site has several factors for this medium; the oldest one applies.",
+      "validFrom": "from {date}",
+      "none": "no valid value"
+    },
+    "dialog": {
+      "newTitle": "New CO₂ factor",
+      "editTitle": "CO₂ factor \"{name}\"",
+      "medium": "Medium",
+      "chooseMedium": "Choose a medium",
+      "name": "Name",
+      "nameHint": "Empty: the name of the medium.",
+      "source": "Source",
+      "sourceHint": "e.g. \"UBA electricity mix 2025\" or \"supplier information\".",
+      "values": "Values",
+      "valuesHint": "Each value applies from its date until the next value.",
+      "validFrom": "Valid from",
+      "value": "Value (g/kWh)",
+      "addValue": "Add value",
+      "remove": "Remove",
+      "removeOf": "Remove the value from {date}",
+      "restore": "Restore",
+      "deleted": "will be deleted",
+      "save": "Save",
+      "saved": "The factor \"{name}\" was saved."
+    },
+    "problem": {
+      "medium": "Please choose a medium.",
+      "validFrom": "Value {row}: please enter a valid date.",
+      "value": "Value {row}: please enter a number ≥ 0.",
+      "twice": "The date {day} occurs more than once.",
+      "noValue": "Please enter at least one value."
+    },
+    "rows": {
+      "title": "Consumption rows",
+      "empty": "No consumption rows (clean data with \"Value is a quantity\") below this site.",
+      "col": {
+        "row": "Data row",
+        "medium": "Medium",
+        "unit": "Unit",
+        "counts": "Counts to total",
+        "factor": "Factor",
+        "status": "Status",
+        "select": "Selection"
+      },
+      "countsOf": "\"{name}\" counts to the total",
+      "selectOf": "Select \"{name}\" for the CO₂ rows",
+      "factorTable": "Table: {name}",
+      "factorOverride": "Own factor: {name}",
+      "changeOverride": "Change factor",
+      "changeOverrideOf": "Change the factor of \"{name}\" in the object form",
+      "co2Row": "CO₂ row",
+      "countsSaved": "\"{name}\": \"Counts to total\" saved."
+    },
+    "status": {
+      "OK": "up to date",
+      "MISSING": "missing",
+      "CHANGED": "changed",
+      "NO_MEDIUM": "no medium",
+      "NO_FACTOR": "no factor",
+      "NO_ENERGY_UNIT": "no energy unit",
+      "NESTED": "counted twice?",
+      "UNKNOWN": "unknown"
+    },
+    "statusHint": {
+      "OK": "The CO₂ row exists and is up to date.",
+      "MISSING": "The CO₂ row can be created.",
+      "CHANGED": "Factor or unit changed since it was created.",
+      "NO_MEDIUM": "The row has no medium.",
+      "NO_FACTOR": "There is no factor for the medium (neither in the table nor as own factor).",
+      "NO_ENERGY_UNIT": "The unit is not an energy unit (e.g. m³): please use a row in kWh.",
+      "NESTED": "Counts to the total, and a parent or child row of the same medium counts too.",
+      "UNKNOWN": ""
+    },
+    "setup": {
+      "button": "Create CO₂ rows …",
+      "buttonSelected": "Create CO₂ rows ({n}) …",
+      "title": "Create CO₂ rows",
+      "loading": "Computing the preview …",
+      "hint": "Per consumption row a data row \"CO₂ - <name>\" (kg) and a calculation consumption × factor. New CO₂ rows are calculated by the calculation service in its next run from the first consumption value.",
+      "empty": "Nothing to do: all CO₂ rows are up to date.",
+      "col": {
+        "row": "Data row",
+        "action": "Action",
+        "calc": "Calculation",
+        "output": "Result",
+        "expression": "Expression",
+        "reason": "Reason"
+      },
+      "action": {
+        "CREATE": "create",
+        "UPDATE": "update",
+        "SKIP": "skip"
+      },
+      "apply": "Run",
+      "applying": "Running …",
+      "done": "{created} created, {updated} updated, {skipped} skipped.",
+      "failed": "\"{name}\": {message}",
+      "reason": {
+        "OK": "already up to date",
+        "NO_ENERGY_UNIT": "no energy unit",
+        "NO_MEDIUM": "no medium",
+        "NO_FACTOR": "no factor",
+        "NO_RIGHT": "no permission",
+        "NOT_FOUND": "not a consumption row of this site"
+      }
+    },
+    "suggestions": {
+      "title": "Factors from action plans",
+      "hint": "These media of the action plans have an own CO₂ factor; the factor table has none for their medium yet. Taken over, the value applies from 1 January of this year.",
+      "line": "{plan}: {medium} → {dataMedium}, {value}",
+      "take": "Take over factors from action plans",
+      "source": "Action plan {plan}",
+      "taken": "Factors taken over: {n}"
+    },
+    "medium": {
+      "ELECTRICITY": "Electricity",
+      "HEAT": "Heat",
+      "COLD": "Cooling",
+      "GAS": "Gas",
+      "WATER": "Water",
+      "STEAM": "Steam",
+      "COMPRESSED_AIR": "Compressed air",
+      "AIR": "Air",
+      "NITROGEN": "Nitrogen",
+      "OIL": "Heating oil",
+      "OTHER": "Other"
+    }
+  },
+  "targets": {
+    "title": "Targets",
+    "hint": "Yearly targets of the row: a reduction against a base year in percent (negative = growth allowed) or an absolute yearly value. The monthly targets follow the profile of the base year.",
+    "empty": "No targets yet.",
+    "col": {
+      "year": "Year",
+      "mode": "Kind",
+      "baseYear": "Base year",
+      "amount": "Percent / value",
+      "actions": "Actions"
+    },
+    "mode": {
+      "REDUCTION": "Reduction in %",
+      "ABSOLUTE": "Absolute value"
+    },
+    "yearOf": "Year (line {row})",
+    "modeOf": "Kind of the target {year}",
+    "baseYearOf": "Base year of the target {year}",
+    "percentOf": "Reduction in % of the target {year}",
+    "valueOf": "Value of the target {year}",
+    "baseOptional": "optional",
+    "add": "Add year",
+    "remove": "Remove",
+    "removeOf": "Remove the target {year}",
+    "save": "Save targets",
+    "saved": "The targets were saved.",
+    "discard": "Discard",
+    "loading": "Loading targets …",
+    "loadError": "The targets could not be loaded.",
+    "check": "Please check the entries.",
+    "compare": "Open target comparison",
+    "problem": {
+      "year": "Line {row}: please enter a year from 2000 to 2100.",
+      "twice": "There are several targets for {year}.",
+      "baseYear": "Line {row}: the base year must be before the year.",
+      "baseYearRequired": "Line {row}: please enter a base year.",
+      "percent": "Line {row}: please enter a percentage between −100 and 100.",
+      "value": "Line {row}: please enter a value ≥ 0."
+    }
+  },
+  "compare": {
+    "hint": "Actual, previous year and target per month for a data row or the total of a site (only rows marked \"Counts to total\").",
+    "object": "Object",
+    "site": "Site",
+    "noSite": "– data row instead of a site –",
+    "chooseRow": "Choose data row …",
+    "rowPickerTitle": "Data row for the target comparison",
+    "normalisedPickerTitle": "Choose normalised row",
+    "chosenRow": "Data row: {name}",
+    "clear": "Remove",
+    "kind": "Kind",
+    "kinds": {
+      "CONSUMPTION": "Consumption",
+      "CO2": "CO₂"
+    },
+    "medium": "Medium",
+    "mediumHint": "Needed for the consumption total of a site (no sum of kWh and m³).",
+    "chooseMedium": "Choose a medium",
+    "year": "Year",
+    "normalised": "Normalised row (optional)",
+    "normalisedHint": "e.g. weather normalised: actual and previous year then come from this row.",
+    "chooseNormalised": "Choose row …",
+    "show": "Show",
+    "noObject": "Please choose a site or a data row.",
+    "mediumRequired": "Please choose a medium.",
+    "loading": "Computing the comparison …",
+    "error": "The comparison could not be computed.",
+    "empty": "There are no values in the chosen year.",
+    "col": {
+      "month": "Month",
+      "actual": "Actual",
+      "previous": "Previous year",
+      "delta": "Δ",
+      "deltaPct": "Δ %",
+      "target": "Target",
+      "est": "Estimated share in %"
+    },
+    "groupPrevious": "against previous year",
+    "groupTarget": "against target",
+    "exportCol": {
+      "deltaPrevious": "Δ previous year",
+      "deltaPreviousPct": "Δ previous year in %",
+      "deltaTarget": "Δ target",
+      "deltaTargetPct": "Δ target in %"
+    },
+    "yearRow": "Year {year}",
+    "yearRowUntil": "Year {year} (up to and including {month})",
+    "tableCaption": "Monthly values {name} {year}",
+    "rows": "Rows included",
+    "notes": "Notes",
+    "dashHint": "\"–\": no percentage because the reference is 0 or missing.",
+    "chartLabel": "Chart: actual, previous year and target per month",
+    "fileName": "Target comparison",
+    "export": {
+      "csv": "CSV",
+      "xlsx": "XLSX",
+      "csvLabel": "Download the table as CSV",
+      "xlsxLabel": "Download the table as Excel file"
+    }
+  },
+  "planMedia": {
+    "title": "Media of the action plan",
+    "hint": "If the site's factor table has a factor for the data medium, that one applies (display only); the own value stays stored as fallback.",
+    "col": {
+      "name": "Medium",
+      "dataMedium": "Data medium",
+      "co2": "CO₂ factor (kg/kWh)"
+    },
+    "auto": "automatic ({medium})",
+    "autoNone": "automatic (not recognised)",
+    "fromTable": "{value} kg/kWh from the factor table",
+    "fromTableName": "\"{name}\"",
+    "fromTableDate": "valid from {date}",
+    "fromTableSource": "source: {source}",
+    "dataMediumOf": "Data medium of \"{name}\"",
+    "co2Of": "CO₂ factor of \"{name}\" in kg/kWh",
+    "rawToggle": "Edit as text",
+    "formToggle": "Edit as table",
+    "problem": {
+      "co2": "Please enter a number ≥ 0."
     }
   }
 }

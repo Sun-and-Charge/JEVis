@@ -40,6 +40,11 @@ defineProps<{ name: NavIconName; filled?: boolean }>()
         <path d="M17.5 6.5A7 7 0 1 0 17.5 17.5" />
         <path d="M4 10h9M4 14h9" />
       </template>
+      <template v-else-if="name === 'analytics'">
+        <path d="M4 20h16" />
+        <path d="M6.5 20v-6M11 20V9M15.5 20v-8" />
+        <path d="m5 9 5-4 4 3 5-4" />
+      </template>
       <template v-else-if="name === 'admin'">
         <circle cx="9" cy="8" r="3.5" />
         <path d="M2.5 20c0-3.8 2.9-6.2 6.5-6.2 1.3 0 2.5.3 3.5.9" />

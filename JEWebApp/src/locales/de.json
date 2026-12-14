@@ -53,7 +53,7 @@
     "main": "Hauptnavigation",
     "start": "Start",
     "favouritesOf": "Favoriten: {title}",
-    "groups": { "iso": "ISO 50001", "operations": "Betrieb", "assets": "Anlagen", "finance": "Finanzen", "admin": "Verwaltung" },
+    "groups": { "iso": "ISO 50001", "operations": "Betrieb", "assets": "Anlagen", "finance": "Finanzen", "analytics": "Analysen und Kennzahlen", "admin": "Verwaltung" },
     "groupModules": "keine Module | 1 Modul | {n} Module",
     "collapse": "Einklappen",
     "collapseLabel": "Navigation einklappen",
@@ -281,6 +281,7 @@
   },
   "modules": {
     "corrections": "Korrekturen",
+    "compare": "Zielvergleich",
     "title": "Module",
     "appointments": "Termine",
     "maintenance": "Wartung",
@@ -3129,6 +3130,7 @@
       "adminDataSources": "Datenquellen",
       "adminImport": "CSV-Import",
       "adminServices": "Dienste",
+      "adminCo2": "CO₂-Faktoren",
       "adminApiKeys": "API-Schlüssel"
     },
     "loading": "Wird geladen …",
@@ -4291,6 +4293,278 @@
       "more": "… und {n} weitere",
       "checked": "Warnungen geprüft ({n}) – trotzdem importieren",
       "confirmMissing": "Bitte die Warnungen prüfen und „Warnungen geprüft“ ankreuzen."
+    }
+  },
+  "co2": {
+    "hint": "CO₂-Faktoren je Standort und Medium (g/kWh, gültig ab einem Datum) und die CO₂-Zeilen der Verbrauchszeilen. Summen von Gebäuden und Standorten zählen nur Zeilen mit „Zählt zur Summe“.",
+    "site": "Standort",
+    "chooseSite": "Bitte einen Standort wählen.",
+    "noSites": "Keine Standorte gefunden.",
+    "siteCounts": "{factors} Faktoren, {rows} CO₂-Zeilen",
+    "saved": "Gespeichert.",
+    "factors": {
+      "title": "Faktortabelle",
+      "empty": "Noch keine Faktoren für diesen Standort.",
+      "new": "Neuer Faktor",
+      "edit": "Bearbeiten",
+      "editOf": "Faktor „{name}“ bearbeiten",
+      "col": {
+        "medium": "Medium",
+        "name": "Name",
+        "source": "Quelle",
+        "current": "Aktuell",
+        "values": "Werte",
+        "actions": "Aktionen"
+      },
+      "conflict": "Konflikt",
+      "conflictHint": "Für dieses Medium gibt es an diesem Standort mehrere Faktoren; der älteste gilt.",
+      "validFrom": "ab {date}",
+      "none": "kein gültiger Wert"
+    },
+    "dialog": {
+      "newTitle": "Neuer CO₂-Faktor",
+      "editTitle": "CO₂-Faktor „{name}“",
+      "medium": "Medium",
+      "chooseMedium": "Medium wählen",
+      "name": "Name",
+      "nameHint": "Leer: der Name des Mediums.",
+      "source": "Quelle",
+      "sourceHint": "z. B. „UBA Strommix 2025“ oder „Lieferantenangabe“.",
+      "values": "Werte",
+      "valuesHint": "Jeder Wert gilt ab seinem Datum bis zum nächsten Wert.",
+      "validFrom": "Gültig ab",
+      "value": "Wert (g/kWh)",
+      "addValue": "Wert hinzufügen",
+      "remove": "Entfernen",
+      "removeOf": "Wert ab {date} entfernen",
+      "restore": "Wiederherstellen",
+      "deleted": "wird gelöscht",
+      "save": "Speichern",
+      "saved": "Der Faktor „{name}“ wurde gespeichert."
+    },
+    "problem": {
+      "medium": "Bitte ein Medium wählen.",
+      "validFrom": "Wert {row}: Bitte ein gültiges Datum eingeben.",
+      "value": "Wert {row}: Bitte eine Zahl ≥ 0 eingeben.",
+      "twice": "Das Datum {day} kommt mehrfach vor.",
+      "noValue": "Bitte mindestens einen Wert eingeben."
+    },
+    "rows": {
+      "title": "Verbrauchszeilen",
+      "empty": "Keine Verbrauchszeilen (bereinigte Daten mit „Wert ist eine Menge“) unter diesem Standort.",
+      "col": {
+        "row": "Datenreihe",
+        "medium": "Medium",
+        "unit": "Einheit",
+        "counts": "Zählt zur Summe",
+        "factor": "Faktor",
+        "status": "Status",
+        "select": "Auswahl"
+      },
+      "countsOf": "„{name}“ zählt zur Summe",
+      "selectOf": "„{name}“ für die CO₂-Zeilen auswählen",
+      "factorTable": "Tabelle: {name}",
+      "factorOverride": "Eigener Faktor: {name}",
+      "changeOverride": "Faktor ändern",
+      "changeOverrideOf": "Faktor von „{name}“ im Objektformular ändern",
+      "co2Row": "CO₂-Zeile",
+      "countsSaved": "„{name}“: „Zählt zur Summe“ gespeichert."
+    },
+    "status": {
+      "OK": "aktuell",
+      "MISSING": "fehlt",
+      "CHANGED": "geändert",
+      "NO_MEDIUM": "kein Medium",
+      "NO_FACTOR": "kein Faktor",
+      "NO_ENERGY_UNIT": "keine Energieeinheit",
+      "NESTED": "doppelt gezählt?",
+      "UNKNOWN": "unbekannt"
+    },
+    "statusHint": {
+      "OK": "Die CO₂-Zeile ist angelegt und aktuell.",
+      "MISSING": "Die CO₂-Zeile kann angelegt werden.",
+      "CHANGED": "Faktor oder Einheit haben sich seit dem Anlegen geändert.",
+      "NO_MEDIUM": "Die Zeile hat kein Medium.",
+      "NO_FACTOR": "Für das Medium gibt es keinen Faktor (weder in der Tabelle noch als eigener Faktor).",
+      "NO_ENERGY_UNIT": "Die Einheit ist keine Energieeinheit (z. B. m³): bitte eine Zeile in kWh verwenden.",
+      "NESTED": "Zählt zur Summe, und eine über- oder untergeordnete Zeile desselben Mediums zählt auch.",
+      "UNKNOWN": ""
+    },
+    "setup": {
+      "button": "CO₂-Zeilen anlegen …",
+      "buttonSelected": "CO₂-Zeilen anlegen ({n}) …",
+      "title": "CO₂-Zeilen anlegen",
+      "loading": "Vorschau wird berechnet …",
+      "hint": "Je Verbrauchszeile eine Datenreihe „CO₂ - <Name>“ (kg) und eine Rechnung Verbrauch × Faktor. Neue CO₂-Zeilen berechnet der Rechendienst im nächsten Lauf ab dem ersten Verbrauchswert.",
+      "empty": "Nichts zu tun: alle CO₂-Zeilen sind aktuell.",
+      "col": {
+        "row": "Datenreihe",
+        "action": "Aktion",
+        "calc": "Rechnung",
+        "output": "Ergebnis",
+        "expression": "Formel",
+        "reason": "Grund"
+      },
+      "action": {
+        "CREATE": "anlegen",
+        "UPDATE": "aktualisieren",
+        "SKIP": "überspringen"
+      },
+      "apply": "Ausführen",
+      "applying": "Wird ausgeführt …",
+      "done": "{created} angelegt, {updated} aktualisiert, {skipped} übersprungen.",
+      "failed": "„{name}“: {message}",
+      "reason": {
+        "OK": "bereits aktuell",
+        "NO_ENERGY_UNIT": "keine Energieeinheit",
+        "NO_MEDIUM": "kein Medium",
+        "NO_FACTOR": "kein Faktor",
+        "NO_RIGHT": "keine Berechtigung",
+        "NOT_FOUND": "keine Verbrauchszeile dieses Standorts"
+      }
+    },
+    "suggestions": {
+      "title": "Faktoren aus Aktionsplänen",
+      "hint": "Diese Medien der Aktionspläne haben einen eigenen CO₂-Faktor; die Faktortabelle hat für ihr Medium noch keinen. Übernommen gilt der Wert ab dem 01.01. dieses Jahres.",
+      "line": "{plan}: {medium} → {dataMedium}, {value}",
+      "take": "Faktoren aus Aktionsplänen übernehmen",
+      "source": "Aktionsplan {plan}",
+      "taken": "Faktoren übernommen: {n}"
+    },
+    "medium": {
+      "ELECTRICITY": "Strom",
+      "HEAT": "Wärme",
+      "COLD": "Kälte",
+      "GAS": "Gas",
+      "WATER": "Wasser",
+      "STEAM": "Dampf",
+      "COMPRESSED_AIR": "Druckluft",
+      "AIR": "Luft",
+      "NITROGEN": "Stickstoff",
+      "OIL": "Heizöl",
+      "OTHER": "Sonstiges"
+    }
+  },
+  "targets": {
+    "title": "Ziele",
+    "hint": "Jahresziele der Zeile: Reduktion gegenüber einem Basisjahr in Prozent (negativ = Zuwachs erlaubt) oder ein absoluter Jahreswert. Die Monatsziele verteilen sich nach dem Verlauf des Basisjahres.",
+    "empty": "Noch keine Ziele.",
+    "col": {
+      "year": "Jahr",
+      "mode": "Art",
+      "baseYear": "Basisjahr",
+      "amount": "Prozent / Wert",
+      "actions": "Aktionen"
+    },
+    "mode": {
+      "REDUCTION": "Reduktion in %",
+      "ABSOLUTE": "Absoluter Wert"
+    },
+    "yearOf": "Jahr (Zeile {row})",
+    "modeOf": "Art des Ziels {year}",
+    "baseYearOf": "Basisjahr des Ziels {year}",
+    "percentOf": "Reduktion in % des Ziels {year}",
+    "valueOf": "Wert des Ziels {year}",
+    "baseOptional": "optional",
+    "add": "Jahr hinzufügen",
+    "remove": "Entfernen",
+    "removeOf": "Ziel {year} entfernen",
+    "save": "Ziele speichern",
+    "saved": "Die Ziele wurden gespeichert.",
+    "discard": "Verwerfen",
+    "loading": "Ziele werden geladen …",
+    "loadError": "Die Ziele konnten nicht geladen werden.",
+    "check": "Bitte die Angaben prüfen.",
+    "compare": "Zielvergleich öffnen",
+    "problem": {
+      "year": "Zeile {row}: Bitte ein Jahr von 2000 bis 2100 eingeben.",
+      "twice": "Für {year} gibt es mehrere Ziele.",
+      "baseYear": "Zeile {row}: Das Basisjahr muss vor dem Jahr liegen.",
+      "baseYearRequired": "Zeile {row}: Bitte ein Basisjahr angeben.",
+      "percent": "Zeile {row}: Bitte Prozent zwischen −100 und 100 eingeben.",
+      "value": "Zeile {row}: Bitte einen Wert ≥ 0 eingeben."
+    }
+  },
+  "compare": {
+    "hint": "Ist, Vorjahr und Ziel je Monat für eine Datenreihe oder die Summe eines Standorts (nur Zeilen mit „Zählt zur Summe“).",
+    "object": "Objekt",
+    "site": "Standort",
+    "noSite": "– Datenreihe statt Standort –",
+    "chooseRow": "Datenreihe wählen …",
+    "rowPickerTitle": "Datenreihe für den Zielvergleich",
+    "normalisedPickerTitle": "Bereinigte Zeile wählen",
+    "chosenRow": "Datenreihe: {name}",
+    "clear": "Entfernen",
+    "kind": "Art",
+    "kinds": {
+      "CONSUMPTION": "Verbrauch",
+      "CO2": "CO₂"
+    },
+    "medium": "Medium",
+    "mediumHint": "Für die Verbrauchssumme eines Standorts nötig (keine Summe aus kWh und m³).",
+    "chooseMedium": "Medium wählen",
+    "year": "Jahr",
+    "normalised": "Bereinigte Zeile (optional)",
+    "normalisedHint": "z. B. witterungsbereinigt: Ist und Vorjahr kommen dann aus dieser Zeile.",
+    "chooseNormalised": "Zeile wählen …",
+    "show": "Anzeigen",
+    "noObject": "Bitte einen Standort oder eine Datenreihe wählen.",
+    "mediumRequired": "Bitte ein Medium wählen.",
+    "loading": "Vergleich wird berechnet …",
+    "error": "Der Vergleich konnte nicht berechnet werden.",
+    "empty": "Im gewählten Jahr gibt es keine Werte.",
+    "col": {
+      "month": "Monat",
+      "actual": "Ist",
+      "previous": "Vorjahr",
+      "delta": "Δ",
+      "deltaPct": "Δ %",
+      "target": "Ziel",
+      "est": "Anteil geschätzt in %"
+    },
+    "groupPrevious": "gegenüber Vorjahr",
+    "groupTarget": "gegenüber Ziel",
+    "exportCol": {
+      "deltaPrevious": "Δ Vorjahr",
+      "deltaPreviousPct": "Δ Vorjahr in %",
+      "deltaTarget": "Δ Ziel",
+      "deltaTargetPct": "Δ Ziel in %"
+    },
+    "yearRow": "Jahr {year}",
+    "yearRowUntil": "Jahr {year} (bis einschließlich {month})",
+    "tableCaption": "Monatswerte {name} {year}",
+    "rows": "Enthaltene Zeilen",
+    "notes": "Hinweise",
+    "dashHint": "„–“: keine Prozentangabe, weil der Vergleichswert 0 ist oder fehlt.",
+    "chartLabel": "Diagramm: Ist, Vorjahr und Ziel je Monat",
+    "fileName": "Zielvergleich",
+    "export": {
+      "csv": "CSV",
+      "xlsx": "XLSX",
+      "csvLabel": "Tabelle als CSV herunterladen",
+      "xlsxLabel": "Tabelle als Excel-Datei herunterladen"
+    }
+  },
+  "planMedia": {
+    "title": "Medien des Aktionsplans",
+    "hint": "Gibt es für das Datenmedium einen Faktor in der Faktortabelle des Standorts, gilt dieser (nur Anzeige); der eigene Wert bleibt als Rückfall gespeichert.",
+    "col": {
+      "name": "Medium",
+      "dataMedium": "Datenmedium",
+      "co2": "CO₂-Faktor (kg/kWh)"
+    },
+    "auto": "automatisch ({medium})",
+    "autoNone": "automatisch (nicht erkannt)",
+    "fromTable": "{value} kg/kWh aus der Faktortabelle",
+    "fromTableName": "„{name}“",
+    "fromTableDate": "gültig ab {date}",
+    "fromTableSource": "Quelle: {source}",
+    "dataMediumOf": "Datenmedium von „{name}“",
+    "co2Of": "CO₂-Faktor von „{name}“ in kg/kWh",
+    "rawToggle": "Als Text bearbeiten",
+    "formToggle": "Als Tabelle bearbeiten",
+    "problem": {
+      "co2": "Bitte eine Zahl ≥ 0 eingeben."
     }
   }
 }
