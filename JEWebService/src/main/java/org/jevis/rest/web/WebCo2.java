@@ -505,6 +505,24 @@ final class WebCo2 {
         }
     }
 
+
+    /** the time zone of a site (its Work Days / Time Zone, inherited), else the request's */
+    static DateTimeZone zone(WebObjects.Ctx ctx, JsonObject site) {
+        DateTimeZone zone = null;
+        try {
+            zone = site != null ? ctx.env.siteZone(site) : null;
+        } catch (Exception e) {
+            zone = null;
+        }
+        return zone != null ? zone : ctx.zone;
+    }
+
+    /** the time zone of the site an object belongs to */
+    static DateTimeZone zoneOfSite(Model model, long objectId) {
+        Long siteId = EmissionFactors.nearestSite(model.tree, objectId);
+        return zone(model.ctx, siteId != null ? model.ctx.env.object(siteId) : null);
+    }
+
     /** the date of a time stamp in the zone, yyyy-MM-dd */
     static String date(long millis, DateTimeZone zone) {
         return DateTimeFormat.forPattern("yyyy-MM-dd").print(new DateTime(millis, zone));
@@ -630,7 +648,7 @@ final class WebCo2 {
             json.put("co2", effective.getKgPerKwh());
             source.put("kind", "TABLE");
             source.put("factorId", effective.getFactor().getId());
-            source.put("validFrom", effective.getValidFrom() != null ? date(effective.getValidFrom(), model.ctx.zone) : null);
+            source.put("validFrom", effective.getValidFrom() != null ? date(effective.getValidFrom(), zoneOfSite(model, planId)) : null);
             source.put("name", effective.getFactor().getName());
             source.put("source", effective.getFactor().getSource());
         } else {
