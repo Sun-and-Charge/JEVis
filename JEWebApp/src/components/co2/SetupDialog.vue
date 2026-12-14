@@ -59,7 +59,7 @@ async function apply() {
 </script>
 
 <template>
-  <EditDialog :title="t('co2.setup.title')" :busy="busy" wide @close="emit('close')">
+  <EditDialog :title="t('co2.setup.title')" :busy="busy" wide class="co2-setup-backdrop" @close="emit('close')">
     <p class="edit-hint">{{ t('co2.setup.hint') }}</p>
     <p v-if="state === 'loading'" class="muted" role="status">{{ t('co2.setup.loading') }}</p>
     <template v-else-if="state === 'ready'">
@@ -100,3 +100,10 @@ async function apply() {
     </template>
   </EditDialog>
 </template>
+
+<style>
+/* the preview has six columns (row, action, calculation, output, formula, reason): wider than a normal dialog */
+.co2-setup-backdrop .edit-dialog.is-wide {
+  width: min(72rem, 100%);
+}
+</style>
