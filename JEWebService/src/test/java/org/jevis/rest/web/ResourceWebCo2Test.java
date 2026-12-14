@@ -320,6 +320,22 @@ public class ResourceWebCo2Test {
     }
 
     @Test
+    public void validFromIsMidnightOfTheSiteNotOfTheServer() throws Exception {
+        /* live: the server runs in UTC, the site in Europe/Berlin; a site zone other than the JVM's shows the same */
+        DateTimeZone site = DateTimeZone.forID(DateTimeZone.getDefault().getID().equals("Pacific/Auckland") ? "Europe/Berlin" : "Pacific/Auckland");
+        env.siteZone = site;
+        String body = "[{\"medium\": \"HEAT\", \"values\": [{\"validFrom\": \"2026-01-01\", \"value\": 200}]}]";
+        WebEdit.Reply reply = ResourceWebCo2.putFactors(ctx, ORG, body);
+        assertEquals(200, reply.status);
+        JsonObject heat = env.child(env.child(BASE_DIR, "CO₂-Faktoren").getId(), "CO₂-Faktor Wärme");
+        assertEquals(Long.valueOf(new DateTime(2026, 1, 1, 0, 0, site).getMillis()), env.samples.get(heat.getId() + ":Value").firstKey());
+        JsonNode factor = null;
+        for (JsonNode f : body(reply).get("factors")) if (f.get("id").asLong() == heat.getId()) factor = f;
+        assertNotNull(factor);
+        assertEquals("shown as the day of the site", "2026-01-01", factor.get("values").get(0).get("validFrom").asText());
+    }
+
+    @Test
     public void factorValidationAndRights() throws Exception {
         WebEdit.Reply reply = call(store -> ResourceWebCo2.putFactors(ctx, ORG,
                 "[{\"values\": [{\"validFrom\": \"2026-01-01\", \"value\": -1}, {\"validFrom\": \"x\", \"value\": 1}, {\"value\": 1}]}]"));

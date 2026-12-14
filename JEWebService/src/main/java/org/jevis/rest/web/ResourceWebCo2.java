@@ -35,6 +35,7 @@ import org.jevis.commons.ws.json.JsonAttribute;
 import org.jevis.commons.ws.json.JsonObject;
 import org.jevis.commons.ws.sql.SQLDataSource;
 import org.joda.time.DateTime;
+import org.joda.time.DateTimeZone;
 
 import java.util.*;
 import java.util.regex.Pattern;
@@ -158,7 +159,7 @@ public class ResourceWebCo2 {
         EmissionFactors.SiteTable table = model.tables().get(site.getId());
         List<Map<String, Object>> factors = new ArrayList<>();
         for (EmissionFactors.Factor factor : model.siteFactors(site.getId())) {
-            factors.add(factorJson(ctx, factor, table != null && table.isConflict(factor)));
+            factors.add(factorJson(ctx, WebCo2.zone(ctx, site), factor, table != null && table.isConflict(factor)));
         }
         List<Map<String, Object>> rows = new ArrayList<>();
         for (WebCo2.Row row : model.rows(site.getId())) rows.add(rowJson(ctx, row));
@@ -175,7 +176,7 @@ public class ResourceWebCo2 {
         return result;
     }
 
-    static Map<String, Object> factorJson(WebObjects.Ctx ctx, EmissionFactors.Factor factor, boolean conflict) {
+    static Map<String, Object> factorJson(WebObjects.Ctx ctx, DateTimeZone zone, EmissionFactors.Factor factor, boolean conflict) {
         Map<String, Object> json = new LinkedHashMap<>();
         json.put("id", factor.getId());
         json.put("name", factor.getName());
@@ -185,7 +186,7 @@ public class ResourceWebCo2 {
         List<Map<String, Object>> values = new ArrayList<>();
         for (Map.Entry<Long, Double> e : factor.getValues().entrySet()) {
             Map<String, Object> v = new LinkedHashMap<>();
-            v.put("validFrom", WebCo2.date(e.getKey(), ctx.zone));
+            v.put("validFrom", WebCo2.date(e.getKey(), zone));
             v.put("value", EmissionFactors.valueAt(factor, e.getKey()));
             values.add(v);
         }
@@ -223,7 +224,7 @@ public class ResourceWebCo2 {
         Set<DataMedium> seen = new HashSet<>();
         List<JsonObject> plans = model.readableOfClass(ActionItem.PLAN_CLASS_NAME);
         plans.sort(Comparator.comparing((JsonObject o) -> String.valueOf(o.getName()).toLowerCase(Locale.ROOT)).thenComparingLong(JsonObject::getId));
-        int year = DateTime.now(ctx.zone).getYear();
+        int year = DateTime.now(WebCo2.zone(ctx, site)).getYear();
         for (JsonObject plan : plans) {
             if (!Long.valueOf(site.getId()).equals(EmissionFactors.nearestSite(model.tree, plan.getId()))) continue;
             for (Medium medium : Medium.parseList(WebObjects.latestValue(ctx.env, plan.getId(), ActionItem.PLAN_ATTRIBUTE_MEDIUM))) {
@@ -365,6 +366,8 @@ public class ResourceWebCo2 {
         JsonObject site = WebCo2.requireSite(env, id);
         JsonNode list = array(body);
         WebCo2.Model model = new WebCo2.Model(ctx);
+        /* "valid from" is a day of the site: its midnight in the site's time zone, not in the server's */
+        DateTimeZone zone = WebCo2.zone(ctx, site);
         List<String> messages = new ArrayList<>();
         List<FactorChange> changes = new ArrayList<>();
         boolean creates = false;
@@ -410,7 +413,7 @@ public class ResourceWebCo2 {
                     }
                     DateTime from;
                     try {
-                        from = new DateTime(validFrom.trim(), ctx.zone).withZone(ctx.zone);
+                        from = new DateTime(validFrom.trim(), zone).withZone(zone);
                     } catch (IllegalArgumentException e) {
                         messages.add(where + "invalid validFrom " + validFrom);
                         continue;
