@@ -4,13 +4,13 @@ import { computed, onMounted, ref, shallowRef, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useRoute } from 'vue-router'
 import VChart from 'vue-echarts'
-import { compare, type CompareKind, type CompareResult } from '../api/co2'
+import { compare, type CompareKind, type CompareMonth, type CompareResult } from '../api/co2'
 import { echartsLocale } from '../analysis/echarts'
 import type { PickedRow } from '../analysis/editor'
 import { buildXlsxGrid } from '../analysis/fileExport'
 import { fileName } from '../analysis/table'
 import { co2ErrorText, mediumOptions } from '../co2/co2'
-import { compareChartOption, compareCsv, deltaClass, deltaText, estimatedText, exportGrid, fullYear, monthText, pctCell, valueText, yearLabel } from '../co2/compare'
+import { compareChartOption, compareCsv, deltaClass, deltaText, estimatedText, exportGrid, fullYear, monthText, pctCell, statusText, valueText, yearLabel } from '../co2/compare'
 import RowPickerDialog from '../components/analysis/edit/RowPickerDialog.vue'
 import { siteChoices } from '../nav/catalog'
 import { useAuthStore } from '../stores/auth'
@@ -146,7 +146,9 @@ onMounted(() => {
 
 const months = computed(() => (result.value && shown.value ? fullYear(result.value, shown.value.year) : []))
 const hasValues = computed(() => months.value.some((m) => m.actual !== null || m.previousYear !== null || m.target !== null))
-const yearText = computed(() => (result.value && shown.value ? yearLabel(shown.value.year, result.value.months, locale.value, t) : ''))
+const yearText = computed(() => (result.value && shown.value ? yearLabel(shown.value.year, result.value.months, locale.value, t, result.value.year.lastMonth) : ''))
+const anyMarked = computed(() => months.value.some((m) => !!m.status))
+const marked = (m: CompareMonth) => statusText(m, t)
 const unitSuffix = computed(() => (result.value?.unit ? ` [${result.value.unit}]` : ''))
 const option = computed(() =>
   result.value && shown.value
@@ -174,9 +176,11 @@ function grid() {
       deltaTarget: t('compare.exportCol.deltaTarget'),
       deltaTargetPct: t('compare.exportCol.deltaTargetPct'),
       est: t('compare.col.est'),
+      status: t('compare.status.column'),
     },
     yearText.value,
     locale.value,
+    (v) => statusText(v, t),
   )
 }
 
@@ -322,8 +326,11 @@ const est = (v: number | null) => estimatedText(v, locale.value, t)
               </tr>
             </thead>
             <tbody>
-              <tr v-for="m in months" :key="m.month" class="compare-month" :data-month="m.month">
-                <th scope="row">{{ monthText(m.month, locale) }}</th>
+              <tr v-for="m in months" :key="m.month" class="compare-month" :class="{ 'is-marked': !!m.status }" :data-month="m.month">
+                <th scope="row">
+                  {{ monthText(m.month, locale) }}
+                  <span v-if="marked(m)" class="compare-status" :class="'is-' + m.status!.toLowerCase()">{{ marked(m) }}</span>
+                </th>
                 <td class="num">
                   <span :class="{ 'is-estimated': est(m.est) }">{{ valueText(m.actual, locale) }}</span>
                   <span v-if="est(m.est)" class="est-tag" :title="est(m.est)!">{{ est(m.est) }}</span>
@@ -353,6 +360,7 @@ const est = (v: number | null) => estimatedText(v, locale.value, t)
             </tfoot>
           </table>
         </div>
+        <p v-if="anyMarked" class="muted compare-status-hint">{{ t('compare.statusHint') }}</p>
         <p v-if="anyMissingPct" class="muted compare-dash-hint">{{ t('compare.dashHint') }}</p>
       </section>
     </template>
@@ -432,6 +440,19 @@ const est = (v: number | null) => estimatedText(v, locale.value, t)
 }
 .compare-table .est-tag {
   margin-left: 0.35rem;
+}
+.compare-status {
+  display: inline-block;
+  margin-left: 0.4rem;
+  padding: 0 0.4rem;
+  border: 1px dashed var(--muted, #5b6576);
+  border-radius: 3px;
+  font-size: 0.8rem;
+  font-weight: 400;
+  color: var(--muted, #5b6576);
+}
+.compare-month.is-marked td {
+  color: var(--muted, #5b6576);
 }
 .compare-year-row th,
 .compare-year-row td {

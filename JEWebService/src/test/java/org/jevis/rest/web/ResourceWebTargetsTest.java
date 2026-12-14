@@ -22,6 +22,7 @@ import com.fasterxml.jackson.databind.JsonNode;
 import org.jevis.commons.iso.Medium;
 import org.jevis.commons.ws.json.JsonObject;
 import org.joda.time.DateTime;
+import org.joda.time.DateTimeUtils;
 import org.joda.time.DateTimeZone;
 import org.joda.time.LocalDate;
 import org.junit.Before;
@@ -227,7 +228,42 @@ public class ResourceWebTargetsTest {
         env.sample(SUB, "Targets", day(zone, 2025, 6, 1), "{\"targets\": [{\"year\": 2026, \"mode\": \"ABSOLUTE\", \"value\": 730}]}");
         result = compare("{\"objectId\": " + ORG + ", \"kind\": \"CONSUMPTION\", \"year\": 2026, \"medium\": \"ELECTRICITY\"}");
         assertEquals("sum of the row targets", 93d, result.get("months").get(0).get("target").asDouble(), 1e-9);
-        assertEquals("year to date: two months", 31 + 28 + 62 + 56, result.get("year").get("target").asDouble(), 1e-9);
+        JsonNode feb = result.get("months").get(1);
+        assertEquals("February: only the main meter has a value", "INCOMPLETE", feb.get("status").asText());
+        assertEquals(1, feb.get("rowsWithValue").asInt());
+        assertEquals(2, feb.get("rowCount").asInt());
+        assertEquals("the value is shown", 100d, feb.get("actual").asDouble(), 1e-9);
+        assertTrue("but not compared", feb.get("deltaTarget").isNull());
+        assertTrue(result.get("months").get(0).get("status").isNull());
+        assertEquals("the year: January only (like for like)", 31 + 62, result.get("year").get("target").asDouble(), 1e-9);
+        assertEquals("2026-01", result.get("year").get("lastMonth").asText());
+        assertTrue(result.get("notes").toString().contains("Februar 2026 unvollständig (1 von 2 Zeilen"));
+        assertTrue(result.get("notes").toString().contains("es fehlt: Unterzähler Strom"));
+    }
+
+    @Test
+    public void runningMonthIsNotCompared() throws Exception {
+        DateTimeUtils.setCurrentMillisFixed(new DateTime(2026, 3, 14, 12, 0, zone).getMillis());
+        try {
+            monthly(MAIN_CLEAN, 2025, 100, 100, 100);
+            monthly(MAIN_CLEAN, 2026, 90, 95, 40);
+            JsonNode result = compare("{\"objectId\": " + MAIN + ", \"kind\": \"CONSUMPTION\", \"year\": 2026}");
+            JsonNode march = result.get("months").get(2);
+            assertEquals("RUNNING", march.get("status").asText());
+            assertEquals(40d, march.get("actual").asDouble(), 1e-9);
+            assertEquals(100d, march.get("previousYear").asDouble(), 1e-9);
+            assertTrue("half a month against a whole one: no deviation", march.get("deltaPrevious").isNull());
+            assertTrue("a single row has no row counts", march.get("rowCount").isNull());
+            assertEquals(185d, result.get("year").get("actual").asDouble(), 1e-9);
+            assertEquals(200d, result.get("year").get("previousYear").asDouble(), 1e-9);
+            assertEquals("2026-02", result.get("year").get("lastMonth").asText());
+            assertTrue(result.get("notes").toString().contains("März 2026 läuft noch"));
+            assertTrue(result.get("notes").toString().contains("bis einschließlich Februar 2026"));
+            /* a past year has no running month */
+            assertTrue(compare("{\"objectId\": " + MAIN + ", \"kind\": \"CONSUMPTION\", \"year\": 2025}").get("months").get(2).get("status").isNull());
+        } finally {
+            DateTimeUtils.setCurrentMillisSystem();
+        }
     }
 
     @Test

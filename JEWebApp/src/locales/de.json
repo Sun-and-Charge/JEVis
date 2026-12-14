@@ -4536,6 +4536,12 @@
     "rows": "Enthaltene Zeilen",
     "notes": "Hinweise",
     "dashHint": "„–“: keine Prozentangabe, weil der Vergleichswert 0 ist oder fehlt.",
+    "statusHint": "Markierte Monate zeigen ihre Werte ohne Abweichungen und zählen nicht zum Jahr: ein laufender Monat ist noch nicht vorbei, in einem unvollständigen Monat fehlen Werte einzelner Zeilen.",
+    "status": {
+      "RUNNING": "läuft noch",
+      "INCOMPLETE": "unvollständig ({with} von {count} Zeilen)",
+      "column": "Hinweis"
+    },
     "chartLabel": "Diagramm: Ist, Vorjahr und Ziel je Monat",
     "fileName": "Zielvergleich",
     "export": {

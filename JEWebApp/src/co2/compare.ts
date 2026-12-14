@@ -76,13 +76,20 @@ export function lastActualMonth(months: readonly CompareMonth[]): string | null 
 
 /**
  * Label of the year row: "Jahr 2026", and while the year runs "Jahr 2026 (bis einschließlich März)" – the year sums
- * only the months with an actual value.
+ * only the complete months with an actual value; {@code lastMonth} is the server's last month of the year row
+ * (running and incomplete months are left out), else the last month with an actual value.
  */
-export function yearLabel(year: number, months: readonly CompareMonth[], locale: string, t: T): string {
-  const last = lastActualMonth(months)
-  const all = months.length >= 12 && months.every((m) => m.actual !== null)
-  if (!last || all) return t('compare.yearRow', { year })
+export function yearLabel(year: number, months: readonly CompareMonth[], locale: string, t: T, lastMonth?: string | null): string {
+  const last = lastMonth !== undefined ? lastMonth : lastActualMonth(months)
+  if (!last || last === `${year}-12`) return t('compare.yearRow', { year })
   return t('compare.yearRowUntil', { year, month: monthText(last, locale).replace(/\s*\d{4}$/, '') })
+}
+
+/** "läuft noch" / "unvollständig (1 von 2 Zeilen)" of a marked month, null when it is not marked. */
+export function statusText(m: Pick<CompareValues, 'status' | 'rowsWithValue' | 'rowCount'>, t: T): string | null {
+  if (m.status === 'RUNNING') return t('compare.status.RUNNING')
+  if (m.status === 'INCOMPLETE') return t('compare.status.INCOMPLETE', { with: m.rowsWithValue ?? 0, count: m.rowCount ?? 0 })
+  return null
 }
 
 /** The twelve months of the year, filled with empty values where the answer has none. */
@@ -112,12 +119,21 @@ export interface ExportHeader {
   deltaTarget: string
   deltaTargetPct: string
   est: string
+  /** the note column (running / incomplete); without it the export has no such column */
+  status?: string
 }
 
 const withUnit = (text: string, unit: string | null) => (unit ? `${text} [${unit}]` : text)
 
 /** Header and cells of the export: numbers stay numbers (null = empty), the estimated share in percent. */
-export function exportGrid(result: CompareResult, year: number, header: ExportHeader, yearText: string, locale: string): { header: string[]; rows: (string | number | null)[][] } {
+export function exportGrid(
+  result: CompareResult,
+  year: number,
+  header: ExportHeader,
+  yearText: string,
+  locale: string,
+  status?: (m: CompareValues) => string | null,
+): { header: string[]; rows: (string | number | null)[][] } {
   const u = result.unit
   const head = [
     header.month,
@@ -130,8 +146,11 @@ export function exportGrid(result: CompareResult, year: number, header: ExportHe
     header.deltaTargetPct,
     header.est,
   ]
+  const withStatus = header.status !== undefined && status !== undefined
+  if (withStatus) head.push(header.status!)
   const round1 = (v: number | null) => (v === null ? null : Math.round(v * 10) / 10)
-  const line = (label: string, v: CompareValues): (string | number | null)[] => [
+  const line = (label: string, v: CompareValues): (string | number | null)[] => {
+    const cells: (string | number | null)[] = [
     label,
     v.actual,
     v.previousYear,
@@ -141,7 +160,10 @@ export function exportGrid(result: CompareResult, year: number, header: ExportHe
     v.deltaTarget,
     round1(v.deltaTargetPct),
     typeof v.est === 'number' && v.est > 0 ? Math.round(v.est * 1000) / 10 : null,
-  ]
+    ]
+    if (withStatus) cells.push(status!(v))
+    return cells
+  }
   const rows = fullYear(result, year).map((m) => line(monthText(m.month, locale), m))
   rows.push(line(yearText, result.year))
   return { header: head, rows }
@@ -203,8 +225,9 @@ export function compareChartOption(result: CompareResult, year: number, labels: 
         const m = months[list[0]?.dataIndex ?? -1]
         if (!m) return ''
         const est = estimatedText(m.est, locale, t)
+        const marked = statusText(m, t)
         const lines = [
-          `<div style="font-weight:600">${escapeHtml(monthText(m.month, locale))}</div>`,
+          `<div style="font-weight:600">${escapeHtml(monthText(m.month, locale))}${marked ? ` <span style="color:${MUTED};font-weight:400">(${escapeHtml(marked)})</span>` : ''}</div>`,
           `<div>${escapeHtml(labels.actual)}: <b>${value(m.actual) || DASH}</b>${est ? ` <span style="color:${MUTED}">(${escapeHtml(est)})</span>` : ''}</div>`,
           `<div>${escapeHtml(labels.previous)}: ${value(m.previousYear) || DASH}</div>`,
           `<div>${escapeHtml(labels.target)}: ${value(m.target) || DASH}</div>`,
@@ -218,8 +241,15 @@ export function compareChartOption(result: CompareResult, year: number, labels: 
         name: labels.actual,
         color: ACTUAL,
         barMaxWidth: 36,
+        /* estimated months lighter and hatched (R12); running / incomplete months lighter with a dashed outline */
         data: months.map((m) =>
-          m.actual === null ? null : typeof m.est === 'number' && m.est > 0 ? { value: m.actual, itemStyle: { opacity: 0.55, decal: ESTIMATED_DECAL } } : m.actual,
+          m.actual === null
+            ? null
+            : m.status
+              ? { value: m.actual, itemStyle: { opacity: 0.4, borderColor: ACTUAL, borderType: 'dashed', borderWidth: 1 } }
+              : typeof m.est === 'number' && m.est > 0
+                ? { value: m.actual, itemStyle: { opacity: 0.55, decal: ESTIMATED_DECAL } }
+                : m.actual,
         ),
       },
       {
