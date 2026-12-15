@@ -3049,6 +3049,7 @@
         "INACTIVE": "Inactive"
       },
       "period": {
+        "P1D": "daily",
         "P1W": "weekly",
         "P2W": "every 2 weeks",
         "P1M": "monthly",
@@ -3070,6 +3071,7 @@
         "leadDays": "Lead time (days)",
         "reminderDays": "Reminder after (days)",
         "escalationDays": "Escalation after (days)",
+        "reminderTime": "Reminder at",
         "readers": "Readers",
         "supervisor": "Supervisors (escalation)",
         "remarks": "Remarks"
@@ -3079,6 +3081,7 @@
         "leadDays": "Readings this many days before the due date already count.",
         "reminderDays": "After that the round is late and the readers are reminded.",
         "escalationDays": "After that the supervisors are notified.",
+        "reminderTime": "If meters are still open at this time on the due day, the readers are reminded. If the day stays incomplete, the supervisors are notified the next morning. Only readings of the due day count.",
         "readers": "Users or groups; at least one.",
         "supervisor": "Optional: notified when the round escalates.",
         "meters": "The order applies to the reading and the route sheet. Drag or move with ↑ ↓.",
@@ -3124,6 +3127,7 @@
         "periodRequired": "Please choose a period.",
         "days": "Please enter a whole number from 0 to {max}.",
         "leadTooLong": "The lead time must be shorter than the period (at most {max} days).",
+        "timeRequired": "Please enter a time (HH:mm).",
         "readersRequired": "Please choose at least one reader.",
         "peopleUnknown": "At least one entry is no longer available – please remove it.",
         "metersRequired": "Please add at least one meter.",

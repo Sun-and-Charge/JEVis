@@ -108,6 +108,15 @@
       "validity": 0,
       "inherited": false,
       "jevisClass": "Reading Round"
+    },
+    {
+      "name": "Reminder Time",
+      "primitiveType": 0,
+      "guiType": "Text",
+      "guiposition": 11,
+      "validity": 0,
+      "inherited": false,
+      "jevisClass": "Reading Round"
     }
   ]
 }

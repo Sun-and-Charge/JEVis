@@ -4,6 +4,8 @@ import type { ReadingMeter } from '../api/readings'
 import {
   ROUND_LIMITS,
   ROUND_PERIODS,
+  DAILY_PERIOD,
+  DEFAULT_REMINDER_TIME,
   type ReadingRound,
   type RoundBody,
   type RoundOptionMeter,
@@ -153,13 +155,15 @@ export interface RoundForm {
   leadDays: string
   reminderDays: string
   escalationDays: string
+  /** HH:mm, used for daily rounds */
+  reminderTime: string
   readers: number[]
   supervisor: number[]
   meters: number[]
   remarks: string
 }
 
-export type RoundField = 'name' | 'site' | 'startDate' | 'period' | 'leadDays' | 'reminderDays' | 'escalationDays' | 'readers' | 'supervisor' | 'meters' | 'remarks'
+export type RoundField = 'name' | 'site' | 'startDate' | 'period' | 'leadDays' | 'reminderDays' | 'escalationDays' | 'reminderTime' | 'readers' | 'supervisor' | 'meters' | 'remarks'
 
 /** A problem: i18n key below `rounds.problem.` with parameters. */
 export interface RoundProblem {
@@ -180,6 +184,7 @@ export function newRoundForm(today: string, site: number | null): RoundForm {
     leadDays: '3',
     reminderDays: '3',
     escalationDays: '7',
+    reminderTime: DEFAULT_REMINDER_TIME,
     readers: [],
     supervisor: [],
     meters: [],
@@ -197,6 +202,7 @@ export function roundForm(round: ReadingRound): RoundForm {
     leadDays: String(round.leadDays ?? ''),
     reminderDays: String(round.reminderDays ?? ''),
     escalationDays: String(round.escalationDays ?? ''),
+    reminderTime: round.reminderTime ?? DEFAULT_REMINDER_TIME,
     readers: round.readers.map((p) => p.id),
     supervisor: round.supervisor.map((p) => p.id),
     meters: round.meters.map((m) => m.id),
@@ -217,6 +223,7 @@ const FIELDS: readonly (keyof RoundForm)[] = [
   'leadDays',
   'reminderDays',
   'escalationDays',
+  'reminderTime',
   'readers',
   'supervisor',
   'meters',
@@ -247,6 +254,8 @@ export function mergeRoundForm(initial: RoundForm, own: RoundForm, server: Round
 /** Shortest length of a period in days (lead days must be shorter). */
 export function periodMinDays(period: string): number | null {
   switch (period) {
+    case 'P1D':
+      return 1
     case 'P1W':
       return 7
     case 'P2W':
@@ -354,8 +363,13 @@ export function validateRoundForm(form: RoundForm, ctx: RoundValidationContext):
     const min = periodMinDays(form.period)
     if (min != null && lead >= min) p.leadDays = { key: 'leadTooLong', params: { max: min - 1 } }
   }
-  if (reminder == null) p.reminderDays = { key: 'days', params: days }
-  if (escalation == null) p.escalationDays = { key: 'days', params: days }
+  if (isDailyForm(form)) {
+    /* daily: reminder at a time of the due day; reminder/escalation days are not used */
+    if (!validTime(form.reminderTime)) p.reminderTime = { key: 'timeRequired' }
+  } else {
+    if (reminder == null) p.reminderDays = { key: 'days', params: days }
+    if (escalation == null) p.escalationDays = { key: 'days', params: days }
+  }
 
   if (!form.readers.length) p.readers = { key: 'readersRequired' }
   else if (ctx.peopleIds && form.readers.some((id) => !ctx.peopleIds!.has(id))) p.readers = { key: 'peopleUnknown' }
@@ -385,8 +399,19 @@ export function roundBody(form: RoundForm): RoundBody {
     leadDays: parseDays(form.leadDays) ?? 0,
     reminderDays: parseDays(form.reminderDays) ?? 0,
     escalationDays: parseDays(form.escalationDays) ?? 0,
+    ...(validTime(form.reminderTime) ? { reminderTime: form.reminderTime.trim() } : {}),
     remarks: remarks || null,
   }
+}
+
+export function isDailyForm(form: Pick<RoundForm, 'period'>): boolean {
+  return form.period === DAILY_PERIOD
+}
+
+/** HH:mm from 00:00 to 23:59. */
+export function validTime(text: string): boolean {
+  const m = /^(\d{2}):(\d{2})$/.exec(text.trim())
+  return !!m && Number(m[1]) <= 23 && Number(m[2]) <= 59
 }
 
 /* ------------------------------------------------------------------ pickers */

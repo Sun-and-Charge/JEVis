@@ -136,4 +136,53 @@ public class RoundMailLogicTest {
         RoundMailLogic.markSent(ORDER, DUE, state, new LocalDateTime(2026, 11, 1, 6, 0));
         assertNull(state.getLastError());
     }
+
+    private static RoundMailInfo daily(String state) {
+        RoundMailInfo round = round(state);
+        round.name = "Tagesrunde";
+        round.period = "P1D";
+        RoundMailInfo previous = round("ESCALATED");
+        previous.period = "P1D";
+        previous.due = DUE.minusDays(1);
+        previous.done = 1;
+        previous.total = 5;
+        round.previous = previous;
+        return round;
+    }
+
+    @Test
+    public void dailyRoundsOrderEveryDayAndRemindByTheServerState() {
+        /* reminder/escalation days (3/7) are not used: ORDER on the due day, REMINDER once the server says LATE */
+        assertEquals(ORDER, RoundMailLogic.pendingMail(daily("OPEN"), null, DUE));
+        assertEquals(REMINDER, RoundMailLogic.pendingMail(daily("LATE"), null, DUE));
+        assertNull(RoundMailLogic.pendingMail(daily("DONE"), null, DUE));
+        MailState state = new MailState();
+        RoundMailLogic.markSent(REMINDER, DUE, state, new LocalDateTime(2026, 11, 1, 14, 0));
+        assertNull(RoundMailLogic.pendingMail(daily("LATE"), state, DUE));
+        /* the next day is a new due date */
+        RoundMailInfo next = daily("OPEN");
+        next.due = DUE.plusDays(1);
+        assertEquals(ORDER, RoundMailLogic.pendingMail(next, state, DUE.plusDays(1)));
+    }
+
+    @Test
+    public void dailyRoundsEscalateTheIncompletePreviousDayInTheMorning() {
+        RoundMailInfo round = daily("OPEN");
+        assertFalse(RoundMailLogic.previousEscalationPending(round, null, 6, 7));
+        assertTrue(RoundMailLogic.previousEscalationPending(round, null, 7, 7));
+        MailState state = new MailState();
+        RoundMailLogic.markSent(ORDER, DUE, state, new LocalDateTime(2026, 11, 1, 6, 0));
+        RoundMailLogic.markPreviousEscalated(DUE.minusDays(1), state, new LocalDateTime(2026, 11, 1, 7, 0));
+        assertFalse(RoundMailLogic.previousEscalationPending(round, state, 8, 7));
+        /* today's order mark stays */
+        assertNull(RoundMailLogic.pendingMail(round, state, DUE));
+        /* a complete previous day or another period: no escalation */
+        RoundMailInfo complete = daily("OPEN");
+        complete.previous.done = 5;
+        assertFalse(RoundMailLogic.previousEscalationPending(complete, null, 9, 7));
+        RoundMailInfo monthly = round("OPEN");
+        monthly.period = "P1M";
+        monthly.previous = complete.previous;
+        assertFalse(RoundMailLogic.previousEscalationPending(monthly, null, 9, 7));
+    }
 }

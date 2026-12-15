@@ -189,19 +189,51 @@ public class ReadingRoundMailProcessor {
     }
 
     void process(RoundMailInfo round, LocalDate today, LocalDateTime now, Result result) throws Exception {
+        MailState state = null;
+        /* daily rounds: the previous day stayed incomplete -> escalation the next morning (before today's mails) */
+        if (round.isDaily() && round.previous != null && RoundMailLogic.previousEscalationPending(round, null,
+                now.getHourOfDay(), SUMMARY_HOUR)) {
+            state = loadState(round);
+            if (RoundMailLogic.previousEscalationPending(round, state, now.getHourOfDay(), SUMMARY_HOUR)) {
+                deliver(round.previous, RoundMailLogic.MailKind.ESCALATION, state, now, result, true);
+            }
+        }
         if (RoundMailLogic.latestApplicable(round, today) == null) {
             return;
         }
-        MailState state = EntryFormat.fromJson(source.mailState(round.id), MailState.class);
-        if (state == null) state = new MailState();
+        if (state == null) state = loadState(round);
         RoundMailLogic.MailKind kind = RoundMailLogic.pendingMail(round, state, today);
         if (kind == null) {
             return;
         }
+        deliver(round, kind, state, now, result, false);
+    }
+
+    private MailState loadState(RoundMailInfo round) throws Exception {
+        MailState state = EntryFormat.fromJson(source.mailState(round.id), MailState.class);
+        return state != null ? state : new MailState();
+    }
+
+    private void mark(RoundMailLogic.MailKind kind, RoundMailInfo round, MailState state, LocalDateTime now,
+                      boolean previousDay) {
+        if (previousDay) {
+            RoundMailLogic.markPreviousEscalated(round.due, state, now);
+        } else if (now == null) {
+            RoundMailLogic.markHandled(kind, round.due, state);
+        } else {
+            RoundMailLogic.markSent(kind, round.due, state, now);
+        }
+    }
+
+    /**
+     * Sends one mail of the round (for a daily round's previous day {@code round} is that day's info).
+     */
+    private void deliver(RoundMailInfo round, RoundMailLogic.MailKind kind, MailState state, LocalDateTime now,
+                         Result result, boolean previousDay) throws Exception {
         boolean escalation = kind == RoundMailLogic.MailKind.ESCALATION;
         List<Long> toIds = ids(escalation ? round.supervisor : round.readers);
         if (escalation && toIds.isEmpty()) {
-            RoundMailLogic.markHandled(kind, round.due, state);
+            mark(kind, round, state, null, previousDay);
             writeState(round, state);
             logger.info("Reading round {} ({}) has no supervisor, escalation for {} not sent", round.name, round.id, round.due);
             return;
@@ -212,7 +244,7 @@ public class ReadingRoundMailProcessor {
             int pushed = push(round, kind, toIds);
             if (pushed > 0) {
                 result.pushed += pushed;
-                RoundMailLogic.markSent(kind, round.due, state, now);
+                mark(kind, round, state, now, previousDay);
                 writeState(round, state);
                 logger.info("Reading round {} ({}): no e-mail address, {} notified by push only", round.name, round.id, kind);
                 return;
@@ -253,7 +285,7 @@ public class ReadingRoundMailProcessor {
             return;
         }
         result.sent++;
-        RoundMailLogic.markSent(kind, round.due, state, now);
+        mark(kind, round, state, now, previousDay);
         writeState(round, state);
         result.pushed += push(round, kind, toIds);
         logger.info("Reading round mail {} sent for {} ({}), due {}", kind, round.name, round.id, round.due);
@@ -328,7 +360,48 @@ public class ReadingRoundMailProcessor {
             meter.automatic = element.path("automatic").asBoolean(false);
             round.meters.add(meter);
         }
+        JsonNode previous = node.get("previous");
+        if (previous != null && previous.isObject()) {
+            round.previous = previousDay(round, previous);
+        }
         return round;
+    }
+
+    /**
+     * @return the info of a daily round's previous due date ({@code previous: {due, done, total, meters: [{id,
+     * done}]}}): the round's people and meters with the done marks of that day; null without due date
+     */
+    static RoundMailInfo previousDay(RoundMailInfo round, JsonNode previous) {
+        LocalDate due = date(text(previous, "due"));
+        if (due == null) return null;
+        RoundMailInfo day = new RoundMailInfo();
+        day.id = round.id;
+        day.name = round.name;
+        day.siteName = round.siteName;
+        day.enabled = round.enabled;
+        day.period = round.period;
+        day.due = due;
+        day.state = "ESCALATED";
+        day.remarks = round.remarks;
+        day.done = previous.path("done").asInt();
+        day.total = previous.path("total").asInt();
+        day.readers = round.readers;
+        day.supervisor = round.supervisor;
+        Map<Long, Boolean> doneById = new LinkedHashMap<>();
+        for (JsonNode element : previous.path("meters")) {
+            doneById.put(element.path("id").asLong(), element.path("done").asBoolean(false));
+        }
+        for (RoundMailInfo.Meter meter : round.meters) {
+            RoundMailInfo.Meter copy = new RoundMailInfo.Meter();
+            copy.id = meter.id;
+            copy.name = meter.name;
+            copy.location = meter.location;
+            copy.readable = meter.readable;
+            copy.automatic = meter.automatic;
+            copy.done = doneById.getOrDefault(meter.id, meter.automatic);
+            day.meters.add(copy);
+        }
+        return day;
     }
 
     private static List<RoundMailInfo.Person> people(JsonNode array) {

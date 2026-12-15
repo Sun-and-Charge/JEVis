@@ -69,6 +69,12 @@ public final class RoundMailLogic {
             return null;
         }
         LocalDate due = round.due;
+        if (round.isDaily()) {
+            /* the web service marks the round LATE from the reminder time of the due day on; the escalation is the
+               one of the previous day (previousEscalationPending) */
+            if (today.isBefore(due)) return null;
+            return "LATE".equals(round.state) ? MailKind.REMINDER : MailKind.ORDER;
+        }
         if (!today.isBefore(due.plusDays(Math.max(0, round.escalationDays)))) return MailKind.ESCALATION;
         if (!today.isBefore(due.plusDays(Math.max(0, round.reminderDays)))) return MailKind.REMINDER;
         if (!today.isBefore(due)) return MailKind.ORDER;
@@ -84,6 +90,34 @@ public final class RoundMailLogic {
         if (kind == null) return null;
         MailState mailState = state != null ? state : new MailState();
         return isSent(kind, mailState, key(round.due)) ? null : kind;
+    }
+
+    /**
+     * @return whether the escalation of a daily round's previous due date is due: the previous day stayed incomplete,
+     * it is morning ({@code hour} ≥ {@code fromHour}) and it was not yet escalated
+     */
+    public static boolean previousEscalationPending(RoundMailInfo round, MailState state, int hour, int fromHour) {
+        if (round == null || !round.enabled || !round.isDaily() || round.previous == null || round.previous.due == null
+                || hour < fromHour) {
+            return false;
+        }
+        if (round.previous.total <= 0 || round.previous.done >= round.previous.total) return false;
+        return state == null || !key(round.previous.due).equals(state.getEscalationSentFor());
+    }
+
+    /**
+     * Records the escalation of a daily round's previous due date; the order and reminder marks of the current due
+     * date stay untouched.
+     *
+     * @param now null if no mail was sent (e.g. no supervisor)
+     */
+    public static void markPreviousEscalated(LocalDate previousDue, MailState state, LocalDateTime now) {
+        state.setEscalationSentFor(key(previousDue));
+        if (now != null) {
+            state.setLastMail(EntryFormat.formatTimestamp(now));
+            state.setLastMailKind(MailKind.ESCALATION.name());
+            state.setLastError(null);
+        }
     }
 
     /**

@@ -103,11 +103,11 @@
     {
       "type": "Period",
       "descriptions": {
-        "de": "Turnus als ISO-Periode (P1W, P2W, P1M, P3M, P6M, P1Y)",
+        "de": "Turnus als ISO-Periode (P1D, P1W, P2W, P1M, P3M, P6M, P1Y)",
         "ru": "",
         "uk": "",
         "th": "",
-        "en": "Period as ISO period (P1W, P2W, P1M, P3M, P6M, P1Y)"
+        "en": "Period as ISO period (P1D, P1W, P2W, P1M, P3M, P6M, P1Y)"
       },
       "names": {
         "de": "Turnus",
@@ -200,6 +200,23 @@
         "uk": "",
         "th": "",
         "en": "Mail State"
+      }
+    },
+    {
+      "type": "Reminder Time",
+      "descriptions": {
+        "de": "Nur tägliche Runden: Uhrzeit (HH:mm) der Erinnerung am Fälligkeitstag, wenn noch Zähler offen sind; die Eskalation folgt am nächsten Morgen",
+        "ru": "",
+        "uk": "",
+        "th": "",
+        "en": "Daily rounds only: time (HH:mm) of the reminder on the due day if meters are still open; the escalation follows the next morning"
+      },
+      "names": {
+        "de": "Erinnerung um",
+        "ru": "",
+        "uk": "",
+        "th": "",
+        "en": "Reminder time"
       }
     }
   ]
