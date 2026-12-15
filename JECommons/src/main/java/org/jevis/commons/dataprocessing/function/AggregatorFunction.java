@@ -104,7 +104,7 @@ public class AggregatorFunction implements ProcessFunction {
     public static int aggregateSamplesToPeriod(int lastPos, List<JsonSample> samplesInPeriod, DateTime intervalStart, DateTime intervalEnd, List<JsonSample> samples, Process mainTask) {
         for (int i = lastPos; i < samples.size(); i++) {
             DateTime sampleTS = new DateTime(samples.get(i).getTs());
-            if ((sampleTS.equals(intervalStart) || (sampleTS.isAfter(intervalStart) && sampleTS.isBefore(intervalEnd)))) {
+            if ((sampleTS.isEqual(intervalStart) || (sampleTS.isAfter(intervalStart) && sampleTS.isBefore(intervalEnd)))) {
                 //logger.info("add sample: " + samples.get(i));
                 samplesInPeriod.add(samples.get(i));
                 logger.debug("aggregate {} to interval {}-{} ", samples.get(i), intervalStart, intervalEnd);
@@ -299,7 +299,7 @@ public class AggregatorFunction implements ProcessFunction {
                         if (interval.contains(allSamples.get(i).getTimestamp().plusMillis(1))) {
                             //logger.info("add sample: " + samples.get(i));
                             samplesInPeriod.add(allSamples.get(i));
-                        } else if (allSamples.get(i).getTimestamp().equals(interval.getEnd())
+                        } else if (allSamples.get(i).getTimestamp().isEqual(interval.getEnd())
                                 || allSamples.get(i).getTimestamp().isAfter(interval.getEnd())) {
                             lastPos = i;
                             break;

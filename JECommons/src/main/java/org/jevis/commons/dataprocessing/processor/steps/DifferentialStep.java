@@ -102,21 +102,21 @@ public class DifferentialStep implements ProcessStep {
                 } else if (compare < 0 && isDifferential && interval.getOutputPeriod().equals(Period.minutes(5))) {
                     /* counter readings into 5 minutes: like other periods, a reading belongs to the interval that ends
                        with it (the interpolation below turned 1713 kWh into 0.5, 2026-11-27) */
-                    if (timeStamp.equals(interval.getDate())) {
+                    if (timeStamp.isEqual(interval.getDate())) {
                         interval.getRawSamples().add(jeVisSample);
                         rawPointer++;
                     } else if (timeStamp.isBefore(interval.getDate())) {
                         rawPointer++;
                     } else samplesInInterval = false;
-                } else if (compare < 0 && !isDifferential && !valueIsQuantityRow && timeStamp.equals(interval.getDate())
+                } else if (compare < 0 && !isDifferential && !valueIsQuantityRow && timeStamp.isEqual(interval.getDate())
                         && (interval.getOutputPeriod().getDays() > 0 || interval.getOutputPeriod().getWeeks() > 0 || interval.getOutputPeriod().getMonths() > 0)) {
                     /* mean values into days, weeks or months: the clean value of a day is stamped at its start, as
                        the raw value (a month mean was never assigned and every day got 0, 2026-11-27) */
                     interval.getRawSamples().add(jeVisSample);
                     rawPointer++;
                 } else if (compare < 0
-                        && ((timeStamp.equals(end) && !interval.getOutputPeriod().equals(Period.minutes(5)))
-                        || (interval.getOutputPeriod().equals(Period.minutes(5)) && (timeStamp.equals(interval.getInterval().getEnd()) || (timeStamp.isAfter(interval.getInterval().getStart()) && timeStamp.isBefore(interval.getInterval().getEnd())))))) {
+                        && ((timeStamp.isEqual(end) && !interval.getOutputPeriod().equals(Period.minutes(5)))
+                        || (interval.getOutputPeriod().equals(Period.minutes(5)) && (timeStamp.isEqual(interval.getInterval().getEnd()) || (timeStamp.isAfter(interval.getInterval().getStart()) && timeStamp.isBefore(interval.getInterval().getEnd())))))) {
                     //raw data  period is bigger than clean data period, e.g. day values -> 15-minute values
 
                     if (interval.getOutputPeriod().equals(Period.minutes(5))) {
@@ -155,11 +155,11 @@ public class DifferentialStep implements ProcessStep {
                     }
 
                     rawPointer++;
-                } else if (compare == 0 && !isDifferential && (timeStamp.equals(interval.getDate()))) {
+                } else if (compare == 0 && !isDifferential && (timeStamp.isEqual(interval.getDate()))) {
                     //raw data period equal clean data period
                     interval.getRawSamples().add(jeVisSample);
                     rawPointer++;
-                } else if (compare == 0 && (timeStamp.equals(end) || (timeStamp.isAfter(start) && timeStamp.isBefore(end)))) {
+                } else if (compare == 0 && (timeStamp.isEqual(end) || (timeStamp.isAfter(start) && timeStamp.isBefore(end)))) {
                     //raw data period equal clean data period
                     interval.getRawSamples().add(jeVisSample);
                     rawPointer++;
@@ -198,8 +198,8 @@ public class DifferentialStep implements ProcessStep {
             //Find with new raw samples
             if (!found) {
                 for (JEVisSample smp : rawSamples) {
-                    if (smp.getTimestamp().equals(firstTS) || smp.getTimestamp().isBefore(firstTS)) {
-                        if (smp.getTimestamp().equals(firstTS)) {
+                    if (smp.getTimestamp().isEqual(firstTS) || smp.getTimestamp().isBefore(firstTS)) {
+                        if (smp.getTimestamp().isEqual(firstTS)) {
                             logger.debug("Searching for new first diff value");
                             List<PeriodRule> periods = new ArrayList<>();
                             periods.addAll(cleanDataObject.getCleanDataPeriodAlignment());

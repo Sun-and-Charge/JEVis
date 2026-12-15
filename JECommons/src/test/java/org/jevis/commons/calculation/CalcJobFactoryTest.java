@@ -211,5 +211,12 @@ public class CalcJobFactoryTest {
         assertEquals(new DateTime(2026, 9, 7, 0, 0, 0), CalcJobFactory.alignToAggregationStart(t, org.jevis.commons.dataprocessing.AggregationPeriod.WEEKLY));
         assertEquals(new DateTime(2026, 7, 1, 0, 0, 0), CalcJobFactory.alignToAggregationStart(t, org.jevis.commons.dataprocessing.AggregationPeriod.QUARTERLY));
         assertEquals(t, CalcJobFactory.alignToAggregationStart(t, org.jevis.commons.dataprocessing.AggregationPeriod.NONE));
+        /* a UTC start time aligned in the site zone: the day starts at local midnight */
+        org.joda.time.DateTimeZone berlin = org.joda.time.DateTimeZone.forID("Europe/Berlin");
+        DateTime utc = new DateTime(2026, 3, 1, 10, 0, org.joda.time.DateTimeZone.UTC);
+        assertEquals(new DateTime(2026, 3, 1, 0, 0, berlin).getMillis(),
+                CalcJobFactory.alignToAggregationStart(utc.withZone(berlin), org.jevis.commons.dataprocessing.AggregationPeriod.DAILY).getMillis());
+        assertEquals(new DateTime(2026, 3, 1, 0, 0, berlin).getMillis(),
+                CalcJobFactory.alignToAggregationStart(utc.withZone(berlin), org.jevis.commons.dataprocessing.AggregationPeriod.MONTHLY).getMillis());
     }
 }

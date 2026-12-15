@@ -85,6 +85,11 @@ public class CalcInputObject {
         }
     }
 
+    /** the zone the input is aggregated in: the site's time zone, else the default zone */
+    public DateTimeZone getDateTimeZone() {
+        return dateTimeZone;
+    }
+
     /** for tests: whether the input holds amounts, instead of reading the unit */
     void setQuantity(Boolean quantity) {
         this.quantity = quantity;

@@ -511,7 +511,10 @@ public class CalcJobFactory {
                 AggregationPeriod inputAggregation = getInputAggregation(child);
                 if (inputAggregation != AggregationPeriod.NONE && (inputType == PERIODIC || inputType == ASYNC)) {
                     /* aggregation per input (#2033); the last, possibly incomplete period is calculated again in the next run */
-                    calcObject.buildSamplesFromInputType(valueAttribute, inputType, alignToAggregationStart(startTime, inputAggregation), allAsync ? lastAsyncTS : endTime, inputAggregation);
+                    /* aligned in the zone the input is aggregated in (site zone): days start at local midnight, not at 00:00 UTC
+                       (outputs were stamped at 01:00 local and the clean data of a daily output stayed 0, 2026-12-15) */
+                    calcObject.buildSamplesFromInputType(valueAttribute, inputType,
+                            alignToAggregationStart(startTime.withZone(calcObject.getDateTimeZone()), inputAggregation), allAsync ? lastAsyncTS : endTime, inputAggregation);
                 } else if (allAsync) {
                     calcObject.buildSamplesFromInputType(valueAttribute, inputType, startTime, lastAsyncTS);
                 } else if (inputType == ASYNC) {
