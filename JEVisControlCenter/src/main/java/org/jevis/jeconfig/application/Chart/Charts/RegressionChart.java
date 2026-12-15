@@ -45,6 +45,9 @@ import java.util.*;
 public class RegressionChart extends LineChart {
     private static final Logger logger = LogManager.getLogger(RegressionChart.class);
     private String summary = "";
+    /* item 04 A: target and drivers of the last successful fit ("Als Modell speichern …") */
+    private ChartDataRow fittedTarget;
+    private List<ChartDataRow> fittedDrivers = new ArrayList<>();
 
     public RegressionChart(JEVisDataSource ds, ChartModel chartModel) {
         super(ds, chartModel);
@@ -96,8 +99,12 @@ public class RegressionChart extends LineChart {
                 model.setChartType(ChartType.LINE);
                 shown.add(model);
                 summary = summary(regression, target, drivers);
+                fittedTarget = target;
+                fittedDrivers = new ArrayList<>(drivers);
             } else {
                 summary = problemText(regression.getProblem());
+                fittedTarget = null;
+                fittedDrivers = new ArrayList<>();
             }
             chartDataRows.clear();
             chartDataRows.addAll(shown);
@@ -105,6 +112,15 @@ public class RegressionChart extends LineChart {
             logger.error("Could not compute the regression of chart {}", chartModel.getChartName(), e);
         }
         super.buildChart(toolBarSettings, dataSettings);
+    }
+
+    /** the target of the last successful fit, null if the regression has no result */
+    public ChartDataRow getFittedTarget() {
+        return fittedTarget;
+    }
+
+    public List<ChartDataRow> getFittedDrivers() {
+        return Collections.unmodifiableList(fittedDrivers);
     }
 
     private static SortedMap<Long, Double> values(ChartDataRow row) {

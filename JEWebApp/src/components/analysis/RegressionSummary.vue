@@ -1,13 +1,16 @@
 <!-- SPDX-License-Identifier: GPL-3.0-only · Copyright (C) 2026 Sun and Charge Germany GmbH -->
 <script setup lang="ts">
-import { computed } from 'vue'
+import { computed, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { formatNumber } from '../../analysis/format'
 import type { ChartView } from '../../analysis/model'
-import { regression } from '../../analysis/regression'
+import { regression, regressionRoles } from '../../analysis/regression'
+import { modelAggregation } from '../../analysis/modelRows'
+import SaveModelDialog from './SaveModelDialog.vue'
 
 /* Model of a REGRESSION chart: formula, quality figures and the coefficient table (ISO 50006 style baseline). */
-const props = defineProps<{ chart: ChartView }>()
+const props = defineProps<{ chart: ChartView; canSave?: boolean; aggregation?: string; from?: number | null; to?: number | null; timeZone?: string }>()
+const emit = defineEmits<{ created: [] }>()
 const { t, locale } = useI18n()
 
 const result = computed(() => regression(props.chart.rows))
@@ -34,6 +37,16 @@ const formula = computed(() => {
   }
   return text
 })
+
+/* item 04 A "Als Modell speichern …": target and drivers must be stored rows (object ids) */
+const roles = computed(() => regressionRoles(props.chart.rows))
+const savable = computed(() => !!props.canSave && !!fit.value && !!roles.value.target?.objectId && roles.value.drivers.every((d) => !!d.objectId))
+const aggregationOk = computed(() => modelAggregation(props.aggregation) !== null)
+const saving = ref(false)
+function onCreated() {
+  saving.value = false
+  emit('created')
+}
 
 const problemText = computed(() => {
   const r = result.value
@@ -100,6 +113,21 @@ const problemText = computed(() => {
         </table>
       </div>
       <p class="hint">{{ t('analysis.regression.hint') }}</p>
+      <div v-if="savable" class="save-model">
+        <button type="button" class="btn-link save-model-open" @click="saving = true">{{ t('analysis.model.saveOpen') }}</button>
+        <span v-if="!aggregationOk" class="hint">{{ t('analysis.model.aggregationHint') }}</span>
+      </div>
+      <SaveModelDialog
+        v-if="saving && roles.target"
+        :target="roles.target"
+        :drivers="roles.drivers"
+        :aggregation="aggregation ?? ''"
+        :from="from ?? null"
+        :to="to ?? null"
+        :time-zone="timeZone ?? Intl.DateTimeFormat().resolvedOptions().timeZone"
+        @close="saving = false"
+        @created="onCreated"
+      />
     </template>
   </div>
 </template>
@@ -196,6 +224,14 @@ tr.weak th {
   height: 10px;
   border-radius: 2px;
   margin-right: 0.45rem;
+}
+
+.save-model {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.3rem 1rem;
+  align-items: baseline;
+  margin-top: 0.4rem;
 }
 
 .hint {
