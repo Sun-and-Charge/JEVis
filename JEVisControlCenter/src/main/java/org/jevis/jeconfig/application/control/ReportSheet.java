@@ -24,11 +24,14 @@ import javafx.scene.control.Button;
 import javafx.application.Platform;
 import javafx.collections.FXCollections;
 import javafx.geometry.Insets;
+import javafx.geometry.Pos;
+import org.jevis.commons.dataprocessing.AggregationPeriod;
 import javafx.scene.Node;
 import javafx.scene.control.*;
 import javafx.scene.image.Image;
 import javafx.scene.image.ImageView;
 import javafx.scene.layout.GridPane;
+import javafx.scene.layout.HBox;
 import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
 import org.apache.poi.ss.util.CellAddress;
@@ -44,6 +47,7 @@ import org.jevis.commons.report.ReportAttribute;
 import org.jevis.commons.report.ReportLink;
 import org.jevis.commons.report.ReportType;
 import org.jevis.commons.utils.NameFormatter;
+import org.jevis.jeconfig.application.Chart.ChartPluginElements.Boxes.FreeIntervalPane;
 import org.jevis.jeconfig.Icon;
 import org.jevis.jeconfig.JEConfig;
 import org.jevis.jeconfig.application.Chart.ChartPluginElements.TreeSelectionDialog;
@@ -161,11 +165,20 @@ public class ReportSheet extends Tab {
         Button targetsButton = new Button("Select Target");
         ReportAggregationBox aggregationPeriodComboBox = new ReportAggregationBox();
         aggregationPeriodComboBox.setDisable(disable);
+        /* item 04 B: amount and unit of a free interval, shown for "Eigenes Intervall …" (CUSTOM) */
+        FreeIntervalPane freeIntervalPane = new FreeIntervalPane();
+        freeIntervalPane.setDisable(disable);
+        HBox aggregationCell = new HBox(6, aggregationPeriodComboBox, freeIntervalPane);
+        aggregationCell.setAlignment(Pos.CENTER_LEFT);
         if (reportLink.getReportAttribute() != null
                 && reportLink.getReportAttribute().getReportPeriodConfiguration() != null
                 && reportLink.getReportAttribute().getReportPeriodConfiguration().getReportAggregation() != null) {
+            freeIntervalPane.setInterval(reportLink.getReportAttribute().getReportPeriodConfiguration().getFreeInterval());
             aggregationPeriodComboBox.getSelectionModel().select(reportLink.getReportAttribute().getReportPeriodConfiguration().getReportAggregation());
         }
+        boolean freeShown = aggregationPeriodComboBox.getSelectionModel().getSelectedItem() == AggregationPeriod.CUSTOM;
+        freeIntervalPane.setVisible(freeShown);
+        freeIntervalPane.setManaged(freeShown);
 
         ReportManipulationBox manipulationComboBox = new ReportManipulationBox();
         manipulationComboBox.setDisable(disable);
@@ -229,10 +242,18 @@ public class ReportSheet extends Tab {
         tbAggregation.setTooltip(tooltipMarkAll);
         tbAggregation.setOnAction(event -> {
             gridPane.getChildren().forEach(node -> {
-                if (GridPane.getColumnIndex(node) == 2) {
-                    if (node instanceof ReportAggregationBox) {
-                        ReportAggregationBox reportAggregationBox = (ReportAggregationBox) node;
-                        Platform.runLater(() -> reportAggregationBox.getSelectionModel().select(aggregationPeriodComboBox.getSelectionModel().getSelectedItem()));
+                if (GridPane.getColumnIndex(node) == 2 && node instanceof HBox && node != aggregationCell) {
+                    for (javafx.scene.Node child : ((HBox) node).getChildren()) {
+                        if (child instanceof FreeIntervalPane) {
+                            FreeIntervalPane otherPane = (FreeIntervalPane) child;
+                            Platform.runLater(() -> otherPane.setInterval(freeIntervalPane.getInterval()));
+                        }
+                    }
+                    for (javafx.scene.Node child : ((HBox) node).getChildren()) {
+                        if (child instanceof ReportAggregationBox) {
+                            ReportAggregationBox reportAggregationBox = (ReportAggregationBox) child;
+                            Platform.runLater(() -> reportAggregationBox.getSelectionModel().select(aggregationPeriodComboBox.getSelectionModel().getSelectedItem()));
+                        }
                     }
                 }
             });
@@ -257,7 +278,7 @@ public class ReportSheet extends Tab {
                 if (reportWizardDialog.getWizardType().equals(ReportWizardDialog.UPDATE)) {
                     reportLink.setLinkStatus(ReportLink.Status.DELETE);
                     moveNodesGridPane(GridPane.getRowIndex(removeButton));
-                    Platform.runLater(() -> gridPane.getChildren().removeAll(removeButton, excelCellLabel, targetsButton, aggregationPeriodComboBox, manipulationComboBox, tbManipulation, tbPeriod, periodModeComboBox, toggleSwitchPlus, copyButton, tbAggregation));
+                    Platform.runLater(() -> gridPane.getChildren().removeAll(removeButton, excelCellLabel, targetsButton, aggregationCell, manipulationComboBox, tbManipulation, tbPeriod, periodModeComboBox, toggleSwitchPlus, copyButton, tbAggregation));
                     row--;
                 } else if (reportWizardDialog.getWizardType().equals(ReportWizardDialog.NEW)) {
                     reportLinks.remove(reportLink);
@@ -352,12 +373,28 @@ public class ReportSheet extends Tab {
         });
 
         aggregationPeriodComboBox.getSelectionModel().selectedItemProperty().addListener((observable, oldValue, newValue) -> {
-            if (!newValue.equals(oldValue)) {
-                reportLink.getReportAttribute().getReportPeriodConfiguration().setReportAggregation(newValue);
+            if (newValue != null && !newValue.equals(oldValue)) {
+                boolean free = newValue == AggregationPeriod.CUSTOM;
+                freeIntervalPane.setVisible(free);
+                freeIntervalPane.setManaged(free);
+                if (free) {
+                    reportLink.getReportAttribute().getReportPeriodConfiguration().setAggregationInterval(freeIntervalPane.getInterval());
+                } else {
+                    reportLink.getReportAttribute().getReportPeriodConfiguration().setReportAggregation(newValue);
+                }
                 if (reportWizardDialog.getWizardType().equals(ReportWizardDialog.UPDATE) && reportLink.getLinkStatus() != ReportLink.Status.NEW) {
                     reportLink.setLinkStatus(ReportLink.Status.UPDATE);
                 }
 
+                updateName(reportLink);
+            }
+        });
+        freeIntervalPane.intervalProperty().addListener((observable, oldValue, newValue) -> {
+            if (aggregationPeriodComboBox.getSelectionModel().getSelectedItem() == AggregationPeriod.CUSTOM && newValue != null) {
+                reportLink.getReportAttribute().getReportPeriodConfiguration().setAggregationInterval(newValue);
+                if (reportWizardDialog.getWizardType().equals(ReportWizardDialog.UPDATE) && reportLink.getLinkStatus() != ReportLink.Status.NEW) {
+                    reportLink.setLinkStatus(ReportLink.Status.UPDATE);
+                }
                 updateName(reportLink);
             }
         });
@@ -424,7 +461,7 @@ public class ReportSheet extends Tab {
         Platform.runLater(() -> {
             gridPane.add(excelCellLabel, 0, currentRow);
             gridPane.add(targetsButton, 1, currentRow);
-            gridPane.add(aggregationPeriodComboBox, 2, currentRow);
+            gridPane.add(aggregationCell, 2, currentRow);
             gridPane.add(tbAggregation, 3, currentRow);
             gridPane.add(manipulationComboBox, 4, currentRow);
             gridPane.add(tbManipulation, 5, currentRow);
@@ -521,7 +558,7 @@ public class ReportSheet extends Tab {
                     if (ds.getObject(reportLink.getJEVisId()).getJEVisClass().getName().equals(JC.Data.name) || ds.getObject(reportLink.getJEVisId()).getJEVisClass().getName().equals(JC.Data.CleanData.name)) {
                         reportLink.setTemplateVariableName(NameFormatter.createVariableName(object)
                                 + "_" + reportLink.getReportAttribute().getAttributeName()
-                                + "_" + reportLink.getReportAttribute().getReportPeriodConfiguration().getReportAggregation()
+                                + "_" + reportLink.getReportAttribute().getReportPeriodConfiguration().getAggregationText()
                                 + "_" + reportLink.getReportAttribute().getReportPeriodConfiguration().getPeriodMode().toString());
                     } else {
                         reportLink.setTemplateVariableName(NameFormatter.createVariableName(object));

@@ -30,6 +30,7 @@ import org.apache.logging.log4j.Logger;
 import org.jevis.api.JEVisObject;
 import org.jevis.commons.chart.*;
 import org.jevis.commons.ws.json.JsonObject;
+import org.jevis.commons.dataprocessing.AggregationInterval;
 import org.jevis.commons.dataprocessing.AggregationPeriod;
 import org.jevis.commons.dataprocessing.ManipulationMode;
 import org.jevis.commons.dataprocessing.ValueMarks;
@@ -287,8 +288,12 @@ public class ResourceWebAnalysis {
 
         TimeFrame timeFrame = TimeFrame.parse(text(root, "timeFrame"));
         if (timeFrame == null) timeFrame = AnalysisDefinition.DEFAULT_TIME_FRAME;
+        String aggregation = text(root, "aggregation");
         EvaluationSettings settings = new EvaluationSettings().setZone(zone).setTimeFrame(timeFrame)
-                .setAggregation(enumValue(AggregationPeriod.class, text(root, "aggregation"), AnalysisDefinition.DEFAULT_AGGREGATION))
+                /* a fixed step or a free interval such as PT17M (item 04 B); an invalid interval is a 400 */
+                .setAggregationInterval(AggregationInterval.isIsoText(aggregation)
+                        ? AggregationInterval.parse(aggregation)
+                        : AggregationInterval.of(enumValue(AggregationPeriod.class, aggregation, AnalysisDefinition.DEFAULT_AGGREGATION)))
                 .setManipulation(enumValue(ManipulationMode.class, text(root, "manipulation"), AnalysisDefinition.DEFAULT_MANIPULATION));
 
         if (timeFrame == TimeFrame.CUSTOM) {

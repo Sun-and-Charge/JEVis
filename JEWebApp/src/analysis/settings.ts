@@ -1,6 +1,7 @@
 /* SPDX-License-Identifier: GPL-3.0-only
  * Copyright (C) 2026 Sun and Charge Germany GmbH */
 import type { AnalysisDataRequest, AnalysisDefaults } from '../api/analysis'
+import { isFreeInterval } from './interval'
 
 export const TIME_FRAMES = [
   'TODAY',
@@ -90,7 +91,7 @@ export function settingsFromQuery(query: Query, defaults: AnalysisDefaults | nul
     settings.timeFrame = tf
   }
   const agg = single(query.agg)
-  if (agg && ((AGGREGATIONS as readonly string[]).includes(agg) || agg === defaults?.aggregation)) settings.aggregation = agg
+  if (agg && ((AGGREGATIONS as readonly string[]).includes(agg) || agg === defaults?.aggregation || isFreeInterval(agg))) settings.aggregation = agg
   const man = single(query.man)
   if (man && ((MANIPULATIONS as readonly string[]).includes(man) || man === defaults?.manipulation)) settings.manipulation = man
   return settings

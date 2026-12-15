@@ -27,6 +27,7 @@ import org.jevis.api.JEVisException;
 import org.jevis.api.JEVisObject;
 import org.jevis.api.JEVisSample;
 import org.jevis.commons.classes.JC;
+import org.jevis.commons.dataprocessing.AggregationInterval;
 import org.jevis.commons.dataprocessing.AggregationPeriod;
 import org.jevis.commons.dataprocessing.FixedPeriod;
 import org.jevis.commons.dataprocessing.ManipulationMode;
@@ -107,6 +108,9 @@ public class ReportLink {
                                 getReportAttribute().getReportPeriodConfiguration().getReportManipulation(),
                                 getReportAttribute().getReportPeriodConfiguration().getPeriodMode(),
                                 getReportAttribute().getReportPeriodConfiguration().getFixedPeriod())));
+        if (getReportAttribute().getReportPeriodConfiguration().getFreeInterval() != null) {
+            clonedReportLink.getReportAttribute().getReportPeriodConfiguration().setAggregationInterval(getReportAttribute().getReportPeriodConfiguration().getFreeInterval());
+        }
 
         clonedReportLink.setLinkStatus(this.getLinkStatus());
 
@@ -249,13 +253,13 @@ public class ReportLink {
         JEVisAttribute jeVisAttribute = jevisObjectReportAttribute.getAttribute(JC.ReportConfiguration.ReportPeriodConfiguration.a_Aggregation);
         if (jeVisAttribute == null) return;
         if (jeVisAttribute.hasSample()) {
-            if (!jeVisAttribute.getLatestSample().getValueAsString().equals(reportAttribute.getReportPeriodConfiguration().getReportAggregation().toString())) {
-                JEVisSample sample = jeVisAttribute.buildSample(dateTime, reportAttribute.getReportPeriodConfiguration().getReportAggregation().toString());
+            if (!jeVisAttribute.getLatestSample().getValueAsString().equals(reportAttribute.getReportPeriodConfiguration().getAggregationText())) {
+                JEVisSample sample = jeVisAttribute.buildSample(dateTime, reportAttribute.getReportPeriodConfiguration().getAggregationText());
 
                 sample.commit();
             }
         } else {
-            JEVisSample sample = jeVisAttribute.buildSample(dateTime, reportAttribute.getReportPeriodConfiguration().getReportAggregation().toString());
+            JEVisSample sample = jeVisAttribute.buildSample(dateTime, reportAttribute.getReportPeriodConfiguration().getAggregationText());
             sample.commit();
         }
     }
@@ -302,6 +306,7 @@ public class ReportLink {
             String variableTemplateName = null;
             String attributeName = null;
             AggregationPeriod aggregationPeriod1 = null;
+            AggregationInterval aggregationInterval1 = null;
             ManipulationMode manipulationMode = null;
             PeriodMode periodMode = null;
             FixedPeriod fixedPeriod1 = null;
@@ -361,7 +366,8 @@ public class ReportLink {
                         if (reportPeriodeConfiguration.getAttribute(JC.ReportConfiguration.ReportPeriodConfiguration.a_FixedPeriod).hasSample()) {
                             fixedPeriod = reportPeriodeConfiguration.getAttribute(JC.ReportConfiguration.ReportPeriodConfiguration.a_FixedPeriod).getLatestSample().getValueAsString();
                         }
-                        aggregationPeriod1 = AggregationPeriod.parseAggregation(aggregationPeriod);
+                        aggregationInterval1 = AggregationInterval.parseOrNone(aggregationPeriod);
+                        aggregationPeriod1 = aggregationInterval1.getAggregationPeriod();
                         manipulationMode = ManipulationMode.parseManipulation(manipulation);
                         periodMode = PeriodMode.valueOf(periode);
                         fixedPeriod1 = FixedPeriod.parseFixedPeriod(fixedPeriod);
@@ -376,7 +382,9 @@ public class ReportLink {
             }
 
 
-            ReportLink reportLink = new ReportLink(name, jevisID, optional, variableTemplateName, new ReportAttribute(attributeName, new ReportPeriodConfiguration(aggregationPeriod1, manipulationMode, periodMode, fixedPeriod1)));
+            ReportPeriodConfiguration periodConfiguration = new ReportPeriodConfiguration(aggregationPeriod1, manipulationMode, periodMode, fixedPeriod1);
+            if (aggregationInterval1 != null) periodConfiguration.setAggregationInterval(aggregationInterval1);
+            ReportLink reportLink = new ReportLink(name, jevisID, optional, variableTemplateName, new ReportAttribute(attributeName, periodConfiguration));
             reportLink.setJeVisObject(jeVisObject);
             return reportLink;
         }

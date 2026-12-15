@@ -220,7 +220,11 @@ public class ReportLinkProperty implements ReportData {
                                         logger.warn("No aggregation configuration set, selecting no aggregation");
                                     }
 
-                                    AggregationPeriod aggregationPeriod = AggregationPeriod.get(aggregationName.toUpperCase());
+                                    /* item 04 B: a free interval such as PT17M, else a fixed step as before */
+                                    AggregationInterval aggregationInterval = AggregationInterval.isIsoText(aggregationName)
+                                            ? AggregationInterval.parse(aggregationName)
+                                            : AggregationInterval.of(AggregationPeriod.get(aggregationName.toUpperCase()));
+                                    AggregationPeriod aggregationPeriod = aggregationInterval.getAggregationPeriod();
 
                                     logger.debug("aggregationPeriod: {}", aggregationPeriod.toString());
 
@@ -303,7 +307,9 @@ public class ReportLinkProperty implements ReportData {
                                     } else if (!isCalculation) {
                                         List<JEVisSample> samples;
                                         if (aggregationPeriod != AggregationPeriod.NONE && mode == PeriodMode.RELATIVE) {
-                                            DateTime newStart = intervalCalculator.alignDateToSchedule(aggregationPeriod.toPeriod().toString(), interval.getStart());
+                                            DateTime newStart = aggregationInterval.isFree()
+                                                    ? aggregationInterval.bucketStart(interval.getStart(), property.getTimeZone())
+                                                    : intervalCalculator.alignDateToSchedule(aggregationPeriod.toPeriod().toString(), interval.getStart());
                                             samples = attribute.getSamples(newStart, interval.getEnd(), true, AggregationPeriod.NONE.toString(), manipulationMode.toString(), property.getTimeZone().getID());
                                             QuantityUnits qu = new QuantityUnits();
                                             JEVisUnit unit = attribute.getDisplayUnit();
@@ -330,7 +336,7 @@ public class ReportLinkProperty implements ReportData {
                                             samples.clear();
                                             samples.add(resultSum);
                                         } else {
-                                            samples = attribute.getSamples(interval.getStart(), interval.getEnd(), true, aggregationPeriod.toString(), manipulationMode.toString(), property.getTimeZone().getID());
+                                            samples = attribute.getSamples(interval.getStart(), interval.getEnd(), true, aggregationInterval.toString(), manipulationMode.toString(), property.getTimeZone().getID());
                                         }
 
                                         linkMap.putAll(ProcessHelper.getAttributeSamples(samples, attribute, property.getTimeZone()));
@@ -341,13 +347,13 @@ public class ReportLinkProperty implements ReportData {
                                             JEVisObject parentDataObject = CommonMethods.getFirstParentalDataObject(dataObject);
                                             if (parentDataObject != null) {
                                                 CalcJob calcJob = calcJobCreator.getCalcJobForTimeFrame(new SampleHandler(), ds, ReportLinkFactory.getEnPICalcMap(ds).get(parentDataObject),
-                                                        interval.getStart(), interval.getEnd(), aggregationPeriod);
+                                                        interval.getStart(), interval.getEnd(), aggregationInterval);
 
                                                 linkMap.putAll(ProcessHelper.getAttributeSamples(calcJob.getResults(), attribute, property.getTimeZone()));
                                             }
                                         } else if (dataObject.getJEVisClassName().equals("Data")) {
                                             CalcJob calcJob = calcJobCreator.getCalcJobForTimeFrame(new SampleHandler(), ds, ReportLinkFactory.getEnPICalcMap(ds).get(dataObject),
-                                                    interval.getStart(), interval.getEnd(), aggregationPeriod);
+                                                    interval.getStart(), interval.getEnd(), aggregationInterval);
 
                                             linkMap.putAll(ProcessHelper.getAttributeSamples(calcJob.getResults(), attribute, property.getTimeZone()));
                                         }

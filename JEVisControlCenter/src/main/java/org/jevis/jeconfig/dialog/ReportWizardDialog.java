@@ -267,7 +267,7 @@ public class ReportWizardDialog {
                                             reportPeriodConfiguration.commit();
 
                                             JEVisAttribute aggregationAttribute = reportPeriodConfiguration.getAttribute("Aggregation");
-                                            JEVisSample aggregationSample = aggregationAttribute.buildSample(new DateTime(), reportLink.getReportAttribute().getReportPeriodConfiguration().getReportAggregation());
+                                            JEVisSample aggregationSample = aggregationAttribute.buildSample(new DateTime(), reportLink.getReportAttribute().getReportPeriodConfiguration().getAggregationText());
                                             aggregationSample.commit();
 
                                             JEVisAttribute manipulationAttribute = reportPeriodConfiguration.getAttribute("Manipulation");
@@ -900,7 +900,7 @@ public class ReportWizardDialog {
             Cell cell = getOrCreateCell(sheet, 0, ((i + 1) + (counter - 2)));
             cell.setCellValue(rl.getName());
             Cell cell2 = getOrCreateCell(sheet, 0, ((i + 1) + counter - 1));
-            cell2.setCellValue(rl.getReportAttribute().getReportPeriodConfiguration().getReportAggregation() + "_" +
+            cell2.setCellValue(rl.getReportAttribute().getReportPeriodConfiguration().getAggregationText() + "_" +
                     rl.getReportAttribute().getReportPeriodConfiguration().getReportManipulation());
             Cell cell3 = getOrCreateCell(sheet, 0, ((i + 1) + counter));
             cell3.setCellValue(rl.getReportAttribute().getReportPeriodConfiguration().getPeriodMode().toString());

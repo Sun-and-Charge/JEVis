@@ -27,6 +27,7 @@ import org.apache.logging.log4j.LogManager;
 import org.jevis.api.JEVisConstants;
 import org.jevis.api.JEVisException;
 import org.jevis.commons.alarm.AlarmAcknowledgements;
+import org.jevis.commons.dataprocessing.AggregationInterval;
 import org.jevis.commons.dataprocessing.AggregationPeriod;
 import org.jevis.commons.dataprocessing.ManipulationMode;
 import org.jevis.commons.utils.Samples;
@@ -603,7 +604,13 @@ public class ResourceSample {
                     || (aggregationPeriod.equals("NONE") && manipulationMode.equals("NONE"))) {
                 list = ds.getSamples(id, attribute, startDate, endDate, limit);
             } else {
-                AggregationPeriod ap = AggregationPeriod.parseAggregation(aggregationPeriod);
+                /* a fixed step or a free interval such as PT17M (item 04 B) */
+                AggregationInterval ap;
+                try {
+                    ap = AggregationInterval.parse(aggregationPeriod);
+                } catch (IllegalArgumentException ex) {
+                    return Response.status(Status.BAD_REQUEST).entity(ex.getMessage()).build();
+                }
                 ManipulationMode mm = ManipulationMode.parseManipulation(manipulationMode);
                 DateTimeZone dateTimeZone = DateTimeZone.forID(timeZone);
                 JsonSampleGenerator sg = new JsonSampleGenerator(ds, obj, att, startDate, endDate, customWorkDay, mm, ap, dateTimeZone);

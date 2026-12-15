@@ -23,6 +23,7 @@ import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
 import org.jevis.api.*;
 import org.jevis.commons.JEVisFileImp;
+import org.jevis.commons.dataprocessing.AggregationInterval;
 import org.jevis.commons.dataprocessing.AggregationPeriod;
 import org.jevis.commons.dataprocessing.ManipulationMode;
 import org.jevis.commons.unit.JEVisUnitImp;
@@ -698,7 +699,8 @@ public class LocalDataSource implements JEVisDataSource {
             return getSamples(att, from, until, REST_DEFAULT_SAMPLE_LIMIT);
         }
         JsonObject obj = checkSampleAccess(att);
-        AggregationPeriod ap = AggregationPeriod.parseAggregation(aggregationPeriod);
+        /* a fixed step or a free interval such as PT17M (item 04 B); an invalid ISO text is refused */
+        AggregationInterval ap = AggregationInterval.parse(aggregationPeriod);
         ManipulationMode mm = ManipulationMode.parseManipulation(manipulationMode);
         DateTimeZone dateTimeZone = DateTimeZone.forID(timeZone);
         JsonSampleGenerator sg = new JsonSampleGenerator(sql, obj, att.getJson(), toRestTimestamp(from), toRestTimestamp(until),

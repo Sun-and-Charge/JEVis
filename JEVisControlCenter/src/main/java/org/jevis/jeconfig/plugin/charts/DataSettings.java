@@ -23,6 +23,7 @@ package org.jevis.jeconfig.plugin.charts;
 import javafx.beans.property.ObjectProperty;
 import javafx.beans.property.SimpleObjectProperty;
 import org.jevis.api.JEVisObject;
+import org.jevis.commons.dataprocessing.AggregationInterval;
 import org.jevis.commons.dataprocessing.AggregationPeriod;
 import org.jevis.commons.dataprocessing.ManipulationMode;
 import org.jevis.commons.datetime.WorkDays;
@@ -34,6 +35,7 @@ public class DataSettings {
     private final SimpleObjectProperty<AnalysisTimeFrame> analysisTimeFrame = new SimpleObjectProperty<>(this, "analysisTimeFrame", null);
     private final SimpleObjectProperty<WorkDays> workDays = new SimpleObjectProperty<>(this, "workDays", new WorkDays(null));
     private ObjectProperty<JEVisObject> currentAnalysis = null;
+    private AggregationInterval freeInterval;
     private boolean forecastEnabled = true;
     private OnTheFlyForecast onTheFlyForecast = null;
 
@@ -45,7 +47,27 @@ public class DataSettings {
     }
 
     public void setAggregationPeriod(AggregationPeriod aggregationPeriod) {
+        this.freeInterval = null;
         this.aggregationPeriod.set(aggregationPeriod);
+    }
+
+    /** the free interval (item 04 B, e.g. PT17M), {@code null} for a fixed step; the aggregation period is CUSTOM then */
+    public AggregationInterval getFreeInterval() {
+        return freeInterval;
+    }
+
+    /** the fixed step or the free interval */
+    public AggregationInterval getAggregationInterval() {
+        return freeInterval != null ? freeInterval : AggregationInterval.of(getAggregationPeriod());
+    }
+
+    public void setAggregationInterval(AggregationInterval interval) {
+        if (interval != null && interval.isFree()) {
+            setAggregationPeriod(AggregationPeriod.CUSTOM);
+            this.freeInterval = interval;
+        } else {
+            setAggregationPeriod(interval != null ? interval.getAggregationPeriod() : AggregationPeriod.NONE);
+        }
     }
 
     public SimpleObjectProperty<AggregationPeriod> aggregationPeriodProperty() {

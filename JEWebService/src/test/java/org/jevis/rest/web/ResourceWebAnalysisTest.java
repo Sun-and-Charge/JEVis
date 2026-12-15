@@ -48,6 +48,19 @@ public class ResourceWebAnalysisTest {
     }
 
     @Test
+    public void freeIntervalIsParsedAndAnInvalidOneRefused() {
+        EvaluationSettings s = ResourceWebAnalysis.parseSettings("{\"timeFrame\":\"LAST_7_DAYS\",\"aggregation\":\"PT17M\"}");
+        assertEquals(AggregationPeriod.CUSTOM, s.getAggregation());
+        assertEquals("PT17M", s.getAggregationInterval().toString());
+        try {
+            ResourceWebAnalysis.parseSettings("{\"aggregation\":\"P1DT2H\"}");
+            fail("accepted two units");
+        } catch (IllegalArgumentException expected) {
+            // 400
+        }
+    }
+
+    @Test
     public void unknownValuesFallBackToTheDefaults() {
         EvaluationSettings s = ResourceWebAnalysis.parseSettings("{\"timeFrame\":\"PREVIEW\",\"aggregation\":\"x\","
                 + "\"manipulation\":null,\"timeZone\":\"Mars/Base\"}");

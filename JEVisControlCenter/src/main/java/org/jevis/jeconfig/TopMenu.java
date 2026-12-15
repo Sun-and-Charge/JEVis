@@ -39,6 +39,8 @@ import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
 import org.apache.logging.log4j.core.config.Configurator;
 import org.jevis.api.*;
+import org.jevis.commons.dataprocessing.AggregationInterval;
+import org.jevis.commons.dataprocessing.AggregationPeriod;
 import org.jevis.commons.drivermanagment.ClassImporter;
 import org.jevis.commons.i18n.I18n;
 import org.jevis.commons.ws.json.JsonLoginResult;
@@ -209,7 +211,9 @@ public class TopMenu extends MenuBar {
 
                     FavoriteAnalysis favoriteAnalysis = new FavoriteAnalysis();
                     favoriteAnalysis.setId(selectedAnalysis.getID());
-                    favoriteAnalysis.setAggregationPeriod(dataSettings.getAggregationPeriod());
+                    /* item 04 B: a free interval is stored separately, "aggregationPeriod" stays a step name */
+                    favoriteAnalysis.setAggregationPeriod(dataSettings.getFreeInterval() != null ? AggregationPeriod.NONE : dataSettings.getAggregationPeriod());
+                    favoriteAnalysis.setAggregationInterval(dataSettings.getFreeInterval() != null ? dataSettings.getFreeInterval().toString() : null);
                     favoriteAnalysis.setManipulationMode(dataSettings.getManipulationMode());
                     favoriteAnalysis.setTimeFrame(dataSettings.getAnalysisTimeFrame().getTimeFrame());
                     if (dataSettings.getAnalysisTimeFrame().getTimeFrame() == TimeFrame.CUSTOM) {
@@ -249,7 +253,8 @@ public class TopMenu extends MenuBar {
                 favoriteAnalysisHandler.getFavoriteAnalysesList().forEach(favoriteAnalysis -> {
                     if (selectedAnalysis.getID().equals(favoriteAnalysis.getId())
                             && dataSettings.getAnalysisTimeFrame().getTimeFrame() == favoriteAnalysis.getTimeFrame()
-                            && dataSettings.getAggregationPeriod() == favoriteAnalysis.getAggregationPeriod()
+                            && dataSettings.getAggregationInterval().equals(favoriteAnalysis.getFreeInterval() != null
+                            ? favoriteAnalysis.getFreeInterval() : AggregationInterval.of(favoriteAnalysis.getAggregationPeriod()))
                             && dataSettings.getManipulationMode() == favoriteAnalysis.getManipulationMode()) {
                         toBeRemoved.add(favoriteAnalysis);
                     }
@@ -278,7 +283,8 @@ public class TopMenu extends MenuBar {
                     }
 
                     dataSettings.setAnalysisTimeFrame(analysisTimeFrame);
-                    dataSettings.setAggregationPeriod(favoriteAnalysis.getAggregationPeriod());
+                    if (favoriteAnalysis.getFreeInterval() != null) dataSettings.setAggregationInterval(favoriteAnalysis.getFreeInterval());
+                    else dataSettings.setAggregationPeriod(favoriteAnalysis.getAggregationPeriod());
                     dataSettings.setManipulationMode(favoriteAnalysis.getManipulationMode());
 
                     MenuItem favoriteAnalysisMenuItem = new MenuItem(favoriteAnalysis.getName());

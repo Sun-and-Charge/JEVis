@@ -3,6 +3,7 @@
 import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { formatDateTime } from '../../analysis/format'
+import AggregationSelect from './AggregationSelect.vue'
 import {
   AGGREGATIONS,
   MANIPULATIONS,
@@ -25,8 +26,7 @@ const { t, te, locale } = useI18n()
 
 const label = (group: string, value: string) => (te(`analysis.${group}.${value}`) ? t(`analysis.${group}.${value}`) : value)
 
-/* values from the defaults that are not in the lists (e.g. MINUTELY) are still selectable */
-const aggregations = computed(() => withCurrent(AGGREGATIONS, props.settings.aggregation))
+/* values from the defaults that are not in the lists (e.g. MINUTELY) are still selectable (aggregation: AggregationSelect) */
 const manipulations = computed(() => withCurrent(MANIPULATIONS, props.settings.manipulation))
 function withCurrent(list: readonly string[], current: string): string[] {
   return list.includes(current) ? [...list] : [...list, current]
@@ -101,9 +101,7 @@ function setValue(key: 'aggregation' | 'manipulation', value: string) {
       </template>
       <div class="control">
         <label for="tb-agg">{{ t('analysis.aggregation') }}</label>
-        <select id="tb-agg" :value="settings.aggregation" @change="setValue('aggregation', ($event.target as HTMLSelectElement).value)">
-          <option v-for="a in aggregations" :key="a" :value="a">{{ label('aggregations', a) }}</option>
-        </select>
+        <AggregationSelect id="tb-agg" :value="settings.aggregation" :options="AGGREGATIONS" :option-label="(a) => label('aggregations', a)" @update="setValue('aggregation', $event)" />
       </div>
       <div class="control">
         <label for="tb-man">{{ t('analysis.manipulation') }}</label>

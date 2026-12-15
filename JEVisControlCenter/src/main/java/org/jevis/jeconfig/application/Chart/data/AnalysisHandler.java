@@ -144,7 +144,7 @@ public class AnalysisHandler {
                 /* aggregation and manipulation are not part of an analysis (toolbar or favorite), but of a dashboard widget */
                 if (withRowAggregation) {
                     if (chartData.getAggregationPeriod() != null) {
-                        chartDataNode.put("aggregationPeriod", chartData.getAggregationPeriod().toString());
+                        chartDataNode.put("aggregationPeriod", chartData.getAggregationText());
                     }
                     if (chartData.getManipulationMode() != null) {
                         chartDataNode.put("manipulationMode", chartData.getManipulationMode().toString());

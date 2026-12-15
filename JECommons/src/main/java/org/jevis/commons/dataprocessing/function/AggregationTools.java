@@ -21,6 +21,7 @@ package org.jevis.commons.dataprocessing.function;
 
 import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
+import org.jevis.commons.dataprocessing.AggregationInterval;
 import org.jevis.commons.dataprocessing.AggregationPeriod;
 import org.jevis.commons.datetime.PeriodHelper;
 import org.jevis.commons.datetime.WorkDays;
@@ -37,14 +38,26 @@ public class AggregationTools {
     private final DateTimeZone timeZone;
     private final WorkDays workDays;
     private final Period period;
+    /** set for a free interval (item 04 B): buckets on its fixed anchor instead of steps from the request start */
+    private final AggregationInterval freeInterval;
 
     public AggregationTools(DateTimeZone timeZone, WorkDays workDays, AggregationPeriod aggregationPeriod) {
+        this(timeZone, workDays, AggregationInterval.of(aggregationPeriod));
+    }
+
+    public AggregationTools(DateTimeZone timeZone, WorkDays workDays, AggregationInterval aggregationInterval) {
         this.timeZone = timeZone;
         this.workDays = workDays;
-        this.period = AggregationPeriod.getJodaPeriod(aggregationPeriod);
+        this.period = aggregationInterval.getPeriod();
+        this.freeInterval = aggregationInterval.isFree() ? aggregationInterval : null;
     }
 
     public List<Interval> buildIntervals(DateTime from, DateTime to) {
+        if (freeInterval != null) return freeInterval.buckets(from, to, timeZone);
+        if (period == null || period.equals(Period.ZERO)) {
+            /* CUSTOM/CUSTOM2 have no length here: stepping by zero never ended */
+            throw new IllegalArgumentException("aggregation without a length: " + period);
+        }
         DateTime benchMarkStart = new DateTime();
         List<Interval> result = new ArrayList<>();
 

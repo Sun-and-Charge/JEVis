@@ -20,6 +20,7 @@
 package org.jevis.commons.chart;
 
 import org.jevis.api.JEVisUnit;
+import org.jevis.commons.dataprocessing.AggregationInterval;
 import org.jevis.commons.dataprocessing.AggregationPeriod;
 import org.jevis.commons.dataprocessing.ManipulationMode;
 import org.jevis.commons.unit.JEVisUnitImp;
@@ -52,6 +53,7 @@ public class RowDefinition {
     private String css = "";
     /* stored by older Control Center versions per row; only dashboards use them (analyses take the tool bar) */
     private AggregationPeriod aggregation;
+    private AggregationInterval freeInterval;
     private ManipulationMode manipulation;
     /* resolved when the analysis is read with a data source */
     private Boolean readable;
@@ -269,6 +271,30 @@ public class RowDefinition {
 
     public void setAggregation(AggregationPeriod aggregation) {
         this.aggregation = aggregation;
+        this.freeInterval = null;
+    }
+
+    /** the stored free interval (item 04 B, e.g. PT17M), {@code null} for a fixed step or none */
+    public AggregationInterval getFreeInterval() {
+        return freeInterval;
+    }
+
+    /** stores a fixed step or a free interval ({@link #getAggregation()} is CUSTOM for a free interval) */
+    public void setAggregationInterval(AggregationInterval interval) {
+        if (interval == null) {
+            setAggregation(null);
+        } else if (interval.isFree()) {
+            this.aggregation = interval.getAggregationPeriod();
+            this.freeInterval = interval;
+        } else {
+            setAggregation(interval.getAggregationPeriod());
+        }
+    }
+
+    /** the stored step as text: the enum name, the ISO interval or {@code null} */
+    public String getAggregationText() {
+        if (freeInterval != null) return freeInterval.toString();
+        return aggregation != null ? aggregation.name() : null;
     }
 
     /**
