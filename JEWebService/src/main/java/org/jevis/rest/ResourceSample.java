@@ -82,6 +82,27 @@ import java.util.List;
 public class ResourceSample {
 
     private static final org.apache.logging.log4j.Logger logger = LogManager.getLogger(ResourceSample.class);
+
+    /** codes of "permission denied" from the rights checks ({@code UserRightManagerForWS}) and this resource */
+    private static final List<Integer> PERMISSION_DENIED = Arrays.asList(3021, 3022, 3023);
+
+    /** @return true for a {@link JEVisException} of a failed rights check */
+    static boolean isPermissionDenied(Exception ex) {
+        return ex instanceof JEVisException && PERMISSION_DENIED.contains(((JEVisException) ex).getCode());
+    }
+
+    /**
+     * A failed rights check is 403 with its message (it was a 500 before, e.g. deleting values of an object without
+     * the delete right); anything else is logged and 500.
+     */
+    static Response failure(Exception ex) {
+        if (isPermissionDenied(ex)) {
+            logger.debug("permission denied: {}", ex.getMessage());
+            return Response.status(Status.FORBIDDEN).entity(ex.getMessage()).build();
+        }
+        logger.catching(ex);
+        return Response.serverError().build();
+    }
     private static final DateTimeFormatter fmt = DateTimeFormat.forPattern("yyyyMMdd'T'HHmmss").withZoneUTC();
     private static final ObjectMapper OBJECT_MAPPER = new ObjectMapper();
     /**
@@ -242,8 +263,7 @@ public class ResourceSample {
         } catch (AuthenticationException ex) {
             return Response.status(Response.Status.UNAUTHORIZED).build();
         } catch (Exception jex) {
-            logger.catching(jex);
-            return Response.serverError().build();
+            return failure(jex);
         } finally {
             Config.CloseDS(ds);
         }
@@ -360,8 +380,7 @@ public class ResourceSample {
             logger.catching(ex);
             return Response.status(Response.Status.UNAUTHORIZED).entity(ex.getMessage()).build();
         } catch (Exception jex) {
-            logger.catching(jex);
-            return Response.serverError().build();
+            return failure(jex);
         } finally {
             Config.CloseDS(ds);
         }
@@ -475,8 +494,7 @@ public class ResourceSample {
 //            return Response.status(Response.Status.UNAUTHORIZED).entity(ex.getMessage()).build();
 
         } catch (Exception jex) {
-            logger.catching(jex);
-            return Response.serverError().build();
+            return failure(jex);
         } finally {
             Config.CloseDS(ds);
         }
@@ -605,6 +623,7 @@ public class ResourceSample {
         } catch (AuthenticationException ex) {
             return Response.status(Response.Status.UNAUTHORIZED).entity(ex.getMessage()).build();
         } catch (Exception jex) {
+            if (isPermissionDenied(jex)) return failure(jex);
             logger.error("Error while fetching sample: {}-{} {}->{}", id, attribute, start, end, jex);
             return Response.serverError().entity(jex).build();
         } finally {
@@ -767,8 +786,7 @@ public class ResourceSample {
                 logger.error("IO exception. Error while posting sample(s) ", jex);
                 return Response.status(Status.BAD_REQUEST).build();
             } catch (JEVisException jex) {
-                logger.catching(jex);
-                return Response.serverError().build();
+                return failure(jex);
             } finally {
                 Config.CloseDS(ds);
             }
