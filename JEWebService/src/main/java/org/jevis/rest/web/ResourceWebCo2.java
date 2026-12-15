@@ -219,7 +219,8 @@ public class ResourceWebCo2 {
         json.put("id", row.clean.getId());
         json.put("dataId", row.data != null ? row.data.getId() : null);
         json.put("name", row.name);
-        List<String> path = WebDataSettings.pathNames(ctx, row.clean.getId());
+        /* the folders above the row: its Data object's ancestors, so the row's own name is not repeated */
+        List<String> path = WebDataSettings.pathNames(ctx, row.data != null ? row.data.getId() : row.clean.getId());
         json.put("path", path);
         json.put("medium", row.medium != null ? row.medium.name() : null);
         if (row.medium == null) {
