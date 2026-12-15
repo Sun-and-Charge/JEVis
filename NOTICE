@@ -23,5 +23,4 @@ Third-party components
 JEVis uses third-party libraries and resources which are distributed under
 their own licenses. In the JEVis Control Center, Help > Licenses lists all
 libraries (generated from the Maven dependencies during the build) and the
-bundled resources such as icons and fonts. Further notes on licensing are
-collected in docs/LICENSE-AUDIT.md.
+bundled resources such as icons and fonts.
