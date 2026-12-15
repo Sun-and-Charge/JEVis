@@ -26,6 +26,8 @@ import org.jevis.api.JEVisConstants;
 import org.jevis.commons.ws.json.JsonSample;
 import org.joda.time.DateTime;
 import org.joda.time.LocalDate;
+import org.joda.time.LocalDateTime;
+import org.joda.time.LocalTime;
 import org.joda.time.Period;
 import org.junit.Test;
 
@@ -100,7 +102,8 @@ public class ResourceWebReadingRoundsTest {
                 ResourceWebReadingRounds.ATTRIBUTE_REMINDER_DAYS, JEVisConstants.PrimitiveType.LONG,
                 ResourceWebReadingRounds.ATTRIBUTE_ESCALATION_DAYS, JEVisConstants.PrimitiveType.LONG,
                 ResourceWebReadingRounds.ATTRIBUTE_REMARKS, JEVisConstants.PrimitiveType.STRING,
-                ResourceWebReadingRounds.ATTRIBUTE_MAIL_STATE, JEVisConstants.PrimitiveType.STRING);
+                ResourceWebReadingRounds.ATTRIBUTE_MAIL_STATE, JEVisConstants.PrimitiveType.STRING,
+                ResourceWebReadingRounds.ATTRIBUTE_REMINDER_TIME, JEVisConstants.PrimitiveType.STRING);
 
         for (long id : new long[]{101, 102, 103, 104}) {
             store.sample(id, "Online ID", OLD, (id + 100) + ":Value", null);
@@ -409,6 +412,77 @@ public class ResourceWebReadingRoundsTest {
         store.samples.remove("202/Value");
         store.sample(202, "Value", new DateTime(2026, 10, 31, 23, 0, ZONE), "5", null);
         assertFalse(round(list(store, null), 7001).get("meters").get(2).get("done").asBoolean());
+    }
+
+    @Test
+    public void dailyRound() throws Exception {
+        FakeEditStore store = store();
+        /* daily from 2026-11-01; today 2026-11-13 10:30: due 11-13, previous day 11-12 */
+        round(store, 7001, T0, "[101,103,102,104]", "[44]", "[42,43]", "2026-11-01", "P1D", 0, 3, 7);
+        store.sample(201, "Value", new DateTime(2026, 11, 12, 8, 0, ZONE), "121", null);
+        JsonNode round = round(list(store, null), 7001);
+        assertEquals("2026-11-13", round.get("due").asText());
+        assertEquals("2026-11-14", round.get("nextDue").asText());
+        assertEquals("14:00", round.get("reminderTime").asText());
+        assertEquals("OPEN", round.get("state").asText());
+        /* today only the automatic meter C is done */
+        assertEquals(1, round.get("done").asInt());
+        JsonNode previous = round.get("previous");
+        assertEquals("2026-11-12", previous.get("due").asText());
+        assertEquals(2, previous.get("done").asInt());
+        assertEquals(4, previous.get("total").asInt());
+        assertTrue(previous.get("meters").get(0).get("done").asBoolean());
+        assertFalse(previous.get("meters").get(2).get("done").asBoolean());
+
+        /* from the reminder time on the round is late; reminder/escalation days do not count */
+        store.sample(7001, ResourceWebReadingRounds.ATTRIBUTE_REMINDER_TIME, T0, "10:30", null);
+        assertEquals("LATE", round(list(store, null), 7001).get("state").asText());
+        store.sample(7001, ResourceWebReadingRounds.ATTRIBUTE_REMINDER_TIME, T0, "10:31", null);
+        assertEquals("OPEN", round(list(store, null), 7001).get("state").asText());
+
+        /* the first day has no previous day */
+        round(store, 7001, T0, "[101,103,102,104]", "[44]", "[42,43]", "2026-11-13", "P1D", 0, 3, 7);
+        assertNull(round(list(store, null), 7001).get("previous"));
+        /* other periods have none either */
+        round(store, 7001, T0, "[101,103,102,104]", "[44]", "[42,43]", "2026-01-01", "P1M", 3, 3, 7);
+        assertNull(round(list(store, null), 7001).get("previous"));
+    }
+
+    @Test
+    public void dailyStateAndTimes() {
+        LocalTime two = new LocalTime(14, 0);
+        LocalDate due = new LocalDate(2026, 11, 13);
+        assertEquals(ResourceWebReadingRounds.State.OPEN, ResourceWebReadingRounds.dailyState(true, due, 1, 3,
+                new LocalDateTime(2026, 11, 13, 13, 59), two));
+        assertEquals(ResourceWebReadingRounds.State.LATE, ResourceWebReadingRounds.dailyState(true, due, 1, 3,
+                new LocalDateTime(2026, 11, 13, 14, 0), two));
+        assertEquals(ResourceWebReadingRounds.State.DONE, ResourceWebReadingRounds.dailyState(true, due, 3, 3,
+                new LocalDateTime(2026, 11, 13, 20, 0), two));
+        assertEquals(ResourceWebReadingRounds.State.INACTIVE, ResourceWebReadingRounds.dailyState(false, due, 1, 3,
+                new LocalDateTime(2026, 11, 13, 20, 0), two));
+        assertEquals(new LocalTime(7, 5), ResourceWebReadingRounds.time(" 07:05 "));
+        assertNull(ResourceWebReadingRounds.time("24:00"));
+        assertNull(ResourceWebReadingRounds.time("7:05"));
+        assertNull(ResourceWebReadingRounds.time(null));
+        assertEquals("täglich", ResourceWebReadingRounds.periodLabel("P1D", "de"));
+    }
+
+    @Test
+    public void dailyRoundValidation() throws Exception {
+        FakeEditStore store = store();
+        store.create.add(7000L);
+        String daily = body("Tagesrunde", 2L, "[101]", "[41]", null).replace("\"P1M\"", "\"P1D\"");
+        List<String> messages = messages(create(store, daily));
+        assertTrue(messages.toString(), any(messages, "leadDays must be shorter than the period"));
+        messages = messages(create(store, daily.replace("\"leadDays\":3", "\"leadDays\":0") .replace("\"remarks\"",
+                "\"reminderTime\":\"25:00\",\"remarks\"")));
+        assertTrue(messages.toString(), any(messages, "Invalid reminderTime"));
+        WebEdit.Reply created = create(store, daily.replace("\"leadDays\":3", "\"leadDays\":0").replace("\"remarks\"",
+                "\"reminderTime\":\"07:30\",\"remarks\""));
+        assertEquals(String.valueOf(created.body), 201, created.status);
+        JsonNode json = FakeEditStore.json(created);
+        assertEquals("P1D", json.get("period").asText());
+        assertEquals("07:30", json.get("reminderTime").asText());
     }
 
     // ---------------------------------------------------------------- options

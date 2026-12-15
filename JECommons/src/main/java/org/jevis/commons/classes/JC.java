@@ -2857,6 +2857,7 @@ public interface JC {
         String a_LeadDays = "Lead Days";
         String a_ReminderDays = "Reminder Days";
         String a_EscalationDays = "Escalation Days";
+        String a_ReminderTime = "Reminder Time";
         String a_Remarks = "Remarks";
         String a_MailState = "Mail State";
     }

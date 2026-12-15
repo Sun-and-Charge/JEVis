@@ -41,6 +41,8 @@ public final class RoundMails {
     public static String periodDe(String period) {
         if (period == null) return "";
         switch (period) {
+            case "P1D":
+                return "täglich";
             case "P1W":
                 return "wöchentlich";
             case "P2W":
@@ -61,6 +63,8 @@ public final class RoundMails {
     public static String periodEn(String period) {
         if (period == null) return "";
         switch (period) {
+            case "P1D":
+                return "daily";
             case "P1W":
                 return "weekly";
             case "P2W":

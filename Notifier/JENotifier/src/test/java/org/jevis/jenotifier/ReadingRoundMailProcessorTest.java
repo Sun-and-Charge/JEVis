@@ -130,6 +130,60 @@ public class ReadingRoundMailProcessorTest {
         }, "https://example.org/app").run(NOW);
     }
 
+    private ReadingRoundMailProcessor.Result runAt(LocalDateTime now, String today, String... rounds) {
+        source.list = "{\"today\":\"" + today + "\",\"rounds\":[" + String.join(",", rounds) + "]}";
+        return new ReadingRoundMailProcessor(source, mail -> {
+            if (sendFails) throw new Exception("SMTP down");
+            sent.add(mail);
+        }, "https://example.org/app").run(now);
+    }
+
+    /* daily round due 2026-11-13; the previous day 2026-11-12 had only meter A */
+    private static String daily(String state, boolean previousComplete) {
+        return round(7002, state, READERS, SUPERVISOR)
+                .replace("\"period\":\"P1M\"", "\"period\":\"P1D\"")
+                .replace("\"due\":\"2026-11-01\"", "\"due\":\"2026-11-13\"")
+                .replace("\"mail\":", "\"previous\":{\"due\":\"2026-11-12\",\"done\":" + (previousComplete ? 3 : 1)
+                        + ",\"total\":3,\"meters\":[{\"id\":101,\"done\":true},{\"id\":102,\"done\":" + previousComplete
+                        + "},{\"id\":103,\"done\":" + previousComplete + "}]},\"mail\":");
+    }
+
+    @Test
+    public void dailyRoundOrderReminderAndEscalationOfThePreviousDay() {
+        /* 06:00: only today's order, the escalation waits for the morning */
+        runAt(new LocalDateTime(2026, 11, 13, 6, 0), "2026-11-13", daily("OPEN", false));
+        assertEquals(1, sent.size());
+        assertTrue(sent.get(0).getSubject().startsWith("Ableseauftrag"));
+        assertTrue(sent.get(0).getText().contains("täglich"));
+        /* 07:00: escalation of 12.11. to the supervisor, open meters of that day */
+        runAt(new LocalDateTime(2026, 11, 13, 7, 0), "2026-11-13", daily("OPEN", false));
+        assertEquals(2, sent.size());
+        MailMessage escalation = sent.get(1);
+        assertEquals("Eskalation / Escalation: Runde 7002 - seit 12.11.2026 nicht abgeschlossen / not completed", escalation.getSubject());
+        assertEquals(Collections.singleton("boss@example.org"), escalation.getTo());
+        assertTrue(escalation.getText().contains("Zähler B"));
+        assertTrue(source.sheets.contains("7002@2026-11-12"));
+        MailState state = source.state(7002);
+        assertEquals("2026-11-12", state.getEscalationSentFor());
+        assertEquals("today's order stays marked", "2026-11-13", state.getDueMailSentFor());
+        /* once only; 14:00 the server says LATE: reminder for today */
+        runAt(new LocalDateTime(2026, 11, 13, 9, 0), "2026-11-13", daily("OPEN", false));
+        assertEquals(2, sent.size());
+        runAt(new LocalDateTime(2026, 11, 13, 14, 0), "2026-11-13", daily("LATE", false));
+        assertEquals(3, sent.size());
+        assertTrue(sent.get(2).getSubject().startsWith("Erinnerung"));
+        assertEquals("2026-11-13", source.state(7002).getReminderSentFor());
+        assertEquals("2026-11-12", source.state(7002).getEscalationSentFor());
+    }
+
+    @Test
+    public void dailyRoundWithACompletePreviousDayIsNotEscalated() {
+        runAt(new LocalDateTime(2026, 11, 13, 8, 0), "2026-11-13", daily("OPEN", true));
+        assertEquals(1, sent.size());
+        assertTrue(sent.get(0).getSubject().startsWith("Ableseauftrag"));
+        assertNull(source.state(7002).getEscalationSentFor());
+    }
+
     private static String round(long id, String state, String readers, String supervisor) {
         return "{\"id\":" + id + ",\"name\":\"Runde " + id + "\",\"site\":{\"id\":2,\"name\":\"Musterwerk\"},"
                 + "\"enabled\":" + !"INACTIVE".equals(state) + ",\"period\":\"P1M\",\"startDate\":\"2026-01-01\","

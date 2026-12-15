@@ -18,6 +18,7 @@ import { formatLocalDate } from '../../modules/dates'
 import {
   changedRoundFields,
   cloneRoundForm,
+  isDailyForm,
   mergeRoundForm,
   meterOverlaps,
   newRoundForm,
@@ -166,7 +167,16 @@ watch(
   () => touched('meters'),
 )
 
-const ORDER: readonly RoundField[] = ['name', 'site', 'startDate', 'period', 'leadDays', 'reminderDays', 'escalationDays', 'readers', 'supervisor', 'meters', 'remarks']
+/* daily rounds: no lead time (readings of the due day count), reminder at a time, escalation the next morning */
+const daily = computed(() => isDailyForm(form.value))
+const dayFields = computed(() => (daily.value ? [] : (['leadDays', 'reminderDays', 'escalationDays'] as const)))
+function onPeriodChange() {
+  touched('period')
+  touched('leadDays')
+  if (daily.value) form.value.leadDays = '0'
+}
+
+const ORDER: readonly RoundField[] = ['name', 'site', 'startDate', 'period', 'leadDays', 'reminderDays', 'escalationDays', 'reminderTime', 'readers', 'supervisor', 'meters', 'remarks']
 const FOCUS: Partial<Record<RoundField, string>> = { meters: 'meters-search' }
 
 async function focusFirstProblem() {
@@ -379,7 +389,7 @@ const siteName = computed(() => current.value?.site?.name ?? props.sites.find((s
               :disabled="busy"
               :aria-invalid="problems.period ? 'true' : undefined"
               :aria-describedby="describedBy('period')"
-              @change="touched('period'); touched('leadDays')"
+              @change="onPeriodChange"
             >
               <option v-if="!ROUND_PERIODS.includes(form.period as never)" :value="form.period" disabled>{{ form.period || t('registerEdit.choose') }}</option>
               <option v-for="p in ROUND_PERIODS" :key="p" :value="p">{{ t('readings.rounds.period.' + p) }}</option>
@@ -387,7 +397,22 @@ const siteName = computed(() => current.value?.site?.name ?? props.sites.find((s
             <p v-if="problems.period" :id="id('period') + '-err'" class="iso-field-error">{{ problemText('period') }}</p>
           </div>
 
-          <div v-for="f in (['leadDays', 'reminderDays', 'escalationDays'] as const)" :key="f" class="edit-field">
+          <div v-if="daily" class="edit-field">
+            <label :for="id('reminderTime')">{{ t('readings.rounds.field.reminderTime') }} <span class="iso-req" aria-hidden="true">*</span></label>
+            <input
+              :id="id('reminderTime')"
+              v-model="form.reminderTime"
+              type="time"
+              :disabled="busy"
+              :aria-invalid="problems.reminderTime ? 'true' : undefined"
+              :aria-describedby="describedBy('reminderTime', 'hint')"
+              @input="touched('reminderTime')"
+            />
+            <p :id="id('reminderTime') + '-hint'" class="edit-hint">{{ t('readings.rounds.hint.reminderTime') }}</p>
+            <p v-if="problems.reminderTime" :id="id('reminderTime') + '-err'" class="iso-field-error">{{ problemText('reminderTime') }}</p>
+          </div>
+
+          <div v-for="f in dayFields" :key="f" class="edit-field">
             <label :for="id(f)">{{ t('readings.rounds.field.' + f) }}</label>
             <input
               :id="id(f)"

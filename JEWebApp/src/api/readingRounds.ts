@@ -13,7 +13,10 @@ import { HttpError, type HttpClient } from './http'
 export type RoundState = 'INACTIVE' | 'NOT_STARTED' | 'DONE' | 'OPEN' | 'LATE' | 'ESCALATED'
 
 /** Periods a round can have (in this order in the editor). */
-export const ROUND_PERIODS = ['P1W', 'P2W', 'P1M', 'P3M', 'P6M', 'P1Y'] as const
+export const ROUND_PERIODS = ['P1D', 'P1W', 'P2W', 'P1M', 'P3M', 'P6M', 'P1Y'] as const
+/** Daily rounds: reminder at `reminderTime` on the due day, escalation the next morning (lead 0, no reminder/escalation days). */
+export const DAILY_PERIOD = 'P1D'
+export const DEFAULT_REMINDER_TIME = '14:00'
 export type RoundPeriod = (typeof ROUND_PERIODS)[number]
 
 export type PersonKind = 'USER' | 'GROUP'
@@ -49,6 +52,8 @@ export interface ReadingRound {
   leadDays: number
   reminderDays: number
   escalationDays: number
+  /** daily rounds: HH:mm of the reminder on the due day; missing on older servers */
+  reminderTime?: string | null
   remarks: string | null
   readers: RoundPerson[]
   supervisor: RoundPerson[]
@@ -59,6 +64,8 @@ export interface ReadingRound {
   done: number
   total: number
   meters: RoundMeter[]
+  /** daily rounds: the previous due date (escalated the next morning if incomplete) */
+  previous?: { due: string; done: number; total: number } | null
   /** the user is a reader (directly or by group) */
   mine: boolean
   canWrite: boolean
@@ -123,6 +130,7 @@ export interface RoundBody {
   leadDays: number
   reminderDays: number
   escalationDays: number
+  reminderTime?: string
   remarks: string | null
 }
 

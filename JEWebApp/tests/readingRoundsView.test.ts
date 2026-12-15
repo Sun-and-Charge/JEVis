@@ -321,6 +321,22 @@ describe('reading rounds view', () => {
     expect(w.find('.rd-message').text()).toContain('Der Laufzettel konnte nicht geladen werden.')
   })
 
+  it('daily rounds ask for the reminder time instead of lead, reminder and escalation days', async () => {
+    const { wrapper: w } = await mountView('/readings?view=rounds')
+    await button(w, 'Neue Runde')!.trigger('click')
+    await flushPromises()
+    expect(dialog(w).text()).toContain('Erinnerung nach (Tagen)')
+    await field(w, 'period').setValue('P1D')
+    await flushPromises()
+    const text = dialog(w).text()
+    expect(text).not.toContain('Vorlauf (Tage)')
+    expect(text).not.toContain('Erinnerung nach (Tagen)')
+    expect(text).not.toContain('Eskalation nach (Tagen)')
+    expect(text).toContain('Erinnerung um')
+    expect((field(w, 'reminderTime').element as HTMLInputElement).value).toBe('14:00')
+    expect(text).toContain('am nächsten Morgen')
+  })
+
   it('creates a round with readers and meters in the chosen order', async () => {
     const post = vi.fn(async (_p: string, body: { name: string }) => round(7010, body.name, { mine: false }))
     const { wrapper: w, get } = await mountView('/readings?view=rounds', { post })
@@ -329,6 +345,7 @@ describe('reading rounds view', () => {
     expect(sp(dialog(w).find('h2').text())).toBe('Neue Ableserunde')
     expect((field(w, 'site').element as HTMLSelectElement).value).toBe('1001')
     expect(dialog(w).findAll('#' + field(w, 'period').attributes('id') + ' option').map((o) => sp(o.text()))).toEqual([
+      'täglich',
       'wöchentlich',
       'alle 2 Wochen',
       'monatlich',
@@ -394,6 +411,7 @@ describe('reading rounds view', () => {
         period: 'P1W',
         leadDays: 2,
         reminderDays: 3,
+        reminderTime: '14:00',
         escalationDays: 7,
         remarks: 'Schlüssel beim Pförtner',
         site: 1001,

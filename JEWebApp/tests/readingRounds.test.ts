@@ -26,6 +26,8 @@ import {
   sortRounds,
   usersWithoutEmail,
   validateRoundForm,
+  isDailyForm,
+  validTime,
   type RoundValidationContext,
 } from '../src/readings/rounds'
 import { sheetFileName } from '../src/readings/sheet'
@@ -215,8 +217,23 @@ describe('round editor form', () => {
       leadDays: 2,
       reminderDays: 3,
       escalationDays: 7,
+      reminderTime: '14:00',
       remarks: null,
     })
+  })
+
+  it('daily rounds: no lead time, a reminder time instead of reminder/escalation days', () => {
+    const daily = { ...valid(), period: 'P1D', leadDays: '0', reminderDays: 'x', escalationDays: '', reminderTime: '07:30' }
+    expect(periodMinDays('P1D')).toBe(1)
+    expect(isDailyForm(daily)).toBe(true)
+    expect(validateRoundForm(daily, ctx())).toEqual({})
+    expect(validateRoundForm({ ...daily, leadDays: '1' }, ctx()).leadDays).toEqual({ key: 'leadTooLong', params: { max: 0 } })
+    expect(validateRoundForm({ ...daily, reminderTime: '24:00' }, ctx()).reminderTime).toEqual({ key: 'timeRequired' })
+    expect(validateRoundForm({ ...daily, reminderTime: '' }, ctx()).reminderTime).toEqual({ key: 'timeRequired' })
+    expect(validTime('23:59')).toBe(true)
+    expect(validTime('7:30')).toBe(false)
+    expect(roundBody(daily)).toMatchObject({ period: 'P1D', leadDays: 0, reminderTime: '07:30' })
+    expect(roundForm({ ...round(1, 'Täglich'), period: 'P1D', reminderTime: undefined }).reminderTime).toBe('14:00')
   })
 
   it('finds changes and merges after a conflict', () => {

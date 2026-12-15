@@ -75,6 +75,20 @@ public class RoundMailInfo {
     public List<Person> readers = new ArrayList<>();
     public List<Person> supervisor = new ArrayList<>();
     public List<Meter> meters = new ArrayList<>();
+    /**
+     * Daily rounds ({@link #DAILY}): the previous due date with its done meters, for the escalation the next morning;
+     * null for other periods, before the second due date, or if the web service sent none.
+     */
+    public RoundMailInfo previous;
+
+    /**
+     * The daily period: reminder at a time of the due day, escalation the next morning (user 2026-12-15).
+     */
+    public static final String DAILY = "P1D";
+
+    public boolean isDaily() {
+        return DAILY.equals(period);
+    }
 
     /**
      * @return the number of meters not done for the due date

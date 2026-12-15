@@ -34,6 +34,8 @@ import org.jevis.commons.ws.sql.SQLDataSource;
 import org.joda.time.DateTime;
 import org.joda.time.DateTimeZone;
 import org.joda.time.LocalDate;
+import org.joda.time.LocalDateTime;
+import org.joda.time.LocalTime;
 import org.joda.time.Period;
 import org.joda.time.format.DateTimeFormat;
 
@@ -64,6 +66,7 @@ public class ResourceWebReadingRounds {
     static final String ATTRIBUTE_REMINDER_DAYS = JC.ReadingRound.a_ReminderDays;
     static final String ATTRIBUTE_ESCALATION_DAYS = JC.ReadingRound.a_EscalationDays;
     static final String ATTRIBUTE_REMARKS = JC.ReadingRound.a_Remarks;
+    static final String ATTRIBUTE_REMINDER_TIME = JC.ReadingRound.a_ReminderTime;
     static final String ATTRIBUTE_MAIL_STATE = JC.ReadingRound.a_MailState;
     /**
      * The attributes written by the web (all but "Mail State", written by the mails of E8.3); also those of the
@@ -71,8 +74,15 @@ public class ResourceWebReadingRounds {
      */
     static final List<String> ATTRIBUTES = Collections.unmodifiableList(Arrays.asList(ATTRIBUTE_ENABLED, ATTRIBUTE_METERS,
             ATTRIBUTE_READERS, ATTRIBUTE_SUPERVISOR, ATTRIBUTE_START_DATE, ATTRIBUTE_PERIOD, ATTRIBUTE_LEAD_DAYS,
-            ATTRIBUTE_REMINDER_DAYS, ATTRIBUTE_ESCALATION_DAYS, ATTRIBUTE_REMARKS));
-    static final List<String> PERIODS = Collections.unmodifiableList(Arrays.asList("P1W", "P2W", "P1M", "P3M", "P6M", "P1Y"));
+            ATTRIBUTE_REMINDER_DAYS, ATTRIBUTE_ESCALATION_DAYS, ATTRIBUTE_REMARKS, ATTRIBUTE_REMINDER_TIME));
+    static final List<String> PERIODS = Collections.unmodifiableList(Arrays.asList("P1D", "P1W", "P2W", "P1M", "P3M", "P6M", "P1Y"));
+    /**
+     * Daily rounds (user 2026-12-15): order mail every day, reminder at {@code reminderTime} of the due day if meters
+     * are open (state {@code LATE}), escalation the next morning if the day stayed incomplete ({@code previous});
+     * reminder and escalation days are not used.
+     */
+    static final String DAILY = "P1D";
+    static final LocalTime DEFAULT_REMINDER_TIME = new LocalTime(14, 0);
     static final int DEFAULT_LEAD_DAYS = 3;
     static final int DEFAULT_REMINDER_DAYS = 3;
     static final int DEFAULT_ESCALATION_DAYS = 7;
@@ -252,6 +262,7 @@ public class ResourceWebReadingRounds {
         int leadDays = DEFAULT_LEAD_DAYS;
         int reminderDays = DEFAULT_REMINDER_DAYS;
         int escalationDays = DEFAULT_ESCALATION_DAYS;
+        LocalTime reminderTime = DEFAULT_REMINDER_TIME;
         String remarks;
 
         Round(JsonObject object) {
@@ -276,7 +287,26 @@ public class ResourceWebReadingRounds {
         round.escalationDays = days(value(store.latest(id, ATTRIBUTE_ESCALATION_DAYS)), DEFAULT_ESCALATION_DAYS);
         String remarks = value(store.latest(id, ATTRIBUTE_REMARKS));
         round.remarks = remarks != null && !remarks.trim().isEmpty() ? remarks : null;
+        LocalTime reminderTime = time(value(store.latest(id, ATTRIBUTE_REMINDER_TIME)));
+        round.reminderTime = reminderTime != null ? reminderTime : DEFAULT_REMINDER_TIME;
         return round;
+    }
+
+    /**
+     * @return the time of {@code HH:mm} (00:00 to 23:59), null if missing or invalid
+     */
+    static LocalTime time(String text) {
+        if (text == null) return null;
+        String t = text.trim();
+        if (!t.matches("\\d{2}:\\d{2}")) return null;
+        int hour = Integer.parseInt(t.substring(0, 2));
+        int minute = Integer.parseInt(t.substring(3));
+        if (hour > 23 || minute > 59) return null;
+        return new LocalTime(hour, minute);
+    }
+
+    static String timeText(LocalTime time) {
+        return time != null ? time.toString("HH:mm") : null;
     }
 
     private static String value(JsonSample sample) {
@@ -397,6 +427,20 @@ public class ResourceWebReadingRounds {
         if (done >= total) return State.DONE;
         if (!today.isBefore(due.plusDays(escalationDays))) return State.ESCALATED;
         if (!today.isBefore(due.plusDays(reminderDays))) return State.LATE;
+        return State.OPEN;
+    }
+
+    /**
+     * @return the state of a daily round: as {@link #state} without escalation (the escalation is the one of the
+     * previous day), {@code LATE} from the reminder time of the due day on
+     */
+    static State dailyState(boolean enabled, LocalDate due, int done, int total, LocalDateTime now,
+                            LocalTime reminderTime) {
+        if (!enabled) return State.INACTIVE;
+        if (due == null) return State.NOT_STARTED;
+        if (done >= total) return State.DONE;
+        LocalDate today = now.toLocalDate();
+        if (today.isAfter(due) || (today.equals(due) && !now.toLocalTime().isBefore(reminderTime))) return State.LATE;
         return State.OPEN;
     }
 
@@ -677,8 +721,32 @@ public class ResourceWebReadingRounds {
         for (MeterState state : states) {
             if (state.done) done++;
         }
-        State roundState = state(round.enabled, schedule.due, done, states.size(), today, round.reminderDays,
-                round.escalationDays);
+        boolean daily = DAILY.equals(round.period);
+        State roundState = daily
+                ? dailyState(round.enabled, schedule.due, done, states.size(), context.now.withZone(zone).toLocalDateTime(),
+                round.reminderTime)
+                : state(round.enabled, schedule.due, done, states.size(), today, round.reminderDays, round.escalationDays);
+        /* daily: the previous due date for the escalation the next morning (not before the start date) */
+        Map<String, Object> previous = null;
+        if (daily && round.enabled && schedule.due != null && round.start != null
+                && schedule.due.minusDays(1).compareTo(round.start) >= 0) {
+            LocalDate previousDue = schedule.due.minusDays(1);
+            List<MeterState> previousStates = meterStates(context, round, previousDue, schedule.due, zone);
+            int previousDone = 0;
+            List<Map<String, Object>> previousMeters = new ArrayList<>();
+            for (MeterState state : previousStates) {
+                if (state.done) previousDone++;
+                Map<String, Object> meter = new LinkedHashMap<>();
+                meter.put("id", state.meter.getId());
+                meter.put("done", state.done);
+                previousMeters.add(meter);
+            }
+            previous = new LinkedHashMap<>();
+            previous.put("due", previousDue.toString());
+            previous.put("done", previousDone);
+            previous.put("total", previousStates.size());
+            previous.put("meters", previousMeters);
+        }
 
         List<Map<String, Object>> meters = new ArrayList<>();
         for (MeterState state : states) meters.add(meterJson(context, state, zone));
@@ -696,6 +764,7 @@ public class ResourceWebReadingRounds {
         json.put("leadDays", round.leadDays);
         json.put("reminderDays", round.reminderDays);
         json.put("escalationDays", round.escalationDays);
+        json.put("reminderTime", timeText(round.reminderTime));
         json.put("remarks", round.remarks);
         json.put("readers", people(context, round.readers));
         json.put("supervisor", people(context, round.supervisor));
@@ -705,6 +774,7 @@ public class ResourceWebReadingRounds {
         json.put("done", done);
         json.put("total", states.size());
         json.put("meters", meters);
+        if (previous != null) json.put("previous", previous);
         json.put("mine", mine);
         json.put("canWrite", context.rights.canWrite(object));
         json.put("canDelete", context.rights.canDelete(object));
@@ -866,6 +936,7 @@ public class ResourceWebReadingRounds {
         int leadDays = DEFAULT_LEAD_DAYS;
         int reminderDays = DEFAULT_REMINDER_DAYS;
         int escalationDays = DEFAULT_ESCALATION_DAYS;
+        LocalTime reminderTime = DEFAULT_REMINDER_TIME;
         String remarks;
 
         /**
@@ -883,6 +954,10 @@ public class ResourceWebReadingRounds {
             values.put(ATTRIBUTE_REMINDER_DAYS, String.valueOf(reminderDays));
             values.put(ATTRIBUTE_ESCALATION_DAYS, String.valueOf(escalationDays));
             values.put(ATTRIBUTE_REMARKS, remarks != null ? remarks : "");
+            /* only daily rounds use it: other rounds get no new attribute value by every save */
+            if (DAILY.equals(period) || !DEFAULT_REMINDER_TIME.equals(reminderTime)) {
+                values.put(ATTRIBUTE_REMINDER_TIME, timeText(reminderTime));
+            }
             return values;
         }
     }
@@ -967,6 +1042,13 @@ public class ResourceWebReadingRounds {
         input.escalationDays = days(json, "escalationDays", current != null ? current.escalationDays : DEFAULT_ESCALATION_DAYS, messages);
         if (input.period != null && input.leadDays >= minDays(Period.parse(input.period))) {
             messages.add("leadDays must be shorter than the period");
+        }
+        JsonNode reminderTime = json.get("reminderTime");
+        if (reminderTime == null || reminderTime.isNull()) {
+            input.reminderTime = current != null ? current.reminderTime : DEFAULT_REMINDER_TIME;
+        } else if (!reminderTime.isTextual() || (input.reminderTime = time(reminderTime.asText())) == null) {
+            messages.add("Invalid reminderTime (HH:mm)");
+            input.reminderTime = DEFAULT_REMINDER_TIME;
         }
 
         JsonNode remarks = json.get("remarks");
@@ -1277,8 +1359,9 @@ public class ResourceWebReadingRounds {
         roundJson.put("name", object.getName());
         roundJson.put("due", schedule.due != null ? schedule.due.toString() : null);
         roundJson.put("nextDue", schedule.nextDue != null ? schedule.nextDue.toString() : null);
-        roundJson.put("state", state(round.enabled, schedule.due, done, states.size(), today, round.reminderDays,
-                round.escalationDays).name());
+        roundJson.put("state", (DAILY.equals(round.period)
+                ? dailyState(round.enabled, schedule.due, done, states.size(), now.withZone(zone).toLocalDateTime(), round.reminderTime)
+                : state(round.enabled, schedule.due, done, states.size(), today, round.reminderDays, round.escalationDays)).name());
 
         Map<String, Object> result = new LinkedHashMap<>();
         result.put("today", now.toLocalDate().toString());
@@ -1306,6 +1389,8 @@ public class ResourceWebReadingRounds {
         boolean de = "de".equals(language);
         if (period == null) return null;
         switch (period) {
+            case "P1D":
+                return de ? "täglich" : "daily";
             case "P1W":
                 return de ? "wöchentlich" : "weekly";
             case "P2W":
