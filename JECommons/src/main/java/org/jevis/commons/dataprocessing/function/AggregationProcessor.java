@@ -98,6 +98,16 @@ public class AggregationProcessor {
         return lastPos;
     }
 
+    /** the samples before {@code to} (all samples without an end) */
+    static List<JsonSample> beforeEnd(List<JsonSample> samples, DateTime to) {
+        if (to == null || samples.isEmpty()) return samples;
+        List<JsonSample> result = new ArrayList<>(samples.size());
+        for (JsonSample sample : samples) {
+            if (new DateTime(sample.getTs()).isBefore(to)) result.add(sample);
+        }
+        return result;
+    }
+
     public int aggregateSamplesToPeriod(int lastPos, List<JsonSample> samplesInPeriod, DateTime intervalStart, DateTime intervalEnd, List<JsonSample> samples) {
         for (int i = lastPos; i < samples.size(); i++) {
             DateTime sampleTS = new DateTime(samples.get(i).getTs()).withZone(zone);
@@ -119,6 +129,9 @@ public class AggregationProcessor {
         try {
 
             List<Interval> intervals = aggregationTools.buildIntervals(from, to);
+            /* the request is [from, to): the value at "to" itself fell into the last bucket whenever that bucket
+               reached past "to" (weeks not ending on a Monday), days and months never took it (2026-12-15) */
+            inputSamples = beforeEnd(inputSamples, to);
 
             int lastPos = 0;
             List<Interval> emptyIntervals = new ArrayList<>();
