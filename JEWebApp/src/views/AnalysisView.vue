@@ -6,6 +6,7 @@ import { useRoute, useRouter } from 'vue-router'
 import { loadAnalysis, loadAnalysisData, loadExpectedBand, type AnalysisConfig, type AnalysisData } from '../api/analysis'
 import type { ExpectedBandState } from '../analysis/expected'
 import { HttpError } from '../api/http'
+import { modelsForRows, type RegressionModelInfo } from '../api/regressionModels'
 import '../analysis/echarts'
 import { buildChartViews, type ChartView, type RowView } from '../analysis/model'
 import { editableRowNote, type NotePoint } from '../analysis/notes'
@@ -193,6 +194,27 @@ const shown = computed(() => ed.shownConfig.value)
 /** legend hint of a shifted row, e.g. "-1 Jahr" */
 const offsetName = (o: RowTimeOffset) => `${o.amount > 0 ? '+' : ''}${o.amount} ${t('analysis.offsetUnits.' + o.unit, Math.abs(o.amount))}`
 const charts = computed<ChartView[]>(() => (shown.value ? buildChartViews(shown.value, ed.shownData.value, t('analysis.state.noAccess'), offsetName) : []))
+
+/* item 04 A: regression models whose target, driver or output rows are shown (model panel, "Als Modell speichern") */
+const models = shallowRef<RegressionModelInfo[]>([])
+const modelRowsKey = computed(() => [...new Set(charts.value.flatMap((c) => c.rows.flatMap((r) => (r.objectId ? [r.objectId] : []))))].sort((a, b) => a - b).join(','))
+let modelSeq = 0
+/** a model was created or recalculated: new rows exist (reload the analysis data too, the rows may be shown) */
+function onModelsChanged() {
+  void fetchModels()
+  void fetchData()
+}
+async function fetchModels() {
+  const seq = ++modelSeq
+  const ids = modelRowsKey.value ? modelRowsKey.value.split(',').map(Number) : []
+  try {
+    const result = await modelsForRows(auth.http, ids, locale.value)
+    if (seq === modelSeq) models.value = result
+  } catch {
+    if (seq === modelSeq) models.value = []
+  }
+}
+watch(modelRowsKey, () => void fetchModels(), { immediate: true })
 
 /** consecutive pies / tables side by side (horizontalPies / horizontalTables of the analysis) */
 const blocks = computed(() => {
@@ -391,6 +413,10 @@ watch(editing, (now) => {
                 :to="to"
                 :export-name="title"
                 :bands="editing ? undefined : bands"
+                :models="editing ? undefined : models"
+                :aggregation="settings.aggregation"
+                :time-zone="browserTimeZone()"
+                @models-changed="onModelsChanged"
                 @band="onBand"
                 @note="onNote"
                 @add-note="onAddNote"

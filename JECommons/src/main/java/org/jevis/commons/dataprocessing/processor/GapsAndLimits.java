@@ -114,8 +114,8 @@ public class GapsAndLimits {
                 } else if (rawSamples != null) {
                     Double lastValue = rawSamples.get(0).getValueAsDouble();
                     for (JEVisSample jeVisSample : rawSamples) {
-                        if (jeVisSample.getTimestamp().equals(firstDate) || (jeVisSample.getTimestamp().isAfter(firstDate) && jeVisSample.getTimestamp().isBefore(lastDate))
-                                || jeVisSample.getTimestamp().equals(lastDate)) {
+                        if (jeVisSample.getTimestamp().isEqual(firstDate) || (jeVisSample.getTimestamp().isAfter(firstDate) && jeVisSample.getTimestamp().isBefore(lastDate))
+                                || jeVisSample.getTimestamp().isEqual(lastDate)) {
                             if (jeVisSample.getTimestamp().getWeekOfWeekyear() == lastDate.getWeekOfWeekyear()) {
                                 if ((jeVisSample.getTimestamp().getHourOfDay() == lastDate.getHourOfDay()) && (jeVisSample.getTimestamp().getMinuteOfHour() == lastDate.getMinuteOfHour())) {
                                     if (!isDifferentialForDate(jeVisSample.getTimestamp())) {
@@ -148,8 +148,8 @@ public class GapsAndLimits {
                 } else if (rawSamples != null) {
                     Double lastValue = rawSamples.get(0).getValueAsDouble();
                     for (JEVisSample jeVisSample : rawSamples) {
-                        if (jeVisSample.getTimestamp().equals(firstDate) || (jeVisSample.getTimestamp().isAfter(firstDate) && jeVisSample.getTimestamp().isBefore(lastDate))
-                                || jeVisSample.getTimestamp().equals(lastDate)) {
+                        if (jeVisSample.getTimestamp().isEqual(firstDate) || (jeVisSample.getTimestamp().isAfter(firstDate) && jeVisSample.getTimestamp().isBefore(lastDate))
+                                || jeVisSample.getTimestamp().isEqual(lastDate)) {
                             if (jeVisSample.getTimestamp().getMonthOfYear() == lastDate.getMonthOfYear()) {
                                 if ((jeVisSample.getTimestamp().getHourOfDay() == lastDate.getHourOfDay()) && (jeVisSample.getTimestamp().getMinuteOfHour() == lastDate.getMinuteOfHour())) {
                                     if (!isDifferentialForDate(jeVisSample.getTimestamp())) {
@@ -180,8 +180,8 @@ public class GapsAndLimits {
                 } else if (rawSamples != null) {
                     Double lastValue = rawSamples.get(0).getValueAsDouble();
                     for (JEVisSample jeVisSample : rawSamples) {
-                        if (jeVisSample.getTimestamp().equals(firstDate) || (jeVisSample.getTimestamp().isAfter(firstDate) && jeVisSample.getTimestamp().isBefore(lastDate))
-                                || jeVisSample.getTimestamp().equals(lastDate)) {
+                        if (jeVisSample.getTimestamp().isEqual(firstDate) || (jeVisSample.getTimestamp().isAfter(firstDate) && jeVisSample.getTimestamp().isBefore(lastDate))
+                                || jeVisSample.getTimestamp().isEqual(lastDate)) {
                             if ((jeVisSample.getTimestamp().getHourOfDay() == lastDate.getHourOfDay()) && (jeVisSample.getTimestamp().getMinuteOfHour() == lastDate.getMinuteOfHour())) {
                                 if (!isDifferentialForDate(jeVisSample.getTimestamp())) {
                                     boundListSamples.add(jeVisSample);
@@ -219,8 +219,8 @@ public class GapsAndLimits {
         } else if (rawSamples != null) {
             Double lastValue = rawSamples.get(0).getValueAsDouble();
             for (JEVisSample jeVisSample : rawSamples) {
-                if (jeVisSample.getTimestamp().equals(firstDate) || (jeVisSample.getTimestamp().isAfter(firstDate) && jeVisSample.getTimestamp().isBefore(lastDate))
-                        || jeVisSample.getTimestamp().equals(lastDate)) {
+                if (jeVisSample.getTimestamp().isEqual(firstDate) || (jeVisSample.getTimestamp().isAfter(firstDate) && jeVisSample.getTimestamp().isBefore(lastDate))
+                        || jeVisSample.getTimestamp().isEqual(lastDate)) {
                     if (DayClass.sameWeekdayClass(jeVisSample.getTimestamp(), lastDate, holidays)) {
                         if ((jeVisSample.getTimestamp().getHourOfDay() == lastDate.getHourOfDay()) && (jeVisSample.getTimestamp().getMinuteOfHour() == lastDate.getMinuteOfHour())) {
                             if (!isDifferentialForDate(jeVisSample.getTimestamp())) {

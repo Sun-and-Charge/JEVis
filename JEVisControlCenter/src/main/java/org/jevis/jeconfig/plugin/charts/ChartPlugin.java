@@ -68,6 +68,7 @@ import org.jevis.jeconfig.application.Chart.ChartPluginElements.DataPointTableVi
 import org.jevis.jeconfig.application.Chart.ChartPluginElements.TableTopDatePicker;
 import org.jevis.jeconfig.application.Chart.ChartType;
 import org.jevis.jeconfig.application.Chart.Charts.*;
+import org.jevis.jeconfig.application.ui.Notify;
 import org.jevis.jeconfig.application.Chart.TimeFrame;
 import org.jevis.jeconfig.application.Chart.data.*;
 import org.jevis.jeconfig.application.tools.JEVisHelp;
@@ -1421,7 +1422,38 @@ public class ChartPlugin implements Plugin {
 
         HBox header = new HBox(title, period);
         header.getStyleClass().add("suc-chart-header");
+        addModelLinks(header, chart);
         return header;
+    }
+
+    /**
+     * Item 04 A: "Als Modell speichern …" on a regression chart, and one link per regression model whose target or
+     * output rows the chart shows (details, CUSUM, monthly table, "Neu berechnen").
+     */
+    private void addModelLinks(HBox header, Chart chart) {
+        if (chart == null || chart.getChartModel() == null) return;
+        if (chart instanceof RegressionChart) {
+            RegressionChart regression = (RegressionChart) chart;
+            Hyperlink save = new Hyperlink(RegressionModelDialogs.text("plugin.graph.model.saveopen", "Als Modell speichern …", "Save as model …"));
+            save.setOnAction(e -> {
+                if (regression.getFittedTarget() == null) {
+                    Notify.info(RegressionModelDialogs.text("plugin.graph.model.nofit", "Die Regression hat noch kein Ergebnis.", "The regression has no result yet."));
+                    return;
+                }
+                RegressionModelDialogs.save(ds, regression.getFittedTarget(), regression.getFittedDrivers(), null);
+            });
+            header.getChildren().add(save);
+        }
+        if (!(chart instanceof XYChart)) return;
+        List<Long> ids = new ArrayList<>();
+        chart.getChartModel().getChartData().forEach(data -> ids.add(data.getId()));
+        RegressionModelDialogs.loadModels(ds, ids, models -> {
+            for (com.fasterxml.jackson.databind.JsonNode model : models) {
+                Hyperlink link = new Hyperlink(RegressionModelDialogs.text("plugin.graph.model.title", "Modell: ", "Model: ") + model.path("name").asText());
+                link.setOnAction(e -> RegressionModelDialogs.show(ds, model, ((XYChart) chart).getChartDataRows(), null));
+                header.getChildren().add(link);
+            }
+        });
     }
 
     private void registerPeriodInfo(TableHeader tableHeader) {

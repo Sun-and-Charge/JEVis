@@ -114,6 +114,17 @@
         "de": "Kommentar",
         "en": "Comment"
       }
+    },
+    {
+      "type": "Regression Model",
+      "descriptions": {
+        "de": "Nur bei Regressionsmodellen: das gespeicherte Modell (Koeffizienten, Einflussgrößen, Modellzeitraum, Gütemaße) als JSON. Wird von der Web-App und dem Control Center beim Speichern und bei „Neu berechnen“ geschrieben; bitte nicht von Hand ändern.",
+        "en": "Regression models only: the saved model (coefficients, drivers, model period, quality figures) as JSON. Written by the web app and the Control Center when saving and on \"Recalculate\"; do not edit by hand."
+      },
+      "names": {
+        "de": "Regressionsmodell",
+        "en": "Regression model"
+      }
     }
   ]
 }

@@ -12,6 +12,9 @@ import { buildCsv, fileName } from '../../analysis/table'
 import { buildXlsx, dataUrlBytes, jpegPdf } from '../../analysis/fileExport'
 import DataTable from './DataTable.vue'
 import RegressionSummary from './RegressionSummary.vue'
+import ModelPanel from './ModelPanel.vue'
+import { modelsInChart } from '../../analysis/modelRows'
+import type { RegressionModelInfo } from '../../api/regressionModels'
 import SummaryTable from './SummaryTable.vue'
 
 const props = defineProps<{
@@ -24,11 +27,17 @@ const props = defineProps<{
   exportName: string
   /** expected bands per row key (view option of a saved analysis); without it the chart offers none */
   bands?: Record<string, ExpectedBandState>
+  /** item 04 A: models of the shown rows; without it (edit mode) no model panel and no "Als Modell speichern" */
+  models?: RegressionModelInfo[]
+  /** aggregation of the analysis (preselects the model aggregation) */
+  aggregation?: string
+  /** time zone of the shown period (model dates, monthly table) */
+  timeZone?: string
 }>()
 const { t, locale } = useI18n()
 /* E1: a click on a point / note marker (note dialog), actions of the summary table */
 /* E3: a filter text of a table chart was changed */
-const emit = defineEmits<{ note: [point: NotePoint]; addNote: [row: RowView]; entry: [row: RowView]; filter: [column: string, text: string]; band: [row: RowView] }>()
+const emit = defineEmits<{ note: [point: NotePoint]; addNote: [row: RowView]; entry: [row: RowView]; filter: [column: string, text: string]; band: [row: RowView]; modelsChanged: [] }>()
 
 /* expected band ("Erwartungsbereich"): offered for saved analyses (bands given) in charts with a time axis */
 const bandable = computed(() => !!props.bands && chartOffersBand(props.chart, !!props.ctx.duration))
@@ -41,6 +50,10 @@ const bandHints = computed(() =>
       })
     : [],
 )
+
+/* item 04 A: model panels of charts with a time axis (a regression chart offers "Als Modell speichern" instead) */
+const modelEntries = computed(() => (props.models && props.chart.kind === 'xy' ? modelsInChart(props.chart.rows, props.models) : []))
+const zone = computed(() => props.timeZone || Intl.DateTimeFormat().resolvedOptions().timeZone)
 
 const noteClicks = computed(() => props.chart.kind === 'xy' && props.chart.rows.some((r) => r.canAddNote || r.notes?.some(editableRowNote)))
 
@@ -181,7 +194,17 @@ function exportCsv() {
       <p v-for="h in bandHints" :key="h.key" class="note-hint band-hint" role="status">
         {{ t(h.hint === 'learning' ? 'analysis.band.learning' : 'analysis.band.error', { name: h.name }) }}
       </p>
-      <RegressionSummary v-if="chart.kind === 'regression'" :chart="chart" />
+      <RegressionSummary
+        v-if="chart.kind === 'regression'"
+        :chart="chart"
+        :can-save="!!models"
+        :aggregation="aggregation ?? ''"
+        :from="from"
+        :to="to"
+        :time-zone="zone"
+        @created="emit('modelsChanged')"
+      />
+      <ModelPanel v-for="entry in modelEntries" :key="entry.model.calc" :entry="entry" :time-zone="zone" @refitted="emit('modelsChanged')" />
       <SummaryTable
         :chart="chart"
         :ctx="ctx"
