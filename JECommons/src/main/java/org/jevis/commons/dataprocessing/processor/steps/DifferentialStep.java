@@ -67,6 +67,12 @@ public class DifferentialStep implements ProcessStep {
 
             DateTime start = interval.getInterval().getStart();
             DateTime end = interval.getInterval().getEnd();
+            /* the real bounds of the clean period: PrepareStep builds sub-daily intervals as [start + 1 s, end) and
+               longer ones with a second cut off at both ends, so raw values in that second (asynchronous rows with
+               any time stamp) fell into no interval and were lost (2026-12-15) */
+            DateTime periodStart = start.minusSeconds(1);
+            DateTime periodFrom = interval.getDate();
+            DateTime periodTo = interval.getDate().withZone(timeZone).plus(interval.getOutputPeriod()).withZone(DateTimeZone.UTC);
 
             boolean samplesInInterval = true;
             while (samplesInInterval && rawPointer < rawSamples.size()) {
@@ -79,7 +85,7 @@ public class DifferentialStep implements ProcessStep {
 
                 if (compare > 0
                         && (interval.getOutputPeriod().getDays() == 0 && interval.getOutputPeriod().getWeeks() == 0 && interval.getOutputPeriod().getMonths() == 0 && interval.getOutputPeriod().getYears() == 0)
-                        && (timeStamp.equals(end) || (timeStamp.isAfter(start) && timeStamp.isBefore(end)))) {
+                        && timeStamp.isAfter(periodStart) && !timeStamp.isAfter(end)) {
                     //raw data  period is smaller than clean data period, e.g. 15-minute values -> day values
                     interval.getRawSamples().add(jeVisSample);
                     rawPointer++;
@@ -88,8 +94,8 @@ public class DifferentialStep implements ProcessStep {
                         && (isDifferential
                         /* counter readings: the reading at the end of the period closes it, the one at its start
                            belongs to the period before (value = reading at the end - reading at the start) */
-                        ? (timeStamp.isAfter(start) && !timeStamp.isAfter(end))
-                        : (timeStamp.equals(start.minusSeconds(1)) || (timeStamp.isAfter(start) && timeStamp.isBefore(end))))) {
+                        ? (timeStamp.isAfter(periodFrom) && !timeStamp.isAfter(periodTo))
+                        : (!timeStamp.isBefore(periodFrom) && timeStamp.isBefore(periodTo)))) {
                     //raw data  period is smaller than clean data period, e.g. 15-minute values -> month/year values
                     interval.getRawSamples().add(jeVisSample);
                     rawPointer++;
