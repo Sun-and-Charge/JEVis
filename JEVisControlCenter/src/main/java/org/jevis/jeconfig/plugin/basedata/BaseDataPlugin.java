@@ -480,6 +480,10 @@ public class BaseDataPlugin extends TablePlugin {
 
                             ObservableList<RegisterTableRow> registerTableRows = FXCollections.observableArrayList();
 
+                            /* the columns use the types of Base Data; heirs (Emission Factor) have their own type objects of the same name */
+                            Map<String, JEVisType> baseTypes = new HashMap<>();
+                            for (JEVisType baseType : ds.getJEVisClass(BASE_DATA_CLASS).getTypes()) baseTypes.put(baseType.getName(), baseType);
+
                             for (JEVisObject baseDataObject : listObjects) {
                                 Map<JEVisType, JEVisAttribute> map = new HashMap<>();
 
@@ -488,7 +492,7 @@ public class BaseDataPlugin extends TablePlugin {
 
                                     try {
                                         type = baseDataAttribute.getType();
-                                        map.put(type, baseDataAttribute);
+                                        map.put(baseTypes.getOrDefault(type.getName(), type), baseDataAttribute);
                                     } catch (Exception e) {
                                         e.printStackTrace();
                                     }
@@ -571,7 +575,8 @@ public class BaseDataPlugin extends TablePlugin {
             try {
                 JEVisClass baseDataClass = ds.getJEVisClass(BASE_DATA_CLASS);
                 JEVisClass baseDataDirClass = ds.getJEVisClass(BASE_DATA_DIRECTORY_CLASS);
-                List<JEVisObject> allObjects = ds.getObjects(baseDataClass, false);
+                /* with the heirs: CO₂ factors (Emission Factor, R17) are Base Data too */
+                List<JEVisObject> allObjects = ds.getObjects(baseDataClass, true);
                 for (JEVisObject object : allObjects) {
                     JEVisObject building = CommonMethods.getFirstParentalObjectOfClass(object, "Building");
 
@@ -639,7 +644,8 @@ public class BaseDataPlugin extends TablePlugin {
         Map<String, List<JEVisObject>> map = new HashMap<>();
         try {
             JEVisClass baseDataClass = ds.getJEVisClass(BASE_DATA_CLASS);
-            List<JEVisObject> allObjects = ds.getObjects(baseDataClass, false);
+            /* with the heirs: CO₂ factors (Emission Factor, R17) are Base Data too */
+            List<JEVisObject> allObjects = ds.getObjects(baseDataClass, true);
             for (JEVisObject object : allObjects) {
                 JEVisObject parent = object.getParents().get(0);
                 if (!map.containsKey(parent.getName())) {

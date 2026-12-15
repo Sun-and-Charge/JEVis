@@ -43,12 +43,20 @@ public class CalendarRow {
         this.stateName = "";
     }
 
+    /** the stored value "country,state" (e.g. "DE,NW"), or only "country" / "country," for a country calendar */
     public CalendarRow(String value) {
-        List<String> tempList = new ArrayList<>(Arrays.asList(value.split(",")));
-        if (tempList.size() == 2) {
-            this.countryCode = tempList.get(0);
-            this.stateCode = tempList.get(1);
+        List<String> tempList = new ArrayList<>(Arrays.asList(value.trim().split(",", -1)));
+        this.countryCode = tempList.get(0).trim();
+        this.stateCode = tempList.size() > 1 ? tempList.get(1).trim() : "";
+    }
+
+    /** the readable name ("Deutschland Nordrhein-Westfalen"), the codes when the names are not known */
+    @Override
+    public String toString() {
+        if (countryName != null && !countryName.isEmpty()) {
+            return stateName != null && !stateName.isEmpty() ? countryName + " " + stateName : countryName;
         }
+        return stateCode != null && !stateCode.isEmpty() ? countryCode + "," + stateCode : String.valueOf(countryCode);
     }
 
     public String getCountryCode() {
