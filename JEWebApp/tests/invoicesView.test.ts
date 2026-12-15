@@ -11,6 +11,8 @@ import { i18n } from '../src/i18n'
 import { useAuthStore } from '../src/stores/auth'
 import InvoicesView from '../src/views/InvoicesView.vue'
 import { invoiceDetail, invoiceSet } from './fixtures/accounting'
+import { navWithSites } from './fixtures/nav'
+import { useNavigationStore } from '../src/stores/navigation'
 
 vi.mock('vue-echarts', () => ({ default: defineComponent({ name: 'VChart', props: ['option'], setup: () => () => h('div', { class: 'vchart' }) }) }))
 
@@ -136,6 +138,7 @@ describe('invoices view (mocked API)', () => {
   })
 
   it('filters by medium chips, search and site; totals follow the shown invoices', async () => {
+    useNavigationStore().data = navWithSites([7100, 'Musterwerk'], [7101, 'Zweigwerk'])
     const w = await mountView(api(LIST()))
     const chips = w.findAll('.notes-chip')
     expect(chips.map((c) => txt(c))).toEqual(['Alle', 'Strom 3', 'Gas 1'])

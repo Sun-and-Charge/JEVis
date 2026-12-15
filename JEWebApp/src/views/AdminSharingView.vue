@@ -1,5 +1,6 @@
 <!-- SPDX-License-Identifier: GPL-3.0-only · Copyright (C) 2026 Sun and Charge Germany GmbH -->
 <script setup lang="ts">
+import { linkSite } from '../nav/useLinkedSite'
 import { computed, onMounted, ref, shallowRef, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { applySharing, listUsers, loadSharing, previewSharing, type AdminUser, type SharingPlan, type SharingResult, type SiteSharing } from '../api/admin'
@@ -42,6 +43,13 @@ const sites = computed(() =>
     (s) => s.name,
     locale.value,
   ),
+)
+/* linked with the site picker in the top bar (a site that cannot be managed here, or "Alle", keeps the current one) */
+linkSite(
+  () => site.value,
+  (v) => (site.value = v),
+  (choice) => (choice !== 'all' && sites.value.some((s) => s.id === choice) ? choice : site.value),
+  (v) => v ?? undefined,
 )
 const assignments = computed(() => changedAssignments(rows.value))
 const changed = computed(() => Object.keys(assignments.value).length > 0)

@@ -1,5 +1,6 @@
 <!-- SPDX-License-Identifier: GPL-3.0-only · Copyright (C) 2026 Sun and Charge Germany GmbH -->
 <script setup lang="ts">
+import { useLinkedSiteRef } from '../nav/useLinkedSite'
 import { computed, onMounted, ref, shallowRef, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { listGroups, listUsers, type AdminGroup, type AdminUser } from '../api/admin'
@@ -32,6 +33,8 @@ const message = ref<string | null>(null)
 let seq = 0
 
 const sites = computed(() => sortByName(admin.scope?.sites ?? [], (s) => s.name, locale.value))
+/* linked with the site picker in the top bar */
+useLinkedSiteRef(site, () => sites.value)
 const canCreate = computed(() => userDirectories(admin.scope).length > 0)
 const rows = computed(() => sortByName(filterUsers(users.value, text.value, locale.value), (u) => u.account, locale.value))
 

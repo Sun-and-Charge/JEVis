@@ -1,5 +1,6 @@
 <!-- SPDX-License-Identifier: GPL-3.0-only · Copyright (C) 2026 Sun and Charge Germany GmbH -->
 <script setup lang="ts">
+import { useSiteScope } from '../nav/useLinkedSite'
 import { computed, nextTick, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useRoute, useRouter } from 'vue-router'
@@ -31,7 +32,10 @@ const { data, state, reload } = useLoader(() => loadReports(auth.http))
 
 const search = ref('')
 const all = computed<ReportSummary[]>(() => data.value?.reports ?? [])
-const shown = computed(() => filterReports(all.value, search.value, locale.value))
+/* reports of the site chosen in the top bar (and below) */
+const scope = useSiteScope()
+const atSite = computed(() => all.value.filter((r) => scope.contains(r.site)))
+const shown = computed(() => filterReports(atSite.value, search.value, locale.value))
 const groups = computed(() => groupReports(shown.value, locale.value))
 
 const selectedId = computed(() => parseReportId(route.query.id))
@@ -77,6 +81,7 @@ const showDetail = computed(() => !narrow.value || selectedId.value != null)
     </div>
 
     <p v-if="data && !all.length" class="muted">{{ t('reports.empty') }}</p>
+    <p v-else-if="data && !atSite.length" class="muted">{{ t('modules.noneAtSite') }}</p>
 
     <div v-else-if="data" class="rep-layout" :class="{ 'is-narrow': narrow }">
       <nav v-if="showList" class="rep-side" :aria-label="t('reports.listLabel')">

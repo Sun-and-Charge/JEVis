@@ -29,10 +29,32 @@ export function siteOptions(entries: readonly { site: NavItem | null }[], locale
 /** Site filter: a site id, 'all' or 'none' (entries without site). */
 export type SiteFilter = number | 'all' | 'none'
 
+/* parent of each site, from the navigation (set by the navigation store): a site filter includes the sub-sites, as
+   the site picker in the top bar does */
+let siteParents = new Map<number, number | null>()
+
+/** Sets the site tree used by {@link matchesSite} (the navigation's sites). */
+export function setSiteParents(sites: readonly { id: number; parentId?: number | null }[]): void {
+  siteParents = new Map(sites.map((s) => [s.id, s.parentId ?? null]))
+}
+
+/** True if `siteId` is `ancestor` or lies below it. */
+export function isSiteWithin(siteId: number, ancestor: number): boolean {
+  const seen = new Set<number>()
+  let current: number | null | undefined = siteId
+  while (current != null && !seen.has(current)) {
+    if (current === ancestor) return true
+    seen.add(current)
+    current = siteParents.get(current)
+  }
+  return false
+}
+
+/** The site filter: 'all', 'none' (entries without site) or a site including its sub-sites. */
 export function matchesSite(site: NavItem | null, filter: SiteFilter): boolean {
   if (filter === 'all') return true
   if (filter === 'none') return site == null
-  return site?.id === filter
+  return site != null && isSiteWithin(site.id, filter)
 }
 
 /** Compares nullable times, missing ones last in both directions. */

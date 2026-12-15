@@ -46,3 +46,8 @@ export function navigation(overrides: Partial<Navigation> = {}): Navigation {
     ...overrides,
   }
 }
+
+/** A navigation with only the given top-level sites (the site filters of the module lists offer the navigation's sites). */
+export function navWithSites(...sites: [number, string][]): Navigation {
+  return navigation({ sites: sites.map(([id, name]) => site(id, name, null)) })
+}

@@ -24,6 +24,8 @@ export interface Navigation {
   startDashboard?: number | null
   /** number of readable appointments / maintenance entries (W4.1), plans (W4.2) and register objects (W4.3), notes (W4.4), alarms (W4.5), reports (W4.6), contracts and invoices (W4.7), cost calculations (W4.8); missing on older servers */
   modules?: Partial<ModuleCounts> | null
+  /** the counts per site id ("none": entries without site), for the site chosen in the top bar (2026-12-15) */
+  modulesBySite?: Record<string, Partial<ModuleCounts>> | null
 }
 
 export interface ModuleCounts {
@@ -81,6 +83,22 @@ export function moduleCounts(nav: Pick<Navigation, 'modules'> | null): ModuleCou
     readings: n(m?.readings) || n(m?.meters),
     readingsReview: n(m?.readingsReview),
   }
+}
+
+/**
+ * The counts of the sites for which `within` is true (the site chosen in the top bar and below), added up from
+ * `modulesBySite`; the counts of all sites without that list (older server).
+ */
+export function siteModuleCounts(nav: Pick<Navigation, 'modules' | 'modulesBySite'> | null, within: (siteId: number) => boolean): ModuleCounts {
+  const bySite = nav?.modulesBySite
+  if (!bySite) return moduleCounts(nav)
+  const sum: Record<string, number> = {}
+  for (const [key, counts] of Object.entries(bySite)) {
+    const id = Number(key)
+    if (!Number.isInteger(id) || !within(id)) continue
+    for (const [k, v] of Object.entries(counts ?? {})) if (typeof v === 'number' && v > 0) sum[k] = (sum[k] ?? 0) + v
+  }
+  return moduleCounts({ modules: sum as Partial<ModuleCounts> })
 }
 
 /** Counts that are badges of another module, not modules of their own. */

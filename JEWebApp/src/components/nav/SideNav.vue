@@ -1,5 +1,6 @@
 <!-- SPDX-License-Identifier: GPL-3.0-only · Copyright (C) 2026 Sun and Charge Germany GmbH -->
 <script setup lang="ts">
+import { useSiteScope } from '../../nav/useLinkedSite'
 import { computed, onMounted, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useRoute, useRouter } from 'vue-router'
@@ -37,21 +38,25 @@ onMounted(() => {
 
 /* R11: with the pages shown to everyone ("Korrekturen"), when the app has their route */
 const groups = computed(() =>
-  menuGroups(nav.modules, true)
+  menuGroups(nav.modules, true, nav.siteModules)
     .map((g) => ({ ...g, modules: g.modules.filter((m) => !m.page || !!router?.hasRoute(m.route)) }))
     .filter((g) => g.modules.length),
 )
-const singles = computed(() => singleModules(nav.modules))
+const singles = computed(() => singleModules(nav.modules, nav.siteModules))
 const admins = computed(() => adminPages(admin.visible, admin.sysAdmin))
+
+/* favourites of the site chosen in the top bar (and below), as on the start page */
+const scope = useSiteScope()
+const atSite = (list: ReturnType<typeof catalog>) => list.filter((e) => scope.contains(e.siteId == null ? null : { id: e.siteId }))
 
 const sections = computed(() => {
   const list: { kind: 'dashboard' | 'analysis'; route: string; title: string; favourites: ReturnType<typeof catalog> }[] = []
   if (nav.counts.dashboards > 0) {
-    const all = catalog(nav.data, 'dashboard', locale.value)
+    const all = atSite(catalog(nav.data, 'dashboard', locale.value))
     list.push({ kind: 'dashboard', route: 'dashboards', title: t('nav.dashboards'), favourites: favouriteEntries(all, prefs.favourites, FAVOURITES_IN_MENU) })
   }
   if (nav.counts.analyses > 0 || nav.creatableDirectories.length) {
-    const all = catalog(nav.data, 'analysis', locale.value)
+    const all = atSite(catalog(nav.data, 'analysis', locale.value))
     list.push({ kind: 'analysis', route: 'analyses', title: t('nav.analyses'), favourites: favouriteEntries(all, prefs.favourites, FAVOURITES_IN_MENU) })
   }
   return list

@@ -11,6 +11,8 @@ import { i18n } from '../src/i18n'
 import { useAuthStore } from '../src/stores/auth'
 import ContractsView from '../src/views/ContractsView.vue'
 import { contractList } from './fixtures/accounting'
+import { navWithSites } from './fixtures/nav'
+import { useNavigationStore } from '../src/stores/navigation'
 
 vi.mock('vue-echarts', () => ({ default: defineComponent({ name: 'VChart', props: ['option'], setup: () => () => h('div', { class: 'vchart' }) }) }))
 
@@ -211,6 +213,7 @@ describe('contracts view (mocked API)', () => {
   })
 
   it('searches over all tabs, filters by site and shows the counts', async () => {
+    useNavigationStore().data = navWithSites([7100, 'Musterwerk'], [7101, 'Zweigwerk'])
     const w = await mountView(api(contractList()))
     expect(w.find('#contracts-site').exists()).toBe(true)
     await w.find('#contracts-search').setValue('netzbetreiber')

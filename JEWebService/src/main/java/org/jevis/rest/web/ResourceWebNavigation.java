@@ -101,8 +101,12 @@ public class ResourceWebNavigation {
             admin.put("services", managesObjects);
             result.put("admin", admin);
             ResourceWebModules.Lookup lookup = new ResourceWebModules.Lookup(all, readable, parents);
-            result.put("modules", ResourceWebModules.moduleCounts(lookup, ResourceWebAlarms.sqlStore(ds),
-                    WebEdit.sqlStore(ds, lookup), DateTime.now()));
+            DateTime now = DateTime.now();
+            ResourceWebAlarms.Store alarmStore = ResourceWebAlarms.sqlStore(ds);
+            WebEdit.Store editStore = WebEdit.sqlStore(ds, lookup);
+            result.put("modules", ResourceWebModules.moduleCounts(lookup, alarmStore, editStore, now));
+            /* the counts of the site chosen in the top bar are added up in the web app */
+            result.put("modulesBySite", ResourceWebModules.moduleCountsBySite(lookup, alarmStore, editStore, now));
             return Response.ok(MAPPER.writeValueAsString(result)).type(MediaType.APPLICATION_JSON)
                     .header("Cache-Control", "no-store").build();
         } catch (AuthenticationException ex) {
@@ -233,7 +237,7 @@ public class ResourceWebNavigation {
         }
     }
 
-    private static boolean isSite(JsonObject object) {
+    static boolean isSite(JsonObject object) {
         return CLASS_ORGANIZATION.equals(object.getJevisClass()) || CLASS_BUILDING.equals(object.getJevisClass());
     }
 

@@ -1,5 +1,7 @@
 <!-- SPDX-License-Identifier: GPL-3.0-only · Copyright (C) 2026 Sun and Charge Germany GmbH -->
 <script setup lang="ts">
+import SiteFilterSelect from '../components/nav/SiteFilterSelect.vue'
+import { useLinkedSiteFilter } from '../nav/useLinkedSite'
 import { computed, reactive, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { formatDateTime } from '../analysis/format'
@@ -10,7 +12,6 @@ import NoteDetails from '../components/notes/NoteDetails.vue'
 import { saveBlob } from '../iso/download'
 import { sortRows, type ColumnContext, type SortDirection } from '../iso/columns'
 import { useLoader } from '../iso/useLoader'
-import type { SiteFilter } from '../modules/search'
 import { useNarrow } from '../modules/useNarrow'
 import {
   DEFAULT_NOTE_SORT,
@@ -21,7 +22,6 @@ import {
   i18nTagName,
   noteTime,
   noteColumns,
-  noteSites,
   notesCsv,
   notesCsvName,
   rowFullName,
@@ -67,6 +67,7 @@ function resetRange() {
 }
 
 const filter = reactive<NoteFilter>(defaultNoteFilter())
+useLinkedSiteFilter(filter)
 const sortId = ref(DEFAULT_NOTE_SORT.id)
 const sortDir = ref<SortDirection>(DEFAULT_NOTE_SORT.dir)
 const selected = ref<string | null>(null)
@@ -89,7 +90,6 @@ const sorted = computed(() =>
   ),
 )
 const tags = computed(() => tagOptions(data.value?.tags ?? [], all.value, filter.tags, tagName.value))
-const sites = computed(() => noteSites(all.value, locale.value))
 const hasNotesWithoutSite = computed(() => all.value.some((n) => !n.site))
 const noField = computed(() => !filter.inText && !filter.inUser && !filter.inRow && !filter.inTag)
 
@@ -97,15 +97,7 @@ const noField = computed(() => !filter.inText && !filter.inUser && !filter.inRow
 watch(data, () => {
   const known = new Set(tags.value.map((x) => x.id))
   filter.tags = filter.tags.filter((id) => known.has(id))
-  if (typeof filter.site === 'number' && !sites.value.some((s) => s.id === filter.site)) filter.site = 'all'
   if (selected.value && !all.value.some((n) => n.id === selected.value)) selected.value = null
-})
-
-const siteValue = computed({
-  get: () => String(filter.site),
-  set: (v: string) => {
-    filter.site = (v === 'all' || v === 'none' ? v : Number(v)) as SiteFilter
-  },
 })
 
 function sortBy(id: string) {
@@ -251,14 +243,7 @@ function done(text: string) {
             <label><input v-model="filter.inTag" type="checkbox" />{{ t('notes.in.tag') }}</label>
           </div>
         </div>
-        <div v-if="sites.length > 1 || (sites.length && hasNotesWithoutSite)" class="control">
-          <label for="notes-site">{{ t('modules.site') }}</label>
-          <select id="notes-site" v-model="siteValue">
-            <option value="all">{{ t('modules.allSites') }}</option>
-            <option v-for="s in sites" :key="s.id" :value="String(s.id)">{{ s.name }}</option>
-            <option v-if="hasNotesWithoutSite" value="none">{{ t('modules.noSite') }}</option>
-          </select>
-        </div>
+        <SiteFilterSelect id="notes-site" v-model="filter.site" :without-site="hasNotesWithoutSite" />
       </fieldset>
 
       <div v-if="tags.length" class="notes-tags" role="group" :aria-label="t('notes.tagFilter')">

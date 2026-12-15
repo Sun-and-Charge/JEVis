@@ -60,7 +60,9 @@
     "expandLabel": "Expand navigation",
     "site": "Site",
     "allSites": "All",
+    "noneAtSite": "There are no entries here at the selected site. Choose “All” or another site at the top.",
     "siteLabel": "Choose site",
+    "scopeHint": "Only site {site} – “All” at the top shows everything.",
     "search": "Search …",
     "searchLabel": "Open search",
     "shortcut": "Ctrl+K"
@@ -601,6 +603,7 @@
     "readOnly": "View only – entries are edited in the Control Center.",
     "loading": "Loading entries …",
     "noPlans": "No plans available.",
+    "noPlansAtSite": "There is no plan at the selected site. Choose “All” or another site at the top.",
     "tableCaption": "Entries",
     "yes": "Yes",
     "no": "No",

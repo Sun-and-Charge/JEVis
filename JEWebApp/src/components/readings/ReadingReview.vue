@@ -1,5 +1,7 @@
 <!-- SPDX-License-Identifier: GPL-3.0-only · Copyright (C) 2026 Sun and Charge Germany GmbH -->
 <script setup lang="ts">
+import { useSiteScope } from '../../nav/useLinkedSite'
+import { preferredBySite } from '../../nav/catalog'
 import { computed, ref, shallowRef, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import {
@@ -71,11 +73,18 @@ const message = ref<{ ok: boolean; text: string } | null>(null)
 /* ---- site tabs ("Alle" first when there are several sites) ---- */
 const preselect = useSitePreselection()
 const selected = ref<string>(ALL_SITES)
-const items = computed(() => data.value?.items ?? [])
+/* readings of the site chosen in the top bar (and below); a new choice selects its tab */
+const scope = useSiteScope()
+const items = computed(() => (data.value?.items ?? []).filter((i) => scope.contains(i.site)))
 const sites = computed(() => reviewSites(items.value, locale.value, t('readings.review.noSite')))
 const tabs = computed(() => (sites.value.length > 1 ? [{ key: ALL_SITES, name: t('readings.review.allSites'), site: null, count: items.value.length }, ...sites.value] : []))
 const current = computed(() => (tabs.value.some((s) => s.key === selected.value) ? selected.value : ALL_SITES))
 const list = computed(() => itemsOfSite(items.value, current.value))
+
+watch(scope.choice, () => {
+  selected.value = preselectBySite(sites.value) ?? ALL_SITES
+})
+const preselectBySite = (s: typeof sites.value) => preferredBySite(s, scope.choice.value, nav.data)
 
 watch(sites, (s) => {
   if (!s.length) return

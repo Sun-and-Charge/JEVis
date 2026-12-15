@@ -1,5 +1,6 @@
 <!-- SPDX-License-Identifier: GPL-3.0-only · Copyright (C) 2026 Sun and Charge Germany GmbH -->
 <script setup lang="ts">
+import { useSiteScope } from '../nav/useLinkedSite'
 import { computed, nextTick, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useRoute, useRouter } from 'vue-router'
@@ -32,7 +33,10 @@ const { data, state, reload } = useLoader(() => loadCosts(auth.http))
 
 const search = ref('')
 const all = computed<CostEntry[]>(() => costEntries(data.value))
-const shown = computed(() => filterCostEntries(all.value, search.value, locale.value))
+/* entries of the site chosen in the top bar (and below) */
+const scope = useSiteScope()
+const atSite = computed(() => all.value.filter((e) => scope.contains(e.site)))
+const shown = computed(() => filterCostEntries(atSite.value, search.value, locale.value))
 const sections = computed(() =>
   (['configuration', 'template'] as const)
     .map((kind) => ({ kind, groups: groupBySite(shown.value.filter((e) => e.kind === kind), locale.value) }))
@@ -86,6 +90,7 @@ const showDetail = computed(() => !narrow.value || selectedId.value != null)
     </div>
 
     <p v-if="data && !all.length" class="muted">{{ t('costs.empty') }}</p>
+    <p v-else-if="data && !atSite.length" class="muted">{{ t('modules.noneAtSite') }}</p>
 
     <div v-else-if="data" class="rep-layout cost-layout" :class="{ 'is-narrow': narrow }">
       <nav v-if="showList" class="rep-side" :aria-label="t('costs.listLabel')">

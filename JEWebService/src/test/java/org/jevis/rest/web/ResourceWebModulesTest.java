@@ -22,6 +22,7 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 import org.jevis.commons.appointment.Appointment;
 import org.jevis.commons.maintenance.MaintenanceEntry;
 import org.jevis.commons.ws.json.JsonObject;
+import org.joda.time.DateTime;
 import org.joda.time.LocalDate;
 import org.junit.Test;
 
@@ -204,6 +205,23 @@ public class ResourceWebModulesTest {
         assertEquals(1, counts.get("appointments"));
         assertEquals(1, counts.get("maintenance"));
         assertEquals(0, ResourceWebModules.moduleCounts(Collections.singletonList(SITE)).get("appointments"));
+    }
+
+    @Test
+    public void moduleCountsPerSite() {
+        ResourceWebModules.Lookup lookup = lookup();
+        assertEquals(Long.valueOf(1), lookup.siteId(APPOINTMENT));
+        assertEquals(Long.valueOf(1), lookup.siteId(DIR));
+        assertNull(lookup.siteId(MAINTENANCE));
+        assertNull(lookup.siteId(SITE));
+        /* an unreadable site is not a site of the user */
+        assertNull(lookup(SITE).siteId(APPOINTMENT));
+
+        /* without alarm and edit stores only the object counts (their errors are logged) */
+        Map<String, Map<String, Object>> bySite = ResourceWebModules.moduleCountsBySite(lookup, null, null, DateTime.now());
+        assertEquals(1, bySite.get("1").get("appointments"));
+        assertFalse(bySite.get("1").containsKey("maintenance"));
+        assertEquals(1, bySite.get(ResourceWebModules.WITHOUT_SITE).get("maintenance"));
     }
 
     @Test

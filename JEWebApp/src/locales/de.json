@@ -60,7 +60,9 @@
     "expandLabel": "Navigation ausklappen",
     "site": "Standort",
     "allSites": "Alle",
+    "noneAtSite": "Am gewählten Standort gibt es hier keine Einträge. Wählen Sie oben „Alle“ oder einen anderen Standort.",
     "siteLabel": "Standort wählen",
+    "scopeHint": "Nur Standort {site} – „Alle“ oben zeigt alles.",
     "search": "Suchen …",
     "searchLabel": "Suche öffnen",
     "shortcut": "Strg+K"
@@ -601,6 +603,7 @@
     "readOnly": "Nur Ansicht – Einträge werden im Control Center bearbeitet.",
     "loading": "Einträge werden geladen …",
     "noPlans": "Keine Pläne vorhanden.",
+    "noPlansAtSite": "Am gewählten Standort gibt es keinen Plan. Wählen Sie oben „Alle“ oder einen anderen Standort.",
     "tableCaption": "Einträge",
     "yes": "Ja",
     "no": "Nein",
