@@ -10,6 +10,9 @@ import { sortRows, type ColumnContext, type SortDirection } from '../iso/columns
 import { useLoader } from '../iso/useLoader'
 import { useNarrow } from '../modules/useNarrow'
 import { useSitePreselection } from '../nav/useSitePreselection'
+import { useSiteScope } from '../nav/useLinkedSite'
+import { useNavigationStore } from '../stores/navigation'
+import { preferredBySite } from '../nav/catalog'
 import {
   loadColumnChoice,
   registerColumns,
@@ -108,7 +111,15 @@ watch(data, (d) => {
   if (d && selected.value === null) selected.value = preselect.pick(d.groups)
 })
 
-const groups = computed(() => data.value?.groups ?? [])
+const allGroups = computed(() => data.value?.groups ?? [])
+/* the tabs of the site chosen in the top bar (and below); a new choice selects its tab */
+const scope = useSiteScope()
+const nav = useNavigationStore()
+const groups = computed(() => allGroups.value.filter((g) => scope.contains(g.site)))
+watch(scope.choice, () => {
+  const list = groups.value.map((g) => ({ key: g.key, site: g.site }))
+  selected.value = preferredBySite(list, scope.choice.value, nav.data) ?? list[0]?.key ?? null
+})
 const group = computed(() => groups.value.find((g) => g.key === selected.value) ?? groups.value[0] ?? null)
 const meters = computed(() => props.kind === 'meters')
 const today = computed(() => data.value?.today ?? new Date().toISOString().slice(0, 10))
@@ -221,7 +232,7 @@ function exportCsv() {
 
 const id = (suffix: string) => `reg-${props.kind}-${suffix}`
 /* objects of this kind are not edited here, but values can be entered (base data) */
-const anyEnter = computed(() => (data.value?.groups ?? []).some((g) => g.rows.some((r) => r.canEnter === true)))
+const anyEnter = computed(() => groups.value.some((g) => g.rows.some((r) => r.canEnter === true)))
 const showDetails = (row: RegisterRow) => t('modules.showDetails', { title: row.name })
 </script>
 
@@ -243,7 +254,8 @@ const showDetails = (row: RegisterRow) => t('modules.showDetails', { title: row.
       <button type="button" class="btn-link retry" @click="reload">{{ t('modules.retry') }}</button>
     </div>
 
-    <p v-if="data && !groups.length" class="muted">{{ t('registers.empty') }}</p>
+    <p v-if="data && !allGroups.length" class="muted">{{ t('registers.empty') }}</p>
+    <p v-else-if="data && !groups.length" class="muted">{{ t('modules.noneAtSite') }}</p>
     <template v-else-if="data && group">
       <div v-if="groups.length > 1" class="reg-tabs" role="tablist" :aria-label="t('registers.groups')">
         <button

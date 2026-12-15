@@ -10,6 +10,7 @@ import { useAdminStore } from '../../stores/admin'
 import { useNavigationStore } from '../../stores/navigation'
 import { useNavPrefsStore } from '../../stores/navPrefs'
 import NavIcon from './NavIcon.vue'
+import { useSiteScope } from '../../nav/useLinkedSite'
 
 /*
  * Search (Strg+K, "/"): a modal dialog with a combobox over pages, modules, dashboards and analyses of the
@@ -38,8 +39,11 @@ const entryItem = (e: CatalogEntry): PaletteItem => ({
   route: { name: e.kind, params: { id: e.id } },
 })
 
-const dashboards = computed(() => catalog(nav.data, 'dashboard', locale.value))
-const analyses = computed(() => catalog(nav.data, 'analysis', locale.value))
+/* dashboards and analyses of the site chosen in the top bar (and below) */
+const scope = useSiteScope()
+const atSite = (list: CatalogEntry[]) => list.filter((e) => scope.contains(e.siteId == null ? null : { id: e.siteId }))
+const dashboards = computed(() => atSite(catalog(nav.data, 'dashboard', locale.value)))
+const analyses = computed(() => atSite(catalog(nav.data, 'analysis', locale.value)))
 
 const pages = computed<PaletteItem[]>(() => {
   const list: PaletteItem[] = [{ id: 'p:home', kind: 'page', label: t('nav.start'), detail: null, route: { name: 'home' } }]
@@ -142,6 +146,7 @@ function onKeydown(e: KeyboardEvent) {
           />
           <kbd class="pal-esc" aria-hidden="true">Esc</kbd>
         </div>
+        <p v-if="scope.name.value" class="pal-scope">{{ t('nav.scopeHint', { site: scope.name.value }) }}</p>
         <ul v-show="results.length" id="palette-list" ref="list" class="pal-list" role="listbox" :aria-label="t('palette.results')">
           <li
             v-for="(r, i) in results"
@@ -171,6 +176,14 @@ function onKeydown(e: KeyboardEvent) {
 </template>
 
 <style scoped>
+.pal-scope {
+  margin: 0;
+  padding: 0.35rem 1rem;
+  font-size: 0.8rem;
+  color: var(--muted, #5b6474);
+  border-bottom: 1px solid var(--border, #e3e6eb);
+}
+
 .pal-backdrop {
   position: fixed;
   inset: 0;

@@ -11,7 +11,7 @@ import { ALL } from '../iso/filter'
 import { DEFAULT_LEGAL_COLUMNS, DEFAULT_LEGAL_FILTER, filterLegal, LEGAL_COLUMNS, LEGAL_DATE_FIELDS, legalOptions, legalRows, type LegalFilter, type LegalRow } from '../iso/legal'
 import { useIsoEditing, type ListHandle } from '../iso/useIsoEditing'
 import { useLoader } from '../iso/useLoader'
-import { useSitePreselection } from '../nav/useSitePreselection'
+import { useSitePlans } from '../nav/useLinkedSite'
 import { useAuthStore } from '../stores/auth'
 import '../styles/modules.css'
 import '../styles/iso.css'
@@ -23,20 +23,13 @@ const { data, state, reload } = useLoader(() => loadLegal(auth.http))
 const filter = reactive<LegalFilter>({ ...DEFAULT_LEGAL_FILTER })
 const plans = computed(() => data.value?.plans ?? [])
 const all = computed(() => legalRows(data.value))
-const rows = computed(() => filterLegal(all.value, filter, locale.value))
+const rows = computed(() => filterLegal(all.value.filter((r) => scope.contains(r.plan.site)), filter, locale.value))
 const options = computed(() => legalOptions(plans.value, filter.plan, locale.value))
 const dateFields = computed(() => LEGAL_DATE_FIELDS.map((value) => ({ value, label: t('iso.legal.col.' + value) })))
 const relevanceOptions = ['all', 'relevant', 'notRelevant'] as const
 
-/* a single plan is selected right away, else (once) the plan of the site chosen in the top bar */
-const preselect = useSitePreselection()
-watch(plans, (list) => {
-  if (list.length === 1) filter.plan = list[0].id
-  else {
-    const id = preselect.pick(list.map((p) => ({ key: p.id, site: p.site })))
-    if (id !== null) filter.plan = id
-  }
-})
+/* plans of the site chosen in the top bar (follows it live) */
+const { scope, shown: sitePlans } = useSitePlans(plans, filter)
 watch(
   () => filter.plan,
   () => {
@@ -85,6 +78,7 @@ const rowClass = (r: LegalRow) => (r.item.relevant === false ? 'is-done' : undef
     </div>
 
     <p v-if="data && !plans.length" class="muted">{{ t('iso.noPlans') }}</p>
+    <p v-else-if="data && !sitePlans.length" class="muted">{{ t('iso.noPlansAtSite') }}</p>
     <IsoList
       v-else-if="data"
       ref="list"
@@ -94,7 +88,7 @@ const rowClass = (r: LegalRow) => (r.item.relevant === false ? 'is-done' : undef
       v-model:from="filter.from"
       v-model:until="filter.until"
       module="legal"
-      :plans="plans"
+      :plans="sitePlans"
       :rows="rows"
       :total="all.length"
       :columns="LEGAL_COLUMNS"

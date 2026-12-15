@@ -344,6 +344,23 @@ public class ResourceWebReadingsReview {
      * @return null if the user may read more than {@value #MAX_NAVIGATION_METERS} meters (too costly for the
      * navigation)
      */
+    /**
+     * @return {@link #navigationCount} per site key ({@link ResourceWebModules#siteKey}); null for users with more
+     * than {@value #MAX_NAVIGATION_METERS} meters
+     */
+    @SuppressWarnings("unchecked")
+    static Map<String, Integer> navigationCountsBySite(WebEdit.Store store, DateTime now) throws Exception {
+        Map<String, Object> review = review(store, null, DEFAULT_DAYS, now, MAX_NAVIGATION_METERS);
+        if (review == null) return null;
+        Map<String, Integer> counts = new LinkedHashMap<>();
+        for (Map<String, Object> item : (List<Map<String, Object>>) review.get("items")) {
+            Object site = item.get("site");
+            Object id = site instanceof Map ? ((Map<String, Object>) site).get("id") : null;
+            counts.merge(ResourceWebModules.siteKey(id), 1, Integer::sum);
+        }
+        return counts;
+    }
+
     static Integer navigationCount(WebEdit.Store store, DateTime now) throws Exception {
         Map<String, Object> review = review(store, null, DEFAULT_DAYS, now, MAX_NAVIGATION_METERS);
         return review != null ? (Integer) review.get("count") : null;

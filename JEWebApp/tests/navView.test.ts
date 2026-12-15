@@ -10,6 +10,7 @@ import { i18n } from '../src/i18n'
 import { emptyPrefs, prefsKey, type NavPrefs } from '../src/nav/prefs'
 import { useAuthStore } from '../src/stores/auth'
 import { useNavigationStore } from '../src/stores/navigation'
+import { useNavPrefsStore } from '../src/stores/navPrefs'
 import ActionPlansView from '../src/views/ActionPlansView.vue'
 import AnalysesView from '../src/views/AnalysesView.vue'
 import AppShell from '../src/views/AppShell.vue'
@@ -471,11 +472,14 @@ describe('module views preselect the tab of the chosen site', () => {
     expect(selectedTab(w)).toContain('Lager Nord')
   })
 
-  it('meters: a site above the tabs picks the first tab below it; Alle keeps the first tab', async () => {
+  it('meters: a site shows only its tabs and those below it; Alle shows all tabs', async () => {
     storePrefs({ site: 1 })
     useNavigationStore().data = navigation()
     const w = await mountView(RegisterView, { kind: 'meters' }, vi.fn(async () => meters()))
-    expect(selectedTab(w)).toContain('Musterwerk')
+    /* Muster AG contains Musterwerk only: one group, no tabs */
+    expect(w.find('[role="tab"]').exists()).toBe(false)
+    expect(w.text()).toContain('Zähler Werk')
+    expect(w.text()).not.toContain('Zähler Lager')
     w.unmount()
     mounted.pop()
     setActivePinia(createPinia())
@@ -484,12 +488,35 @@ describe('module views preselect the tab of the chosen site', () => {
     expect(selectedTab(w2)).toContain('Lager Nord')
   })
 
+  it('meters: the tabs follow the site picker live', async () => {
+    useNavigationStore().data = navigation()
+    const w = await mountView(RegisterView, { kind: 'meters' }, vi.fn(async () => meters()))
+    expect(w.findAll('[role="tab"]')).toHaveLength(3)
+    useNavPrefsStore().setSite(4)
+    await flushPromises()
+    expect(w.find('[role="tab"]').exists()).toBe(false)
+    expect(w.text()).toContain('Zähler Lager')
+    useNavPrefsStore().setSite('all')
+    await flushPromises()
+    expect(w.findAll('[role="tab"]')).toHaveLength(3)
+    expect(selectedTab(w)).toContain('Lager Nord')
+  })
+
   it('action plans: the plan of the site', async () => {
     storePrefs({ site: 2 })
+    useNavigationStore().data = navigation()
     const plans = [actionPlan(1, [action(1)], { name: 'Plan Lager', site: site(4, 'Lager Nord') }), actionPlan(2, [action(2)], { name: 'Plan Werk', site: site(2, 'Musterwerk') })]
     const get = vi.fn(async () => ({ today: '2026-11-06', plans }))
     const w = await mountView(ActionPlansView, {}, get)
+    /* only the plan of Musterwerk is offered: no plan choice, its action only */
+    expect(w.find('#actions-plan').exists()).toBe(false)
+    expect(w.text()).toContain('AP 002')
+    expect(w.text()).not.toContain('AP 001')
+    /* "Alle": both plans to choose from */
+    useNavPrefsStore().setSite('all')
+    await flushPromises()
     expect((w.get('#actions-plan').element as HTMLSelectElement).value).toBe('2')
+    expect(w.findAll('#actions-plan option')).toHaveLength(3)
   })
 
   it('action plans: without a chosen site all plans', async () => {

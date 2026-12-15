@@ -1,16 +1,22 @@
 /* SPDX-License-Identifier: GPL-3.0-only
  * Copyright (C) 2026 Sun and Charge Germany GmbH */
 import { defineStore } from 'pinia'
-import { computed, ref } from 'vue'
+import { computed, ref, watch } from 'vue'
 import { loadDirectories as fetchDirectories, type AnalysisDirectory } from '../api/analysis'
 import { loadDashboardDirectories as fetchDashboardDirectories, type DashboardDirectory } from '../api/dashboardEdit'
-import { moduleCounts, type Navigation } from '../api/navigation'
+import { moduleCounts, siteModuleCounts, type Navigation } from '../api/navigation'
+import { isSiteWithin, setSiteParents } from '../modules/search'
+import { effectiveSite } from '../nav/catalog'
+import { useNavPrefsStore } from './navPrefs'
 import { useAuthStore } from './auth'
 
 export const useNavigationStore = defineStore('navigation', () => {
   const data = ref<Navigation | null>(null)
   const loading = ref(false)
   const failed = ref(false)
+
+  /* the site filters of the modules include sub-sites */
+  watch(data, (nav) => setSiteParents(nav?.sites ?? []), { immediate: true })
 
   const counts = computed(() => {
     const sites = data.value?.sites ?? []
@@ -24,6 +30,12 @@ export const useNavigationStore = defineStore('navigation', () => {
 
   /** readable appointments / maintenance entries: the menu shows only modules with entries */
   const modules = computed(() => moduleCounts(data.value))
+  /** the counts of the site chosen in the top bar and below (sidebar numbers; which modules are shown follows `modules`) */
+  const siteModules = computed(() => {
+    const choice = effectiveSite(useNavPrefsStore().site, data.value)
+    if (choice === 'all') return modules.value
+    return siteModuleCounts(data.value, (id) => isSiteWithin(id, choice))
+  })
 
   async function load(): Promise<void> {
     loading.value = true
@@ -92,6 +104,7 @@ export const useNavigationStore = defineStore('navigation', () => {
   return {
     data,
     counts,
+    siteModules,
     modules,
     loading,
     failed,

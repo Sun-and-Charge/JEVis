@@ -1,6 +1,7 @@
 <!-- SPDX-License-Identifier: GPL-3.0-only · Copyright (C) 2026 Sun and Charge Germany GmbH -->
 <script setup lang="ts">
-import { computed, onMounted, ref, shallowRef } from 'vue'
+import { useSiteScope } from '../nav/useLinkedSite'
+import { computed, onMounted, ref, shallowRef, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { listGroups, listUsers, loadObjectRights, loadUserRights, type AdminGroup, type AdminUser, type ObjectRights, type UserRights } from '../api/admin'
 import { flagRights, refName, rightReasons, RIGHTS, sortByName, userName } from '../admin/admin'
@@ -36,6 +37,17 @@ let seq = 0
 
 const sites = computed(() => sortByName(admin.scope?.sites ?? [], (s) => s.name, locale.value))
 const sortedGroups = computed(() => sortByName(groups.value, (g) => g.name, locale.value))
+/* the site chosen in the top bar is preselected as object (unless a group is chosen) */
+const scope = useSiteScope()
+watch(
+  [scope.choice, sites],
+  () => {
+    const c = scope.choice.value
+    const isSite = objectChoice.value === '' || sites.value.some((s) => String(s.id) === objectChoice.value)
+    if (c !== 'all' && isSite && sites.value.some((s) => s.id === c)) objectChoice.value = String(c)
+  },
+  { immediate: true },
+)
 const sortedUsers = computed(() => sortByName(users.value, (u) => u.account, locale.value))
 
 onMounted(async () => {

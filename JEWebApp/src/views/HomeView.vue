@@ -3,6 +3,7 @@
 import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
 import NavIcon from '../components/nav/NavIcon.vue'
+import { useSiteScope } from '../nav/useLinkedSite'
 import { catalog, entryRoute, favouriteEntries, recentEntries } from '../nav/catalog'
 import { useNavigationStore } from '../stores/navigation'
 import { useNavPrefsStore } from '../stores/navPrefs'
@@ -17,7 +18,13 @@ const { t, locale } = useI18n()
 const nav = useNavigationStore()
 const prefs = useNavPrefsStore()
 
-const all = computed(() => [...catalog(nav.data, 'dashboard', locale.value), ...catalog(nav.data, 'analysis', locale.value)])
+/* only dashboards and analyses of the site chosen in the top bar (and below) */
+const scope = useSiteScope()
+const all = computed(() =>
+  [...catalog(nav.data, 'dashboard', locale.value), ...catalog(nav.data, 'analysis', locale.value)].filter((e) =>
+    scope.contains(e.siteId == null ? null : { id: e.siteId }),
+  ),
+)
 const favourites = computed(() => favouriteEntries(all.value, prefs.favourites))
 const recent = computed(() => recentEntries(all.value, prefs.recent))
 </script>
@@ -26,6 +33,7 @@ const recent = computed(() => recentEntries(all.value, prefs.recent))
   <section aria-labelledby="home-title">
     <h1 id="home-title">{{ t('home.title') }}</h1>
     <p>{{ t('home.text') }}</p>
+    <p v-if="scope.name.value" class="muted home-scope">{{ t('nav.scopeHint', { site: scope.name.value }) }}</p>
 
     <template v-if="nav.data">
       <section class="home-section home-favourites" aria-labelledby="home-favourites">

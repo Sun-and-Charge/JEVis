@@ -1,5 +1,8 @@
 <!-- SPDX-License-Identifier: GPL-3.0-only · Copyright (C) 2026 Sun and Charge Germany GmbH -->
 <script setup lang="ts">
+import { matchesSite } from '../modules/search'
+import SiteFilterSelect from '../components/nav/SiteFilterSelect.vue'
+import { useLinkedSiteFilter } from '../nav/useLinkedSite'
 import { computed, reactive, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import VChart from 'vue-echarts'
@@ -13,7 +16,6 @@ import {
   invoiceDate,
   invoiceMedium,
   invoicePeriod,
-  invoiceSites,
   invoiceSummaries,
   invoicesCsv,
   mediumOptions,
@@ -36,7 +38,6 @@ import ConfirmDialog from '../components/edit/ConfirmDialog.vue'
 import { useBusy, writeErrorKind, writeErrorText } from '../edit/edit'
 import { saveBlob } from '../iso/download'
 import { useLoader } from '../iso/useLoader'
-import type { SiteFilter } from '../modules/search'
 import { useNarrow } from '../modules/useNarrow'
 import { notesCsvName, toggleTag } from '../notes/notes'
 import { useAuthStore } from '../stores/auth'
@@ -77,12 +78,14 @@ function resetRange() {
 }
 
 const filter = reactive<InvoiceFilter>(defaultInvoiceFilter())
+useLinkedSiteFilter(filter)
 const selected = ref<number | null>(null)
 
 const all = computed<Invoice[]>(() => data.value?.invoices ?? [])
 const rows = computed(() => filterInvoices(all.value, filter, locale.value))
-const media = computed(() => mediumOptions(all.value, filter.media))
-const sites = computed(() => invoiceSites(all.value, locale.value))
+/* chip counts of the chosen site (the site filter is linked with the picker in the top bar) */
+const atSite = computed(() => all.value.filter((x) => matchesSite(x.site ? { id: x.site.id, name: '', names: {} } : null, filter.site)))
+const media = computed(() => mediumOptions(atSite.value, filter.media))
 const withoutSite = computed(() => all.value.some((inv) => !inv.site))
 const summaries = computed(() => invoiceSummaries(rows.value))
 const series = computed(() => monthlySeries(rows.value))
@@ -90,19 +93,11 @@ const series = computed(() => monthlySeries(rows.value))
 watch(data, () => {
   const known = new Set(mediumOptions(all.value).map((m) => m.id))
   filter.media = filter.media.filter((m) => known.has(m))
-  if (typeof filter.site === 'number' && !sites.value.some((s) => s.id === filter.site)) filter.site = 'all'
   if (selected.value != null && !all.value.some((inv) => inv.id === selected.value)) selected.value = null
 })
 
-const siteValue = computed({
-  get: () => String(filter.site),
-  set: (v: string) => {
-    filter.site = (v === 'all' || v === 'none' ? v : Number(v)) as SiteFilter
-  },
-})
-
 /* R03: invoice check */
-const checks = computed(() => checkOptions(all.value))
+const checks = computed(() => checkOptions(atSite.value))
 const checkClass = (inv: Invoice) => ({ OK: 'is-done', DEVIATION: 'is-overdue', NOT_CHECKABLE: 'is-unknown', NONE: 'is-unknown' })[checkStatus(inv)]
 
 function toggleMedium(m: InvoiceMedium) {
@@ -297,14 +292,7 @@ const numericColumns = new Set(['consumption', 'net', 'tax', 'gross'])
           <label for="invoices-search">{{ t('modules.search') }}</label>
           <input id="invoices-search" v-model="filter.text" type="search" :placeholder="t('invoices.searchPlaceholder')" />
         </div>
-        <div v-if="sites.length > 1 || (sites.length && withoutSite)" class="control">
-          <label for="invoices-site">{{ t('modules.site') }}</label>
-          <select id="invoices-site" v-model="siteValue">
-            <option value="all">{{ t('modules.allSites') }}</option>
-            <option v-for="s in sites" :key="s.id" :value="String(s.id)">{{ s.name }}</option>
-            <option v-if="withoutSite" value="none">{{ t('modules.noSite') }}</option>
-          </select>
-        </div>
+        <SiteFilterSelect id="invoices-site" v-model="filter.site" :without-site="withoutSite" />
       </fieldset>
 
       <div v-if="media.length" class="notes-tags" role="group" :aria-label="t('invoices.mediumFilter')">

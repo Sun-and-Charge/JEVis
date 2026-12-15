@@ -56,9 +56,10 @@ export interface MenuGroup {
   open: number
 }
 
-function menuModule(key: ModuleKey, counts: ModuleCounts): MenuModule | null {
+/* `counts` decide which modules are shown (all sites), `shown` gives the numbers (the site chosen in the top bar) */
+function menuModule(key: ModuleKey, counts: ModuleCounts, shown: ModuleCounts = counts): MenuModule | null {
   if (!(counts[key] > 0)) return null
-  return { key, route: key, count: counts[key], open: openItems(key, counts) }
+  return { key, route: key, count: shown[key], open: openItems(key, shown) }
 }
 
 function groupPage(key: GroupPageKey): MenuModule {
@@ -78,10 +79,10 @@ function openItems(key: ModuleKey, counts: ModuleCounts): number {
 }
 
 /** Visible groups with their visible modules (empty groups left out); `withPages` adds the pages of the groups (R11). */
-export function menuGroups(counts: ModuleCounts, withPages = false): MenuGroup[] {
+export function menuGroups(counts: ModuleCounts, withPages = false, shown: ModuleCounts = counts): MenuGroup[] {
   const groups: MenuGroup[] = []
   for (const def of MENU_GROUPS) {
-    const modules = def.modules.map((key) => menuModule(key, counts)).filter((m): m is MenuModule => m !== null)
+    const modules = def.modules.map((key) => menuModule(key, counts, shown)).filter((m): m is MenuModule => m !== null)
     if (withPages) for (const key of GROUP_PAGES[def.id] ?? []) modules.push(groupPage(key))
     if (modules.length) groups.push({ id: def.id, modules, open: modules.reduce((n, m) => n + m.open, 0) })
   }
@@ -89,8 +90,8 @@ export function menuGroups(counts: ModuleCounts, withPages = false): MenuGroup[]
 }
 
 /** Visible modules outside the groups (Berichte). */
-export function singleModules(counts: ModuleCounts): MenuModule[] {
-  return SINGLE_MODULES.map((key) => menuModule(key, counts)).filter((m): m is MenuModule => m !== null)
+export function singleModules(counts: ModuleCounts, shown: ModuleCounts = counts): MenuModule[] {
+  return SINGLE_MODULES.map((key) => menuModule(key, counts, shown)).filter((m): m is MenuModule => m !== null)
 }
 
 /** All visible modules in menu order (for the search). */

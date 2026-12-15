@@ -11,6 +11,8 @@ import { i18n } from '../src/i18n'
 import { useAuthStore } from '../src/stores/auth'
 import AlarmsView from '../src/views/AlarmsView.vue'
 import { alarm, alarmConfig, alarmList } from './fixtures/alarms'
+import { navWithSites } from './fixtures/nav'
+import { useNavigationStore } from '../src/stores/navigation'
 
 vi.mock('vue-echarts', () => ({ default: defineComponent({ name: 'VChart', props: ['option'], setup: () => () => h('div', { class: 'vchart' }) }) }))
 
@@ -104,6 +106,7 @@ describe('alarms view (mocked API)', () => {
   })
 
   it('filters by type chip, site and search and shows the no-match state', async () => {
+    useNavigationStore().data = navWithSites([7100, 'Musterwerk'], [7101, 'Zweigwerk'])
     const w = await mountView(api(list()))
     const chip = w.findAll('.notes-chip').find((b) => b.text().startsWith('Datenlücke'))!
     expect(chip.attributes('aria-pressed')).toBe('false')

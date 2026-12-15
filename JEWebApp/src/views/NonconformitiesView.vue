@@ -22,7 +22,7 @@ import {
 } from '../iso/nonconformities'
 import { useIsoEditing, type ListHandle } from '../iso/useIsoEditing'
 import { useLoader } from '../iso/useLoader'
-import { useSitePreselection } from '../nav/useSitePreselection'
+import { useSitePlans } from '../nav/useLinkedSite'
 import { useAuthStore } from '../stores/auth'
 import '../styles/modules.css'
 import '../styles/iso.css'
@@ -34,20 +34,13 @@ const { data, state, reload } = useLoader(() => loadNonconformities(auth.http))
 const filter = reactive<NonconformityFilter>({ ...DEFAULT_NONCONFORMITY_FILTER })
 const plans = computed(() => data.value?.plans ?? [])
 const all = computed(() => nonconformityRows(data.value))
-const rows = computed(() => filterNonconformities(all.value, filter, locale.value))
+const rows = computed(() => filterNonconformities(all.value.filter((r) => scope.contains(r.plan.site)), filter, locale.value))
 const options = computed(() => nonconformityOptions(plans.value, filter.plan, locale.value))
 const dateFields = computed(() => NONCONFORMITY_DATE_FIELDS.map((value) => ({ value, label: t('iso.nc.col.' + value) })))
 const statusOptions = ['all', 'open', 'closed'] as const
 
-/* a single plan is selected right away, else (once) the plan of the site chosen in the top bar */
-const preselect = useSitePreselection()
-watch(plans, (list) => {
-  if (list.length === 1) filter.plan = list[0].id
-  else {
-    const id = preselect.pick(list.map((p) => ({ key: p.id, site: p.site })))
-    if (id !== null) filter.plan = id
-  }
-})
+/* plans of the site chosen in the top bar (follows it live) */
+const { scope, shown: sitePlans } = useSitePlans(plans, filter)
 watch(
   () => filter.plan,
   () => {
@@ -100,6 +93,7 @@ const rowClass = (r: NonconformityRow) => {
     </div>
 
     <p v-if="data && !plans.length" class="muted">{{ t('iso.noPlans') }}</p>
+    <p v-else-if="data && !sitePlans.length" class="muted">{{ t('iso.noPlansAtSite') }}</p>
     <IsoList
       v-else-if="data"
       ref="list"
@@ -109,7 +103,7 @@ const rowClass = (r: NonconformityRow) => {
       v-model:from="filter.from"
       v-model:until="filter.until"
       module="nonconformities"
-      :plans="plans"
+      :plans="sitePlans"
       :rows="rows"
       :total="all.length"
       :columns="NONCONFORMITY_COLUMNS"

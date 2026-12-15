@@ -1,5 +1,8 @@
 <!-- SPDX-License-Identifier: GPL-3.0-only · Copyright (C) 2026 Sun and Charge Germany GmbH -->
 <script setup lang="ts">
+import { matchesSite } from '../modules/search'
+import SiteFilterSelect from '../components/nav/SiteFilterSelect.vue'
+import { useLinkedSiteFilter } from '../nav/useLinkedSite'
 import { computed, nextTick, reactive, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import {
@@ -8,7 +11,6 @@ import {
   alarmColumns,
   alarmDomId,
   alarmOperator,
-  alarmSites,
   alarmTypeOptions,
   alarmsCsv,
   applyAcknowledgement,
@@ -39,7 +41,6 @@ import '../styles/edit.css'
 import { saveBlob } from '../iso/download'
 import { sortRows, type ColumnContext, type SortDirection } from '../iso/columns'
 import { useLoader } from '../iso/useLoader'
-import type { SiteFilter } from '../modules/search'
 import { useNarrow } from '../modules/useNarrow'
 import { notesCsvName, rowFullName, toggleTag } from '../notes/notes'
 import { useAuthStore } from '../stores/auth'
@@ -112,6 +113,7 @@ function resetRange() {
 }
 
 const filter = reactive<AlarmFilter>(defaultAlarmFilter())
+useLinkedSiteFilter(filter)
 const sortId = ref(DEFAULT_ALARM_SORT.id)
 const sortDir = ref<SortDirection>(DEFAULT_ALARM_SORT.dir)
 const selected = ref<string | null>(null)
@@ -132,23 +134,16 @@ const sorted = computed(() =>
     ctx.value,
   ),
 )
-const types = computed(() => alarmTypeOptions(all.value, filter.types))
-const sites = computed(() => alarmSites(all.value, locale.value))
+/* chip counts of the chosen site (the site filter is linked with the picker in the top bar) */
+const atSite = computed(() => all.value.filter((x) => matchesSite(x.site ? { id: x.site.id, name: '', names: {} } : null, filter.site)))
+const types = computed(() => alarmTypeOptions(atSite.value, filter.types))
 const hasAlarmsWithoutSite = computed(() => all.value.some((a) => !a.site))
 
 /* types or sites that are gone after a new load leave the filter */
 watch(data, () => {
   const known = new Set(alarmTypeOptions(all.value).map((x) => x.id))
   filter.types = filter.types.filter((id) => known.has(id))
-  if (typeof filter.site === 'number' && !sites.value.some((s) => s.id === filter.site)) filter.site = 'all'
   if (selected.value && !all.value.some((a) => a.id === selected.value)) selected.value = null
-})
-
-const siteValue = computed({
-  get: () => String(filter.site),
-  set: (v: string) => {
-    filter.site = (v === 'all' || v === 'none' ? v : Number(v)) as SiteFilter
-  },
 })
 
 function sortBy(id: string) {
@@ -397,14 +392,7 @@ async function confirmAll() {
             <label for="alarms-search">{{ t('modules.search') }}</label>
             <input id="alarms-search" v-model="filter.text" type="search" :placeholder="t('alarms.searchPlaceholder')" />
           </div>
-          <div v-if="sites.length > 1 || (sites.length && hasAlarmsWithoutSite)" class="control">
-            <label for="alarms-site">{{ t('modules.site') }}</label>
-            <select id="alarms-site" v-model="siteValue">
-              <option value="all">{{ t('modules.allSites') }}</option>
-              <option v-for="s in sites" :key="s.id" :value="String(s.id)">{{ s.name }}</option>
-              <option v-if="hasAlarmsWithoutSite" value="none">{{ t('modules.noSite') }}</option>
-            </select>
-          </div>
+          <SiteFilterSelect id="alarms-site" v-model="filter.site" :without-site="hasAlarmsWithoutSite" />
         </fieldset>
 
         <div v-if="types.length" class="notes-tags" role="group" :aria-label="t('alarms.typeFilter')">

@@ -1,5 +1,7 @@
 <!-- SPDX-License-Identifier: GPL-3.0-only · Copyright (C) 2026 Sun and Charge Germany GmbH -->
 <script setup lang="ts">
+import SiteFilterSelect from '../components/nav/SiteFilterSelect.vue'
+import { useLinkedSiteFilter } from '../nav/useLinkedSite'
 import { computed, onMounted, reactive, ref, shallowRef } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { loadMaintenance, setMaintenanceStatus, type MaintenanceEntry, type MaintenanceList, type MaintenanceStatus } from '../api/modules'
@@ -8,7 +10,6 @@ import { localName } from '../api/navigation'
 import MaintenanceDetails from '../components/modules/MaintenanceDetails.vue'
 import { formatDuration, formatPeriod } from '../modules/dates'
 import { DEFAULT_MAINTENANCE_FILTER, filterMaintenance, maintenanceState, sortMaintenance, type MaintenanceFilter } from '../modules/maintenance'
-import { siteOptions, type SiteFilter } from '../modules/search'
 import { useNarrow } from '../modules/useNarrow'
 import { useAuthStore } from '../stores/auth'
 import '../styles/modules.css'
@@ -21,6 +22,7 @@ const narrow = useNarrow()
 const list = shallowRef<MaintenanceList | null>(null)
 const state = ref<'loading' | 'ready' | 'error'>('loading')
 const filter = reactive<MaintenanceFilter>({ ...DEFAULT_MAINTENANCE_FILTER })
+useLinkedSiteFilter(filter)
 const expanded = ref(new Set<number>())
 let seq = 0
 
@@ -41,16 +43,8 @@ async function fetchList() {
 onMounted(fetchList)
 
 const all = computed(() => list.value?.entries ?? [])
-const sites = computed(() => siteOptions(all.value, locale.value))
 const hasEntriesWithoutSite = computed(() => all.value.some((e) => !e.site))
 const rows = computed(() => sortMaintenance(filterMaintenance(all.value, filter, locale.value)))
-
-const siteValue = computed({
-  get: () => String(filter.site),
-  set: (v: string) => {
-    filter.site = (v === 'all' || v === 'none' ? v : Number(v)) as SiteFilter
-  },
-})
 
 function toggle(id: number) {
   const next = new Set(expanded.value)
@@ -136,14 +130,7 @@ async function changeStatus(e: MaintenanceEntry, status: MaintenanceStatus) {
             <option v-for="ty in typeOptions" :key="ty" :value="ty">{{ t('maintenance.types.' + ty) }}</option>
           </select>
         </div>
-        <div v-if="sites.length > 1 || (sites.length && hasEntriesWithoutSite)" class="control">
-          <label for="mt-site">{{ t('modules.site') }}</label>
-          <select id="mt-site" v-model="siteValue">
-            <option value="all">{{ t('modules.allSites') }}</option>
-            <option v-for="s in sites" :key="s.id" :value="String(s.id)">{{ s.name }}</option>
-            <option v-if="hasEntriesWithoutSite" value="none">{{ t('modules.noSite') }}</option>
-          </select>
-        </div>
+        <SiteFilterSelect id="mt-site" v-model="filter.site" :without-site="hasEntriesWithoutSite" />
         <div class="control search">
           <label for="mt-search">{{ t('modules.search') }}</label>
           <input id="mt-search" v-model="filter.text" type="search" :placeholder="t('modules.searchPlaceholder')" />

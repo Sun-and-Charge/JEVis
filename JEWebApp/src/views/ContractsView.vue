@@ -1,12 +1,13 @@
 <!-- SPDX-License-Identifier: GPL-3.0-only · Copyright (C) 2026 Sun and Charge Germany GmbH -->
 <script setup lang="ts">
+import SiteFilterSelect from '../components/nav/SiteFilterSelect.vue'
+import { useLinkedSiteFilter } from '../nav/useLinkedSite'
 import { computed, nextTick, reactive, ref, shallowRef, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import {
   CONFIGURATION_FIELDS,
   CONFIGURATIONS_TAB,
   configurationValue,
-  contractSites,
   contractTabs,
   contractWhere,
   defaultContractFilter,
@@ -23,7 +24,6 @@ import ContractCard from '../components/accounting/ContractCard.vue'
 import ContractCreateDialog from '../components/accounting/ContractCreateDialog.vue'
 import ContractEditDialog from '../components/accounting/ContractEditDialog.vue'
 import { useLoader } from '../iso/useLoader'
-import type { SiteFilter } from '../modules/search'
 import { useNarrow } from '../modules/useNarrow'
 import { useAuthStore } from '../stores/auth'
 import '../styles/modules.css'
@@ -48,8 +48,8 @@ const { data, state, reload } = useLoader(() => loadContracts(auth.http, locale.
 watch(locale, () => reload())
 
 const filter = reactive<ContractFilter>(defaultContractFilter())
+useLinkedSiteFilter(filter)
 const tabs = computed(() => contractTabs(data.value))
-const sites = computed(() => contractSites(data.value, locale.value))
 const withoutSite = computed(() => hasEntriesWithoutSite(data.value))
 
 const shownTabs = computed(() =>
@@ -70,14 +70,6 @@ const highlighted = ref<number | null>(null)
 /* after a load: keep the tab if it still exists */
 watch(tabs, (list) => {
   if (!list.some((tab) => tab.id === activeId.value)) activeId.value = list[0]?.id ?? null
-  if (typeof filter.site === 'number' && !sites.value.some((s) => s.id === filter.site)) filter.site = 'all'
-})
-
-const siteValue = computed({
-  get: () => String(filter.site),
-  set: (v: string) => {
-    filter.site = (v === 'all' || v === 'none' ? v : Number(v)) as SiteFilter
-  },
 })
 
 const tabLabel = (id: string) => (te('contracts.kind.' + id) ? t('contracts.kind.' + id) : id)
@@ -251,14 +243,7 @@ async function onConfigDeleted(name: string) {
           <label for="contracts-search">{{ t('modules.search') }}</label>
           <input id="contracts-search" v-model="filter.text" type="search" :placeholder="t('contracts.searchPlaceholder')" />
         </div>
-        <div v-if="sites.length > 1 || (sites.length && withoutSite)" class="control">
-          <label for="contracts-site">{{ t('modules.site') }}</label>
-          <select id="contracts-site" v-model="siteValue">
-            <option value="all">{{ t('modules.allSites') }}</option>
-            <option v-for="s in sites" :key="s.id" :value="String(s.id)">{{ s.name }}</option>
-            <option v-if="withoutSite" value="none">{{ t('modules.noSite') }}</option>
-          </select>
-        </div>
+        <SiteFilterSelect id="contracts-site" v-model="filter.site" :without-site="withoutSite" />
       </fieldset>
 
       <div class="ctr-tabs" role="tablist" :aria-label="t('contracts.tabsLabel')">

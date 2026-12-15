@@ -184,6 +184,53 @@ public class ResourceWebModules {
         return modules;
     }
 
+    /** key of the objects without site in {@link #moduleCountsBySite} */
+    static final String WITHOUT_SITE = "none";
+
+    /**
+     * The module counts per site (site id as key, {@value #WITHOUT_SITE} for entries without site), for the sidebar
+     * of the site chosen in the top bar (user 2026-12-15): the readable objects grouped by their nearest site, plus
+     * the alarms and the readings to review per site. Only counts above 0 are listed.
+     */
+    static Map<String, Map<String, Object>> moduleCountsBySite(Lookup lookup, ResourceWebAlarms.Store store,
+                                                               WebEdit.Store editStore, DateTime now) {
+        Map<String, List<JsonObject>> parts = new LinkedHashMap<>();
+        for (JsonObject object : lookup.readable()) {
+            parts.computeIfAbsent(siteKey(lookup.siteId(object)), k -> new ArrayList<>()).add(object);
+        }
+        Map<String, Map<String, Object>> result = new LinkedHashMap<>();
+        for (Map.Entry<String, List<JsonObject>> part : parts.entrySet()) {
+            for (Map.Entry<String, Object> count : moduleCounts(part.getValue()).entrySet()) {
+                put(result, part.getKey(), count.getKey(), count.getValue());
+            }
+        }
+        try {
+            for (Map.Entry<String, int[]> e : ResourceWebAlarms.countsBySite(lookup, store, now).entrySet()) {
+                put(result, e.getKey(), "alarms", e.getValue()[0]);
+                put(result, e.getKey(), "alarmsOpen", e.getValue()[1]);
+            }
+        } catch (Exception e) {
+            logger.warn("Could not count the alarms per site", e);
+        }
+        try {
+            Map<String, Integer> review = ResourceWebReadingsReview.navigationCountsBySite(editStore, now);
+            if (review != null) for (Map.Entry<String, Integer> e : review.entrySet()) put(result, e.getKey(), "readingsReview", e.getValue());
+        } catch (Exception e) {
+            logger.warn("Could not count the readings to review per site", e);
+        }
+        return result;
+    }
+
+    static String siteKey(Object siteId) {
+        return siteId instanceof Number ? String.valueOf(((Number) siteId).longValue()) : WITHOUT_SITE;
+    }
+
+    private static void put(Map<String, Map<String, Object>> result, String site, String key, Object value) {
+        if (value instanceof Number && ((Number) value).intValue() > 0) {
+            result.computeIfAbsent(site, k -> new LinkedHashMap<>()).put(key, value);
+        }
+    }
+
     static Lookup lookup(SQLDataSource ds) throws Exception {
         List<JsonObject> all = ds.getObjects();
         List<JsonObject> readable = ds.getUserManager().filterList(all);
@@ -478,6 +525,27 @@ public class ResourceWebModules {
         /**
          * @return nearest readable organisation or building above the object ({@code id, name, names}), or null
          */
+        private final Map<Long, Long> siteCache = new HashMap<>();
+        private static final Long NO_SITE = -1L;
+
+        /**
+         * @return id of the nearest readable site above the object (as {@link #site}), null without; cached per parent,
+         * so that all readable objects can be grouped by site cheaply (navigation counts per site, 2026-12-15)
+         */
+        Long siteId(JsonObject object) {
+            Long parent = parents.get(object.getId());
+            if (parent == null) return null;
+            Long cached = siteCache.get(parent);
+            if (cached == null) {
+                JsonObject p = byId.get(parent);
+                Long found = p == null ? null
+                        : ResourceWebNavigation.isSite(p) && readableIds.contains(parent) ? parent : siteId(p);
+                cached = found != null ? found : NO_SITE;
+                siteCache.put(parent, cached);
+            }
+            return NO_SITE.equals(cached) ? null : cached;
+        }
+
         Map<String, Object> site(JsonObject object) {
             Long siteId = ResourceWebNavigation.nearestSite(object, byId, parents, readableIds);
             return siteId != null ? ResourceWebNavigation.entry(byId.get(siteId)) : null;

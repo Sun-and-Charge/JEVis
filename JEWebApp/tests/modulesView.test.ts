@@ -15,6 +15,7 @@ import { useNavigationStore } from '../src/stores/navigation'
 import AppointmentsView from '../src/views/AppointmentsView.vue'
 import MaintenanceView from '../src/views/MaintenanceView.vue'
 import { appointment, maintenanceEntry } from './fixtures/modules'
+import { navWithSites } from './fixtures/nav'
 
 const Stub = defineComponent({ render: () => h('div') })
 
@@ -54,6 +55,7 @@ describe('module views (mocked API)', () => {
   }
 
   it('lists appointments with state badges, filters and details', async () => {
+    useNavigationStore().data = navWithSites([1001, 'Site A'], [1002, 'Site B'])
     const get = vi.fn(async () => ({
       today: '2026-11-06',
       appointments: [

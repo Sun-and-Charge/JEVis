@@ -15,6 +15,9 @@ import MeterExchangeDialog from '../components/registers/MeterExchangeDialog.vue
 import { useLoader } from '../iso/useLoader'
 import { useNarrow } from '../modules/useNarrow'
 import { useSitePreselection } from '../nav/useSitePreselection'
+import { useSiteScope } from '../nav/useLinkedSite'
+import { preferredBySite } from '../nav/catalog'
+import { useNavPrefsStore } from '../stores/navPrefs'
 import {
   canRead,
   defaultFilter,
@@ -74,6 +77,7 @@ const view = computed<View>(() => {
 
 /* number of readings to review: the loaded list's count, else the navigation's */
 const nav = useNavigationStore()
+const prefs = useNavPrefsStore()
 const reviewLoaded = ref<number | null>(null)
 const reviewCount = computed(() => reviewLoaded.value ?? nav.modules.readingsReview)
 
@@ -91,7 +95,15 @@ const exchanging = ref<ReadingMeter | null>(null)
 const message = ref<{ ok: boolean; text: string } | null>(null)
 
 /* sites without meters are left out (the register shows empty measurement directories too) */
-const groups = computed(() => (data.value?.groups ?? []).filter((g) => g.meters.length > 0))
+const meterGroups = computed(() => (data.value?.groups ?? []).filter((g) => g.meters.length > 0))
+/* the sites chosen in the top bar (and below); a round shows all its meters; a new choice selects its tab */
+const scope = useSiteScope()
+const groups = computed(() => (roundMode.value ? meterGroups.value : meterGroups.value.filter((g) => scope.contains(g.site))))
+watch(scope.choice, () => {
+  if (roundMode.value) return
+  const list = groups.value.map((g) => ({ key: g.key, site: g.site }))
+  selected.value = preferredBySite(list, scope.choice.value, nav.data) ?? list[0]?.key ?? null
+})
 const group = computed(() => groups.value.find((g) => g.key === selected.value) ?? groups.value[0] ?? null)
 const meters = computed(() => group.value?.meters ?? [])
 const counts = computed(() => dueCounts(meters.value))
@@ -151,11 +163,13 @@ function applyDeepLink() {
   const id = queryMeter()
   if (id == null || !data.value || linkDone === id) return
   linkDone = id
-  const g = groups.value.find((gr) => gr.meters.some((m) => m.id === id))
+  const g = meterGroups.value.find((gr) => gr.meters.some((m) => m.id === id))
   if (!g) {
     message.value = { ok: false, text: t('readings.notFound') }
     return
   }
+  /* a link to a meter of another site (e.g. from a route sheet mail) switches the site picker to it */
+  if (!roundMode.value && !groups.value.includes(g)) prefs.setSite(g.site ? g.site.id : 'all')
   selected.value = g.key
   openId.value = id
 }
@@ -369,7 +383,8 @@ function print() {
           <button type="button" class="btn-link retry" @click="reload">{{ t('modules.retry') }}</button>
         </div>
 
-        <p v-if="data && !groups.length" class="muted">{{ roundMode ? t('readings.rounds.noMeters') : t('readings.empty') }}</p>
+        <p v-if="data && !meterGroups.length" class="muted">{{ roundMode ? t('readings.rounds.noMeters') : t('readings.empty') }}</p>
+        <p v-else-if="data && !groups.length" class="muted">{{ t('modules.noneAtSite') }}</p>
         <template v-else-if="data && group">
           <div v-if="groups.length > 1" class="reg-tabs" role="tablist" :aria-label="t('registers.groups')">
             <button

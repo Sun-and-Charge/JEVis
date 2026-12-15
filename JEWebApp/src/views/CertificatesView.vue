@@ -1,5 +1,8 @@
 <!-- SPDX-License-Identifier: GPL-3.0-only · Copyright (C) 2026 Sun and Charge Germany GmbH -->
 <script setup lang="ts">
+import { matchesSite } from '../modules/search'
+import SiteFilterSelect from '../components/nav/SiteFilterSelect.vue'
+import { useLinkedSiteFilter } from '../nav/useLinkedSite'
 import { computed, onMounted, reactive, ref, shallowRef } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { loadCertificates, requestTransfer, type Certificate, type CertificateList, type CertificateTransfer } from '../api/certificates'
@@ -8,7 +11,6 @@ import { certificatesCsv, DEFAULT_CERTIFICATE_FILTER, filterCertificates, sortCe
 import CertificateEditDialog from '../components/certificates/CertificateEditDialog.vue'
 import { useBusy, writeErrorText } from '../edit/edit'
 import { formatLocal, formatLocalDate } from '../modules/dates'
-import { siteOptions, type SiteFilter } from '../modules/search'
 import { useNarrow } from '../modules/useNarrow'
 import { useAuthStore } from '../stores/auth'
 import '../styles/modules.css'
@@ -28,6 +30,7 @@ const narrow = useNarrow()
 const list = shallowRef<CertificateList | null>(null)
 const state = ref<'loading' | 'ready' | 'error'>('loading')
 const filter = reactive<CertificateFilter>({ ...DEFAULT_CERTIFICATE_FILTER })
+useLinkedSiteFilter(filter)
 const tab = ref<'list' | 'transfers'>('list')
 const message = ref<{ ok: boolean; text: string } | null>(null)
 let seq = 0
@@ -53,21 +56,15 @@ async function fetchList() {
 onMounted(fetchList)
 
 const all = computed(() => list.value?.certificates ?? [])
-const counts = computed(() => statusCounts(all.value))
-const sites = computed(() => siteOptions(all.value, locale.value))
+/* chip counts of the chosen site (the site filter is linked with the picker in the top bar) */
+const atSite = computed(() => all.value.filter((x) => matchesSite(x.site ? { id: x.site.id, name: '', names: {} } : null, filter.site)))
+const counts = computed(() => statusCounts(atSite.value))
 const rows = computed(() => sortCertificates(filterCertificates(all.value, filter, locale.value), locale.value))
 const canCreate = computed(() => (list.value?.buildings ?? []).some((b) => b.canCreate))
 const statusOptions: StatusFilter[] = ['all', 'attention', 'EXPIRED', 'EXPIRING', 'VALID']
 
-const siteValue = computed({
-  get: () => String(filter.site),
-  set: (v: string) => {
-    filter.site = (v === 'all' || v === 'none' ? v : Number(v)) as SiteFilter
-  },
-})
-
 function chipCount(s: StatusFilter): number {
-  if (s === 'all') return all.value.length
+  if (s === 'all') return atSite.value.length
   if (s === 'attention') return counts.value.EXPIRED + counts.value.EXPIRING
   return counts.value[s]
 }
@@ -197,13 +194,7 @@ async function runTransfer(tr: CertificateTransfer) {
                 </label>
               </div>
             </div>
-            <div v-if="sites.length > 1" class="control">
-              <label for="ce-site">{{ t('modules.site') }}</label>
-              <select id="ce-site" v-model="siteValue">
-                <option value="all">{{ t('modules.allSites') }}</option>
-                <option v-for="s in sites" :key="s.id" :value="String(s.id)">{{ s.name }}</option>
-              </select>
-            </div>
+            <SiteFilterSelect id="ce-site" v-model="filter.site" />
             <div class="control search">
               <label for="ce-search">{{ t('modules.search') }}</label>
               <input id="ce-search" v-model="filter.text" type="search" :placeholder="t('modules.searchPlaceholder')" />

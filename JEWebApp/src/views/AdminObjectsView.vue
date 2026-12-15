@@ -1,5 +1,6 @@
 <!-- SPDX-License-Identifier: GPL-3.0-only · Copyright (C) 2026 Sun and Charge Germany GmbH -->
 <script setup lang="ts">
+import { useSiteScope } from '../nav/useLinkedSite'
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, shallowRef, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useRoute, useRouter } from 'vue-router'
@@ -151,6 +152,17 @@ function onDocClick(e: MouseEvent) {
   if (menu.value && menuEl.value && !menuEl.value.contains(e.target as Node)) closeMenu()
 }
 onMounted(() => document.addEventListener('mousedown', onDocClick))
+
+/* the site chosen in the top bar is opened (on start without an object in the address, and on each new choice) */
+const scope = useSiteScope()
+function openSite() {
+  const c = scope.choice.value
+  if (c !== 'all' && c !== selectedId.value) void router.replace({ name: 'adminObjects', params: { id: c } }).catch(() => undefined)
+}
+watch(scope.choice, openSite)
+onMounted(() => {
+  if (selectedId.value == null) openSite()
+})
 onBeforeUnmount(() => document.removeEventListener('mousedown', onDocClick))
 
 async function fromMenu(a: Action) {

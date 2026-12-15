@@ -13,7 +13,7 @@ import { ALL } from '../iso/filter'
 import { useIsoEditing, type ListHandle } from '../iso/useIsoEditing'
 import { useLoader } from '../iso/useLoader'
 import { formatLocalDate } from '../modules/dates'
-import { useSitePreselection } from '../nav/useSitePreselection'
+import { useSitePlans } from '../nav/useLinkedSite'
 import { useAuthStore } from '../stores/auth'
 import '../styles/modules.css'
 import '../styles/iso.css'
@@ -26,21 +26,13 @@ watch(locale, () => reload())
 const filter = reactive<ActionFilter>({ ...DEFAULT_ACTION_FILTER })
 const plans = computed(() => data.value?.plans ?? [])
 const all = computed(() => actionRows(data.value))
-const rows = computed(() => filterActions(all.value, filter, locale.value))
+const rows = computed(() => filterActions(all.value.filter((r) => scope.contains(r.plan.site)), filter, locale.value))
 const options = computed(() => actionOptions(plans.value, filter.plan, locale.value))
 const stats = computed(() => actionStatistics(rows.value, data.value?.today ?? new Date().toISOString().slice(0, 10), filter.from || null, options.value.statuses))
 const dateFields = computed(() => ACTION_DATE_FIELDS.map((value) => ({ value, label: t('iso.actions.col.' + value) })))
 
-/* a single plan is selected right away, else (once) the plan of the site chosen in the top bar;
- * tag filters of another plan would hide everything */
-const preselect = useSitePreselection()
-watch(plans, (list) => {
-  if (list.length === 1) filter.plan = list[0].id
-  else {
-    const id = preselect.pick(list.map((p) => ({ key: p.id, site: p.site })))
-    if (id !== null) filter.plan = id
-  }
-})
+/* plans of the site chosen in the top bar (follows it live) */
+const { scope, shown: sitePlans } = useSitePlans(plans, filter)
 watch(
   () => filter.plan,
   () => {
@@ -91,6 +83,7 @@ const rowTitle = (r: ActionRow) => [r.item.number, r.item.title].filter(Boolean)
     </div>
 
     <p v-if="data && !plans.length" class="muted">{{ t('iso.noPlans') }}</p>
+    <p v-else-if="data && !sitePlans.length" class="muted">{{ t('iso.noPlansAtSite') }}</p>
     <IsoList
       v-else-if="data"
       ref="list"
@@ -100,7 +93,7 @@ const rowTitle = (r: ActionRow) => [r.item.number, r.item.title].filter(Boolean)
       v-model:from="filter.from"
       v-model:until="filter.until"
       module="actions"
-      :plans="plans"
+      :plans="sitePlans"
       :rows="rows"
       :total="all.length"
       :columns="ACTION_COLUMNS"

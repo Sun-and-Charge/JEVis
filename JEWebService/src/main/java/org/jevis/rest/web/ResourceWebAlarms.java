@@ -730,6 +730,31 @@ public class ResourceWebAlarms {
      * @return {@code alarms}: number of readable, enabled configurations; {@code alarmsOpen}: number of open alarm
      * lines in the log file samples of the last {@link #DEFAULT_DAYS} days
      */
+    /**
+     * @return per site key ({@link ResourceWebModules#siteKey}) the number of configurations and of open alarms of the
+     * last {@value #DEFAULT_DAYS} days, the site of an alarm as in the alarm list
+     */
+    static Map<String, int[]> countsBySite(ResourceWebModules.Lookup lookup, Store store, DateTime now) throws Exception {
+        List<JsonObject> configurations = configurations(lookup, store);
+        Map<String, int[]> counts = new LinkedHashMap<>();
+        for (JsonObject configuration : configurations) {
+            counts.computeIfAbsent(ResourceWebModules.siteKey(lookup.siteId(configuration)), k -> new int[2])[0]++;
+        }
+        Set<String> buildingClasses = ResourceWebRegisters.Classes.fromCache().withHeirs(ResourceWebNavigation.CLASS_BUILDING);
+        Map<String, String> siteKeys = new HashMap<>();
+        for (Line line : lines(configurations, store, now.minusDays(DEFAULT_DAYS), now)) {
+            if (line.checked()) continue;
+            Long rowId = line.json.getObject();
+            long firstConfiguration = line.states.keySet().iterator().next();
+            String key = siteKeys.computeIfAbsent(rowId + "/" + firstConfiguration, k -> {
+                Map<String, Object> site = site(rowId, firstConfiguration, lookup, buildingClasses);
+                return ResourceWebModules.siteKey(site != null ? site.get("id") : null);
+            });
+            counts.computeIfAbsent(key, k -> new int[2])[1]++;
+        }
+        return counts;
+    }
+
     static Map<String, Object> moduleCounts(ResourceWebModules.Lookup lookup, Store store, DateTime now) {
         List<JsonObject> configurations = configurations(lookup, store);
         int open = 0;
