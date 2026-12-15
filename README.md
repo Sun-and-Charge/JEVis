@@ -121,7 +121,7 @@ See [LICENSE](LICENSE) and [NOTICE](NOTICE).
 The copyright notices of the original authors in the source files are retained, as the GPL requires.
 Third-party libraries and bundled resources have their own licenses. The Control Center lists all of
 them under **Help > Licenses**. The library list is generated from the Maven dependencies during every
-build. Open licensing questions are tracked in [docs/LICENSE-AUDIT.md](docs/LICENSE-AUDIT.md).
+build.
 
 ## Contributing and support
 

@@ -82,3 +82,6 @@ fabric.properties
 etc/
 
 JEVisControlCenter/dependency-reduced-pom\.xml
+
+# project notes and contracts stay local (user 2026-12-15)
+/docs/
