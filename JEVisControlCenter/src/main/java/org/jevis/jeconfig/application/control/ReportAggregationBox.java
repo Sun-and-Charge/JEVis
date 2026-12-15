@@ -40,7 +40,10 @@ public class ReportAggregationBox extends ComboBox<AggregationPeriod> {
         final String keyQuarterly = I18n.getInstance().getString("plugin.object.report.dialog.aggregation.quarterly");
         final String keyYearly = I18n.getInstance().getString("plugin.object.report.dialog.aggregation.yearly");
 
-        setItems(FXCollections.observableArrayList(AggregationPeriod.values()));
+        /* CUSTOM = "Eigenes Intervall …" (item 04 B, amount and unit next to the box); CUSTOM2 is for Math Data only */
+        setItems(FXCollections.observableArrayList(java.util.Arrays.stream(AggregationPeriod.values())
+                .filter(p -> p != AggregationPeriod.CUSTOM2).collect(java.util.stream.Collectors.toList())));
+        final String keyFree = I18n.getInstance().getString("plugin.graph.freeinterval");
 
         Callback<ListView<AggregationPeriod>, ListCell<AggregationPeriod>> cellFactory = new Callback<javafx.scene.control.ListView<AggregationPeriod>, ListCell<AggregationPeriod>>() {
             @Override
@@ -78,6 +81,12 @@ public class ReportAggregationBox extends ComboBox<AggregationPeriod> {
                                     break;
                                 case YEARLY:
                                     text = keyYearly;
+                                    break;
+                                case CUSTOM:
+                                    text = keyFree;
+                                    break;
+                                default:
+                                    text = aggregationPeriod.toString();
                                     break;
                             }
 

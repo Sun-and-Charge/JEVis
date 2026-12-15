@@ -31,6 +31,7 @@ import org.jevis.commons.constants.AlarmConstants;
 import org.jevis.commons.constants.GapFillingType;
 import org.jevis.commons.constants.NoteConstants;
 import org.jevis.commons.database.SampleHandler;
+import org.jevis.commons.dataprocessing.AggregationInterval;
 import org.jevis.commons.dataprocessing.AggregationPeriod;
 import org.jevis.commons.dataprocessing.CleanDataObject;
 import org.jevis.commons.dataprocessing.ManipulationMode;
@@ -80,6 +81,7 @@ public class ChartDataRow extends ChartData {
     private JEVisAttribute attribute;
     private Period period;
     private AggregationPeriod aggregationPeriod = AggregationPeriod.NONE;
+    private AggregationInterval freeInterval;
     private ManipulationMode manipulationMode = ManipulationMode.NONE;
     private JEVisObject dataProcessorObject = null;
     private List<JEVisSample> samples = new ArrayList<>();
@@ -136,7 +138,7 @@ public class ChartDataRow extends ChartData {
                 logger.warn("Could not resolve JEVis object for id {}", chartData.getId(), e);
             }
             setAttributeString(chartData.getAttributeString());
-            setAggregationPeriod(chartData.getAggregationPeriod());
+            setAggregationInterval(chartData.getAggregationInterval());
             setManipulationMode(chartData.getManipulationMode());
             setUnitPrefix(chartData.getUnitPrefix());
             setUnitFormula(chartData.getUnitFormula());
@@ -464,7 +466,7 @@ public class ChartDataRow extends ChartData {
                         /* without aggregation the stored values of the calculation are used, also for the manipulation
                            of value widgets (peak = maximum of the stored values) */
                         if (!isCalculation() || (aggregationPeriod.equals(AggregationPeriod.NONE) && (!absolute || perPeriodManipulation))) {
-                            List<JEVisSample> unmodifiedSamples = attribute.getSamples(selectedStart, selectedEnd, customWorkDay, aggregationPeriod.toString(), manipulationMode.toString(), DateTimeZone.getDefault().getID());
+                            List<JEVisSample> unmodifiedSamples = attribute.getSamples(selectedStart, selectedEnd, customWorkDay, getAggregationInterval().toString(), manipulationMode.toString(), DateTimeZone.getDefault().getID());
                             if (!isStringData) {
                                 samples = factorizeSamples(unmodifiedSamples);
                                 applyUserData(samples);
@@ -500,12 +502,12 @@ public class ChartDataRow extends ChartData {
                                         selectedStart.toString("yyyy-MM-dd HH:mm:ss"), selectedEnd.toString("yyyy-MM-dd HH:mm:ss"),
                                         aggregationPeriod.toString());
                                 calcJob = calcJobCreator.getCalcJobForTimeFrame(new SampleHandler(), dataSource, getCalculationObject(),
-                                        selectedStart, selectedEnd, aggregationPeriod);
+                                        selectedStart, selectedEnd, getAggregationInterval());
                             } else if (perPeriodManipulation) {
                                 /* value widgets: for mean/min/max/median the calculation runs per aggregation period and
                                    the manipulation is applied to these values, as for rows without calculation */
                                 calcJob = calcJobCreator.getCalcJobForTimeFrame(new SampleHandler(), dataSource, getCalculationObject(),
-                                        selectedStart, selectedEnd, aggregationPeriod);
+                                        selectedStart, selectedEnd, getAggregationInterval());
                                 List<JEVisSample> perPeriod = applyDayFilter(factorizeSamples(calcJob.getResults()));
                                 perPeriodSamples = new ArrayList<>();
                                 if (!perPeriod.isEmpty()) {
@@ -658,6 +660,7 @@ public class ChartDataRow extends ChartData {
         } catch (Exception e) {
             logger.debug("Could not get period for day filter", e);
         }
+        if (freeInterval != null) return !freeInterval.isDayOrLonger();
         return DayFilter.isApplicable(aggregationPeriod, rawPeriod);
     }
 
@@ -807,7 +810,7 @@ public class ChartDataRow extends ChartData {
             }
             if (getSelectedStart().isBefore(getSelectedEnd()) || getSelectedStart().equals(getSelectedEnd())) {
                 try {
-                    samples = forecastDataAttribute.getSamples(selectedStart, selectedEnd, customWorkDay, aggregationPeriod.toString(), manipulationMode.toString(), DateTimeZone.getDefault().getID());
+                    samples = forecastDataAttribute.getSamples(selectedStart, selectedEnd, customWorkDay, getAggregationInterval().toString(), manipulationMode.toString(), DateTimeZone.getDefault().getID());
 
                     if (!isStringData) {
                         factorizeSamples(samples);
@@ -936,7 +939,27 @@ public class ChartDataRow extends ChartData {
 
     public void setAggregationPeriod(AggregationPeriod aggregationPeriod) {
         somethingChanged = true;
+        this.freeInterval = null;
         this.aggregationPeriod = aggregationPeriod;
+    }
+
+    /** the free interval (item 04 B, e.g. PT17M), {@code null} for a fixed step; the aggregation period is CUSTOM then */
+    public AggregationInterval getFreeInterval() {
+        return freeInterval;
+    }
+
+    /** the fixed step or the free interval */
+    public AggregationInterval getAggregationInterval() {
+        return freeInterval != null ? freeInterval : AggregationInterval.of(getAggregationPeriod());
+    }
+
+    public void setAggregationInterval(AggregationInterval interval) {
+        if (interval != null && interval.isFree()) {
+            setAggregationPeriod(AggregationPeriod.CUSTOM);
+            this.freeInterval = interval;
+        } else {
+            setAggregationPeriod(interval != null ? interval.getAggregationPeriod() : AggregationPeriod.NONE);
+        }
     }
 
     public ManipulationMode getManipulationMode() {
@@ -1173,7 +1196,7 @@ public class ChartDataRow extends ChartData {
     public ChartDataRow clone() {
         ChartDataRow newModel = new ChartDataRow(dataSource);
         newModel.setManipulationMode(this.getManipulationMode());
-        newModel.setAggregationPeriod(this.getAggregationPeriod());
+        newModel.setAggregationInterval(this.getAggregationInterval());
         newModel.setDataProcessor(this.getDataProcessor());
         newModel.setAttribute(this.getAttribute());
         newModel.setSelectedEnd(this.getSelectedEnd());

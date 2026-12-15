@@ -8,6 +8,7 @@ import { CHART_TYPES, COLOR_MAPPINGS, isTableType, isXyType, ORIENTATIONS, ROW_T
 import { useRowUnits } from '../../../analysis/editFields'
 import { cssToFx, fxAlpha, toHexInput, widgetRows, type RawChartModel, type RawRow } from '../../../dashboard/edit/raw'
 import { addRows, AGGREGATION_PERIODS, ensureChartModel, MANIPULATION_MODES, moveRow, removeRow, rowId, sameRowUnit, setRowUnit } from '../../../dashboard/edit/source'
+import AggregationSelect from '../../analysis/AggregationSelect.vue'
 import { typeEditorFor } from '../../../dashboard/edit/typeEditors'
 import type { DashboardEditing } from '../../../dashboard/edit/useDashboardEditing'
 import { useAuthStore } from '../../../stores/auth'
@@ -161,10 +162,14 @@ function setModelNumber(key: string, value: string) {
                 </div>
                 <div class="edit-field">
                   <label :for="id('aggregation-' + ri)">{{ t('dashboardEdit.data.aggregation') }}</label>
-                  <select :id="id('aggregation-' + ri)" v-model="r.aggregationPeriod" class="dbe-aggregation">
-                    <option v-if="r.aggregationPeriod && !(AGGREGATION_PERIODS as readonly string[]).includes(r.aggregationPeriod)" :value="r.aggregationPeriod">{{ r.aggregationPeriod }}</option>
-                    <option v-for="a in AGGREGATION_PERIODS" :key="a" :value="a">{{ label('dashboardEdit.aggregations', a) }}</option>
-                  </select>
+                  <AggregationSelect
+                    :id="id('aggregation-' + ri)"
+                    :value="r.aggregationPeriod"
+                    :options="AGGREGATION_PERIODS"
+                    :option-label="(a) => label('dashboardEdit.aggregations', a)"
+                    select-class="dbe-aggregation"
+                    @update="r.aggregationPeriod = $event"
+                  />
                 </div>
                 <div class="edit-field">
                   <label :for="id('manipulation-' + ri)">{{ t('dashboardEdit.data.manipulation') }}</label>

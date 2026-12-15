@@ -21,6 +21,7 @@ package org.jevis.commons.ws.sql.sg;
 
 import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
+import org.jevis.commons.dataprocessing.AggregationInterval;
 import org.jevis.commons.dataprocessing.AggregationPeriod;
 import org.jevis.commons.dataprocessing.ManipulationMode;
 import org.jevis.commons.dataprocessing.function.AggregationProcessor;
@@ -46,17 +47,24 @@ public class JsonSampleGenerator {
     private final JsonObject object;
     private final ManipulationMode manipulationMode;
     private final AggregationPeriod aggregationPeriod;
+    /** the fixed step or a free interval (item 04 B); {@link #aggregationPeriod} is CUSTOM for a free interval */
+    private final AggregationInterval aggregationInterval;
     private final WorkDays workDays;
     private final Boolean customWorkday;
     private final DateTimeZone timeZone;
 
 
     public JsonSampleGenerator(SQLDataSource ds, JsonObject object, JsonAttribute attribute, DateTime from, DateTime until, Boolean customWorkday, ManipulationMode manipulationMode, AggregationPeriod aggregationPeriod, DateTimeZone dateTimeZone) {
+        this(ds, object, attribute, from, until, customWorkday, manipulationMode, AggregationInterval.of(aggregationPeriod), dateTimeZone);
+    }
+
+    public JsonSampleGenerator(SQLDataSource ds, JsonObject object, JsonAttribute attribute, DateTime from, DateTime until, Boolean customWorkday, ManipulationMode manipulationMode, AggregationInterval aggregationInterval, DateTimeZone dateTimeZone) {
         this.ds = ds;
         this.object = object;
         this.attribute = attribute;
         this.manipulationMode = manipulationMode;
-        this.aggregationPeriod = aggregationPeriod;
+        this.aggregationInterval = aggregationInterval == null ? AggregationInterval.NONE : aggregationInterval;
+        this.aggregationPeriod = this.aggregationInterval.getAggregationPeriod();
         this.interval = new Interval(from, until);
         this.customWorkday = customWorkday;
         this.timeZone = dateTimeZone;
@@ -68,8 +76,9 @@ public class JsonSampleGenerator {
     public List<JsonSample> getAggregatedSamples() {
 
         InputProcessor input = new InputProcessor(ds);
-        AggregationTools aggregationTools = new AggregationTools(timeZone, workDays, aggregationPeriod);
+        AggregationTools aggregationTools = new AggregationTools(timeZone, workDays, aggregationInterval);
 
+        /* free intervals: the grid is fixed, edge buckets are clipped to the request (AggregationInterval.buckets) */
         DateTime start = interval.getStart();
         DateTime end = interval.getEnd();
 
@@ -86,7 +95,7 @@ public class JsonSampleGenerator {
                 workDays.setEnabled(true);
                 break;
             default:
-                workDays.setEnabled(false);
+                workDays.setEnabled(aggregationInterval.isFree() && aggregationInterval.isDayOrLonger());
                 break;
         }
 

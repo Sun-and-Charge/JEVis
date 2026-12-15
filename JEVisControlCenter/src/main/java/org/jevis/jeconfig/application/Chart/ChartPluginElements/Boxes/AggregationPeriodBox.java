@@ -25,13 +25,23 @@ import javafx.scene.control.Cell;
 import javafx.scene.input.KeyCode;
 import javafx.scene.layout.HBox;
 import org.jevis.commons.dataprocessing.AggregationPeriod;
+import org.jevis.commons.i18n.I18n;
 import org.jevis.jeconfig.application.tools.DisabledItemsComboBox;
 
 public class AggregationPeriodBox extends DisabledItemsComboBox<String> {
 
 
+    /** index of the entry "Eigenes Intervall …" in a box built with {@code withFreeInterval} (item 04 B) */
+    public static final int FREE_INTERVAL_INDEX = AggregationPeriod.getListNamesAggregationPeriods().size();
+
     public AggregationPeriodBox(AggregationPeriod aggregationPeriod) {
+        this(aggregationPeriod, false);
+    }
+
+    /** with {@code withFreeInterval} the last entry is "Eigenes Intervall …" ({@link #FREE_INTERVAL_INDEX}) */
+    public AggregationPeriodBox(AggregationPeriod aggregationPeriod, boolean withFreeInterval) {
         super(FXCollections.observableArrayList(AggregationPeriod.getListNamesAggregationPeriods()));
+        if (withFreeInterval) getItems().add(I18n.getInstance().getString("plugin.graph.freeinterval"));
 
         getSelectionModel().select(AggregationPeriod.parseAggregationIndex(aggregationPeriod));
     }

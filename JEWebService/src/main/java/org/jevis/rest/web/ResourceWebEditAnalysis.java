@@ -1555,7 +1555,8 @@ public class ResourceWebEditAnalysis {
         row.setIntervalEnd(source.getIntervalEnd());
         row.setTimeOffset(source.getTimeOffset());
         row.setCss(source.getCss());
-        row.setAggregation(source.getAggregation());
+        if (source.getFreeInterval() != null) row.setAggregationInterval(source.getFreeInterval());
+        else row.setAggregation(source.getAggregation());
         row.setManipulation(source.getManipulation());
         return row;
     }

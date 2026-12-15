@@ -24,6 +24,7 @@ import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
 import org.jevis.api.*;
 import org.jevis.commons.database.SampleHandler;
+import org.jevis.commons.dataprocessing.AggregationInterval;
 import org.jevis.commons.dataprocessing.AggregationPeriod;
 import org.jevis.commons.dataprocessing.CleanDataObject;
 import org.jevis.commons.dataprocessing.VirtualSample;
@@ -81,6 +82,12 @@ public class CalcJobFactory {
 
     public CalcJob getCalcJobForTimeFrame(SampleHandler sampleHandler, JEVisDataSource ds, JEVisObject jevisObject,
                                           DateTime startTime, DateTime endTime, AggregationPeriod aggregationPeriod) {
+        return getCalcJobForTimeFrame(sampleHandler, ds, jevisObject, startTime, endTime, AggregationInterval.of(aggregationPeriod));
+    }
+
+    /** as above with a fixed step or a free interval (item 04 B) */
+    public CalcJob getCalcJobForTimeFrame(SampleHandler sampleHandler, JEVisDataSource ds, JEVisObject jevisObject,
+                                          DateTime startTime, DateTime endTime, AggregationInterval aggregationPeriod) {
         this.calcInputObjects.clear();
         calcJob.getCalcInputObjects().clear();
         calcJob.getOutputs().clear();
@@ -568,7 +575,7 @@ public class CalcJobFactory {
         return calcObjects;
     }
 
-    private List<CalcInputObject> getInputDataObjects(JEVisObject jevisObject, JEVisDataSource ds, DateTime startTime, DateTime endTime, AggregationPeriod aggregationPeriod) {
+    private List<CalcInputObject> getInputDataObjects(JEVisObject jevisObject, JEVisDataSource ds, DateTime startTime, DateTime endTime, AggregationInterval aggregationPeriod) {
         List<CalcInputObject> calcObjects = new ArrayList<>();
 
         try {

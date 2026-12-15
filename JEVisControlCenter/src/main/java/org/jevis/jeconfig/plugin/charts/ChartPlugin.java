@@ -51,6 +51,7 @@ import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
 import org.jevis.api.JEVisDataSource;
 import org.jevis.api.JEVisObject;
+import org.jevis.commons.dataprocessing.AggregationInterval;
 import org.jevis.commons.dataprocessing.AggregationPeriod;
 import org.jevis.commons.dataprocessing.ManipulationMode;
 import org.jevis.commons.datetime.WorkDays;
@@ -553,14 +554,14 @@ public class ChartPlugin implements Plugin {
 
                     JEVisObject currentAnalysis = dataSettings.getCurrentAnalysis();
                     ManipulationMode currentManipulationMode = dataSettings.getManipulationMode();
-                    AggregationPeriod currentAggregationPeriod = dataSettings.getAggregationPeriod();
+                    AggregationInterval currentAggregationPeriod = dataSettings.getAggregationInterval();
                     AnalysisTimeFrame currentTimeframe = dataSettings.getAnalysisTimeFrame();
                     currentTimeframe.updateDates();
 
                     toolBarView.getAnalysesComboBox().updateListAnalyses();
 
                     dataSettings.setManipulationMode(currentManipulationMode);
-                    dataSettings.setAggregationPeriod(currentAggregationPeriod);
+                    dataSettings.setAggregationInterval(currentAggregationPeriod);
                     dataSettings.setAnalysisTimeFrame(currentTimeframe);
 
                     dataSettings.setCurrentAnalysis(null);
@@ -788,7 +789,7 @@ public class ChartPlugin implements Plugin {
                         chartData.setIntervalEnd(dataSettings.getAnalysisTimeFrame().getEnd());
                     }
 
-                    chartData.setAggregationPeriod(dataSettings.getAggregationPeriod());
+                    chartData.setAggregationInterval(dataSettings.getAggregationInterval());
                     chartData.setManipulationMode(dataSettings.getManipulationMode());
                     chartData.setDayFilter(dayFilter);
                 });
@@ -1374,7 +1375,7 @@ public class ChartPlugin implements Plugin {
             dataModel.reset();
 
             getDataSettings().setManipulationMode(dataSettings.getManipulationMode());
-            getDataSettings().setAggregationPeriod(dataSettings.getAggregationPeriod());
+            getDataSettings().setAggregationInterval(dataSettings.getAggregationInterval());
             getDataSettings().setAnalysisTimeFrame(dataSettings.getAnalysisTimeFrame());
 
             getDataSettings().setCurrentAnalysis(null);

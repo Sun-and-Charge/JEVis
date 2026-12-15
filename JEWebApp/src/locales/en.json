@@ -138,6 +138,20 @@
       "THE_YEAR_BEFORE_LAST": "The year before last",
       "CUSTOM": "Custom"
     },
+    "freeInterval": {
+      "option": "Custom interval …",
+      "amount": "Amount",
+      "unit": "Unit",
+      "units": {
+        "MINUTES": "minutes",
+        "HOURS": "hours",
+        "DAYS": "days",
+        "WEEKS": "weeks",
+        "MONTHS": "months"
+      },
+      "label": "every {amount} {unit}",
+      "hint": "Fixed grid: minutes and hours from 0:00, days from the 1st of the month, weeks from Monday, months from January."
+    },
     "aggregations": {
       "NONE": "None",
       "MINUTELY": "Per minute",

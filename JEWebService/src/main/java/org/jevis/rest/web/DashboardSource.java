@@ -26,6 +26,7 @@ import org.jevis.commons.chart.AnalysisChartType;
 import org.jevis.commons.dashboard.DashboardReader;
 import org.jevis.commons.dashboard.DashboardTimeFrames;
 import org.jevis.commons.dashboard.WidgetDefinition;
+import org.jevis.commons.dataprocessing.AggregationInterval;
 import org.jevis.commons.dataprocessing.AggregationPeriod;
 import org.jevis.commons.dataprocessing.ManipulationMode;
 import org.jevis.commons.ws.json.JsonObject;
@@ -424,7 +425,7 @@ final class DashboardSource {
             return null;
         }
         enumValue(row, "chartType", prefix + ".chartType", names(AnalysisChartType.values()));
-        enumValue(row, "aggregationPeriod", prefix + ".aggregationPeriod", names(AggregationPeriod.values()));
+        aggregationValue(row, prefix + ".aggregationPeriod");
         enumValue(row, "manipulationMode", prefix + ".manipulationMode", names(ManipulationMode.values()));
         enumValue(row, "bubbleType", prefix + ".bubbleType", ResourceWebEditAnalysis.BUBBLE_TYPES);
         color(row, "color", prefix + ".color", storedRow);
@@ -633,6 +634,21 @@ final class DashboardSource {
         if (value.isTextual() && allowed.contains(value.asText())) return;
         if (unchanged(node, storedNode, field)) return;
         messages.add("Invalid " + key + ": " + value.asText());
+    }
+
+    /** a fixed step (enum name) or a free interval such as PT17M (item 04 B) */
+    private void aggregationValue(JsonNode node, String key) {
+        JsonNode value = node.get("aggregationPeriod");
+        if (value == null || value.isNull()) return;
+        if (value.isTextual() && AggregationInterval.isIsoText(value.asText())) {
+            try {
+                AggregationInterval.parse(value.asText());
+            } catch (IllegalArgumentException ex) {
+                messages.add("Invalid " + key + ": " + value.asText());
+            }
+            return;
+        }
+        enumValue(node, "aggregationPeriod", key, names(AggregationPeriod.values()));
     }
 
     private void enumValue(JsonNode node, String field, String key, List<String> allowed) {

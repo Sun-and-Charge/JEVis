@@ -31,6 +31,7 @@ import javafx.scene.paint.Color;
 import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
 import org.jevis.api.*;
+import org.jevis.commons.dataprocessing.AggregationInterval;
 import org.jevis.commons.dataprocessing.AggregationPeriod;
 import org.jevis.commons.datetime.PeriodComparator;
 import org.jevis.commons.datetime.WorkDays;
@@ -322,6 +323,8 @@ public class DataModelDataHandler {
 
         for (ChartDataRow chartDataRow : getChartDataRows()) {
             try {
+                /* a free interval (item 04 B) is the user's explicit choice: no automatic aggregation */
+                if (chartDataRow.getFreeInterval() != null) continue;
                 int i = getChartDataRows().indexOf(chartDataRow);
                 AggregationPeriod initialAggregation = this.initialAggregation.get(i);
 

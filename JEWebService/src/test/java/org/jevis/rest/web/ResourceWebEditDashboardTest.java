@@ -441,6 +441,9 @@ public class ResourceWebEditDashboardTest {
         rows.addObject().put("id", 21).put("attributeString", "Missing");
         rows.addObject().put("id", 21).put("aggregationPeriod", "SOMETIMES").put("color", "blue");
         rows.addObject().put("id", 21).put("calculation", true);
+        /* item 04 B: a free interval is valid, an ISO text with two units is not */
+        rows.addObject().put("id", 21).put("attributeString", "Value").put("aggregationPeriod", "PT17M");
+        rows.addObject().put("id", 21).put("attributeString", "Value").put("aggregationPeriod", "P1DT2H");
         widget(source, 5).putObject("dashboardLinker").put("dashboardObject", 41);
         widget(source, 6).putObject("reportLinker").put("reportObject", 43);
 
@@ -452,9 +455,10 @@ public class ResourceWebEditDashboardTest {
                 "Unknown widget in Widget[0].limit.source: 99", "Row 23 not found or not readable",
                 "Row 40 is no data row (Report)", "Row 21 has no attribute Missing", "aggregationPeriod: SOMETIMES",
                 "chartData[4].color", "Row 21 is not calculated", "Object 41 of Widget[4].dashboardLinker.dashboardObject is no Dashboard Analysis",
-                "Object 43 of Widget[5].reportLinker.reportObject not found or not readable")) {
+                "Object 43 of Widget[5].reportLinker.reportObject not found or not readable", "aggregationPeriod: P1DT2H")) {
             assertTrue("missing message " + expected + " in " + messages, contains(messages, expected));
         }
+        assertFalse("free interval refused: " + messages, contains(messages, "aggregationPeriod: PT17M"));
         assertEquals(1, store.count(10, FILE));
 
         assertEquals(400, update(store, engine, 10, "{\"version\":\"none\",\"source\":[1]}", NOW).status);

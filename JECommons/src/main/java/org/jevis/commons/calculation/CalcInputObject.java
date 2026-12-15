@@ -27,6 +27,7 @@ import org.jevis.api.JEVisClass;
 import org.jevis.api.JEVisObject;
 import org.jevis.api.JEVisSample;
 import org.jevis.commons.classes.JC;
+import org.jevis.commons.dataprocessing.AggregationInterval;
 import org.jevis.commons.dataprocessing.AggregationPeriod;
 import org.jevis.commons.dataprocessing.ManipulationMode;
 import org.jevis.commons.dataprocessing.VirtualSample;
@@ -227,6 +228,11 @@ public class CalcInputObject {
     }
 
     public void buildSamplesFromInputType(JEVisAttribute valueAttribute, CalcInputType inputType, DateTime startTime, DateTime endTime, AggregationPeriod aggregationPeriod) {
+        buildSamplesFromInputType(valueAttribute, inputType, startTime, endTime, AggregationInterval.of(aggregationPeriod));
+    }
+
+    /** as above with a fixed step or a free interval (item 04 B); all inputs use the same grid */
+    public void buildSamplesFromInputType(JEVisAttribute valueAttribute, CalcInputType inputType, DateTime startTime, DateTime endTime, AggregationInterval aggregationPeriod) {
 
         List<JEVisSample> returnSamples = new ArrayList<>();
         try {

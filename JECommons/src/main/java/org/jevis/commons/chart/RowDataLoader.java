@@ -27,6 +27,7 @@ import org.jevis.commons.calculation.CalcJobFactory;
 import org.jevis.commons.constants.GapFillingType;
 import org.jevis.commons.constants.NoteConstants;
 import org.jevis.commons.database.SampleHandler;
+import org.jevis.commons.dataprocessing.AggregationInterval;
 import org.jevis.commons.dataprocessing.AggregationPeriod;
 import org.jevis.commons.dataprocessing.CleanDataObject;
 import org.jevis.commons.dataprocessing.ManipulationMode;
@@ -107,6 +108,7 @@ public class RowDataLoader {
             if (chartType == AnalysisChartType.PIE) {
                 /* PieChart: clonedModel.setAggregationPeriod(AggregationPeriod.NONE) */
                 row.aggregation = AggregationPeriod.NONE;
+                row.interval = AggregationInterval.NONE;
             } else if (chartType != null && chartType.isXYChart() && row.aggregation != AggregationPeriod.NONE) {
                 /* XYChartSerie.generateSeriesFromSamples: aggregated rows are shown in the sum unit */
                 JEVisUnit sumUnit = new QuantityUnits().getSumUnit(row.unit);
@@ -217,6 +219,8 @@ public class RowDataLoader {
         private long calculationId;
         private JEVisObject calculationObject;
         private AggregationPeriod aggregation;
+        /* the fixed step or a free interval (item 04 B); aggregation is CUSTOM for a free interval */
+        private AggregationInterval interval;
         private boolean absolute = false;
         private DateTime start;
         private DateTime end;
@@ -233,6 +237,7 @@ public class RowDataLoader {
             this.dayFilter = dayFilter;
             this.holidayLocale = settings.getHolidayLocale();
             this.aggregation = settings.getAggregation();
+            this.interval = settings.getAggregationInterval();
             this.manipulation = settings.getManipulation();
             this.unit = definition.createUnit();
 
@@ -320,7 +325,7 @@ public class RowDataLoader {
             /* without aggregation the stored values of the calculation are used, also for the manipulation of value
                widgets (peak = maximum of the stored values) */
             if (!calculation || (aggregation == AggregationPeriod.NONE && (!absolute || perPeriodManipulation(manipulation)))) {
-                List<JEVisSample> unmodifiedSamples = attribute.getSamples(start, end, customWorkDay, aggregation.toString(),
+                List<JEVisSample> unmodifiedSamples = attribute.getSamples(start, end, customWorkDay, interval.toString(),
                         manipulation.toString(), zone.getID());
                 if (!stringData) {
                     samples = factorizeSamples(copy(unmodifiedSamples, false));
@@ -353,7 +358,7 @@ public class RowDataLoader {
                     /* value widgets: for mean/min/max/median the calculation runs per aggregation period and the
                        manipulation is applied to these values, as for rows without calculation (demo 2026-11-13:
                        sum, daily mean and peak were the same value) */
-                    calcJob = calcJobCreator.getCalcJobForTimeFrame(new SampleHandler(), ds, calculationObject, start, end, aggregation);
+                    calcJob = calcJobCreator.getCalcJobForTimeFrame(new SampleHandler(), ds, calculationObject, start, end, interval);
                     List<ChartSample> perPeriod = applyDayFilter(factorizeSamples(copy(calcJob.getResults(), false)));
                     samples = new ArrayList<>();
                     if (!perPeriod.isEmpty()) {
@@ -364,7 +369,7 @@ public class RowDataLoader {
                     return samples;
                 }
                 if (!absolute) {
-                    calcJob = calcJobCreator.getCalcJobForTimeFrame(new SampleHandler(), ds, calculationObject, start, end, aggregation);
+                    calcJob = calcJobCreator.getCalcJobForTimeFrame(new SampleHandler(), ds, calculationObject, start, end, interval);
                 } else {
                     /* the total of the time frame: every input reduced to its total (quantities, also non-periodic
                        ones) or its value, then the formula once, so ratios such as kWh per bed are total / total */
@@ -518,6 +523,7 @@ public class RowDataLoader {
             if (aggregation == AggregationPeriod.NONE) {
                 rawPeriod = getPeriod();
             }
+            if (interval.isFree()) return !interval.isDayOrLonger();
             return DayFilter.isApplicable(aggregation, rawPeriod);
         }
 

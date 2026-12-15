@@ -86,6 +86,9 @@ public class FavoriteAnalysisHandler {
             }
 
             favoriteAnalysisModel.put("aggregationPeriod", favoriteAnalysis.getAggregationPeriod().toString());
+            if (favoriteAnalysis.getFreeInterval() != null) {
+                favoriteAnalysisModel.put("aggregationInterval", favoriteAnalysis.getFreeInterval().toString());
+            }
             favoriteAnalysisModel.put("manipulationMode", favoriteAnalysis.getManipulationMode().toString());
 
             favoriteAnalyses.add(favoriteAnalysisModel);

@@ -25,6 +25,7 @@ import org.apache.logging.log4j.Logger;
 import org.jevis.api.*;
 import org.jevis.commons.alarm.AlarmConfiguration;
 import org.jevis.commons.chart.*;
+import org.jevis.commons.dataprocessing.AggregationInterval;
 import org.jevis.commons.dataprocessing.AggregationPeriod;
 import org.jevis.commons.dataprocessing.ManipulationMode;
 import org.jevis.commons.datetime.PeriodComparator;
@@ -195,14 +196,17 @@ public class DashboardEvaluator {
             AggregationPeriod initial = row.getAggregation() != null ? row.getAggregation() : AggregationPeriod.NONE;
             ManipulationMode manipulation = row.getManipulation() != null ? row.getManipulation() : ManipulationMode.NONE;
             AggregationPeriod aggregation = initial;
-            if (attribute != null) {
+            /* a free interval (item 04 B) is the user's explicit choice: no automatic aggregation, no day snapping
+               (its buckets have a fixed anchor) */
+            AggregationInterval free = row.getFreeInterval();
+            if (free == null && attribute != null) {
                 aggregation = chooseAggregation(initial, auto, objectPeriod(attribute), chartWidget, row.getChartType(),
                         chartType, hasSumUnit(row));
             }
 
             DateTime start = interval.getStart();
             DateTime end = interval.getEnd();
-            if (isDailyOrCoarser(aggregation)) {
+            if (free == null && isDailyOrCoarser(aggregation)) {
                 if (workDays == null && attribute != null) workDays = new WorkDays(attribute.getObject());
                 TimeRange snapped = snapToDays(start, end, base.isCustomWorkDay(),
                         workDays != null ? workDays.getWorkdayStart() : null, workDays != null ? workDays.getWorkdayEnd() : null);
@@ -227,7 +231,8 @@ public class DashboardEvaluator {
             }
 
             if (rowResult == null) {
-                EvaluationSettings settings = base.copy().setAggregation(aggregation).setManipulation(manipulation)
+                EvaluationSettings settings = (free != null ? base.copy().setAggregationInterval(free) : base.copy().setAggregation(aggregation))
+                        .setManipulation(manipulation)
                         .setAbsolute(!chartWidget).setLastSampleOnly(zeroLength);
                 rowResult = rowDataLoader.load(row, chartWidget ? chartType : null, new TimeRange(start, end), null, settings);
             }

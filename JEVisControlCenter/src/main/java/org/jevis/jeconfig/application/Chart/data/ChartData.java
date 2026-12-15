@@ -28,6 +28,7 @@ import org.apache.logging.log4j.Logger;
 import org.jevis.api.JEVisObject;
 import org.jevis.api.JEVisUnit;
 import org.jevis.commons.chart.BubbleType;
+import org.jevis.commons.dataprocessing.AggregationInterval;
 import org.jevis.commons.dataprocessing.AggregationPeriod;
 import org.jevis.commons.dataprocessing.ManipulationMode;
 import org.jevis.commons.unit.JEVisUnitImp;
@@ -81,6 +82,7 @@ public class ChartData {
     private final SimpleObjectProperty<BubbleType> bubbleType = new SimpleObjectProperty<>(this, "bubbleType", BubbleType.NONE);
     private final SimpleObjectProperty<ChartType> chartType = new SimpleObjectProperty<>(this, "chartType", ChartType.AREA);
     private final SimpleObjectProperty<AggregationPeriod> aggregationPeriod = new SimpleObjectProperty<>(this, "aggregationPeriod", AggregationPeriod.NONE);
+    private AggregationInterval freeInterval;
     private final SimpleObjectProperty<ManipulationMode> manipulationMode = new SimpleObjectProperty<>(this, "manipulationMode", ManipulationMode.NONE);
     private final SimpleBooleanProperty intervalEnabled = new SimpleBooleanProperty(this, "intervalEnabled", false);
     private final SimpleStringProperty intervalStart = new SimpleStringProperty(this, "intervalStart", DateTime.now().withHourOfDay(0).withMinuteOfHour(0).withSecondOfMinute(0).withMillisOfSecond(0).toString());
@@ -95,6 +97,10 @@ public class ChartData {
     private DayFilter dayFilter = null;
 
     public ChartData() {
+        /* table cells set the property directly: a fixed step replaces a free interval (item 04 B) */
+        aggregationPeriod.addListener((o, oldValue, newValue) -> {
+            if (newValue != AggregationPeriod.CUSTOM) freeInterval = null;
+        });
     }
 
     public long getId() {
@@ -334,12 +340,44 @@ public class ChartData {
     }
 
     public void setAggregationPeriod(AggregationPeriod aggregationPeriod) {
+        this.freeInterval = null;
         this.aggregationPeriod.set(aggregationPeriod);
     }
 
+    /** a step name or a free interval such as PT17M (item 04 B) */
     public void setAggregationPeriod(String aggregationPeriodString) {
-        this.aggregationPeriod.set(AggregationPeriod.parseAggregation(aggregationPeriodString));
+        setAggregationInterval(AggregationInterval.parseOrNone(aggregationPeriodString));
     }
+
+    /** the stored text: the step name or the free interval */
+    @JsonIgnore
+    public String getAggregationText() {
+        if (freeInterval != null) return freeInterval.toString();
+        return getAggregationPeriod() != null ? getAggregationPeriod().toString() : null;
+    }
+
+    /** the free interval (item 04 B, e.g. PT17M), {@code null} for a fixed step; the aggregation period is CUSTOM then */
+    @JsonIgnore
+    public AggregationInterval getFreeInterval() {
+        return freeInterval;
+    }
+
+    /** the fixed step or the free interval */
+    @JsonIgnore
+    public AggregationInterval getAggregationInterval() {
+        return freeInterval != null ? freeInterval : AggregationInterval.of(getAggregationPeriod());
+    }
+
+    @JsonIgnore
+    public void setAggregationInterval(AggregationInterval interval) {
+        if (interval != null && interval.isFree()) {
+            setAggregationPeriod(AggregationPeriod.CUSTOM);
+            this.freeInterval = interval;
+        } else {
+            setAggregationPeriod(interval != null ? interval.getAggregationPeriod() : AggregationPeriod.NONE);
+        }
+    }
+
 
     public SimpleObjectProperty<AggregationPeriod> aggregationPeriodProperty() {
         return aggregationPeriod;
@@ -512,7 +550,7 @@ public class ChartData {
         newData.setCalculationId(this.getCalculationId());
         newData.setBubbleType(this.getBubbleType());
         newData.setChartType(this.getChartType());
-        newData.setAggregationPeriod(this.getAggregationPeriod());
+        newData.setAggregationInterval(this.getAggregationInterval());
         newData.setManipulationMode(this.getManipulationMode());
         newData.setIntervalEnabled(this.isIntervalEnabled());
         newData.setTimeOffsetAmount(this.getTimeOffsetAmount());

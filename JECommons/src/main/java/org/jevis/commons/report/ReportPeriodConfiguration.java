@@ -19,6 +19,7 @@
  */
 package org.jevis.commons.report;
 
+import org.jevis.commons.dataprocessing.AggregationInterval;
 import org.jevis.commons.dataprocessing.AggregationPeriod;
 import org.jevis.commons.dataprocessing.FixedPeriod;
 import org.jevis.commons.dataprocessing.ManipulationMode;
@@ -28,6 +29,8 @@ public class ReportPeriodConfiguration {
     private ManipulationMode reportManipulation;
     private PeriodMode periodMode;
     private FixedPeriod fixedPeriod;
+    /* item 04 B: free interval such as PT17M; the aggregation is CUSTOM then */
+    private AggregationInterval freeInterval;
 
     public ReportPeriodConfiguration(AggregationPeriod reportAggregation, ManipulationMode reportManipulation, PeriodMode periodMode, FixedPeriod fixedPeriod) {
         this.reportAggregation = reportAggregation;
@@ -41,7 +44,29 @@ public class ReportPeriodConfiguration {
     }
 
     public void setReportAggregation(AggregationPeriod reportAggregation) {
+        this.freeInterval = null;
         this.reportAggregation = reportAggregation;
+    }
+
+    /** the free interval or {@code null} for a fixed step */
+    public AggregationInterval getFreeInterval() {
+        return freeInterval;
+    }
+
+    /** a free interval (aggregation becomes CUSTOM) or a fixed step */
+    public void setAggregationInterval(AggregationInterval interval) {
+        if (interval != null && interval.isFree()) {
+            this.reportAggregation = AggregationPeriod.CUSTOM;
+            this.freeInterval = interval;
+        } else {
+            setReportAggregation(interval != null ? interval.getAggregationPeriod() : AggregationPeriod.NONE);
+        }
+    }
+
+    /** the value of the "Aggregation" attribute: the step name or the free interval (PT17M) */
+    public String getAggregationText() {
+        if (freeInterval != null) return freeInterval.toString();
+        return reportAggregation != null ? reportAggregation.toString() : null;
     }
 
     public ManipulationMode getReportManipulation() {
@@ -71,7 +96,7 @@ public class ReportPeriodConfiguration {
     @Override
     public String toString() {
         return "ReportPeriodConfiguration{" +
-                "reportAggregation=" + reportAggregation +
+                "reportAggregation=" + getAggregationText() +
                 ", reportManipulation=" + reportManipulation +
                 ", periodMode=" + periodMode +
                 ", fixedPeriod=" + fixedPeriod +

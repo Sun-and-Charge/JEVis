@@ -138,6 +138,20 @@
       "THE_YEAR_BEFORE_LAST": "Vorletztes Jahr",
       "CUSTOM": "Benutzerdefiniert"
     },
+    "freeInterval": {
+      "option": "Eigenes Intervall …",
+      "amount": "Anzahl",
+      "unit": "Einheit",
+      "units": {
+        "MINUTES": "Minuten",
+        "HOURS": "Stunden",
+        "DAYS": "Tage",
+        "WEEKS": "Wochen",
+        "MONTHS": "Monate"
+      },
+      "label": "alle {amount} {unit}",
+      "hint": "Feste Raster: Minuten und Stunden ab 0:00, Tage ab dem Monatsersten, Wochen ab Montag, Monate ab Januar."
+    },
     "aggregations": {
       "NONE": "Keine",
       "MINUTELY": "Minütlich",

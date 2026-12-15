@@ -19,6 +19,7 @@
  */
 package org.jevis.commons.chart;
 
+import org.jevis.commons.dataprocessing.AggregationInterval;
 import org.jevis.commons.dataprocessing.AggregationPeriod;
 import org.jevis.commons.dataprocessing.ManipulationMode;
 import org.joda.time.DateTime;
@@ -35,6 +36,8 @@ public class EvaluationSettings {
     private DateTime from;
     private DateTime to;
     private AggregationPeriod aggregation = AnalysisDefinition.DEFAULT_AGGREGATION;
+    /** the fixed step or a free interval (item 04 B); {@link #aggregation} is CUSTOM for a free interval */
+    private AggregationInterval aggregationInterval = AggregationInterval.of(AnalysisDefinition.DEFAULT_AGGREGATION);
     private ManipulationMode manipulation = AnalysisDefinition.DEFAULT_MANIPULATION;
     private DateTimeZone zone = DateTimeZone.getDefault();
     private boolean customWorkDay = true;
@@ -81,7 +84,17 @@ public class EvaluationSettings {
     }
 
     public EvaluationSettings setAggregation(AggregationPeriod aggregation) {
-        this.aggregation = aggregation != null ? aggregation : AggregationPeriod.NONE;
+        return setAggregationInterval(AggregationInterval.of(aggregation));
+    }
+
+    /** the fixed step or the free interval */
+    public AggregationInterval getAggregationInterval() {
+        return aggregationInterval;
+    }
+
+    public EvaluationSettings setAggregationInterval(AggregationInterval interval) {
+        this.aggregationInterval = interval != null ? interval : AggregationInterval.NONE;
+        this.aggregation = this.aggregationInterval.getAggregationPeriod();
         return this;
     }
 
@@ -181,6 +194,7 @@ public class EvaluationSettings {
         copy.from = from;
         copy.to = to;
         copy.aggregation = aggregation;
+        copy.aggregationInterval = aggregationInterval;
         copy.manipulation = manipulation;
         copy.zone = zone;
         copy.customWorkDay = customWorkDay;

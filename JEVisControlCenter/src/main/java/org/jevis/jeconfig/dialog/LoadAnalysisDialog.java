@@ -35,6 +35,7 @@ import javafx.scene.input.KeyCombination;
 import javafx.scene.layout.GridPane;
 import javafx.scene.layout.Priority;
 import javafx.scene.layout.Region;
+import javafx.scene.layout.VBox;
 import javafx.stage.Modality;
 import javafx.stage.Stage;
 import javafx.util.Callback;
@@ -54,6 +55,7 @@ import org.jevis.jeconfig.JEConfig;
 import org.jevis.jeconfig.TopMenu;
 import org.jevis.jeconfig.application.Chart.AnalysisTimeFrame;
 import org.jevis.jeconfig.application.Chart.ChartPluginElements.Boxes.AggregationPeriodBox;
+import org.jevis.jeconfig.application.Chart.ChartPluginElements.Boxes.FreeIntervalPane;
 import org.jevis.jeconfig.application.Chart.ChartPluginElements.PickerCombo;
 import org.jevis.jeconfig.application.Chart.ChartPluginElements.PresetDateBox;
 import org.jevis.jeconfig.application.Chart.ChartTools;
@@ -82,7 +84,9 @@ public class LoadAnalysisDialog extends SucDialog<ButtonType> {
     private final FilteredList<JEVisObject> filteredData;
     private final ListView<JEVisObject> analysisListView;
     private final JEVisDataSource ds;
-    private final AggregationPeriodBox aggregationBox = new AggregationPeriodBox(AggregationPeriod.NONE);
+    private final AggregationPeriodBox aggregationBox = new AggregationPeriodBox(AggregationPeriod.NONE, true);
+    /* item 04 B: amount and unit of the free interval, shown when "Eigenes Intervall …" is chosen */
+    private final FreeIntervalPane freeIntervalPane = new FreeIntervalPane();
     private final DisabledItemsComboBox<ManipulationMode> mathBox = getMathBox();
     private final Label startText = new Label(I18n.getInstance().getString("plugin.graph.changedate.startdate") + "  ");
     /**
@@ -220,10 +224,36 @@ public class LoadAnalysisDialog extends SucDialog<ButtonType> {
     }
     //private CheckBox drawOptimization;
 
+    /** fixed step by index, or the free interval for the last entry (item 04 B) */
+    private void applyAggregation(int index) {
+        if (index == AggregationPeriodBox.FREE_INTERVAL_INDEX) {
+            chartPlugin.getDataSettings().setAggregationInterval(freeIntervalPane.getInterval());
+        } else {
+            chartPlugin.getDataSettings().setAggregationPeriod(AggregationPeriod.parseAggregationIndex(index));
+        }
+    }
+
+    private void showFreeInterval() {
+        boolean free = aggregationBox.getSelectionModel().getSelectedIndex() == AggregationPeriodBox.FREE_INTERVAL_INDEX;
+        freeIntervalPane.setVisible(free);
+        freeIntervalPane.setManaged(free);
+    }
+
     private void initializeControls() {
+        freeIntervalPane.intervalProperty().addListener((o, a, b) -> {
+            if (aggregationBox.getSelectionModel().getSelectedIndex() == AggregationPeriodBox.FREE_INTERVAL_INDEX) {
+                applyAggregation(AggregationPeriodBox.FREE_INTERVAL_INDEX);
+            }
+        });
         comboBoxCustomPeriods = getCustomPeriodsComboBox();
 
-        aggregationBox.getSelectionModel().select(AggregationPeriod.parseAggregationIndex(chartPlugin.getDataSettings().getAggregationPeriod()));
+        if (chartPlugin.getDataSettings().getFreeInterval() != null) {
+            freeIntervalPane.setInterval(chartPlugin.getDataSettings().getFreeInterval());
+            aggregationBox.getSelectionModel().select(AggregationPeriodBox.FREE_INTERVAL_INDEX);
+        } else {
+            aggregationBox.getSelectionModel().select(AggregationPeriod.parseAggregationIndex(chartPlugin.getDataSettings().getAggregationPeriod()));
+        }
+        showFreeInterval();
         aggregationBox.setMaxWidth(200);
 
         comboBoxCustomPeriods.setMaxWidth(200);
@@ -250,7 +280,7 @@ public class LoadAnalysisDialog extends SucDialog<ButtonType> {
         loadButton.setOnAction(actionEvent -> {
             response = Response.LOAD;
 
-            chartPlugin.getDataSettings().setAggregationPeriod(AggregationPeriod.parseAggregationIndex(aggregationBox.getSelectionModel().getSelectedIndex()));
+            applyAggregation(aggregationBox.getSelectionModel().getSelectedIndex());
             chartPlugin.getDataSettings().setManipulationMode(mathBox.getSelectionModel().getSelectedItem());
             AnalysisTimeFrame analysisTimeFrame = presetDateBox.getSelectionModel().getSelectedItem();
             if (analysisTimeFrame == null && comboBoxCustomPeriods.getSelectionModel().getSelectedIndex() > 0) {
@@ -497,7 +527,8 @@ public class LoadAnalysisDialog extends SucDialog<ButtonType> {
 
         aggregationBox.getSelectionModel().selectedIndexProperty().addListener((observable, oldValue, newValue) -> {
             if (newValue != null && !newValue.equals(oldValue)) {
-                chartPlugin.getDataSettings().setAggregationPeriod(AggregationPeriod.parseAggregationIndex(newValue.intValue()));
+                applyAggregation(newValue.intValue());
+                showFreeInterval();
                 updateGridLayout(false);
             }
         });
@@ -717,7 +748,8 @@ public class LoadAnalysisDialog extends SucDialog<ButtonType> {
 
         gridLayout.add(labelAggregation, 2, 9, 3, 1);
         GridPane.setFillWidth(aggregationBox, true);
-        gridLayout.add(aggregationBox, 2, 10, 3, 1);
+        VBox aggregationColumn = new VBox(6, aggregationBox, freeIntervalPane);
+        gridLayout.add(aggregationColumn, 2, 10, 3, 1);
 
         gridLayout.add(labelMath, 2, 11, 3, 1);
         GridPane.setFillWidth(mathBox, true);

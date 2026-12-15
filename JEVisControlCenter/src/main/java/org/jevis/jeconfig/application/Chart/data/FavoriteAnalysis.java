@@ -23,9 +23,12 @@ import javafx.beans.property.SimpleLongProperty;
 import javafx.beans.property.SimpleObjectProperty;
 import javafx.beans.property.SimpleStringProperty;
 import org.jevis.api.JEVisDataSource;
+import com.fasterxml.jackson.annotation.JsonIgnore;
+import org.jevis.commons.dataprocessing.AggregationInterval;
 import org.jevis.commons.dataprocessing.AggregationPeriod;
 import org.jevis.commons.dataprocessing.ManipulationMode;
 import org.jevis.commons.i18n.I18n;
+import org.jevis.jeconfig.application.Chart.ChartPluginElements.Boxes.FreeIntervalPane;
 import org.jevis.jeconfig.application.Chart.TimeFrame;
 import org.joda.time.DateTime;
 
@@ -36,6 +39,7 @@ public class FavoriteAnalysis {
     private final SimpleStringProperty start = new SimpleStringProperty(this, "start", null);
     private final SimpleStringProperty end = new SimpleStringProperty(this, "end", null);
     private final SimpleObjectProperty<AggregationPeriod> aggregationPeriod = new SimpleObjectProperty<>(this, "aggregationPeriod", AggregationPeriod.NONE);
+    private String aggregationInterval;
     private final SimpleObjectProperty<ManipulationMode> manipulationMode = new SimpleObjectProperty<>(this, "manipulationMode", ManipulationMode.NONE);
 
     public long getId() {
@@ -110,6 +114,25 @@ public class FavoriteAnalysis {
         return aggregationPeriod;
     }
 
+    /**
+     * Item 04 B: the free interval as ISO text (key "aggregationInterval"); "aggregationPeriod" stays a step name, so
+     * favourite lists stay readable for Control Centers that do not know free intervals.
+     */
+    public String getAggregationInterval() {
+        return aggregationInterval;
+    }
+
+    public void setAggregationInterval(String aggregationInterval) {
+        this.aggregationInterval = AggregationInterval.parseOrNone(aggregationInterval).isFree() ? aggregationInterval : null;
+    }
+
+    /** the free interval or {@code null} */
+    @JsonIgnore
+    public AggregationInterval getFreeInterval() {
+        AggregationInterval interval = AggregationInterval.parseOrNone(aggregationInterval);
+        return interval.isFree() ? interval : null;
+    }
+
     public ManipulationMode getManipulationMode() {
         return manipulationMode.get();
     }
@@ -129,6 +152,9 @@ public class FavoriteAnalysis {
             name = ds.getObject(getId()).getLocalName(I18n.getInstance().getLocale().getLanguage());
 
             name += " (" + TimeFrame.getTranslationName(getTimeFrame());
+            if (getFreeInterval() != null) {
+                name += ", " + FreeIntervalPane.label(getFreeInterval());
+            }
 
             if (getAggregationPeriod() != AggregationPeriod.NONE && getManipulationMode() != ManipulationMode.NONE) {
                 if (getAggregationPeriod() != AggregationPeriod.CUSTOM) {

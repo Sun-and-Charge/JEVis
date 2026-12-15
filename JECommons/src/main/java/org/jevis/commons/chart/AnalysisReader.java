@@ -25,6 +25,7 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
 import org.jevis.api.*;
+import org.jevis.commons.dataprocessing.AggregationInterval;
 import org.jevis.commons.dataprocessing.AggregationPeriod;
 import org.jevis.commons.dataprocessing.ManipulationMode;
 import org.jevis.commons.json.JsonAnalysisDataRow;
@@ -208,7 +209,7 @@ public class AnalysisReader {
         row.setIntervalEnabled(bool(rowNode, "intervalEnabled", false));
         row.setTimeOffset(TimeOffset.fromJson(rowNode.get("timeOffset")));
         /* written by older Control Center versions (ChartData is read with Jackson, so the stored values apply) */
-        if (has(rowNode, "aggregationPeriod")) row.setAggregation(AggregationPeriod.parseAggregation(rowNode.get("aggregationPeriod").asText()));
+        if (has(rowNode, "aggregationPeriod")) row.setAggregationInterval(AggregationInterval.parseOrNone(rowNode.get("aggregationPeriod").asText()));
         if (has(rowNode, "manipulationMode")) row.setManipulation(ManipulationMode.parseManipulation(rowNode.get("manipulationMode").asText()));
         return row;
     }
@@ -522,7 +523,8 @@ public class AnalysisReader {
         row.setIntervalStart(source.getIntervalStart());
         row.setIntervalEnd(source.getIntervalEnd());
         row.setCss(source.getCss());
-        row.setAggregation(source.getAggregation());
+        if (source.getFreeInterval() != null) row.setAggregationInterval(source.getFreeInterval());
+        else row.setAggregation(source.getAggregation());
         row.setManipulation(source.getManipulation());
         return row;
     }
