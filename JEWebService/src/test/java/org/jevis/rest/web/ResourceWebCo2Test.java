@@ -578,6 +578,8 @@ public class ResourceWebCo2Test {
         for (long id = 95; id <= 99; id++) env.rights(id, true, true, true, true);
         JsonNode site = json(ResourceWebCo2.site(ctx, ORG));
         assertEquals("by the folder", "ELECTRICITY", rowOf(site, 97).get("suggestedMedium").asText());
+        JsonNode path = rowOf(site, 97).get("path");
+        assertEquals("folders only, without the row's own name", "Strom", path.get(path.size() - 1).asText());
         assertEquals("by the name", "GAS", rowOf(site, 99).get("suggestedMedium").asText());
         assertTrue("nothing to suggest", rowOf(site, NOMED_CLEAN).get("suggestedMedium").isNull());
         assertFalse("rows with a medium have none", rowOf(site, GAS_CLEAN).has("suggestedMedium"));
