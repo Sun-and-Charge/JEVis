@@ -60,7 +60,9 @@ public class CalendarEditor implements AttributeEditor {
                 CalendarRow calendarRow = new CalendarRow(value);
 
                 try {
-                    calendarBox.getSelectionModel().select(calendarRow);
+                    /* the entry of the list carries the names; a stored value without one shows its codes */
+                    CalendarRow listed = calendarBox.getItems().stream().filter(calendarRow::equals).findFirst().orElse(calendarRow);
+                    calendarBox.getSelectionModel().select(listed);
                 } catch (Exception e) {
                     e.printStackTrace();
                 }

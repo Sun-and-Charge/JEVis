@@ -45,6 +45,8 @@ public class CalendarBox extends ComboBox<CalendarRow> {
             String countryName = instance.getCalendarHierarchy().getDescription(locale);
 
             if (!instance.getCalendarHierarchy().getChildren().isEmpty()) {
+                /* the country itself too: its national holidays without those of a state (stored as "DE") */
+                list.add(new CalendarRow(countryCode, countryName));
                 for (Map.Entry<String, CalendarHierarchy> entry : instance.getCalendarHierarchy().getChildren().entrySet()) {
                     String stateCode = entry.getKey();
                     CalendarHierarchy calendarHierarchy = entry.getValue();
@@ -71,7 +73,7 @@ public class CalendarBox extends ComboBox<CalendarRow> {
                         setText(null);
                         setGraphic(null);
                         if (item != null && !empty) {
-                            setText(item.getCountryName() + " " + item.getStateName());
+                            setText(item.toString());
                         }
                     }
                 };
