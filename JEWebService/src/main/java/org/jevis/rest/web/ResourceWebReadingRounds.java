@@ -22,6 +22,7 @@ import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import jakarta.ws.rs.*;
 import jakarta.ws.rs.core.*;
+import org.jevis.commons.utils.NaturalOrder;
 import org.jevis.api.JEVisConstants;
 import org.jevis.commons.appointment.EntryFormat;
 import org.jevis.commons.appointment.MailState;
@@ -596,12 +597,16 @@ public class ResourceWebReadingRounds {
                 continue;
             }
             List<JsonObject> meters = ResourceWebRegisters.below(directory, meterClasses, lookup);
-            meters.sort(Comparator.comparing((JsonObject m) -> lower(m.getName())).thenComparingLong(JsonObject::getId));
+            meters.sort(Comparator.comparing((JsonObject m) -> ResourceWebRegisters.levels(ResourceWebRegisters.path(m, lookup)),
+                            NaturalOrder::comparePaths)
+                    .thenComparing(JsonObject::getName, NaturalOrder.NAMES).thenComparingLong(JsonObject::getId));
             JsonObject building = ResourceWebRegisters.nearestOfClass(directory, ResourceWebNavigation.CLASS_BUILDING, lookup);
-            groups.add(new Object[]{lower(building != null ? building.getName() : directory.getName()),
-                    String.valueOf(directory.getId()), meters});
+            List<String> path = new ArrayList<>(ResourceWebNotes.readableAbove(directory.getId(), lookup));
+            path.add(building != null ? building.getName() : directory.getName());
+            groups.add(new Object[]{path, String.valueOf(directory.getId()), meters});
         }
-        groups.sort(Comparator.comparing((Object[] g) -> (String) g[0]).thenComparing(g -> (String) g[1]));
+        groups.sort(Comparator.comparing((Object[] g) -> (List<String>) g[0], NaturalOrder::comparePaths)
+                .thenComparing(g -> (String) g[1]));
         Map<Long, JsonObject> result = new LinkedHashMap<>();
         for (Object[] group : groups) {
             @SuppressWarnings("unchecked")
@@ -909,7 +914,7 @@ public class ResourceWebReadingRounds {
             json.put("email", mail != null && !mail.trim().isEmpty());
             people.add(json);
         }
-        people.sort(Comparator.comparing((Map<String, Object> p) -> lower((String) p.get("name")))
+        people.sort(Comparator.comparing((Map<String, Object> p) -> (String) p.get("name"), NaturalOrder.NAMES)
                 .thenComparingLong(p -> (Long) p.get("id")));
 
         Map<String, Object> result = new LinkedHashMap<>();

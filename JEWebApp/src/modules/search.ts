@@ -1,6 +1,7 @@
 /* SPDX-License-Identifier: GPL-3.0-only
  * Copyright (C) 2026 Sun and Charge Germany GmbH */
 import { localName, type NavItem } from '../api/navigation'
+import { compareNames } from '../nav/order'
 
 /** Lower-case words of a search text. */
 export function searchTerms(text: string, locale: string): string[] {
@@ -23,7 +24,7 @@ export interface SiteOption {
 export function siteOptions(entries: readonly { site: NavItem | null }[], locale: string): SiteOption[] {
   const sites = new Map<number, SiteOption>()
   for (const e of entries) if (e.site && !sites.has(e.site.id)) sites.set(e.site.id, { id: e.site.id, name: localName(e.site, locale) })
-  return [...sites.values()].sort((a, b) => a.name.localeCompare(b.name, locale))
+  return [...sites.values()].sort((a, b) => compareNames(a.name, b.name, locale) || a.id - b.id)
 }
 
 /** Site filter: a site id, 'all' or 'none' (entries without site). */

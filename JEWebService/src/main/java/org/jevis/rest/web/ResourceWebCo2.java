@@ -25,6 +25,7 @@ import jakarta.ws.rs.core.Context;
 import jakarta.ws.rs.core.HttpHeaders;
 import jakarta.ws.rs.core.MediaType;
 import jakarta.ws.rs.core.Response;
+import org.jevis.commons.utils.NaturalOrder;
 import org.jevis.api.JEVisConstants;
 import org.jevis.commons.calculation.CalcInputType;
 import org.jevis.commons.co2.EmissionFactors;
@@ -141,6 +142,12 @@ public class ResourceWebCo2 {
 
     // ---------------------------------------------------------------- reading
 
+    private static List<String> pathAndName(WebObjects.Ctx ctx, JsonObject object) {
+        List<String> names = new ArrayList<>(WebDataSettings.pathNames(ctx, object.getId()));
+        names.add(WebObjects.localName(object, ctx.lang));
+        return names;
+    }
+
     /** {@code GET co2/sites}: readable sites with the number of own factors and CO₂ rows */
     static List<Map<String, Object>> sites(WebObjects.Ctx ctx) throws Exception {
         WebCo2.Model model = new WebCo2.Model(ctx);
@@ -148,7 +155,7 @@ public class ResourceWebCo2 {
         for (JsonObject object : model.readable()) {
             if (EmissionFactors.SITE_CLASSES.contains(object.getJevisClass())) sites.add(object);
         }
-        sites.sort(Comparator.comparing((JsonObject o) -> WebObjects.localName(o, ctx.lang).toLowerCase(Locale.ROOT)).thenComparingLong(JsonObject::getId));
+        sites.sort(Comparator.comparing((JsonObject o) -> pathAndName(ctx, o), NaturalOrder::comparePaths).thenComparingLong(JsonObject::getId));
         Map<Long, WebCo2.Calc> calcs = model.calcs();
         List<Map<String, Object>> result = new ArrayList<>();
         for (JsonObject site : sites) {
@@ -253,7 +260,7 @@ public class ResourceWebCo2 {
         List<Map<String, Object>> result = new ArrayList<>();
         Set<DataMedium> seen = new HashSet<>();
         List<JsonObject> plans = model.readableOfClass(ActionItem.PLAN_CLASS_NAME);
-        plans.sort(Comparator.comparing((JsonObject o) -> String.valueOf(o.getName()).toLowerCase(Locale.ROOT)).thenComparingLong(JsonObject::getId));
+        plans.sort(Comparator.comparing(JsonObject::getName, NaturalOrder.NAMES).thenComparingLong(JsonObject::getId));
         int year = DateTime.now(WebCo2.zone(ctx, site)).getYear();
         for (JsonObject plan : plans) {
             if (!Long.valueOf(site.getId()).equals(EmissionFactors.nearestSite(model.tree, plan.getId()))) continue;

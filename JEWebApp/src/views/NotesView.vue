@@ -2,6 +2,7 @@
 <script setup lang="ts">
 import SiteFilterSelect from '../components/nav/SiteFilterSelect.vue'
 import { useLinkedSiteFilter } from '../nav/useLinkedSite'
+import { compareNames } from '../nav/order'
 import { computed, reactive, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { formatDateTime } from '../analysis/format'
@@ -159,7 +160,7 @@ const rowChoices = computed(() => {
     const id = noteTargetId(n.row)
     if (id != null && !seen.has(id)) seen.set(id, rowFullName(n, noAccess.value))
   }
-  return [...seen.entries()].map(([id, name]) => ({ id, name })).sort((a, b) => a.name.localeCompare(b.name, locale.value))
+  return [...seen.entries()].map(([id, name]) => ({ id, name })).sort((a, b) => compareNames(a.name, b.name, locale.value))
 })
 const canWriteAny = computed(() => rowChoices.value.length > 0 || all.value.some((n) => n.canEdit || n.canDelete))
 

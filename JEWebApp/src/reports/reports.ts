@@ -4,6 +4,7 @@ import { parseTime } from '../alarms/alarms'
 import type { ReportFormat, ReportOutput, ReportSummary } from '../api/reports'
 import { safeFileName } from '../iso/download'
 import { matchesTerms, searchTerms } from '../modules/search'
+import { comparePaths, pathLevels } from '../nav/order'
 
 /*
  * Reports (W4.6, view only) like the Control Center's Report Plugin: the reports grouped by site, a search, the
@@ -12,22 +13,19 @@ import { matchesTerms, searchTerms } from '../modules/search'
 
 const siteName = (r: Pick<ReportSummary, 'site'>, locale: string) => (r.site ? r.site.names?.[locale] || r.site.name : '')
 
-function compareText(a: string | null | undefined, b: string | null | undefined, locale: string): number {
-  return (a ?? '').localeCompare(b ?? '', locale, { sensitivity: 'base', numeric: true })
-}
 
 /**
- * Like the server: site name, then path (none first), then name (case-insensitive); reports without site last. The view
- * keeps the order of the answer; this is for tests and other callers.
+ * Like the server: by site (the objects above it, then its name), then as in the tree by the folders below the site and
+ * the name; reports without site last. The view keeps the order of the answer; this is for tests and other callers.
  */
 export function sortReports(reports: readonly ReportSummary[], locale: string): ReportSummary[] {
+  const sitePath = (r: ReportSummary) => [...pathLevels(r.site?.path ?? null), siteName(r, locale)]
   return [...reports].sort((a, b) => {
     if (!a.site !== !b.site) return a.site ? -1 : 1
     return (
-      compareText(siteName(a, locale), siteName(b, locale), locale) ||
+      (a.site && b.site ? comparePaths(sitePath(a), sitePath(b), locale) : 0) ||
       (a.site && b.site ? a.site.id - b.site.id : 0) ||
-      compareText(a.path, b.path, locale) ||
-      compareText(a.name, b.name, locale) ||
+      comparePaths([...pathLevels(a.path), a.name], [...pathLevels(b.path), b.name], locale) ||
       a.id - b.id
     )
   })

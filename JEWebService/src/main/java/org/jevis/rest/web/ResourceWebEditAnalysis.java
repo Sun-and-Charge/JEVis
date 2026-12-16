@@ -31,12 +31,12 @@ import jakarta.ws.rs.core.MediaType;
 import jakarta.ws.rs.core.Response;
 import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
+import org.jevis.commons.utils.NaturalOrder;
 import org.jevis.api.JEVisObject;
 import org.jevis.api.JEVisUnit;
 import org.jevis.commons.chart.*;
 import org.jevis.commons.unit.ChartUnits.QuantityUnits;
 import org.jevis.commons.unit.JEVisUnitImp;
-import org.jevis.commons.utils.AlphanumComparator;
 import org.jevis.commons.utils.CommonMethods;
 import org.jevis.commons.ws.json.JsonAttribute;
 import org.jevis.commons.ws.json.JsonI18n;
@@ -1588,8 +1588,8 @@ public class ResourceWebEditAnalysis {
             json.put("canCreate", rights.canCreate(directory, itemClass));
             result.add(json);
         }
-        AlphanumComparator ac = new AlphanumComparator();
-        result.sort((a, b) -> ac.compare(String.valueOf(a.get("path")), String.valueOf(b.get("path"))));
+        result.sort((a, b) -> NaturalOrder.comparePaths(ResourceWebRegisters.levels(a.get("path")),
+                ResourceWebRegisters.levels(b.get("path"))));
         return WebEdit.Reply.ok(result);
     }
 
@@ -1649,8 +1649,7 @@ public class ResourceWebEditAnalysis {
                 if (isSite(site) && !ResourceWebIso.isDeleted(site) && !belowReadableSite(lookup, site)) objects.add(site);
             }
         }
-        AlphanumComparator ac = new AlphanumComparator();
-        objects.sort((a, b) -> ac.compare(localName(a, language), localName(b, language)));
+        objects.sort((a, b) -> NaturalOrder.compare(localName(a, language), localName(b, language)));
         List<Map<String, Object>> result = new ArrayList<>();
         for (JsonObject object : objects) {
             if (result.size() >= MAX_SEARCH_HITS && search) break;

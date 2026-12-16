@@ -2,6 +2,7 @@
  * Copyright (C) 2026 Sun and Charge Germany GmbH */
 import type { ReadingMeter, ReviewItem } from '../api/readings'
 import { toDateTimeInput, toMinute } from '../edit/edit'
+import { compareNames } from '../nav/order'
 import { registerMeter, reviewRegister } from './registers'
 
 /*
@@ -30,7 +31,7 @@ export function reviewSites(items: readonly Pick<ReviewItem, 'site'>[], locale: 
     if (tab) tab.count++
     else map.set(key, { key, name: item.site?.name ?? noSiteName, site: item.site ?? null, count: 1 })
   }
-  return [...map.values()].sort((a, b) => (a.site ? 0 : 1) - (b.site ? 0 : 1) || a.name.localeCompare(b.name, locale))
+  return [...map.values()].sort((a, b) => (a.site ? 0 : 1) - (b.site ? 0 : 1) || compareNames(a.name, b.name, locale))
 }
 
 /** Items of a tab (all for {@link ALL_SITES}). */

@@ -427,7 +427,7 @@ describe('Link widgets', () => {
     navigation()
     const { w, widget } = setup([createWidget('Analyse-Link', 1, 0, 0)])
     const target = field<HTMLSelectElement>(w, 'Analyse')
-    expect(target.findAll('option').map((o) => o.text())).toEqual(['Kein Ziel', 'Gas', 'Musterwerk / Strom'])
+    expect(target.findAll('option').map((o) => o.text())).toEqual(['Kein Ziel', 'Musterwerk / Strom', 'Gas'])
     await target.setValue('300')
     const frame = field<HTMLSelectElement>(w, 'Zeitraum der Analyse')
     expect(frame.findAll('option').map((o) => o.attributes('value'))).toContain('LASTVALUE')

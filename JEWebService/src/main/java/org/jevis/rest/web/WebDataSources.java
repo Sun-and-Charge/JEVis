@@ -19,6 +19,7 @@
 package org.jevis.rest.web;
 
 import com.fasterxml.jackson.databind.JsonNode;
+import org.jevis.commons.utils.NaturalOrder;
 import org.jevis.commons.datasource.ReadoutCheck;
 import org.jevis.commons.driver.DataCollectorTypes;
 import org.jevis.commons.driver.FailedFiles;
@@ -217,7 +218,7 @@ final class WebDataSources {
     private static List<JsonObject> sortedChildren(WebObjects.Ctx ctx, long id) {
         List<JsonObject> children = WebObjects.readableChildren(ctx.env, id);
         children.sort(Comparator.comparing((JsonObject o) -> !ctx.isDirectory(o.getJevisClass()))
-                .thenComparing(o -> String.valueOf(WebObjects.localName(o, ctx.lang)).toLowerCase(Locale.ROOT))
+                .thenComparing(o -> WebObjects.localName(o, ctx.lang), NaturalOrder.NAMES)
                 .thenComparing(JsonObject::getId));
         return children;
     }
@@ -534,16 +535,19 @@ final class WebDataSources {
         }
         List<Map<String, Object>> list = new ArrayList<>();
         for (SourceInfo info : load(ctx, sources, false)) list.add(info.json);
-        list.sort(Comparator.comparing((Map<String, Object> s) -> String.join("/", pathOf(s)).toLowerCase(Locale.ROOT))
-                .thenComparing(s -> String.valueOf(s.get("name")).toLowerCase(Locale.ROOT))
-                .thenComparing(s -> (Long) s.get("id")));
+        list.sort(ORDER);
         Map<String, Object> result = new LinkedHashMap<>();
         result.put("sources", list);
         return result;
     }
 
     @SuppressWarnings("unchecked")
-    private static List<String> pathOf(Map<String, Object> source) {
+    /** Data sources by path from the organisation down, then name ({@link NaturalOrder}), then id. */
+    static final Comparator<Map<String, Object>> ORDER = NaturalOrder.<Map<String, Object>>byPathAndName(
+            WebDataSources::pathOf, s -> (String) s.get("name")).thenComparing(s -> (Long) s.get("id"));
+
+    @SuppressWarnings("unchecked")
+    static List<String> pathOf(Map<String, Object> source) {
         return (List<String>) source.get("path");
     }
 
@@ -672,7 +676,7 @@ final class WebDataSources {
             json.put("fields", fields);
             result.add(json);
         }
-        result.sort(Comparator.comparing(c -> String.valueOf(c.get("label")).toLowerCase(Locale.ROOT)));
+        result.sort(Comparator.comparing(c -> (String) c.get("label"), NaturalOrder.NAMES));
         return result;
     }
 

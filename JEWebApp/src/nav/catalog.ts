@@ -2,6 +2,7 @@
  * Copyright (C) 2026 Sun and Charge Germany GmbH */
 import { buildSiteTree, localName, type NavItem, type Navigation, type SiteNode } from '../api/navigation'
 import { matchesTerms, searchTerms } from '../modules/search'
+import { compareNames } from './order'
 import { itemKey, type ItemKind, type SiteChoiceValue } from './prefs'
 
 /*
@@ -30,7 +31,7 @@ export interface SiteChoice {
 
 export const PATH_SEPARATOR = ' › '
 
-const byName = (locale: string) => (a: { name: string }, b: { name: string }) => a.name.localeCompare(b.name, locale, { sensitivity: 'base' })
+const byName = (locale: string) => (a: { name: string }, b: { name: string }) => compareNames(a.name, b.name, locale)
 
 /** Sites in tree order (children below their parent, siblings by name) with their path. */
 export function siteChoices(nav: Pick<Navigation, 'sites'> | null, locale: string): SiteChoice[] {
@@ -64,10 +65,13 @@ export function siteAndDescendants(nav: Pick<Navigation, 'sites'> | null, siteId
   return ids
 }
 
-/** All dashboards or analyses (sites first in tree order, then the ones without site), sorted by name. */
+/** All dashboards or analyses: by site in tree order (organisation › site › …), the ones without site last; then by name. */
 export function catalog(nav: Pick<Navigation, 'sites' | 'other'> | null, kind: ItemKind, locale: string): CatalogEntry[] {
   if (!nav) return []
-  const paths = new Map(siteChoices(nav, locale).map((s) => [s.id, s.path]))
+  const choices = siteChoices(nav, locale)
+  const paths = new Map(choices.map((s) => [s.id, s.path]))
+  const rank = new Map(choices.map((s, i) => [s.id, i]))
+  const siteRank = (e: CatalogEntry) => (e.siteId == null ? Number.MAX_SAFE_INTEGER : (rank.get(e.siteId) ?? Number.MAX_SAFE_INTEGER - 1))
   const list = (items: NavItem[] | undefined, siteId: number | null): CatalogEntry[] =>
     (items ?? []).map((item) => ({
       kind,
@@ -83,7 +87,7 @@ export function catalog(nav: Pick<Navigation, 'sites' | 'other'> | null, kind: I
   const seen = new Set<string>()
   return entries
     .filter((e) => (seen.has(e.key) ? false : (seen.add(e.key), true)))
-    .sort((a, b) => byName(locale)(a, b) || (a.sitePath ?? '￿').localeCompare(b.sitePath ?? '￿', locale))
+    .sort((a, b) => siteRank(a) - siteRank(b) || byName(locale)(a, b) || a.id - b.id)
 }
 
 /** Filter of the overview pages. */

@@ -2,6 +2,7 @@
  * Copyright (C) 2026 Sun and Charge Germany GmbH */
 import type { MaintenanceEntry } from '../api/modules'
 import { localName } from '../api/navigation'
+import { compareNames } from '../nav/order'
 import { parseLocal } from './dates'
 import { compareTimes, matchesSite, matchesTerms, searchTerms, type SiteFilter } from './search'
 
@@ -37,7 +38,7 @@ export function sortMaintenance(list: readonly MaintenanceEntry[]): MaintenanceE
   return [...list].sort((a, b) => {
     if (a.active !== b.active) return a.active ? -1 : 1
     const byStart = compareTimes(parseLocal(a.start), parseLocal(b.start), a.active ? 1 : -1)
-    return byStart || a.title.localeCompare(b.title) || a.id - b.id
+    return byStart || compareNames(a.title, b.title) || a.id - b.id
   })
 }
 

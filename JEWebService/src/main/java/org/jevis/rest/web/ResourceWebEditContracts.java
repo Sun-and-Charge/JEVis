@@ -28,6 +28,7 @@ import jakarta.ws.rs.core.Context;
 import jakarta.ws.rs.core.HttpHeaders;
 import jakarta.ws.rs.core.MediaType;
 import jakarta.ws.rs.core.Response;
+import org.jevis.commons.utils.NaturalOrder;
 import org.jevis.api.JEVisConstants;
 import org.jevis.commons.ws.json.JsonAttribute;
 import org.jevis.commons.ws.json.JsonObject;
@@ -822,7 +823,7 @@ public class ResourceWebEditContracts {
             }
         }
         Comparator<Map<String, Object>> byName = Comparator.comparing(
-                (Map<String, Object> m) -> String.valueOf(m.get("name")).toLowerCase(Locale.ROOT))
+                (Map<String, Object> m) -> (String) m.get("name"), NaturalOrder.NAMES)
                 .thenComparingLong(m -> (Long) m.get("id"));
         configurations.sort(byName);
         objects.sort(byName);

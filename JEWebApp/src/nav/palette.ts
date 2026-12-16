@@ -1,6 +1,7 @@
 /* SPDX-License-Identifier: GPL-3.0-only
  * Copyright (C) 2026 Sun and Charge Germany GmbH */
 import { searchTerms } from '../modules/search'
+import { compareNames } from './order'
 
 /*
  * Search of the command palette (Strg+K): pages, modules, dashboards and analyses of the navigation data, all on
@@ -50,7 +51,7 @@ export function paletteSearch(
       return terms.every((t) => haystack.includes(t))
     })
     .map((item) => ({ item, r: rank(item.label, q, locale) }))
-    .sort((a, b) => a.r - b.r || KIND_ORDER[a.item.kind] - KIND_ORDER[b.item.kind] || a.item.label.localeCompare(b.item.label, locale, { sensitivity: 'base' }))
+    .sort((a, b) => a.r - b.r || KIND_ORDER[a.item.kind] - KIND_ORDER[b.item.kind] || compareNames(a.item.label, b.item.label, locale))
     .slice(0, max)
     .map((x) => x.item)
 }

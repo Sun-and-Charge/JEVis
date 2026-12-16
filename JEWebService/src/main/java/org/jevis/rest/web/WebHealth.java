@@ -20,6 +20,7 @@ package org.jevis.rest.web;
 
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
+import org.jevis.commons.utils.NaturalOrder;
 import org.jevis.commons.ws.json.JsonObject;
 import org.jevis.commons.ws.json.JsonSample;
 import org.joda.time.DateTime;
@@ -288,9 +289,10 @@ final class WebHealth {
             json.put("withoutTarget", channels.get("withoutTarget"));
             problems.add(json);
         }
-        /* errors first, then the most overdue channels; the list order (path, name) breaks ties */
+        /* errors first, then the most overdue channels; path and name break ties */
         problems.sort(Comparator.comparing((Map<String, Object> s) -> !WebDataSources.STATE_ERROR.equals(s.get("state")))
-                .thenComparing(s -> -((Number) s.get("overdueChannels")).intValue()));
+                .thenComparing(s -> -((Number) s.get("overdueChannels")).intValue())
+                .thenComparing(WebDataSources.ORDER));
         int total = problems.size();
         return section(new ArrayList<>(problems.subList(0, Math.min(total, MAX_ITEMS))), total);
     }
@@ -361,7 +363,9 @@ final class WebHealth {
 
     /** worst (largest lag) first, then id; the first {@value #MAX_ITEMS} get their path */
     private static Map<String, Object> finish(WebObjects.Ctx ctx, List<Stuck> stuck) {
-        stuck.sort(Comparator.comparing((Stuck s) -> -s.lag).thenComparing(s -> s.object.getId()));
+        stuck.sort(Comparator.comparing((Stuck s) -> -s.lag)
+                .thenComparing(s -> WebObjects.localName(s.object, ctx.lang), NaturalOrder.NAMES)
+                .thenComparing(s -> s.object.getId()));
         List<Map<String, Object>> items = new ArrayList<>();
         for (int i = 0; i < Math.min(stuck.size(), MAX_ITEMS); i++) {
             Stuck s = stuck.get(i);
@@ -582,6 +586,7 @@ final class WebHealth {
         entries.sort(Comparator.comparing((Entry e) -> e.overdueSince == null)
                 .thenComparing(e -> e.overdueSince != null ? e.overdueSince.getMillis() : 0L)
                 .thenComparing(e -> -e.failed.size())
+                .thenComparing(e -> WebObjects.localName(e.report, ctx.lang), NaturalOrder.NAMES)
                 .thenComparing(e -> e.report.getId()));
         List<Map<String, Object>> items = new ArrayList<>();
         for (int i = 0; i < Math.min(entries.size(), MAX_ITEMS); i++) {

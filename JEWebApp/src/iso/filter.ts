@@ -1,6 +1,7 @@
 /* SPDX-License-Identifier: GPL-3.0-only
  * Copyright (C) 2026 Sun and Charge Germany GmbH */
 import type { NavItem } from '../api/navigation'
+import { compareNames } from '../nav/order'
 
 /** Value of a tag select meaning "all". */
 export const ALL = ''
@@ -69,7 +70,7 @@ export function tagOptions(configured: readonly (readonly string[] | null | unde
   for (const list of configured) for (const tag of splitTags(list ?? [])) add(tag)
   const extra: string[] = []
   for (const value of values) for (const tag of splitTags(value)) if (!seen.has(tag.toLowerCase())) extra.push(tag)
-  const sorted = [...new Set(extra)].sort((a, b) => a.localeCompare(b, locale))
+  const sorted = [...new Set(extra)].sort((a, b) => compareNames(a, b, locale))
   for (const tag of sorted) add(tag)
   return result
 }

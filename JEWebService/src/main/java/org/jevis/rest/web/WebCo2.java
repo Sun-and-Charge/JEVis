@@ -19,6 +19,7 @@
 package org.jevis.rest.web;
 
 import com.fasterxml.jackson.databind.node.TextNode;
+import org.jevis.commons.utils.NaturalOrder;
 import org.jevis.commons.co2.EmissionFactors;
 import org.jevis.commons.dataprocessing.ValueMarks;
 import org.jevis.commons.iso.Medium;
@@ -349,6 +350,15 @@ final class WebCo2 {
                 rows.add(new Row(clean, dataOf(clean)));
             }
             fill(rows);
+            /* by the folders above the row, then its name (as in the tree) */
+            Map<Long, List<String>> paths = new HashMap<>();
+            for (Row r : rows) {
+                long id = (r.data != null ? r.data : r.clean).getId();
+                paths.put(r.clean.getId(), WebDataSettings.pathNames(ctx, id));
+            }
+            rows.sort(Comparator.comparing((Row r) -> paths.get(r.clean.getId()), NaturalOrder::comparePaths)
+                    .thenComparing(r -> r.name, NaturalOrder.NAMES)
+                    .thenComparingLong(r -> r.clean.getId()));
             return rows;
         }
 

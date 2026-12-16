@@ -26,6 +26,7 @@ import jakarta.ws.rs.core.Context;
 import jakarta.ws.rs.core.HttpHeaders;
 import jakarta.ws.rs.core.MediaType;
 import jakarta.ws.rs.core.Response;
+import org.jevis.commons.utils.NaturalOrder;
 import org.jevis.commons.trc.AccountingConfigurationWriter;
 import org.jevis.commons.trc.AccountingTemplateHandler;
 import org.jevis.commons.trc.RCTemplate;
@@ -40,7 +41,6 @@ import org.joda.time.DateTime;
 import org.joda.time.DateTimeZone;
 import org.joda.time.LocalDate;
 
-import java.text.Collator;
 import java.util.*;
 
 /**
@@ -385,12 +385,8 @@ public class ResourceWebEditConfigurations {
     }
 
     private static Comparator<Map<String, Object>> byPathAndName() {
-        Collator collator = Collator.getInstance(Locale.GERMAN);
-        collator.setStrength(Collator.SECONDARY);
-        Comparator<String> text = Comparator.nullsFirst(collator::compare);
-        return Comparator.comparing((Map<String, Object> m) -> (String) m.get("path"), text)
-                .thenComparing(m -> (String) m.get("name"), text)
-                .thenComparingLong(m -> (Long) m.get("id"));
+        return NaturalOrder.<Map<String, Object>>byPathAndName(m -> ResourceWebRegisters.levels(m.get("path")),
+                m -> (String) m.get("name")).thenComparingLong(m -> (Long) m.get("id"));
     }
 
     /**

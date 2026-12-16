@@ -24,6 +24,7 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.databind.SerializationFeature;
 import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
+import org.jevis.commons.utils.NaturalOrder;
 import org.jevis.api.JEVisConstants;
 import org.jevis.commons.constants.GUIConstants;
 import org.jevis.commons.dataprocessing.ValueMarks;
@@ -666,7 +667,7 @@ final class WebObjects {
 
     private static void sort(Ctx ctx, List<JsonObject> objects) {
         objects.sort(Comparator.comparing((JsonObject o) -> !ctx.isDirectory(o.getJevisClass()))
-                .thenComparing(o -> String.valueOf(localName(o, ctx.lang)).toLowerCase(Locale.ROOT))
+                .thenComparing(o -> localName(o, ctx.lang), NaturalOrder.NAMES)
                 .thenComparing(JsonObject::getId));
     }
 
@@ -733,7 +734,7 @@ final class WebObjects {
             if (!query.isEmpty() && !matches(object, query)) continue;
             hits.add(object);
         }
-        hits.sort(Comparator.comparing((JsonObject o) -> String.valueOf(localName(o, ctx.lang)).toLowerCase(Locale.ROOT)).thenComparing(JsonObject::getId));
+        hits.sort(Comparator.comparing((JsonObject o) -> localName(o, ctx.lang), NaturalOrder.NAMES).thenComparing(JsonObject::getId));
         List<Map<String, Object>> result = new ArrayList<>();
         for (JsonObject object : hits) {
             if (result.size() >= max) break;
@@ -2230,7 +2231,7 @@ final class WebObjects {
             json.put("default", cls.equals(preset));
             result.add(json);
         }
-        result.sort(Comparator.comparing(c -> String.valueOf(c.get("label")).toLowerCase(Locale.ROOT)));
+        result.sort(Comparator.comparing(c -> (String) c.get("label"), NaturalOrder.NAMES));
         return result;
     }
 

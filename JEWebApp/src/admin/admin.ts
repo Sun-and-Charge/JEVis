@@ -3,6 +3,7 @@
 import { HttpError } from '../api/http'
 import type { AdminRef, AdminScope, AdminSite, AdminUser, EffectiveRights, Membership, PlanAction, Preset, Right, SiteSharing, Version } from '../api/admin'
 import { matchesTerms, searchTerms } from '../modules/search'
+import { compareNames } from '../nav/order'
 import { passwordProblem } from '../passwordRules'
 
 /*
@@ -192,7 +193,7 @@ export function filterUsers(users: readonly AdminUser[], text: string, locale: s
 }
 
 export function sortByName<T>(list: readonly T[], name: (x: T) => string, locale: string): T[] {
-  return [...list].sort((a, b) => name(a).localeCompare(name(b), locale, { sensitivity: 'base' }))
+  return [...list].sort((a, b) => compareNames(name(a), name(b), locale))
 }
 
 /* ---------- scope ---------- */

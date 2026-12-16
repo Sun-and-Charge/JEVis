@@ -28,6 +28,7 @@ import jakarta.ws.rs.core.MediaType;
 import jakarta.ws.rs.core.Response;
 import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
+import org.jevis.commons.utils.NaturalOrder;
 import org.jevis.api.JEVisConstants;
 import org.jevis.commons.ws.json.JsonI18n;
 import org.jevis.commons.ws.json.JsonObject;
@@ -139,7 +140,7 @@ public class ResourceWebNavigation {
         for (JsonObject object : readable) {
             if (!ResourceWebIso.isDeleted(object)) sorted.add(object);
         }
-        sorted.sort(Comparator.comparing(o -> o.getName() == null ? "" : o.getName().toLowerCase(Locale.ROOT)));
+        sorted.sort(Comparator.comparing(JsonObject::getName, NaturalOrder.NAMES));
         for (JsonObject object : sorted) {
             if (isSite(object)) {
                 Map<String, Object> site = entry(object);

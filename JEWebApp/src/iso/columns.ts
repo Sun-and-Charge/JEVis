@@ -1,5 +1,6 @@
 /* SPDX-License-Identifier: GPL-3.0-only
  * Copyright (C) 2026 Sun and Charge Germany GmbH */
+import { compareNames } from '../nav/order'
 
 /** What a column needs to render its cells. */
 export interface ColumnContext {
@@ -98,7 +99,7 @@ export function compareValues(a: SortValue, b: SortValue, direction: SortDirecti
   let result: number
   if (typeof a === 'number' && typeof b === 'number') result = a - b
   else if (typeof a === 'boolean' && typeof b === 'boolean') result = Number(a) - Number(b)
-  else result = String(a).localeCompare(String(b), locale, { numeric: true, sensitivity: 'base' })
+  else result = compareNames(String(a), String(b), locale)
   return direction === 'asc' ? result : -result
 }
 

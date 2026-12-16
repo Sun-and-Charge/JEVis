@@ -23,7 +23,8 @@ export interface ReportSummary {
   /** names below the building/organisation down to the parent of the report; null if empty */
   path: string | null
   /** next readable building above the report */
-  site: { id: number; name: string; names?: Record<string, string> } | null
+  /* path: the readable objects above the building (for the order) */
+  site: { id: number; name: string; names?: Record<string, string>; path?: string[] | null } | null
   enabled: boolean
   /** latest "Schedule" sample as stored (DAILY, MONTHLY, …), null if none */
   schedule: string | null

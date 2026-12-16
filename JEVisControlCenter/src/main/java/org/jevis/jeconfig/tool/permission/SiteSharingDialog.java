@@ -35,6 +35,7 @@ import javafx.stage.Stage;
 import javafx.util.StringConverter;
 import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
+import org.jevis.commons.utils.NaturalOrder;
 import org.jevis.api.JEVisClass;
 import org.jevis.api.JEVisDataSource;
 import org.jevis.api.JEVisObject;
@@ -266,6 +267,7 @@ public class SiteSharingDialog {
             for (Map.Entry<Long, SiteSharing.Preset> entry : keep.entrySet()) {
                 if (listed.add(entry.getKey())) rows.add(new UserRow(entry.getKey(), userLabel(entry.getKey()), entry.getValue()));
             }
+            rows.sort(Comparator.comparing((UserRow r) -> r.name, NaturalOrder.NAMES).thenComparingLong(r -> r.userId));
             users.setAll(rows);
             updateGroupsInfo();
             busy.set(false);

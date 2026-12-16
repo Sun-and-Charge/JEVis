@@ -19,6 +19,7 @@
 package org.jevis.rest.web;
 
 import com.fasterxml.jackson.databind.JsonNode;
+import org.jevis.commons.utils.NaturalOrder;
 import org.jevis.api.JEVisConstants;
 import org.jevis.commons.classes.JC;
 import org.jevis.commons.object.MeterRegisters;
@@ -219,7 +220,7 @@ final class WebMeterRegisters {
 
     static final Comparator<Register> ORDER = Comparator.comparing((Register r) -> !r.main)
             .thenComparing(r -> r.kind.ordinal())
-            .thenComparing(r -> r.name != null ? r.name.toLowerCase(Locale.ROOT) : "")
+            .thenComparing(r -> r.name, NaturalOrder.NAMES)
             .thenComparing(r -> r.id() != null ? r.id() : Long.MIN_VALUE);
 
     /**

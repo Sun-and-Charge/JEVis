@@ -212,10 +212,11 @@ public class ResourceWebCo2Test {
     public void sites() throws Exception {
         JsonNode sites = json(ResourceWebCo2.sites(ctx));
         assertEquals(2, sites.size());
-        assertEquals("Halle 1", sites.get(0).get("name").asText());
-        assertEquals("Musterwerk", sites.get(1).get("name").asText());
-        assertEquals(3, sites.get(1).get("factors").asInt());
-        assertEquals(0, sites.get(1).get("co2Rows").asInt());
+        /* in tree order: the site before the hall below it */
+        assertEquals("Musterwerk", sites.get(0).get("name").asText());
+        assertEquals("Halle 1", sites.get(1).get("name").asText());
+        assertEquals(3, sites.get(0).get("factors").asInt());
+        assertEquals(0, sites.get(0).get("co2Rows").asInt());
         env.unreadable.add(BUILDING);
         assertEquals(1, json(ResourceWebCo2.sites(ctx)).size());
     }
@@ -455,7 +456,7 @@ public class ResourceWebCo2Test {
         assertEquals(calc.getId(), gasRow.get("co2CalcId").asLong());
         assertEquals("the clean data of the CO₂ row", clean.getId(), gasRow.get("co2RowId").asLong());
         assertNull("CO₂ rows are not consumption rows", rowOf(site, clean.getId()));
-        assertEquals(1, json(ResourceWebCo2.sites(ctx)).get(1).get("co2Rows").asInt());
+        assertEquals(1, json(ResourceWebCo2.sites(ctx)).get(0).get("co2Rows").asInt());
 
         /* again: the gas row is up to date, the others are created; then nothing is left */
         reply = ResourceWebCo2.setup(ctx, ORG, "{}");

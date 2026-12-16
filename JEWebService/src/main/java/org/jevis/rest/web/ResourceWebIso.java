@@ -30,6 +30,7 @@ import jakarta.ws.rs.core.MediaType;
 import jakarta.ws.rs.core.Response;
 import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
+import org.jevis.commons.utils.NaturalOrder;
 import org.jevis.api.*;
 import org.jevis.commons.iso.*;
 import org.jevis.commons.ws.json.JsonFactory;
@@ -301,7 +302,8 @@ public class ResourceWebIso {
         for (JsonObject plan : lookup.readableOfClass(planClass)) {
             if (!isDeleted(plan)) plans.add(plan);
         }
-        plans.sort(Comparator.comparing((JsonObject o) -> o.getName() == null ? "" : o.getName().toLowerCase(Locale.ROOT))
+        plans.sort(Comparator.comparing((JsonObject o) -> ResourceWebNotes.readableAbove(o.getId(), lookup), NaturalOrder::comparePaths)
+                .thenComparing(JsonObject::getName, NaturalOrder.NAMES)
                 .thenComparingLong(JsonObject::getId));
         return plans;
     }

@@ -222,9 +222,9 @@ public class ResourceWebReportsTest {
         List<Map<String, Object>> reports = reports(store());
         List<Object> ids = new ArrayList<>();
         for (Map<String, Object> r : reports) ids.add(r.get("id"));
-        /* "Anderes Werk" before "Musterwerk"; in Musterwerk without path first, then "Berichte" by name
-           (case-insensitive); reports without site last */
-        assertEquals(Arrays.asList(107L, 105L, 101L, 100L, 104L, 108L), ids);
+        /* "Anderes Werk" before "Musterwerk"; in Musterwerk as in the tree: folder "Berichte" (its reports by name,
+           case-insensitive) before "Tagesbericht"; reports without site last */
+        assertEquals(Arrays.asList(107L, 101L, 100L, 104L, 105L, 108L), ids);
         assertNull(byId(reports, HIDDEN.getId()));
         assertNull(byId(reports, BIN.getId()));
         assertNull(byId(reports, NO_REPORT.getId()));
