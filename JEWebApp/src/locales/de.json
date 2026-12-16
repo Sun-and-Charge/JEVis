@@ -3927,6 +3927,11 @@
     "targetMissing": "Ziel {id} fehlt",
     "readoutOf": "von {name}",
     "overdue": "überfällig",
+    "overdueReason": {
+      "NO_READOUT": "Noch nie ausgelesen",
+      "READOUT_LATE": "Letzte Auslesung zu alt (Grenze {hours} h)",
+      "ROW_LATE": "Eine Datenreihe bekommt keine neuen Werte (Grenze {hours} h)"
+    },
     "changeTarget": "Ziel ändern",
     "changeTargetOf": "Ziel von {name} ändern",
     "pickTarget": "Ziel für „{name}“ wählen",

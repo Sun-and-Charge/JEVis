@@ -19,6 +19,7 @@
 package org.jevis.rest.web;
 
 import com.fasterxml.jackson.databind.JsonNode;
+import org.jevis.commons.datasource.ReadoutCheck;
 import org.jevis.commons.driver.DataCollectorTypes;
 import org.jevis.commons.utils.JEVisDates;
 import org.jevis.commons.ws.json.JsonAttribute;
@@ -51,7 +52,7 @@ final class WebDataSources {
     static final String ATTRIBUTE_LATEST_REPORTED = "Latest reported";
     static final String ATTRIBUTE_LAST_READOUT = DataCollectorTypes.Channel.LAST_READOUT;
     /** the attributes holding the target of a channel or data point, in the order they are looked for */
-    static final List<String> TARGET_ATTRIBUTES = Collections.unmodifiableList(Arrays.asList("Target", "Target ID", "Target Id"));
+    static final List<String> TARGET_ATTRIBUTES = ReadoutCheck.TARGET_ATTRIBUTES;
     /** classes whose form lists the sources ({@code sources}) */
     static final List<String> ROW_CLASSES = Collections.unmodifiableList(Arrays.asList(WebObjects.CLASS_DATA, CLASS_STRING_DATA));
 
@@ -159,10 +160,23 @@ final class WebDataSources {
         }
     }
 
-    /** a channel is overdue if "Latest reported" is set and its last readout is missing or older than that many hours */
-    static boolean overdue(Long latestReportedHours, DateTime lastReadout, DateTime now) {
-        if (latestReportedHours == null || latestReportedHours <= 0) return false;
-        return lastReadout == null || lastReadout.isBefore(now.minusHours(latestReportedHours.intValue()));
+    /**
+     * The "Latest reported" of the JEStatus service (the limit of data sources without their own value), null if
+     * there is no service or no value
+     */
+    static Long serviceHours(WebObjects.Env env) throws Exception {
+        List<Long> ids = new ArrayList<>();
+        for (JsonObject object : env.objects()) {
+            if (ReadoutCheck.CLASS_SERVICE.equals(object.getJevisClass()) && !WebObjects.deleted(object)) ids.add(object.getId());
+        }
+        if (ids.isEmpty()) return null;
+        Collections.sort(ids);
+        Map<Long, String> values = env.latestValues(ids, ATTRIBUTE_LATEST_REPORTED);
+        for (Long id : ids) {
+            Long hours = ReadoutCheck.hours(values.get(id));
+            if (hours != null) return hours;
+        }
+        return null;
     }
 
     private static Long longValue(String raw) {
@@ -209,24 +223,37 @@ final class WebDataSources {
 
     /** the readable target objects below the source in tree order, with their nearest channel (itself if a channel) */
     static List<TargetObject> targetObjects(WebObjects.Ctx ctx, JsonObject source) {
-        List<TargetObject> result = new ArrayList<>();
-        collect(ctx, source.getId(), null, new ArrayList<>(), result, new HashSet<>());
-        return result;
-    }
+        ReadoutCheck.Tree<JsonObject> tree = new ReadoutCheck.Tree<JsonObject>() {
+            @Override
+            public long id(JsonObject object) {
+                return object.getId();
+            }
 
-    private static void collect(WebObjects.Ctx ctx, long parent, JsonObject channel, List<String> path,
-                                List<TargetObject> result, Set<Long> seen) {
-        for (JsonObject child : sortedChildren(ctx, parent)) {
-            if (!seen.add(child.getId())) continue;
-            /* a data source below a data source is listed on its own */
-            if (isDataSource(ctx, child.getJevisClass())) continue;
-            JsonObject nearest = isChannel(ctx, child.getJevisClass()) ? child : channel;
-            String attribute = targetAttribute(ctx, child.getJevisClass());
-            if (attribute != null) result.add(new TargetObject(child, attribute, nearest, new ArrayList<>(path)));
-            List<String> below = new ArrayList<>(path);
-            below.add(WebObjects.localName(child, ctx.lang));
-            collect(ctx, child.getId(), nearest, below, result, seen);
+            @Override
+            public List<JsonObject> children(JsonObject object) {
+                return sortedChildren(ctx, object.getId());
+            }
+
+            @Override
+            public boolean isDataSource(JsonObject object) {
+                return WebDataSources.isDataSource(ctx, object.getJevisClass());
+            }
+
+            @Override
+            public boolean isChannel(JsonObject object) {
+                return WebDataSources.isChannel(ctx, object.getJevisClass());
+            }
+
+            @Override
+            public String targetAttribute(JsonObject object) {
+                return WebDataSources.targetAttribute(ctx, object.getJevisClass());
+            }
+        };
+        List<TargetObject> result = new ArrayList<>();
+        for (ReadoutCheck.Found<JsonObject> f : ReadoutCheck.targetObjects(tree, source, o -> WebObjects.localName(o, ctx.lang))) {
+            result.add(new TargetObject(f.object, f.attribute, f.channel, f.path));
         }
+        return result;
     }
 
     /**
@@ -300,6 +327,24 @@ final class WebDataSources {
         }
         Map<String, Map<Long, String>> targetValues = latest(env, targetIds, TARGET_ATTRIBUTES);
         Map<Long, String> readouts = channelIds.isEmpty() ? new HashMap<>() : env.latestValues(channelIds, ATTRIBUTE_LAST_READOUT);
+        Long serviceHours = serviceHours(env);
+
+        /* the rows the targets point to: newest value per attribute and period (one query each) */
+        Map<String, Set<Long>> rowsByAttribute = new HashMap<>();
+        Set<Long> rowIds = new LinkedHashSet<>();
+        for (SourceInfo info : infos) {
+            for (TargetObject t : info.targets) {
+                List<ReadoutCheck.Target> parsed = ReadoutCheck.targets(targetValues.get(t.attribute).get(t.object.getId()));
+                if (parsed == null) continue;
+                for (ReadoutCheck.Target target : parsed) {
+                    rowsByAttribute.computeIfAbsent(target.attributeOrValue(), k -> new LinkedHashSet<>()).add(target.id);
+                    rowIds.add(target.id);
+                }
+            }
+        }
+        Map<String, Map<Long, long[]>> newest = new HashMap<>();
+        for (Map.Entry<String, Set<Long>> e : rowsByAttribute.entrySet()) newest.put(e.getKey(), env.timeRanges(e.getValue(), e.getKey()));
+        Map<Long, String> periods = rowIds.isEmpty() ? new HashMap<>() : env.latestValues(rowIds, ReadoutCheck.ATTRIBUTE_PERIOD);
 
         for (SourceInfo info : infos) {
             JsonObject source = info.source;
@@ -323,19 +368,33 @@ final class WebDataSources {
             json.put("lastRunState", state.state);
             json.put("lastRunMessage", state.message);
             json.put("nextRun", iso(state.next, ctx));
-            Long hours = longValue(sourceValues.get(ATTRIBUTE_LATEST_REPORTED).get(id));
-            json.put("latestReportedHours", hours);
+            Long sourceHours = longValue(sourceValues.get(ATTRIBUTE_LATEST_REPORTED).get(id));
+            json.put("latestReportedHours", sourceHours);
+            /* ReadoutCheck: the source value, else the JEStatus service value, else 24 h; disabled sources are not checked */
+            Long limit = ReadoutCheck.limitHours(sourceHours, serviceHours);
+            json.put("limitHours", limit);
+            Long hours = Boolean.TRUE.equals(json.get("enabled")) ? limit : null;
 
             int overdue = 0, withoutTarget = 0;
             List<Map<String, Object>> targets = new ArrayList<>();
             for (TargetObject t : info.targets) {
                 String readoutText = t.channel != null ? readouts.get(t.channel.getId()) : null;
                 DateTime readout = lenientTime(readoutText);
-                boolean late = overdue(hours, readout, now);
-                if (late) overdue++;
                 String targetValue = targetValues.get(t.attribute).get(t.object.getId());
                 List<WebObjects.Target> parsed = WebObjects.parseTargets(targetValue);
                 if (parsed == null || parsed.isEmpty()) withoutTarget++;
+                List<ReadoutCheck.Row> rows = new ArrayList<>();
+                if (parsed != null) {
+                    for (WebObjects.Target target : parsed) {
+                        String attribute = target.attribute != null ? target.attribute : ReadoutCheck.ATTRIBUTE_VALUE;
+                        long[] range = newest.getOrDefault(attribute, Collections.emptyMap()).get(target.id);
+                        rows.add(new ReadoutCheck.Row(target.id, attribute, range != null ? new DateTime(range[1], ctx.zone) : null,
+                                ReadoutCheck.period(periods.get(target.id))));
+                    }
+                }
+                ReadoutCheck.Reason reason = ReadoutCheck.overdue(hours, t.channel != null, readout, rows, now);
+                boolean late = reason != null;
+                if (late) overdue++;
                 if (!details) continue;
                 Map<String, Object> tj = new LinkedHashMap<>();
                 tj.put("id", t.object.getId());
@@ -346,6 +405,7 @@ final class WebDataSources {
                 tj.put("path", t.path);
                 tj.put("lastReadout", readout != null ? iso(readout, ctx) : readoutText);
                 tj.put("overdue", late);
+                tj.put("overdueReason", reason != null ? reason.name() : null);
                 tj.put("targetAttribute", t.attribute);
                 tj.put("targetValue", targetValue);
                 tj.put("targets", targetList(ctx, parsed));

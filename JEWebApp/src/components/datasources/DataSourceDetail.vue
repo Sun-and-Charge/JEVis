@@ -4,7 +4,7 @@ import { computed, onMounted, ref, shallowRef } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { loadDataSource, triggerDataSource, type DataSourceDetail, type NewTargetObjectResult, type TargetObject } from '../../api/datasources'
 import { loadObject, writeAttribute } from '../../api/objects'
-import { channelParents, cycleText, dataSourceErrorText, objectPath, sourceDetailOf, stateBadge, targetField, targetText, targetValue } from '../../admin/datasources'
+import { channelParents, cycleText, dataSourceErrorText, objectPath, overdueReasonText, sourceDetailOf, stateBadge, targetField, targetText, targetValue } from '../../admin/datasources'
 import { tsText } from '../../admin/objects'
 import { pathText } from '../../admin/cleanData'
 import { useBusy, writeErrorKind } from '../../edit/edit'
@@ -179,7 +179,7 @@ const firstTarget = (x: TargetObject) => x.targets?.find((r) => !r.missing)?.id 
                 <span v-if="x.channel && x.channel.id !== x.id" class="muted adm-reason-line">{{ t('datasources.readoutOf', { name: x.channel.name }) }}</span>
               </td>
               <td>
-                <span v-if="x.overdue" class="mod-badge is-overdue ds-overdue-badge">{{ t('datasources.overdue') }}</span>
+                <span v-if="x.overdue" class="mod-badge is-overdue ds-overdue-badge" :title="overdueReasonText(x.overdueReason, detail.limitHours, t) ?? undefined">{{ t('datasources.overdue') }}</span>
                 <span v-else class="muted">{{ t('admin.no') }}</span>
               </td>
               <td>

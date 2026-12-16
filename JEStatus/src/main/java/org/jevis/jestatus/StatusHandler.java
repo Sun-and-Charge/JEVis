@@ -150,7 +150,7 @@ public class StatusHandler {
         }
 
         try {
-            dataServerTable = new DataServerTable(_ds, entryPoint, getLatestReported());
+            dataServerTable = new DataServerTable(_ds, entryPoint, latestReported);
             sb.append(dataServerTable.getTableString());
         } catch (Exception e) {
             logger.error("Could not generate data server table", e);
