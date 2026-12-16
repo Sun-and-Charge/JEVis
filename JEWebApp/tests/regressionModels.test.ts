@@ -263,6 +263,14 @@ describe('model rows: panel', () => {
     expect(wrapper.text()).toContain('Modell: Gas-Modell')
     expect(wrapper.find('.model-changed').exists()).toBe(true)
     expect(wrapper.find('.vchart').exists()).toBe(true)
+    /* axis numbers and tooltip in German format like the table, not ECharts' 6,000 */
+    const option = wrapper.findComponent({ name: 'VChart' }).props('option') as {
+      yAxis: { axisLabel: { formatter: (v: number) => string } }[]
+      tooltip: { valueFormatter: (v: unknown) => string }
+    }
+    expect(option.yAxis[0].axisLabel.formatter(6000)).toBe('6.000')
+    expect(option.yAxis[1].axisLabel.formatter(-14000)).toBe('-14.000')
+    expect(option.tooltip.valueFormatter(5513.25)).toMatch(/^5\.513,3/)
 
     await click(buttonByText(wrapper.element, 'Monatstabelle'))
     const rows = wrapper.findAll('.model-table tbody tr')

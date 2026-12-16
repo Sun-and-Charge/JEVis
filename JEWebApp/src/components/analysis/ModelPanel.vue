@@ -61,12 +61,13 @@ const moves = computed(() => {
 const option = computed(() => ({
   animation: false,
   grid: { left: 56, right: 56, top: 28, bottom: 28 },
-  tooltip: { trigger: 'axis' },
+  /* numbers in the format of the language, as in the table (ECharts itself writes 6,000) */
+  tooltip: { trigger: 'axis', valueFormatter: (v: unknown) => (typeof v === 'number' ? `${num(v)} ${unit.value}`.trim() : String(v ?? '')) },
   legend: { top: 0 },
   xAxis: { type: 'time' },
   yAxis: [
-    { type: 'value', name: unit.value, splitLine: { lineStyle: { color: '#e6e8ec' } } },
-    { type: 'value', name: 'CUSUM', splitLine: { show: false } },
+    { type: 'value', name: unit.value, splitLine: { lineStyle: { color: '#e6e8ec' } }, axisLabel: { formatter: (v: number) => num(v, 0) } },
+    { type: 'value', name: 'CUSUM', splitLine: { show: false }, axisLabel: { formatter: (v: number) => num(v, 0) } },
   ],
   series: [
     { name: t('analysis.model.deviation'), type: 'bar', data: points.value.map((p) => [p.ts, p.delta]), itemStyle: { color: '#8a94a6' } },
