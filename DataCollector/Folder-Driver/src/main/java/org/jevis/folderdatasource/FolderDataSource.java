@@ -116,7 +116,7 @@ public class FolderDataSource implements DataSource {
                         parser.parse(input, timezone);
                         List<Result> results = parser.getResult();
                         if (!results.isEmpty()) JEVisImporterAdapter.importResults(results, importer, channel);
-                        if (!parser.getReport().errors().isEmpty()) successful = false;
+                        if (DriverObjects.hasErrors(parser)) successful = false;
                     } catch (Exception e) {
                         successful = false;
                         logger.error("{} parser {} of channel {} failed", log, parserObject.getID(), channel.getID(), e);

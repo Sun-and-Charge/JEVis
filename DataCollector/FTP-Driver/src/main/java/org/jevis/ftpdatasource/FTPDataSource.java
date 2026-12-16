@@ -102,7 +102,7 @@ public class FTPDataSource implements DataSource {
                             JEVisImporterAdapter.importResults(result, importer, channel);
                         }
                         /* every parser must have parsed the files without errors before they are deleted */
-                        if (!this.parser.getReport().errors().isEmpty()) {
+                        if (DriverObjects.hasErrors(this.parser)) {
                             successful = false;
                         }
                     } catch (Exception ex) {
@@ -333,12 +333,12 @@ public class FTPDataSource implements DataSource {
     private void initializeChannelObjects(JEVisObject ftpObject) {
         try {
             JEVisClass channelDirClass = ftpObject.getDataSource().getJEVisClass(DataCollectorTypes.ChannelDirectory.FTPChannelDirectory.NAME);
-            JEVisObject channelDir = ftpObject.getChildren(channelDirClass, false).get(0);
             JEVisClass channelClass = ftpObject.getDataSource().getJEVisClass(DataCollectorTypes.Channel.FTPChannel.NAME);
 
             List<Long> counterCheckForErrorInAPI = new ArrayList<>();
-            List<JEVisObject> channels = channelDir.getChildren(channelClass, false);
-            logger.info("Found " + channels.size() + " channel objects in " + channelDir.getName() + ":" + channelDir.getID());
+            /* all channel directories, not only the first */
+            List<JEVisObject> channels = DriverObjects.channelsInDirectories(ftpObject, channelDirClass, channelClass);
+            logger.info("Found " + channels.size() + " channel objects in " + ftpObject.getName() + ":" + ftpObject.getID());
 
             channels.forEach(channelObject -> {
                 if (!counterCheckForErrorInAPI.contains(channelObject.getID())) {
@@ -352,7 +352,7 @@ public class FTPDataSource implements DataSource {
                 }
             });
 
-            logger.info(channelDir.getName() + ":" + channelDir.getID() + " has " + this.channels.size() + " channels.");
+            logger.info(ftpObject.getName() + ":" + ftpObject.getID() + " has " + this.channels.size() + " channels.");
         } catch (Exception ex) {
             logger.error(ex);
         }

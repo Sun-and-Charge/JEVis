@@ -51,6 +51,9 @@ public class MSCONSJEVisParser implements Parser {
 
     JEVisObject parserObject;
 
+    /** empty: the callers (FTP, sFTP, folder) delete the files only when the report has no errors */
+    private final ParserReport report = new ParserReport();
+
     @Override
     public void initialize(JEVisObject parserObject) {
 
@@ -152,7 +155,7 @@ public class MSCONSJEVisParser implements Parser {
 
     @Override
     public ParserReport getReport() {
-        return null;
+        return report;
     }
 
     public List<JEVisObject> getChannels(JEVisObject jeVisObject) {

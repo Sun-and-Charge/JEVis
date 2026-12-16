@@ -64,11 +64,19 @@ public class JEVisImporterAdapter {
                 JEVisType statusLogType = channel.getJEVisClass().getType(STATUS_LOG);
                 JEVisAttribute statusLog = channel.getAttribute(statusLogType);
                 statusLog.addSamples(statusResults);
-                statusDate = statusResults.get(statusResults.size() - 1).getTimestamp();
+                for (JEVisSample status : statusResults) {
+                    if (statusDate == null || status.getTimestamp().isAfter(statusDate)) statusDate = status.getTimestamp();
+                }
 
             } catch (JEVisException e) {
                 logger.error("Could not add Status Log Samples", e);
             }
+        }
+        if (!results.isEmpty() && date == null) {
+            /* the values were not imported: keep "Last Readout", so the next run reads them again (it used to move
+               on to the time of the status values and the values of that window were lost) */
+            logger.error("Result import failed or was incomplete; Last Readout remains unchanged");
+            return;
         }
         if (statusDate == null) {
             setLastReadout(channel, date);

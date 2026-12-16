@@ -231,12 +231,12 @@ public class JEVisSOAPDataSource implements DataSource {
     private void initializeChannelObjects(JEVisObject soapObject) {
         try {
             JEVisClass channelDirClass = soapObject.getDataSource().getJEVisClass(DataCollectorTypes.ChannelDirectory.SOAPChannelDirectory.NAME);
-            JEVisObject channelDir = soapObject.getChildren(channelDirClass, false).get(0);
             JEVisClass channelClass = soapObject.getDataSource().getJEVisClass(DataCollectorTypes.Channel.SOAPChannel.NAME);
 
             List<Long> counterCheckForErrorInAPI = new ArrayList<>();
-            List<JEVisObject> channels = channelDir.getChildren(channelClass, false);
-            logger.info("Found " + channels.size() + " channel objects in " + channelDir.getName() + ":" + channelDir.getID());
+            /* all channel directories, not only the first */
+            List<JEVisObject> channels = DriverObjects.channelsInDirectories(soapObject, channelDirClass, channelClass);
+            logger.info("Found " + channels.size() + " channel objects in " + soapObject.getName() + ":" + soapObject.getID());
 
             channels.forEach(channelObject -> {
                 if (!counterCheckForErrorInAPI.contains(channelObject.getID())) {
@@ -252,7 +252,7 @@ public class JEVisSOAPDataSource implements DataSource {
                 }
             });
 
-            logger.info(channelDir.getName() + ":" + channelDir.getID() + " has " + _channels.size() + " channels.");
+            logger.info(soapObject.getName() + ":" + soapObject.getID() + " has " + _channels.size() + " channels.");
         } catch (JEVisException ex) {
             logger.error("error while init channels for datasource: " + _dataSource.getID());
             logger.error(ex);
