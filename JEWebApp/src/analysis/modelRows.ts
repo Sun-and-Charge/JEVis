@@ -89,6 +89,22 @@ export function modelAggregation(aggregation: string | null | undefined): ModelA
   return aggregation === 'DAILY' || aggregation === 'WEEKLY' || aggregation === 'MONTHLY' ? aggregation : null
 }
 
+/**
+ * DAILY, WEEKLY or MONTHLY from the typical spacing (median) of the values, null otherwise; the default of the model
+ * aggregation when the analysis itself is not aggregated (monthly readings -> month)
+ */
+export function aggregationOfSamples(samples: readonly Sample[]): ModelAggregation | null {
+  const gaps: number[] = []
+  for (let i = 1; i < samples.length; i++) gaps.push(samples[i][0] - samples[i - 1][0])
+  if (gaps.length === 0) return null
+  gaps.sort((a, b) => a - b)
+  const hours = gaps[Math.floor(gaps.length / 2)] / 3_600_000
+  if (hours >= 23 && hours <= 25) return 'DAILY'
+  if (hours >= 167 && hours <= 169) return 'WEEKLY'
+  if (hours >= 28 * 24 - 1 && hours <= 31 * 24 + 1) return 'MONTHLY'
+  return null
+}
+
 /** yyyy-MM-dd of an instant in the time zone */
 export function isoDate(ms: number, timeZone: string): string {
   return new Intl.DateTimeFormat('en-CA', { timeZone, year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date(ms))

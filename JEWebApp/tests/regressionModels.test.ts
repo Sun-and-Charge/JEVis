@@ -4,10 +4,11 @@ import { flushPromises, mount, type VueWrapper } from '@vue/test-utils'
 import { createPinia, setActivePinia } from 'pinia'
 import { defineComponent, h } from 'vue'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import type { Sample } from '../src/api/analysis'
 import { HttpError } from '../src/api/http'
 import { modelOf, modelsForRows, type RegressionModelInfo } from '../src/api/regressionModels'
 import { buildChartViews, type ChartView } from '../src/analysis/model'
-import { deviation, exclusiveEndDate, formProblems, isoDate, modelAggregation, modelsInChart, monthlyTable, periodOf, type ModelForm } from '../src/analysis/modelRows'
+import { aggregationOfSamples, deviation, exclusiveEndDate, formProblems, isoDate, modelAggregation, modelsInChart, monthlyTable, periodOf, type ModelForm } from '../src/analysis/modelRows'
 import { i18n } from '../src/i18n'
 import { useAuthStore } from '../src/stores/auth'
 import ModelPanel from '../src/components/analysis/ModelPanel.vue'
@@ -304,5 +305,21 @@ describe('exclusiveEndDate', () => {
     expect(exclusiveEndDate(Date.parse('2026-11-30T23:59:59+01:00'), tz)).toBe('2026-12-01')
     expect(exclusiveEndDate(Date.parse('2026-12-01T00:00:00+01:00'), tz)).toBe('2026-12-01')
     expect(exclusiveEndDate(Date.parse('2026-03-29T12:00:00+02:00'), tz)).toBe('2026-03-30')
+  })
+})
+
+describe('default model aggregation from the values', () => {
+  const at = (iso: string[]): Sample[] => iso.map((d, i) => [Date.parse(d), i, null])
+
+  it('takes day, week or month from the typical spacing, DST and month lengths included', () => {
+    expect(aggregationOfSamples(at(['2026-03-28T00:00:00+01:00', '2026-03-29T00:00:00+01:00', '2026-03-30T00:00:00+02:00']))).toBe('DAILY')
+    expect(aggregationOfSamples(at(['2026-01-05T00:00:00+01:00', '2026-01-12T00:00:00+01:00', '2026-01-19T00:00:00+01:00']))).toBe('WEEKLY')
+    expect(aggregationOfSamples(at(['2026-01-01T00:00:00+01:00', '2026-02-01T00:00:00+01:00', '2026-03-01T00:00:00+01:00', '2026-04-01T00:00:00+02:00']))).toBe('MONTHLY')
+  })
+
+  it('gives nothing for 15-minute values or a single value', () => {
+    expect(aggregationOfSamples(at(['2026-01-01T00:00:00+01:00', '2026-01-01T00:15:00+01:00', '2026-01-01T00:30:00+01:00']))).toBeNull()
+    expect(aggregationOfSamples(at(['2026-01-01T00:00:00+01:00']))).toBeNull()
+    expect(aggregationOfSamples([])).toBeNull()
   })
 })

@@ -29,7 +29,6 @@ import javafx.geometry.Insets;
 import javafx.scene.chart.LineChart;
 import javafx.scene.chart.NumberAxis;
 import javafx.scene.control.*;
-import javafx.scene.layout.GridPane;
 import javafx.scene.layout.HBox;
 import javafx.scene.layout.VBox;
 import org.apache.logging.log4j.LogManager;
@@ -114,6 +113,26 @@ public final class RegressionModelDialogs {
     // ---------------------------------------------------------------- save
 
     /** "Als Modell speichern …": name, aggregation and model period, preview, create */
+    /** DAILY, WEEKLY or MONTHLY from the input period of the row, "" for other periods */
+    static String aggregationOfRow(ChartDataRow row) {
+        try {
+            /* the "Period" attribute of the row (clean data: its own), else the input sample rate of the value */
+            String fromPeriod = aggregationOfPeriod(row.getPeriod());
+            if (!fromPeriod.isEmpty()) return fromPeriod;
+            return aggregationOfPeriod(row.getAttribute() != null ? row.getAttribute().getInputSampleRate() : null);
+        } catch (Exception e) {
+            return "";
+        }
+    }
+
+    static String aggregationOfPeriod(org.joda.time.Period period) {
+        if (period == null) return "";
+        if (period.equals(org.joda.time.Period.days(1))) return "DAILY";
+        if (period.equals(org.joda.time.Period.weeks(1))) return "WEEKLY";
+        if (period.equals(org.joda.time.Period.months(1))) return "MONTHLY";
+        return "";
+    }
+
     public static void save(JEVisDataSource ds, ChartDataRow target, List<ChartDataRow> drivers, Runnable created) {
         JEVisDataSourceWS ws = ws(ds);
         if (ws == null || target.getObject() == null || drivers.stream().anyMatch(d -> d.getObject() == null)) {
@@ -144,6 +163,8 @@ public final class RegressionModelDialogs {
             }
         });
         String agg = target.getAggregationPeriod() != null ? target.getAggregationPeriod().name() : "";
+        /* without an aggregation in the analysis: the period of the row (monthly readings -> month) */
+        if (!AGGREGATIONS.contains(agg)) agg = aggregationOfRow(target);
         if (AGGREGATIONS.contains(agg)) aggregation.getSelectionModel().select(agg);
         ToggleGroup mode = new ToggleGroup();
         RadioButton fixed = new RadioButton(text("plugin.graph.model.fixed", "Feste Daten", "Fixed dates"));
@@ -170,7 +191,9 @@ public final class RegressionModelDialogs {
                 return s;
             }
         });
-        HBox fixedRow = new HBox(8, new Label(text("plugin.graph.model.from", "Von", "From")), from, new Label(text("plugin.graph.model.to", "Bis (ausschließlich)", "To (exclusive)")), to);
+        /* labels above the fields (docs/DESIGN-CC.md "Forms"): beside them they were cut off in the M dialog */
+        HBox fixedRow = new HBox(12, new VBox(4, new Label(text("plugin.graph.model.from", "Von", "From")), from),
+                new VBox(4, new Label(text("plugin.graph.model.to", "Bis (ausschließlich)", "To (exclusive)")), to));
         HBox relativeRow = new HBox(8, count, unit);
         fixedRow.disableProperty().bind(relative.selectedProperty());
         relativeRow.disableProperty().bind(fixed.selectedProperty());
@@ -182,18 +205,24 @@ public final class RegressionModelDialogs {
         error.setStyle("-fx-text-fill: -suc-error;");
         Button preview = new Button(text("plugin.graph.model.preview", "Vorschau", "Preview"));
 
-        GridPane grid = new GridPane();
-        grid.setHgap(8);
-        grid.setVgap(8);
-        grid.addRow(0, new Label(text("plugin.graph.model.name", "Name des Modells", "Model name")), name);
-        grid.addRow(1, new Label(text("plugin.graph.model.aggregation", "Aggregation", "Aggregation")), aggregation);
-        grid.addRow(2, new Label(text("plugin.graph.model.period", "Modellzeitraum", "Model period")), new VBox(6, fixed, fixedRow, relative, relativeRow));
+        VBox grid = new VBox(12,
+                new VBox(4, new Label(text("plugin.graph.model.name", "Name des Modells", "Model name")), name),
+                new VBox(4, new Label(text("plugin.graph.model.aggregation", "Aggregation", "Aggregation")), aggregation),
+                new VBox(4, new Label(text("plugin.graph.model.period", "Modellzeitraum", "Model period")), new VBox(6, fixed, fixedRow, relative, relativeRow)));
         VBox body = new VBox(10, grid, preview, result, error);
         body.setPadding(new Insets(4, 0, 4, 0));
         dialog.setBody(body);
         Button create = dialog.addPrimary(text("plugin.graph.model.create", "Modell anlegen", "Create model"));
         dialog.addCancel();
-        dialog.dirtyProperty().set(true);
+        /* only a changed dialog asks "Änderungen verwerfen?" */
+        javafx.beans.InvalidationListener changed = o -> dialog.dirtyProperty().set(true);
+        name.textProperty().addListener(changed);
+        aggregation.valueProperty().addListener(changed);
+        mode.selectedToggleProperty().addListener(changed);
+        from.valueProperty().addListener(changed);
+        to.valueProperty().addListener(changed);
+        count.valueProperty().addListener(changed);
+        unit.valueProperty().addListener(changed);
 
         java.util.function.Function<Boolean, ObjectNode> request = withName -> {
             List<String> problems = new ArrayList<>();
