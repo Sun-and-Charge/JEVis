@@ -34,8 +34,9 @@ import org.jevis.commons.i18n.I18n;
 import org.jevis.jeconfig.Icon;
 import org.jevis.jeconfig.JEConfig;
 import org.jevis.jeconfig.Plugin;
+import org.jevis.jeconfig.application.navigation.Sites;
 
-public class LegalCatasdrePlugin implements Plugin {
+public class LegalCatasdrePlugin implements Plugin, Sites.SiteAware {
 
     private final BorderPane rootPane = new BorderPane();
     private final StringProperty uuidProperty = new SimpleStringProperty("Nonconformity");
@@ -57,6 +58,11 @@ public class LegalCatasdrePlugin implements Plugin {
         rootPane.setCenter(legalCadastreController.getContent());
         toolbar = new LegalCatasdreToolbar(legalCadastreController);
         //initGUI();
+    }
+
+    @Override
+    public void siteChanged() {
+        if (isInit) legalCadastreController.showSite();
     }
 
     private void initGUI() {

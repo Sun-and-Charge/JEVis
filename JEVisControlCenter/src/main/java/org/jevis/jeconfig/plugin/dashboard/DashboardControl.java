@@ -21,6 +21,7 @@
 package org.jevis.jeconfig.plugin.dashboard;
 
 import org.jevis.jeconfig.application.navigation.PluginSidebar;
+import org.jevis.jeconfig.application.navigation.Sites;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.google.common.collect.Iterables;
 import javafx.animation.PauseTransition;
@@ -523,9 +524,20 @@ public class DashboardControl {
     }
 
     public ObservableList<JEVisObject> getAllDashboards() {
-        ObservableList<JEVisObject> observableList = FXCollections.observableList(this.dashboardObjects);
+        /* only the dashboards of the site chosen in the top bar; the open one stays in the list even outside it */
+        List<JEVisObject> visible = Sites.filter(this.dashboardObjects);
+        JEVisObject open = this.activeDashboard == null ? null : this.activeDashboard.getDashboardObject();
+        if (open != null && !visible.contains(open)) visible.add(open);
+        ObservableList<JEVisObject> observableList = FXCollections.observableList(visible);
         DashboardSorter.sortDashboards(this.jevisDataSource, observableList);
         return observableList;
+    }
+
+    /** the site in the top bar changed: refill the dashboard list, the open dashboard stays open */
+    public void showSite() {
+        if (this.activeDashboard != null && this.toolBar != null) {
+            this.toolBar.updateDashboardList(getAllDashboards(), this.activeDashboard);
+        }
     }
 
     public void resetView() {

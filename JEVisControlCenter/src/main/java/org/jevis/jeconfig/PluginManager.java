@@ -19,6 +19,9 @@
  */
 package org.jevis.jeconfig;
 
+import org.jevis.jeconfig.application.navigation.NavigationStore;
+import org.jevis.jeconfig.application.navigation.Sites;
+
 import javafx.animation.Animation;
 import javafx.animation.KeyFrame;
 import javafx.animation.Timeline;
@@ -76,6 +79,25 @@ public class PluginManager {
     private final Number _tabPosOld = 0;
     private final AnchorPane toolbar = new AnchorPane();
     private final SimpleObjectProperty<Plugin> selectedPluginProperty = new SimpleObjectProperty<>();
+    /* site picker (2026-12-15): modules opened before reload their lists for the new site, the open one at once */
+    private final java.util.Set<Plugin> visitedPlugins = java.util.Collections.newSetFromMap(new java.util.IdentityHashMap<>());
+    private final java.util.Set<Plugin> siteStalePlugins = java.util.Collections.newSetFromMap(new java.util.IdentityHashMap<>());
+
+    {
+        NavigationStore.siteProperty().addListener((observable, oldValue, newValue) -> Platform.runLater(() -> {
+            Plugin active = selectedPluginProperty.getValue();
+            for (Plugin plugin : visitedPlugins) {
+                if (plugin != active && plugin instanceof Sites.SiteAware) siteStalePlugins.add(plugin);
+            }
+            if (active instanceof Sites.SiteAware) {
+                try {
+                    ((Sites.SiteAware) active).siteChanged();
+                } catch (Exception e) {
+                    logger.error("Could not show the new site in {}", active.getClassName(), e);
+                }
+            }
+        }));
+    }
     private final TabPane tabPane = new TabPane();
     /* J25.5: grouped sidebar next to the tab pane, whose tab headers are hidden (docs/DESIGN-CC.md) */
     private final BorderPane view = new BorderPane();
@@ -380,6 +402,11 @@ public class PluginManager {
                     AnchorPane.setBottomAnchor(pluginToolbar, 0.0);
                     PluginManager.this.menu.setPlugin(newValue);
                     newValue.setHasFocus();
+                    /* the site was changed while another module was open: this one shows the new site now */
+                    visitedPlugins.add(newValue);
+                    if (siteStalePlugins.remove(newValue) && newValue instanceof Sites.SiteAware) {
+                        ((Sites.SiteAware) newValue).siteChanged();
+                    }
                     /**
                      * for now, we have to disable the function to keep the status over multiple plugins
                      *  because the TaskMonitor will make trouble with the tooltips.

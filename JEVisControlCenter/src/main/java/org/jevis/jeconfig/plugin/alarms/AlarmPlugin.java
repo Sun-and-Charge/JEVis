@@ -71,6 +71,7 @@ import org.jevis.commons.relationship.ObjectRelations;
 import org.jevis.jeconfig.GlobalToolBar;
 import org.jevis.jeconfig.Icon;
 import org.jevis.jeconfig.JEConfig;
+import org.jevis.jeconfig.application.navigation.Sites;
 import org.jevis.jeconfig.application.table.TableColumnStateStore;
 import org.jevis.jeconfig.Plugin;
 import org.jevis.jeconfig.application.Chart.TimeFrame;
@@ -99,7 +100,7 @@ import java.util.concurrent.atomic.AtomicBoolean;
 
 import static org.jevis.commons.dataprocessing.CleanDataObject.AttributeName.*;
 
-public class AlarmPlugin implements Plugin {
+public class AlarmPlugin implements Plugin, Sites.SiteAware {
     private static final Logger logger = LogManager.getLogger(AlarmPlugin.class);
     public static String PLUGIN_NAME = "Alarm Plugin";
     public static String ALARM_CONFIG_CLASS = "Alarm Configuration";
@@ -367,8 +368,9 @@ public class AlarmPlugin implements Plugin {
 
     private Node createPage(int pageIndex) {
         int numOfPages = 1;
+        /* at least one page: a page count of 0 is rejected, and the table kept the lines of the previous site */
         if (data.size() % ROWS_PER_PAGE == 0) {
-            numOfPages = data.size() / ROWS_PER_PAGE;
+            numOfPages = Math.max(1, data.size() / ROWS_PER_PAGE);
         } else if (data.size() > ROWS_PER_PAGE) {
             numOfPages = data.size() / ROWS_PER_PAGE + 1;
         }
@@ -439,6 +441,12 @@ public class AlarmPlugin implements Plugin {
         return rows;
     }
 
+    @Override
+    public void siteChanged() {
+        /* the alarm lines are read per configuration: reload them for the new site; nothing to do before the first load */
+        if (init) updateList();
+    }
+
     private void updateList() {
 
         Platform.runLater(this::initToolBar);
@@ -450,6 +458,8 @@ public class AlarmPlugin implements Plugin {
         }
 
         data.clear();
+        /* empty the table at once, so the lines of a previous site do not stay while (or if nothing is) loading */
+        Platform.runLater(() -> createPage(0));
 
         List<AlarmConfiguration> alarms = getAllAlarmConfigs();
         Load load = new Load(alarms);
@@ -520,6 +530,9 @@ public class AlarmPlugin implements Plugin {
             JEConfig.getStatusBar().startProgressJob("stoppingAlarms", runningUpdateTaskList.size(), I18n.getInstance().getString("plugin.alarms.message.stoppingthreads"));
 
             JEConfig.getStatusBar().stopTasks(AlarmPlugin.class.getName());
+            /* the reads of the previous load are discarded anyway (load != currentLoad); cancel them, so a site change
+             * does not queue another round of slow log reads in front of the other modules' tasks */
+            JEConfig.getStatusBar().stopTasks("AlarmConfigs");
             this.runningUpdateTaskList.clear();
             JEConfig.getStatusBar().finishProgressJob("stoppingAlarms", I18n.getInstance().getString("plugin.alarms.message.stoppedall"));
 
@@ -1093,7 +1106,8 @@ public class AlarmPlugin implements Plugin {
         List<AlarmConfiguration> list = new ArrayList<>();
         try {
             JEVisClass alarmConfigClass = ds.getJEVisClass(ALARM_CONFIG_CLASS);
-            List<JEVisObject> allObjects = ds.getObjects(alarmConfigClass, true);
+            /* only the alarm configurations of the site chosen in the top bar */
+            List<JEVisObject> allObjects = Sites.filter(ds.getObjects(alarmConfigClass, true));
             for (JEVisObject object : allObjects) {
                 AlarmConfiguration alarmConfiguration = new AlarmConfiguration(ds, object);
 

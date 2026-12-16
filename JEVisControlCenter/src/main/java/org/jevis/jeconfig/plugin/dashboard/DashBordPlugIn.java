@@ -43,6 +43,7 @@ import org.jevis.jeconfig.Constants;
 import org.jevis.jeconfig.Icon;
 import org.jevis.jeconfig.JEConfig;
 import org.jevis.jeconfig.Plugin;
+import org.jevis.jeconfig.application.navigation.Sites;
 import org.jevis.jeconfig.application.tools.ColorHelper;
 import org.jevis.jeconfig.plugin.dashboard.config2.Size;
 import org.jevis.jeconfig.tool.Layouts;
@@ -52,7 +53,7 @@ import java.util.concurrent.ScheduledExecutorService;
 import java.util.concurrent.TimeUnit;
 
 
-public class DashBordPlugIn implements Plugin {
+public class DashBordPlugIn implements Plugin, Sites.SiteAware {
 
     private static final Logger logger = LogManager.getLogger(DashBordPlugIn.class);
     private static final double scrollBarSize = 18;
@@ -334,6 +335,12 @@ public class DashBordPlugIn implements Plugin {
         notificationExecutor.shutdownNow();
     }
 
+
+    @Override
+    public void siteChanged() {
+        /* the overview follows the site itself */
+        if (this.isInitialized) this.dashboardControl.showSite();
+    }
 
     @Override
     public void setHasFocus() {

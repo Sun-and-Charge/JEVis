@@ -19,6 +19,7 @@
  */
 package org.jevis.jeconfig.plugin.action;
 
+import org.jevis.jeconfig.application.navigation.Sites;
 import javafx.beans.property.SimpleStringProperty;
 import javafx.beans.property.StringProperty;
 import javafx.scene.Node;
@@ -32,7 +33,7 @@ import org.jevis.jeconfig.JEConfig;
 import org.jevis.jeconfig.Plugin;
 import org.jevis.jeconfig.plugin.action.ui.ActionToolbar;
 
-public class ActionPlugin implements Plugin {
+public class ActionPlugin implements Plugin, Sites.SiteAware {
 
     private final BorderPane rootPane = new BorderPane();
     private final StringProperty uuidProperty = new SimpleStringProperty("Actions");
@@ -54,6 +55,11 @@ public class ActionPlugin implements Plugin {
         //initGUI();
 
 
+    }
+
+    @Override
+    public void siteChanged() {
+        if (isInit) actionController.showSite();
     }
 
     private void initGUI() {

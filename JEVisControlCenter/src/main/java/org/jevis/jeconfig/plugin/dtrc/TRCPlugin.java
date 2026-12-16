@@ -47,6 +47,7 @@ import org.jevis.commons.utils.AlphanumComparator;
 import org.jevis.commons.utils.CommonMethods;
 import org.jevis.jeconfig.*;
 import org.jevis.jeconfig.application.control.SaveUnderDialog;
+import org.jevis.jeconfig.application.navigation.Sites;
 import org.jevis.jeconfig.application.resource.ResourceLoader;
 import org.jevis.jeconfig.application.tools.JEVisHelp;
 import org.jevis.jeconfig.dialog.Response;
@@ -66,7 +67,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.prefs.Preferences;
 
-public class TRCPlugin implements Plugin {
+public class TRCPlugin implements Plugin, Sites.SiteAware {
     public static final String TEMPLATE_CLASS = "Result Calculation Template";
     public static final String TEMPLATE_DIRECTORY_CLASS = "Template Calculation Directory";
     private static final String PLUGIN_CLASS_NAME = "Template Result Calculation Plugin";
@@ -528,7 +529,8 @@ public class TRCPlugin implements Plugin {
         List<JEVisObject> list = new ArrayList<>();
         try {
             JEVisClass templateClass = getDataSource().getJEVisClass(TEMPLATE_CLASS);
-            list = getDataSource().getObjects(templateClass, true);
+            /* only the template calculations of the site chosen in the top bar */
+            list = Sites.filter(getDataSource().getObjects(templateClass, true));
             list.sort((o1, o2) -> alphanumComparator.compare(o1.getName(), o2.getName()));
         } catch (JEVisException e) {
             e.printStackTrace();
@@ -545,6 +547,22 @@ public class TRCPlugin implements Plugin {
     @Override
     public void fireCloseEvent() {
 
+    }
+
+    @Override
+    public void siteChanged() {
+        /* refill the calculation box with the cached calculations of the new site; keep the selection if it is in it */
+        if (!initialized) return;
+        JEVisObject selectedItem = trcs.getSelectionModel().getSelectedItem();
+        List<JEVisObject> allTemplateCalculations = getAllTemplateCalculations();
+        trcs.getItems().setAll(allTemplateCalculations);
+        if (allTemplateCalculations.isEmpty()) {
+            templateHandler.setRcTemplate(new RCTemplate());
+        } else if (allTemplateCalculations.contains(selectedItem)) {
+            trcs.getSelectionModel().select(selectedItem);
+        } else {
+            trcs.getSelectionModel().selectFirst();
+        }
     }
 
     @Override

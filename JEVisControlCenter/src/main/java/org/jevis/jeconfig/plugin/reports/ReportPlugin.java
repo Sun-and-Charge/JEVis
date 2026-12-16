@@ -58,6 +58,7 @@ import org.jevis.commons.report.JEVisFileWithSample;
 import org.jevis.commons.utils.AlphanumComparator;
 import org.jevis.commons.utils.FileNames;
 import org.jevis.jeconfig.*;
+import org.jevis.jeconfig.application.navigation.Sites;
 import org.jevis.jeconfig.application.resource.PDFModel;
 import org.jevis.jeconfig.application.tools.JEVisHelp;
 import org.joda.time.DateTime;
@@ -74,7 +75,7 @@ import java.util.TreeMap;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.atomic.AtomicBoolean;
 
-public class ReportPlugin implements Plugin {
+public class ReportPlugin implements Plugin, Sites.SiteAware {
     private static final Logger logger = LogManager.getLogger(ReportPlugin.class);
     public static String PLUGIN_NAME = "Report Plugin";
     public static String REPORT_CLASS = "Report";
@@ -575,11 +576,15 @@ public class ReportPlugin implements Plugin {
         return borderPane;
     }
 
+    @Override
+    public void siteChanged() {
+        if (initialized) loadReports();
+    }
+
     private void loadReports() {
 
         AlphanumComparator ac = new AlphanumComparator();
 
-        filteredData.clear();
         disabledItemList.clear();
 
         List<JEVisObject> allReports = getAllReports();
@@ -590,7 +595,8 @@ public class ReportPlugin implements Plugin {
         });
 
         disabledItemList.addAll(getDisabledItems(allReports));
-        Platform.runLater(() -> reports.addAll(allReports));
+        /* setAll: a reload or site change replaces the list (clearing the FilteredList itself is not supported) */
+        Platform.runLater(() -> reports.setAll(allReports));
     }
 
     private List<JEVisObject> getDisabledItems(List<JEVisObject> reports) {
@@ -783,7 +789,8 @@ public class ReportPlugin implements Plugin {
         JEVisClass reportDirClass = null;
         try {
             reportClass = ds.getJEVisClass(REPORT_CLASS);
-            list = ds.getObjects(reportClass, true);
+            /* only the reports of the site chosen in the top bar */
+            list = Sites.filter(ds.getObjects(reportClass, true));
 
             reportDirClass = ds.getJEVisClass(REPORT_DIR_CLASS);
             if (ds.getObjects(reportDirClass, true).size() > 1) {

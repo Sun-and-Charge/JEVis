@@ -39,6 +39,7 @@ import org.jevis.commons.classes.JC;
 import org.jevis.commons.i18n.I18n;
 import org.jevis.jeconfig.Icon;
 import org.jevis.jeconfig.JEConfig;
+import org.jevis.jeconfig.application.navigation.Sites;
 import org.jevis.jeconfig.plugin.nonconformities.data.NonconformityData;
 import org.jevis.jeconfig.plugin.nonconformities.data.NonconformityPlan;
 import org.jevis.jeconfig.plugin.nonconformities.data.NonconformtiesOverviewData;
@@ -235,10 +236,18 @@ public class NonconformitiesController {
 
     }
 
+    /** the site in the top bar changed: rebuild the tabs with the plans of the new site */
+    public void showSite() {
+        nonconformityPlanList.clear();
+        tabPane.getTabs().clear();
+        loadNonconformityPlans();
+    }
+
     public void loadNonconformityPlans() {
         try {
             JEVisClass actionPlanClass = plugin.getDataSource().getJEVisClass(JC.NonconformitiesPlan.name);
-            List<JEVisObject> planObjs = plugin.getDataSource().getObjects(actionPlanClass, true);
+            /* only the plans of the site chosen in the top bar */
+            List<JEVisObject> planObjs = Sites.filter(plugin.getDataSource().getObjects(actionPlanClass, true));
 
             NonconformtiesOverviewData overviewData = new NonconformtiesOverviewData(this);
             NonconformityPlanTab overviewTab = new NonconformityPlanTab(overviewData,this, updateTrigger);

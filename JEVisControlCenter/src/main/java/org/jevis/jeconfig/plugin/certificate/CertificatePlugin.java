@@ -43,6 +43,7 @@ import org.jevis.commons.certificate.TransferSchedule;
 import org.jevis.jeconfig.Icon;
 import org.jevis.jeconfig.JEConfig;
 import org.jevis.jeconfig.Plugin;
+import org.jevis.jeconfig.application.navigation.Sites;
 import org.jevis.jeconfig.application.table.TableColumnStateStore;
 import org.jevis.jeconfig.application.ui.Confirm;
 import org.jevis.jeconfig.application.ui.FormLayout;
@@ -66,7 +67,7 @@ import static org.jevis.jeconfig.application.navigation.PluginSidebar.text;
  * buildings with values, validity, responsible persons and PDF; one overview with status filter and CSV export; tab
  * "Übermittlung" with the transfer targets and "Jetzt übermitteln". Reminders and transfers are done by JENotifier.
  */
-public class CertificatePlugin extends AbstractEntryPlugin {
+public class CertificatePlugin extends AbstractEntryPlugin implements Sites.SiteAware {
 
     public static final String PLUGIN_NAME = "Energy Certificate Plugin";
     static final String CLASS_TRANSFER = "Energy Certificate Transfer";
@@ -323,10 +324,18 @@ public class CertificatePlugin extends AbstractEntryPlugin {
                 : at + ": " + text("plugin.certificates.transfer.error", "Fehler", "Error") + " – " + nz(last.getError());
     }
 
+    @Override
+    public void siteChanged() {
+        /* all certificates are loaded: re-evaluating the filter is enough (transfer targets are not per site) */
+        updateFilter();
+    }
+
     private void updateFilter() {
         int status = statusFilter.getSelectionModel().getSelectedIndex();
         String search = searchField.getText() != null ? searchField.getText().trim().toLowerCase() : "";
         filteredRows.setPredicate(row -> {
+            /* only the certificates of the site chosen in the top bar */
+            if (!Sites.contains(row.object)) return false;
             CertificateLogic.Status s = row.status();
             boolean match;
             switch (status) {

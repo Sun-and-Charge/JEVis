@@ -28,7 +28,6 @@ import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
 import org.jevis.api.JEVisDataSource;
 import org.jevis.api.JEVisObject;
-import org.jevis.commons.utils.CommonMethods;
 
 import java.text.Normalizer;
 import java.util.*;
@@ -107,7 +106,7 @@ public class OverviewPane extends BorderPane {
                     if (object.getDeleteTS() == null) loaded.add(object);
                 }
                 for (JEVisObject object : loaded) {
-                    JEVisObject site = CommonMethods.getFirstParentalObjectOfClass(object, QuickSearch.CLASS_SITE);
+                    JEVisObject site = Sites.parentSite(object);
                     siteIds.put(object.getID(), site == null ? 0L : site.getID());
                     siteNames.put(object.getID(), site == null ? "" : site.getName());
                 }
@@ -137,7 +136,8 @@ public class OverviewPane extends BorderPane {
         String[] words = fold(search.getText()).trim().split("\\s+");
         List<JEVisObject> visible = new ArrayList<>();
         for (JEVisObject object : objects) {
-            if (site != 0 && !Long.valueOf(site).equals(siteIds.get(object.getID()))) continue;
+            /* the chosen site includes its sub-sites */
+            if (!Sites.contains(object, site)) continue;
             String haystack = fold(object.getName() + " " + siteNames.get(object.getID()));
             boolean match = true;
             for (String word : words) if (!word.isEmpty() && !haystack.contains(word)) match = false;

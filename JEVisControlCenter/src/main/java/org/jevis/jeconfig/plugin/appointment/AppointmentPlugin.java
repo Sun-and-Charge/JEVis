@@ -46,6 +46,7 @@ import org.jevis.jeconfig.Icon;
 import org.jevis.jeconfig.JEConfig;
 import org.jevis.jeconfig.Plugin;
 import org.jevis.jeconfig.TopMenu;
+import org.jevis.jeconfig.application.navigation.Sites;
 import org.jevis.jeconfig.application.table.TableColumnStateStore;
 import org.joda.time.LocalDate;
 import org.joda.time.LocalDateTime;
@@ -58,7 +59,7 @@ import java.util.Optional;
  * Module "Appointments" (OpenJEVis #1855): appointments with due date, recurrence and reminder mails. The mails are
  * sent by the JENotifier service.
  */
-public class AppointmentPlugin extends AbstractEntryPlugin {
+public class AppointmentPlugin extends AbstractEntryPlugin implements Sites.SiteAware {
 
     public static final String PLUGIN_NAME = Appointment.PLUGIN_CLASS_NAME;
     private static final Logger logger = LogManager.getLogger(AppointmentPlugin.class);
@@ -262,11 +263,19 @@ public class AppointmentPlugin extends AbstractEntryPlugin {
         rootPane.setBottom(bottom);
     }
 
+    @Override
+    public void siteChanged() {
+        /* the table is built in the constructor: re-evaluating the filter is enough */
+        updateFilter();
+    }
+
     private void updateFilter() {
         int status = statusFilter.getSelectionModel().getSelectedIndex();
         String search = searchField.getText() != null ? searchField.getText().trim().toLowerCase() : "";
         LocalDate today = new LocalDate();
         filteredRows.setPredicate(row -> {
+            /* only the entries of the site chosen in the top bar */
+            if (!Sites.contains(row.object)) return false;
             Appointment a = row.appointment;
             boolean statusMatch;
             switch (status) {

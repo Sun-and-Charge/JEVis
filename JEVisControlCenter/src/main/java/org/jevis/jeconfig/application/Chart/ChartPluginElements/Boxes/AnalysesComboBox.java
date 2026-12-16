@@ -30,6 +30,7 @@ import org.jevis.commons.relationship.ObjectRelations;
 import org.jevis.commons.utils.AlphanumComparator;
 import org.jevis.jeconfig.application.Chart.ChartTools;
 import org.jevis.jeconfig.application.Chart.data.DataModel;
+import org.jevis.jeconfig.application.navigation.Sites;
 import org.jevis.jeconfig.application.tools.JEVisHelp;
 import org.jevis.jeconfig.plugin.charts.ChartPlugin;
 import org.joda.time.DateTime;
@@ -201,7 +202,13 @@ public class AnalysesComboBox extends ComboBox<JEVisObject> {
             }
         }
         try {
-            analysisObjects.addAll(ds.getObjects(ds.getJEVisClass(ANALYSIS_CLASS_NAME), false));
+            /* only the analyses of the site chosen in the top bar */
+            analysisObjects.addAll(Sites.filter(ds.getObjects(ds.getJEVisClass(ANALYSIS_CLASS_NAME), false)));
+            /* the open analysis stays in the list (and open) even if it lies outside the site */
+            if (selectedAnalysis != null && !analysisObjects.contains(selectedAnalysis)
+                    && ANALYSIS_CLASS_NAME.equals(selectedAnalysis.getJEVisClassName())) {
+                analysisObjects.add(selectedAnalysis);
+            }
         } catch (JEVisException e) {
             logger.error("Error: could not get analysis", e);
         }
