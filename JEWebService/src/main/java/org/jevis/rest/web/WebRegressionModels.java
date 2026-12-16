@@ -135,6 +135,9 @@ final class WebRegressionModels {
         if (RegressionModel.MODE_RELATIVE.equals(p.mode)) {
             from = now.withZone(zone).minusMonths(p.months != null ? p.months : 0).minusWeeks(p.weeks != null ? p.weeks : 0)
                     .minusDays(p.days != null ? p.days : 0).minusMonths(2).withTimeAtStartOfDay();
+            /* load from the start of an aggregation step: the loader builds its weeks and months from the start it is
+               given, so a start in the middle of a month gave months from the 16th to the 15th (2026-12-16) */
+            from = RegressionModels.stepStart(from.toLocalDate(), model.aggregation).toDateTimeAtStartOfDay(zone);
             to = now;
         } else {
             from = LocalDate.parse(p.from).toDateTimeAtStartOfDay(zone);

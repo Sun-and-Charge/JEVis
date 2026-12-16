@@ -230,6 +230,43 @@ public class WebRegressionModelsTest {
         assertEquals("RELATIVE", json(reply.body).get("period").get("mode").asText());
     }
 
+    /**
+     * The analysis loader builds month buckets from the start it is asked for. A relative monthly model loaded from the
+     * middle of a month got buckets from the 16th to the 15th: other coefficients than the same period as fixed dates,
+     * and "changed" right after the fit (live demo, 2026-12-16).
+     */
+    @Test
+    public void relativeMonthlyModelUsesCalendarMonths() throws Exception {
+        WebRegressionModels.Series monthly = (rowId, aggregation, from, to) -> {
+            assertEquals("MONTHLY", aggregation);
+            TreeMap<Long, Double> all = values.getOrDefault(rowId, new TreeMap<>());
+            TreeMap<Long, Double> result = new TreeMap<>();
+            for (DateTime start = from; start.isBefore(to); start = start.plusMonths(1)) {
+                DateTime end = start.plusMonths(1).isAfter(to) ? to : start.plusMonths(1);
+                SortedMap<Long, Double> part = all.subMap(start.getMillis(), true, end.getMillis(), false);
+                if (part.isEmpty()) continue;
+                double sum = 0;
+                for (double v : part.values()) sum += v;
+                result.put(start.getMillis(), sum);
+            }
+            return result;
+        };
+        String monthlyBody = "{\"name\":\"Monat\",\"target\":" + GAS + ",\"drivers\":[" + HEAT_CLEAN + "," + WATER
+                + "],\"aggregation\":\"MONTHLY\",\"period\":";
+        JsonNode relative = json(WebRegressionModels.preview(ctx, monthly, monthlyBody + "{\"mode\":\"RELATIVE\",\"months\":12}}", now));
+        assertEquals("2025-12-01", relative.get("period").get("from").asText());
+        assertEquals("2026-12-01", relative.get("period").get("to").asText());
+        JsonNode fixed = json(WebRegressionModels.preview(ctx, monthly, monthlyBody + "{\"mode\":\"FIXED\",\"from\":\"2025-12-01\",\"to\":\"2026-12-01\"}}", now));
+        for (int i = 0; i < 3; i++) {
+            assertEquals("coefficient " + i, fixed.get("coefficients").get(i).asDouble(), relative.get("coefficients").get(i).asDouble(), 1e-9);
+        }
+
+        WebEdit.Reply reply = call(store -> WebRegressionModels.create(ctx, monthly, monthlyBody + "{\"mode\":\"RELATIVE\",\"months\":12}}", now));
+        assertEquals(String.valueOf(reply.body), 201, reply.status);
+        JsonNode read = json(WebRegressionModels.read(ctx, monthly, json(reply.body).get("calc").asLong(), now));
+        assertFalse("unchanged data right after the fit", read.get("changed").asBoolean());
+    }
+
     @Test
     public void rights() throws Exception {
         env.writable.clear();
