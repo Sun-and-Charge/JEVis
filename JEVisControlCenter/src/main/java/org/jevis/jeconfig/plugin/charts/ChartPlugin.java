@@ -20,6 +20,7 @@
 package org.jevis.jeconfig.plugin.charts;
 
 import org.jevis.jeconfig.application.Chart.ChartPluginElements.Boxes.AnalysesComboBox;
+import org.jevis.jeconfig.application.navigation.Sites;
 
 import javafx.scene.control.Button;
 import javafx.scene.control.ComboBox;
@@ -100,7 +101,7 @@ import java.util.concurrent.atomic.AtomicInteger;
  *
  * @author Florian Simon {@literal <florian.simon@envidatec.com>}
  */
-public class ChartPlugin implements Plugin {
+public class ChartPlugin implements Plugin, Sites.SiteAware {
 
     private static final Logger logger = LogManager.getLogger(ChartPlugin.class);
     public static String PLUGIN_NAME = "Graph Plugin";
@@ -247,6 +248,19 @@ public class ChartPlugin implements Plugin {
     @Override
     public String getClassName() {
         return PLUGIN_NAME;
+    }
+
+    @Override
+    public void siteChanged() {
+        /* refresh the analysis list for the new site (the overview follows the site itself); without the selection
+         * listener, so re-selecting the open analysis does not load it again */
+        if (firstStart) return;
+        toolBarView.removeAnalysisComboBoxListener();
+        try {
+            toolBarView.getAnalysesComboBox().updateListAnalyses();
+        } finally {
+            toolBarView.addAnalysisComboBoxListener();
+        }
     }
 
     @Override

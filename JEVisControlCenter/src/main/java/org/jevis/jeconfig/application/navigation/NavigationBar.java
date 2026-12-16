@@ -30,7 +30,8 @@ import java.util.List;
 
 /**
  * Top row of the main window (J25.5 stage 3): menu, site picker and the search button (Strg+K). The site limits
- * the search and the overview pages; with only one site the picker is hidden.
+ * all modules, the search and the overview pages (2026-12-15, as in the web app; organisations and buildings, sub-sites
+ * indented); with only one site the picker is hidden.
  */
 public class NavigationBar extends HBox {
 
@@ -41,7 +42,13 @@ public class NavigationBar extends HBox {
         menu.setMaxWidth(Double.MAX_VALUE);
         getChildren().add(menu);
 
-        List<JEVisObject> sites = search.sites();
+        List<Sites.Site> tree = search.siteTree();
+        List<JEVisObject> sites = new ArrayList<>();
+        java.util.Map<Long, Integer> depth = new java.util.HashMap<>();
+        for (Sites.Site site : tree) {
+            sites.add(site.object);
+            depth.put(site.object.getID(), site.depth);
+        }
         /* a remembered site that was deleted or is no longer readable would hide every entry of the overviews */
         if (!NavigationStore.isKnownSite(NavigationStore.siteProperty().get(),
                 sites.stream().map(JEVisObject::getID).collect(java.util.stream.Collectors.toList()))) {
@@ -55,7 +62,7 @@ public class NavigationBar extends HBox {
             sitePicker.getItems().setAll(items);
             sitePicker.getStyleClass().add("navigation-site");
             sitePicker.setTooltip(new Tooltip(PluginSidebar.text("navigation.site.tooltip",
-                    "Standort für Suche und Übersichten", "Site for search and overviews")));
+                    "Standort für alle Module, Suche und Übersichten", "Site for all modules, search and overviews")));
             StringConverter<JEVisObject> converter = new StringConverter<JEVisObject>() {
                 @Override
                 public String toString(JEVisObject object) {
@@ -79,7 +86,8 @@ public class NavigationBar extends HBox {
                 @Override
                 protected void updateItem(JEVisObject item, boolean empty) {
                     super.updateItem(item, empty);
-                    setText(empty ? null : converter.toString(item));
+                    setText(empty ? null : item == null ? converter.toString(null)
+                            : "   ".repeat(depth.getOrDefault(item.getID(), 0)) + item.getName());
                 }
             });
             long selected = NavigationStore.siteProperty().get();
@@ -88,6 +96,12 @@ public class NavigationBar extends HBox {
             sitePicker.getSelectionModel().select(current);
             sitePicker.valueProperty().addListener((observable, oldValue, newValue) ->
                     NavigationStore.siteProperty().set(newValue == null ? 0 : newValue.getID()));
+            /* a site chosen elsewhere (e.g. a module's own filter) shows here too */
+            NavigationStore.siteProperty().addListener((observable, oldValue, newValue) -> {
+                JEVisObject chosen = null;
+                for (JEVisObject site : sites) if (site.getID() == newValue.longValue()) chosen = site;
+                if (sitePicker.getValue() != chosen) sitePicker.getSelectionModel().select(chosen);
+            });
             getChildren().add(sitePicker);
         }
 

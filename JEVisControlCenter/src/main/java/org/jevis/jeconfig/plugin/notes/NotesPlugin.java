@@ -56,6 +56,7 @@ import org.jevis.commons.i18n.I18n;
 import org.jevis.jeconfig.*;
 import org.jevis.jeconfig.application.Chart.TimeFrame;
 import org.jevis.jeconfig.application.jevistree.methods.DataMethods;
+import org.jevis.jeconfig.application.navigation.Sites;
 import org.jevis.jeconfig.application.table.TableColumnStateStore;
 import org.jevis.jeconfig.application.tools.JEVisHelp;
 import org.jevis.jeconfig.plugin.AnalysisRequest;
@@ -72,7 +73,7 @@ import java.util.concurrent.Future;
 import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.function.Predicate;
 
-public class NotesPlugin implements Plugin {
+public class NotesPlugin implements Plugin, Sites.SiteAware {
     private static final Logger logger = LogManager.getLogger(NotesPlugin.class);
     public static String PLUGIN_NAME = "Notes Plugin";
     public static String NOTES_CLASS = "Data Notes";
@@ -282,6 +283,11 @@ public class NotesPlugin implements Plugin {
 
     }
 
+    @Override
+    public void siteChanged() {
+        filter();
+    }
+
     private void filter() {
         //System.out.println("---------------------------------------------------------------------------------------------");
         //System.out.println("Searchabr: " + searchTextProperty.get());
@@ -294,6 +300,8 @@ public class NotesPlugin implements Plugin {
                         // System.out.println("Filter.predict: " + notesRow.getTags());
                         // System.out.println("Filter.Node: " + notesRow);
                         try {
+                            /* only the notes of the site chosen in the top bar; all notes are loaded, so a site change only re-filters */
+                            if (!Sites.contains(notesRow.getObject())) return false;
                             AtomicBoolean tagMatch = new AtomicBoolean(false);
                             activeTags.forEach((s, booleanProperty) -> {
                                 try {

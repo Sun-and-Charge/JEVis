@@ -47,6 +47,7 @@ import org.jevis.commons.object.plugin.TargetHelper;
 import org.jevis.commons.utils.AlphanumComparator;
 import org.jevis.jeconfig.*;
 import org.jevis.jeconfig.application.application.I18nWS;
+import org.jevis.jeconfig.application.navigation.Sites;
 import org.jevis.jeconfig.application.tools.JEVisHelp;
 import org.jevis.jeconfig.dialog.EquipmentDialog;
 import org.jevis.jeconfig.dialog.Response;
@@ -62,7 +63,7 @@ import java.util.Map;
 import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.prefs.Preferences;
 
-public class EquipmentPlugin extends TablePlugin {
+public class EquipmentPlugin extends TablePlugin implements Sites.SiteAware {
     public static final String EQUIPMENT_CLASS = "Building Equipment";
     public static final String EQUIPMENT_DIRECTORY_CLASS = "Equipment Register";
     private static final Logger logger = LogManager.getLogger(EquipmentPlugin.class);
@@ -589,6 +590,12 @@ public class EquipmentPlugin extends TablePlugin {
         }
     }
 
+    @Override
+    public void siteChanged() {
+        /* rebuild the tabs from the cached objects; before the first load there is nothing to rebuild */
+        if (initialized) updateList();
+    }
+
     private void updateList() {
 
         Platform.runLater(() -> tabPane.getTabs().clear());
@@ -611,32 +618,22 @@ public class EquipmentPlugin extends TablePlugin {
                     }
                     return 1;
                 });
+                /* build the tabs in the same task: a separate tab task polling for this one blocked the shared pool
+                 * of the status bar (deadlock after a few site changes) */
+                loadTabs(allEquipment, classes);
                 return null;
             }
         };
 
-        JEConfig.getStatusBar().addTask(EquipmentPlugin.class.getName() + "Load", load, taskImage, true);
-
-        Task loadTabs = new Task() {
-            @Override
-            protected Object call() throws Exception {
-                try {
-                    loadTabs(allEquipment, classes);
-                } catch (InterruptedException e) {
-                    e.printStackTrace();
-                }
-                return null;
-            }
-        };
-
-        JEConfig.getStatusBar().addTask(EquipmentPlugin.class.getName(), loadTabs, taskImage, true);
+        JEConfig.getStatusBar().addTask(EquipmentPlugin.class.getName(), load, taskImage, true);
     }
 
     private Map<JEVisClass, List<JEVisObject>> getAllEquipment() {
         Map<JEVisClass, List<JEVisObject>> map = new HashMap<>();
         try {
             JEVisClass equipmentClass = ds.getJEVisClass(EQUIPMENT_CLASS);
-            List<JEVisObject> allObjects = ds.getObjects(equipmentClass, true);
+            /* only the equipment of the site chosen in the top bar */
+            List<JEVisObject> allObjects = Sites.filter(ds.getObjects(equipmentClass, true));
             for (JEVisObject object : allObjects) {
                 if (!map.containsKey(object.getJEVisClass())) {
                     List<JEVisObject> objectArrayList = new ArrayList<>();

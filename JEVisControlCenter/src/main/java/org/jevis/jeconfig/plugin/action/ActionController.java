@@ -20,6 +20,7 @@
  */
 package org.jevis.jeconfig.plugin.action;
 
+import org.jevis.jeconfig.application.navigation.Sites;
 import javafx.application.Platform;
 import javafx.beans.property.BooleanProperty;
 import javafx.beans.property.SimpleBooleanProperty;
@@ -94,6 +95,14 @@ public class ActionController {
             isOverviewTab.set(getActiveActionPlan() instanceof ActionPlanOverviewData);
         });
 
+    }
+
+    /** shows the plans of the newly chosen site */
+    public void showSite() {
+        actionPlans.clear();
+        tabPane.getTabs().clear();
+        loadActionView();
+        loadActionPlans();
     }
 
     public void reload() {
@@ -288,7 +297,8 @@ public class ActionController {
         try {
             //System.out.println("loadActionPlans.start()");
             JEVisClass actionPlanClass = plugin.getDataSource().getJEVisClass("Action Plan v2");
-            List<JEVisObject> planObjs = plugin.getDataSource().getObjects(actionPlanClass, true);
+            /* only the plans of the site chosen in the top bar */
+            List<JEVisObject> planObjs = Sites.filter(plugin.getDataSource().getObjects(actionPlanClass, true));
 
             planObjs.forEach(jeVisObject -> {
                 //System.out.println("loadActionPlans: " + jeVisObject.getID());

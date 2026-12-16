@@ -44,6 +44,7 @@ import org.jevis.jeconfig.Icon;
 import org.jevis.jeconfig.JEConfig;
 import org.jevis.jeconfig.Plugin;
 import org.jevis.jeconfig.TopMenu;
+import org.jevis.jeconfig.application.navigation.Sites;
 import org.jevis.jeconfig.application.table.TableColumnStateStore;
 import org.jevis.jeconfig.plugin.appointment.AbstractEntryPlugin;
 import org.jevis.jeconfig.plugin.appointment.AppointmentPlugin;
@@ -59,7 +60,7 @@ import java.util.Optional;
  * informed about by mail. "Inform" and the status "done" only mark the entry; the JENotifier service sends the mails
  * on its next cycle, because the Control Center has no SMTP credentials.
  */
-public class MaintenancePlugin extends AbstractEntryPlugin {
+public class MaintenancePlugin extends AbstractEntryPlugin implements Sites.SiteAware {
 
     public static final String PLUGIN_NAME = MaintenanceEntry.PLUGIN_CLASS_NAME;
     private static final Logger logger = LogManager.getLogger(MaintenancePlugin.class);
@@ -254,11 +255,19 @@ public class MaintenancePlugin extends AbstractEntryPlugin {
         rootPane.setBottom(bottom);
     }
 
+    @Override
+    public void siteChanged() {
+        /* the table is built in the constructor: re-evaluating the filter is enough */
+        updateFilter();
+    }
+
     private void updateFilter() {
         int status = statusFilter.getSelectionModel().getSelectedIndex();
         int type = typeFilter.getSelectionModel().getSelectedIndex();
         String search = searchField.getText() != null ? searchField.getText().trim().toLowerCase() : "";
         filteredRows.setPredicate(row -> {
+            /* only the entries of the site chosen in the top bar */
+            if (!Sites.contains(row.object)) return false;
             MaintenanceEntry e = row.entry;
             boolean done = e.getStatus() == MaintenanceEntry.Status.DONE;
             if (status == 0 && done || status == 1 && !done) return false;

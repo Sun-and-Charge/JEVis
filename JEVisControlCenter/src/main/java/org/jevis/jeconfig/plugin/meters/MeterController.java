@@ -19,6 +19,7 @@
  */
 package org.jevis.jeconfig.plugin.meters;
 
+import org.jevis.jeconfig.application.navigation.Sites;
 import javafx.beans.property.BooleanProperty;
 import javafx.beans.property.IntegerProperty;
 import javafx.beans.property.SimpleBooleanProperty;
@@ -81,7 +82,8 @@ public class MeterController {
         contentPane.getChildren().add(tabPane);
         try {
             JEVisClass measurementDirectory = plugin.getDataSource().getJEVisClass(JC.Directory.MeasurementDirectory.name);
-            List<JEVisObject> measurementDirectories = plugin.getDataSource().getObjects(measurementDirectory, false);
+            /* only the directories of the site chosen in the top bar */
+            List<JEVisObject> measurementDirectories = Sites.filter(plugin.getDataSource().getObjects(measurementDirectory, false));
 
             measurementDirectories.forEach(jeVisObject -> {
                 MeterList meterList = new MeterList(jeVisObject);
@@ -108,6 +110,13 @@ public class MeterController {
         } catch (Exception e) {
             logger.error(e);
         }
+    }
+
+    /** shows the meters of the newly chosen site */
+    public void reloadMeters() {
+        contentPane.getChildren().clear();
+        meterLists.clear();
+        loadMeters();
     }
 
     public MeterListTab getActiveTab() {

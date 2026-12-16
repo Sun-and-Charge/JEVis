@@ -19,6 +19,7 @@
  */
 package org.jevis.jeconfig.plugin.meters;
 
+import org.jevis.jeconfig.application.navigation.Sites;
 import javafx.beans.property.SimpleStringProperty;
 import javafx.beans.property.StringProperty;
 import javafx.scene.Node;
@@ -31,7 +32,7 @@ import org.jevis.jeconfig.Icon;
 import org.jevis.jeconfig.JEConfig;
 import org.jevis.jeconfig.Plugin;
 
-public class MeterPlugin implements Plugin {
+public class MeterPlugin implements Plugin, Sites.SiteAware {
 
     public static final String PLUGIN_NAME = "Meter Plugin";
     private final BorderPane rootPane = new BorderPane();
@@ -50,6 +51,11 @@ public class MeterPlugin implements Plugin {
         meterController = new MeterController(this, ds);
         rootPane.setCenter(meterController.getContent());
         toolbar = new MetersToolbar(meterController);
+    }
+
+    @Override
+    public void siteChanged() {
+        if (isInit) meterController.reloadMeters();
     }
 
     private void initGUI() {

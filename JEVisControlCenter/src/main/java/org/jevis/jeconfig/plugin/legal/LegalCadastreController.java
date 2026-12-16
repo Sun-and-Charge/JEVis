@@ -35,6 +35,7 @@ import org.jevis.api.JEVisObject;
 import org.jevis.commons.classes.JC;
 import org.jevis.commons.i18n.I18n;
 import org.jevis.jeconfig.JEConfig;
+import org.jevis.jeconfig.application.navigation.Sites;
 import org.jevis.jeconfig.plugin.legal.data.IndexOfLegalProvisions;
 import org.jevis.jeconfig.plugin.legal.data.ObligationData;
 import org.jevis.jeconfig.plugin.legal.ui.*;
@@ -222,10 +223,18 @@ public class LegalCadastreController {
 
     }
 
+    /** the site in the top bar changed: rebuild the tabs with the plans of the new site */
+    public void showSite() {
+        indexOfLegalProvisions.clear();
+        tabPane.getTabs().clear();
+        loadLegalPlans();
+    }
+
     public void loadLegalPlans() {
         try {
             JEVisClass indexOfLegalProvisionsClass = plugin.getDataSource().getJEVisClass(JC.IndexofLegalProvisions.name);
-            List<JEVisObject> indexOfLegalProvisionPlans = plugin.getDataSource().getObjects(indexOfLegalProvisionsClass, true);
+            /* only the plans of the site chosen in the top bar */
+            List<JEVisObject> indexOfLegalProvisionPlans = Sites.filter(plugin.getDataSource().getObjects(indexOfLegalProvisionsClass, true));
 
 
             AtomicBoolean isFirstPlan = new AtomicBoolean(true);

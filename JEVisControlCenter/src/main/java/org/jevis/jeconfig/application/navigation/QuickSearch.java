@@ -38,7 +38,6 @@ import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
 import org.jevis.api.JEVisDataSource;
 import org.jevis.api.JEVisObject;
-import org.jevis.commons.utils.CommonMethods;
 import org.jevis.jeconfig.Plugin;
 import org.jevis.jeconfig.TopMenu;
 
@@ -53,7 +52,6 @@ import java.util.function.Consumer;
 public class QuickSearch {
     public static final String CLASS_ANALYSIS = "Analysis";
     public static final String CLASS_DASHBOARD = "Dashboard Analysis";
-    public static final String CLASS_SITE = "Building";
     private static final Logger logger = LogManager.getLogger(QuickSearch.class);
 
     private final JEVisDataSource ds;
@@ -86,26 +84,20 @@ public class QuickSearch {
         }
     }
 
-    /** the sites (Building objects) the user can read, by name */
+    /** the sites (organisations and buildings) the user can read, in tree order */
+    public List<Sites.Site> siteTree() {
+        return Sites.all(ds);
+    }
+
+    /** the sites the user can read, in tree order */
     public List<JEVisObject> sites() {
         List<JEVisObject> sites = new ArrayList<>();
-        try {
-            sites.addAll(ds.getObjects(ds.getJEVisClass(CLASS_SITE), false));
-            sites.sort(Comparator.comparing(JEVisObject::getName, String.CASE_INSENSITIVE_ORDER));
-        } catch (Exception e) {
-            logger.warn("Could not load sites", e);
-        }
+        for (Sites.Site site : siteTree()) sites.add(site.object);
         return sites;
     }
 
     private JEVisObject siteOf(JEVisObject object) {
-        return siteOfObject.computeIfAbsent(object.getID(), id -> {
-            try {
-                return CommonMethods.getFirstParentalObjectOfClass(object, CLASS_SITE);
-            } catch (Exception e) {
-                return null;
-            }
-        });
+        return siteOfObject.computeIfAbsent(object.getID(), id -> Sites.parentSite(object));
     }
 
     private List<Entry> objects(String className, String kind) {
@@ -114,7 +106,7 @@ public class QuickSearch {
         try {
             for (JEVisObject object : ds.getObjects(ds.getJEVisClass(className), false)) {
                 JEVisObject objectSite = siteOf(object);
-                if (site != 0 && (objectSite == null || objectSite.getID() != site)) continue;
+                if (!Sites.contains(object, site)) continue;
                 entries.add(new Entry(null, object, object.getName(), kind, objectSite == null ? "" : objectSite.getName()));
             }
         } catch (Exception e) {

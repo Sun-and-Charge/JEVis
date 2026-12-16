@@ -47,6 +47,7 @@ import org.jevis.commons.utils.AlphanumComparator;
 import org.jevis.commons.utils.CommonMethods;
 import org.jevis.jeconfig.*;
 import org.jevis.jeconfig.application.application.I18nWS;
+import org.jevis.jeconfig.application.navigation.Sites;
 import org.jevis.jeconfig.application.tools.JEVisHelp;
 import org.jevis.jeconfig.plugin.RegisterTableRow;
 import org.jevis.jeconfig.application.table.TableColumnMenu;
@@ -60,11 +61,12 @@ import org.joda.time.Period;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
+import java.util.LinkedHashMap;
 import java.util.Map;
 import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.prefs.Preferences;
 
-public class BaseDataPlugin extends TablePlugin {
+public class BaseDataPlugin extends TablePlugin implements Sites.SiteAware {
     public static final String BASE_DATA_CLASS = "Base Data";
     public static final String BASE_DATA_DIRECTORY_CLASS = "Base Data Directory";
     private static final Logger logger = LogManager.getLogger(BaseDataPlugin.class);
@@ -534,118 +536,70 @@ public class BaseDataPlugin extends TablePlugin {
         }
     }
 
+    @Override
+    public void siteChanged() {
+        /* rebuild the tabs from the cached objects; before the first load there is nothing to rebuild */
+        if (initialized) updateList();
+    }
+
     private void updateList() {
 
         Platform.runLater(() -> tabPane.getTabs().clear());
         changeMap.clear();
 
-        List<String> typesOfBaseData = new ArrayList<>();
-        Map<String, List<JEVisObject>> allBaseData = new HashMap<>();
+        /* one task loads the base data and then builds the tabs: separate tab tasks polling for the load task blocked
+         * the shared pool of the status bar (deadlock after a few site changes) */
         Task load = new Task() {
             @Override
             protected Object call() throws Exception {
-                allBaseData.putAll(getAllBaseData());
-
-                allBaseData.forEach((key, list) -> typesOfBaseData.add(key));
+                Map<String, List<JEVisObject>> allBaseData = getAllBaseData();
+                List<String> typesOfBaseData = new ArrayList<>(allBaseData.keySet());
                 AlphanumComparator ac = new AlphanumComparator();
                 typesOfBaseData.sort(ac);
+
+                if (!isMultiSite()) {
+                    loadTabs(allBaseData, typesOfBaseData, tabPane);
+                    return null;
+                }
+
+                JEVisClass baseDataDirClass = ds.getJEVisClass(BASE_DATA_DIRECTORY_CLASS);
+                /* one tab per building of the loaded (site-filtered) base data, each with a tab per directory */
+                Map<JEVisObject, Map<String, List<JEVisObject>>> byBuilding = new LinkedHashMap<>();
+                for (String type : typesOfBaseData) {
+                    for (JEVisObject obj : allBaseData.get(type)) {
+                        JEVisObject building = CommonMethods.getFirstParentalObjectOfClass(obj, "Building");
+                        if (building == null) continue;
+                        byBuilding.computeIfAbsent(building, k -> new HashMap<>())
+                                .computeIfAbsent(obj.getParents().get(0).getName(), k -> new ArrayList<>()).add(obj);
+                    }
+                }
+                List<Map.Entry<JEVisObject, Map<String, List<JEVisObject>>>> buildings = new ArrayList<>(byBuilding.entrySet());
+                buildings.sort((o1, o2) -> ac.compare(o1.getKey().getName(), o2.getKey().getName()));
+                for (Map.Entry<JEVisObject, Map<String, List<JEVisObject>>> entry : buildings) {
+                    JEVisObject site = entry.getKey();
+                    if (site.getChildren(baseDataDirClass, false).isEmpty()) continue;
+                    TabPane buildingTabPane = new TabPane();
+                    JEVisClassTab buildingTab = new JEVisClassTab(site.getName(), buildingTabPane);
+                    buildingTab.setClosable(false);
+                    Platform.runLater(() -> tabPane.getTabs().add(buildingTab));
+
+                    List<String> filteredTypesOfBaseData = new ArrayList<>(entry.getValue().keySet());
+                    filteredTypesOfBaseData.sort(ac);
+                    loadTabs(entry.getValue(), filteredTypesOfBaseData, buildingTabPane);
+                }
                 return null;
             }
         };
 
-        JEConfig.getStatusBar().addTask(BaseDataPlugin.class.getName() + "Load", load, taskImage, true);
-
-        if (!isMultiSite()) {
-            Task loadTabs = new Task() {
-                @Override
-                protected Object call() throws Exception {
-                    try {
-                        loadTabs(allBaseData, typesOfBaseData, tabPane);
-                    } catch (InterruptedException e) {
-                        e.printStackTrace();
-                    }
-                    return null;
-                }
-            };
-
-            JEConfig.getStatusBar().addTask(BaseDataPlugin.class.getName(), loadTabs, taskImage, true);
-        } else {
-
-            List<JEVisObject> sites = new ArrayList<>();
-            try {
-                JEVisClass baseDataClass = ds.getJEVisClass(BASE_DATA_CLASS);
-                JEVisClass baseDataDirClass = ds.getJEVisClass(BASE_DATA_DIRECTORY_CLASS);
-                /* with the heirs: CO₂ factors (Emission Factor, R17) are Base Data too */
-                List<JEVisObject> allObjects = ds.getObjects(baseDataClass, true);
-                for (JEVisObject object : allObjects) {
-                    JEVisObject building = CommonMethods.getFirstParentalObjectOfClass(object, "Building");
-
-                    if (building != null && !sites.contains(building)) {
-                        sites.add(building);
-                    }
-                }
-
-                for (JEVisObject site : sites) {
-                    List<JEVisObject> baseDataDirs = site.getChildren(baseDataDirClass, false);
-                    if (!baseDataDirs.isEmpty()) {
-                        TabPane buildingTabPane = new TabPane();
-                        JEVisClassTab buildingTab = new JEVisClassTab(site.getName(), buildingTabPane);
-                        buildingTab.setClosable(false);
-                        Platform.runLater(() -> this.tabPane.getTabs().add(buildingTab));
-
-                        Task loadTabs = new Task() {
-                            @Override
-                            protected Object call() throws Exception {
-                                try {
-                                    Map<String, List<JEVisObject>> filteredMap = new HashMap<>();
-
-                                    for (Map.Entry<String, List<JEVisObject>> entry : allBaseData.entrySet()) {
-                                        String s = entry.getKey();
-                                        List<JEVisObject> jeVisObjects = entry.getValue();
-                                        for (JEVisObject obj : jeVisObjects) {
-                                            JEVisObject building = CommonMethods.getFirstParentalObjectOfClass(obj, "Building");
-                                            if (building.equals(site)) {
-                                                JEVisObject parent = obj.getParents().get(0);
-                                                if (!filteredMap.containsKey(parent.getName())) {
-                                                    List<JEVisObject> objectArrayList = new ArrayList<>();
-                                                    objectArrayList.add(obj);
-                                                    filteredMap.put(parent.getName(), objectArrayList);
-                                                } else {
-                                                    filteredMap.get(parent.getName()).add(obj);
-                                                }
-                                            }
-                                        }
-                                    }
-
-                                    List<String> filteredTypesOfBaseData = new ArrayList<>();
-                                    filteredMap.forEach((key, list) -> filteredTypesOfBaseData.add(key));
-                                    AlphanumComparator ac = new AlphanumComparator();
-                                    filteredTypesOfBaseData.sort(ac);
-
-                                    loadTabs(filteredMap, filteredTypesOfBaseData, buildingTabPane);
-                                } catch (InterruptedException e) {
-                                    e.printStackTrace();
-                                }
-                                return null;
-                            }
-                        };
-
-                        JEConfig.getStatusBar().addTask(BaseDataPlugin.class.getName(), loadTabs, taskImage, true);
-                    }
-                }
-
-            } catch (Exception e) {
-                logger.error(e);
-            }
-        }
+        JEConfig.getStatusBar().addTask(BaseDataPlugin.class.getName(), load, taskImage, true);
     }
 
     private Map<String, List<JEVisObject>> getAllBaseData() {
         Map<String, List<JEVisObject>> map = new HashMap<>();
         try {
             JEVisClass baseDataClass = ds.getJEVisClass(BASE_DATA_CLASS);
-            /* with the heirs: CO₂ factors (Emission Factor, R17) are Base Data too */
-            List<JEVisObject> allObjects = ds.getObjects(baseDataClass, true);
+            /* with the heirs: CO₂ factors (Emission Factor, R17) are Base Data too; only the site chosen in the top bar */
+            List<JEVisObject> allObjects = Sites.filter(ds.getObjects(baseDataClass, true));
             for (JEVisObject object : allObjects) {
                 JEVisObject parent = object.getParents().get(0);
                 if (!map.containsKey(parent.getName())) {

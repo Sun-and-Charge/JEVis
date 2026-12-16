@@ -62,6 +62,7 @@ import org.jevis.commons.object.plugin.TargetHelper;
 import org.jevis.commons.unit.UnitManager;
 import org.jevis.jeconfig.*;
 import org.jevis.jeconfig.application.application.I18nWS;
+import org.jevis.jeconfig.application.navigation.Sites;
 import org.jevis.jeconfig.application.control.SaveUnderDialog;
 import org.jevis.jeconfig.application.tools.JEVisHelp;
 import org.jevis.jeconfig.dialog.EnterDataDialog;
@@ -88,7 +89,7 @@ import java.util.stream.IntStream;
 
 import static org.jevis.jeconfig.plugin.dtrc.TRCPlugin.TEMPLATE_CLASS;
 
-public class AccountingPlugin extends TablePlugin {
+public class AccountingPlugin extends TablePlugin implements Sites.SiteAware {
     public static final String ACCOUNTING_CLASS = "Energy Contracting Directory";
     public static final String CONTRACT_DETAILS = I18n.getInstance().getString("plugin.accounting.label.contractdetails");
     public static final String CONTRACT_TIMEFRAME = I18n.getInstance().getString("plugin.accounting.label.contacttimeframe");
@@ -1218,6 +1219,24 @@ public class AccountingPlugin extends TablePlugin {
     }
 
     @Override
+    public void siteChanged() {
+        /* refill the configuration box with the cached configurations of the new site; keep the selection if it is in it */
+        if (!initialized) return;
+        JEVisObject selectedItem = configComboBox.getSelectionModel().getSelectedItem();
+        List<JEVisObject> allAccountingConfigurations = getAllAccountingConfigurations();
+        configComboBox.getItems().setAll(allAccountingConfigurations);
+        if (allAccountingConfigurations.isEmpty()) {
+            SelectionTemplate selectionTemplate = new SelectionTemplate();
+            ath.setSelectionTemplate(selectionTemplate);
+            viewTab.setSelectionTemplate(selectionTemplate);
+        } else if (allAccountingConfigurations.contains(selectedItem)) {
+            configComboBox.getSelectionModel().select(selectedItem);
+        } else {
+            configComboBox.getSelectionModel().selectFirst();
+        }
+    }
+
+    @Override
     public void setHasFocus() {
 
         try {
@@ -1818,7 +1837,8 @@ public class AccountingPlugin extends TablePlugin {
 
         try {
             JEVisClass accountingConfigurationClass = ds.getJEVisClass("Accounting Configuration");
-            objects.addAll(ds.getObjects(accountingConfigurationClass, false));
+            /* only the configurations of the site chosen in the top bar */
+            objects.addAll(Sites.filter(ds.getObjects(accountingConfigurationClass, false)));
             objects.sort((o1, o2) -> alphanumComparator.compare(o1.getName(), o2.getName()));
         } catch (JEVisException e) {
             logger.error("Could not get any accounting configuration", e);

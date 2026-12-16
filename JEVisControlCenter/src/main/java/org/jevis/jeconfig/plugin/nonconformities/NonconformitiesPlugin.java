@@ -30,8 +30,9 @@ import org.jevis.commons.i18n.I18n;
 import org.jevis.jeconfig.Icon;
 import org.jevis.jeconfig.JEConfig;
 import org.jevis.jeconfig.Plugin;
+import org.jevis.jeconfig.application.navigation.Sites;
 
-public class NonconformitiesPlugin implements Plugin {
+public class NonconformitiesPlugin implements Plugin, Sites.SiteAware {
 
     private final BorderPane rootPane = new BorderPane();
     private final StringProperty uuidProperty = new SimpleStringProperty("Nonconformity");
@@ -50,6 +51,11 @@ public class NonconformitiesPlugin implements Plugin {
         nonconformitiesController = new NonconformitiesController(this);
         rootPane.setCenter(nonconformitiesController.getContent());
         toolbar = new NonconformitiesToolbar(nonconformitiesController);
+    }
+
+    @Override
+    public void siteChanged() {
+        if (isInit) nonconformitiesController.showSite();
     }
 
     private void initGUI() {
