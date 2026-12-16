@@ -122,6 +122,8 @@ public class CleanDataObject {
     private JEVisAttribute distributionReference;
     private boolean distributionReferenceRead;
     private int processingSize = 10000;
+    /** the first date was moved behind a long gap in this run ({@link #skipLongGap}) */
+    private boolean gapSkipped;
     private DateTimeZone dateTimeZone;
 
     public CleanDataObject(JEVisObject cleanObject) {
@@ -576,6 +578,7 @@ public class CleanDataObject {
         firstDate = null;
         lastDate = null;
         rawSamplesDown = null;
+        gapSkipped = false;
         lastCleanValue = null;
     }
 
@@ -1303,8 +1306,60 @@ public class CleanDataObject {
                             lastDate);
                 }
             }
+
+            if (!gapSkipped && skipLongGap(lastDate)) {
+                gapSkipped = true;
+                rawSamplesDown = null;
+                return getRawSamplesDown();
+            }
         }
         return rawSamplesDown;
+    }
+
+    /**
+     * A gap in the raw data longer than one batch window (a meter without data for months, or a single old value
+     * followed by years without data): the window held no raw value after the last clean value, the batch ended
+     * without a result and every later run started at the same point again (2026-12-16). Then the processing goes on
+     * one clean period before the next raw value after the gap; the gap stays empty unless gap filling fills it.
+     *
+     * @param windowEnd end of the raw window just read
+     * @return true if the first date was moved behind the gap (the window has to be read again)
+     */
+    boolean skipLongGap(DateTime windowEnd) {
+        DateTime start = getFirstDate();
+        if (start == null || windowEnd == null) return false;
+        for (JEVisSample sample : rawSamplesDown) {
+            try {
+                if (sample.getTimestamp().isAfter(start)) return false;
+            } catch (Exception e) {
+                return false;
+            }
+        }
+        DateTime lastRaw = sampleHandler.getTimeStampOfLastSample(rawDataObject, VALUE_ATTRIBUTE_NAME);
+        if (lastRaw == null || !lastRaw.isAfter(windowEnd)) return false;
+        Period step = getPeriodForDate(getCleanDataPeriodAlignment(), start);
+        if (step.equals(Period.ZERO)) step = getPeriodForDate(getRawDataPeriodAlignment(), start);
+        if (step.equals(Period.ZERO)) return false;
+        Period span = step.multipliedBy(Math.max(1, processingSize));
+        DateTime from = windowEnd;
+        while (!from.isAfter(lastRaw)) {
+            DateTime to = from.plus(span);
+            List<JEVisSample> found = sampleHandler.getSamplesInPeriod(rawDataObject, VALUE_ATTRIBUTE_NAME, from, to);
+            for (JEVisSample sample : found) {
+                try {
+                    DateTime next = sample.getTimestamp();
+                    if (!next.isAfter(start)) continue;
+                    logger.info("[{}] No raw data from {} to {}; processing goes on at the next raw value",
+                            getCleanObject().getID(), start, next);
+                    firstDate = next.minus(step);
+                    return true;
+                } catch (Exception e) {
+                    return false;
+                }
+            }
+            from = to;
+        }
+        return false;
     }
 
     /**
