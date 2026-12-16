@@ -26,6 +26,7 @@ import jakarta.ws.rs.core.MediaType;
 import jakarta.ws.rs.core.Response;
 import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
+import org.jevis.commons.utils.NaturalOrder;
 import org.jevis.commons.ws.json.JsonObject;
 import org.jevis.commons.ws.json.JsonSample;
 import org.jevis.commons.ws.sql.Config;
@@ -35,7 +36,6 @@ import org.joda.time.DateTimeZone;
 import org.joda.time.format.ISODateTimeFormat;
 
 import javax.security.sasl.AuthenticationException;
-import java.text.Collator;
 import java.util.*;
 
 /**
@@ -358,20 +358,44 @@ public class ResourceWebReports {
     }
 
     /**
-     * By site name (reports without site last), path (without path first) and name; case-insensitive, locale-aware.
+     * Hierarchical ({@link NaturalOrder}): by the site with the objects above it (entries without site last), then as in
+     * the tree by the folders below the site and the name.
      */
     @SuppressWarnings("unchecked")
     static Comparator<Map<String, Object>> order() {
-        Collator collator = Collator.getInstance(Locale.GERMAN);
-        collator.setStrength(Collator.SECONDARY);
-        Comparator<String> text = Comparator.nullsFirst((a, b) -> collator.compare(a, b));
-        return Comparator.comparing((Map<String, Object> r) -> {
-                    Map<String, Object> site = (Map<String, Object>) r.get("site");
-                    return site != null ? (String) site.get("name") : null;
-                }, Comparator.nullsLast((String a, String b) -> collator.compare(a, b)))
-                .thenComparing(r -> (String) r.get("path"), text)
-                .thenComparing(r -> (String) r.get("name"), text)
-                .thenComparingLong(r -> (Long) r.get("id"));
+        return (a, b) -> {
+            Map<String, Object> sa = (Map<String, Object>) a.get("site");
+            Map<String, Object> sb = (Map<String, Object>) b.get("site");
+            if ((sa == null) != (sb == null)) return sa == null ? 1 : -1;
+            int result = 0;
+            if (sa != null) {
+                result = NaturalOrder.comparePaths(sitePath(sa), sitePath(sb));
+            }
+            if (result == 0) result = NaturalOrder.comparePaths(withName(a), withName(b));
+            if (result == 0) result = Long.compare(id(a), id(b));
+            return result;
+        };
+    }
+
+    @SuppressWarnings("unchecked")
+    private static List<String> sitePath(Map<String, Object> site) {
+        List<String> path = new ArrayList<>();
+        Object above = site.get("path");
+        if (above instanceof List) path.addAll((List<String>) above);
+        path.add((String) site.get("name"));
+        return path;
+    }
+
+    /** the folders below the site and the name, as levels */
+    private static List<String> withName(Map<String, Object> entry) {
+        List<String> levels = new ArrayList<>(ResourceWebRegisters.levels(entry.get("path")));
+        levels.add((String) entry.get("name"));
+        return levels;
+    }
+
+    private static long id(Map<String, Object> entry) {
+        Object id = entry.get("id");
+        return id instanceof Number ? ((Number) id).longValue() : 0L;
     }
 
     /**

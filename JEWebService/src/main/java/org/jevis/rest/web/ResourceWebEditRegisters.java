@@ -749,8 +749,7 @@ public class ResourceWebEditRegisters {
             json.put("path", ResourceWebRegisters.path(meter, lookup));
             parents.add(json);
         }
-        parents.sort(Comparator.comparing((Map<String, Object> m) -> String.valueOf(m.get("name")).toLowerCase(Locale.ROOT))
-                .thenComparingLong(m -> (Long) m.get("id")));
+        parents.sort(ResourceWebRegisters.ROW_ORDER);
         Map<String, Object> result = new LinkedHashMap<>();
         result.put("classes", classList);
         result.put("parents", parents);
@@ -774,8 +773,7 @@ public class ResourceWebEditRegisters {
             json.put("path", ResourceWebRegisters.path(parent, lookup));
             parents.add(json);
         }
-        parents.sort(Comparator.comparing((Map<String, Object> m) -> (String.valueOf(m.get("path")) + " / "
-                + m.get("name")).toLowerCase(Locale.ROOT)).thenComparingLong(m -> (Long) m.get("id")));
+        parents.sort(ResourceWebRegisters.ROW_ORDER);
         return WebEdit.Reply.ok(Collections.singletonMap("parents", parents));
     }
 

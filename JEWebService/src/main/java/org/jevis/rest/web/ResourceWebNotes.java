@@ -530,8 +530,23 @@ public class ResourceWebNotes {
         return names.isEmpty() ? null : String.join(" / ", names);
     }
 
+    /** Names of the readable objects above the given one, top-down (stops at the first one the user cannot read). */
+    static List<String> readableAbove(long id, ResourceWebModules.Lookup lookup) {
+        LinkedList<String> names = new LinkedList<>();
+        Set<Long> visited = new HashSet<>();
+        Long current = lookup.parent(id);
+        while (current != null && visited.add(current)) {
+            JsonObject parent = lookup.readable(current);
+            if (parent == null) break;
+            names.addFirst(parent.getName());
+            current = lookup.parent(current);
+        }
+        return names;
+    }
+
     /**
-     * @return {@code id, name} of the nearest readable building (or subclass) above the object, or null
+     * @return {@code id, name} and {@code path} (the readable objects above, for the order of lists) of the nearest
+     * readable building (or subclass) above the object, or null
      */
     static Map<String, Object> siteJson(JsonObject object, ResourceWebModules.Lookup lookup, Set<String> buildingClasses) {
         Set<Long> visited = new HashSet<>();
@@ -543,6 +558,7 @@ public class ResourceWebNotes {
                 Map<String, Object> site = new LinkedHashMap<>();
                 site.put("id", parent.getId());
                 site.put("name", parent.getName());
+                site.put("path", readableAbove(current, lookup));
                 return site;
             }
             current = lookup.parent(current);

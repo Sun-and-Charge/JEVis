@@ -38,6 +38,7 @@ import jakarta.ws.rs.core.Response;
 import jakarta.ws.rs.core.UriInfo;
 import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
+import org.jevis.commons.utils.NaturalOrder;
 import org.jevis.api.JEVisAttribute;
 import org.jevis.api.JEVisConstants;
 import org.jevis.api.JEVisFile;
@@ -385,8 +386,10 @@ public class ResourceWebRegisters {
         }
         if (directory == null) return group("", "", null, columns, rows);
         JsonObject building = nearestOfClass(directory, ResourceWebNavigation.CLASS_BUILDING, lookup);
-        return group(String.valueOf(directory.getId()),
+        Map<String, Object> group = group(String.valueOf(directory.getId()),
                 building != null ? building.getName() : directory.getName(), lookup.site(directory), columns, rows);
+        group.put("path", ResourceWebNotes.readableAbove(directory.getId(), lookup));
+        return group;
     }
 
     /**
@@ -407,8 +410,10 @@ public class ResourceWebRegisters {
                 rows.add(baseDataRow(object, data.attributes(object.getId()), lookup, translations, data));
             }
             JsonObject first = entry.getValue().get(0);
-            groups.add(group(String.valueOf(entry.getKey()), folder != null ? folder.getName() : "",
-                    lookup.site(folder != null ? folder : first), new ArrayList<>(), rows));
+            Map<String, Object> group = group(String.valueOf(entry.getKey()), folder != null ? folder.getName() : "",
+                    lookup.site(folder != null ? folder : first), new ArrayList<>(), rows);
+            group.put("path", ResourceWebNotes.readableAbove(folder != null ? folder.getId() : first.getId(), lookup));
+            groups.add(group);
         }
         sortGroups(groups);
         return groups;
@@ -455,8 +460,7 @@ public class ResourceWebRegisters {
 
     private static Map<String, Object> group(String key, String name, Map<String, Object> site,
                                              List<Map<String, Object>> columns, List<Map<String, Object>> rows) {
-        rows.sort(Comparator.comparing((Map<String, Object> r) -> lower(r.get("name")))
-                .thenComparingLong(r -> (Long) r.get("id")));
+        rows.sort(ROW_ORDER);
         Map<String, Object> group = new LinkedHashMap<>();
         group.put("key", key);
         group.put("name", name);
@@ -466,9 +470,22 @@ public class ResourceWebRegisters {
         return group;
     }
 
+    /** Rows by their folders below the site ({@code path} " / "), then name ({@link NaturalOrder}), then id. */
+    static final Comparator<Map<String, Object>> ROW_ORDER = NaturalOrder.<Map<String, Object>>byPathAndName(
+            r -> levels(r.get("path")), r -> (String) r.get("name")).thenComparingLong(r -> (Long) r.get("id"));
+
+    /** Groups by the objects above them (organisation, site, …; {@code path}), then name, then key. */
+    @SuppressWarnings("unchecked")
+    static final Comparator<Map<String, Object>> GROUP_ORDER = NaturalOrder.<Map<String, Object>>byPathAndName(
+            g -> g.get("path") instanceof List ? (List<String>) g.get("path") : null, g -> (String) g.get("name"))
+            .thenComparing(g -> String.valueOf(g.get("key")));
+
+    static List<String> levels(Object path) {
+        return path == null || path.toString().isEmpty() ? Collections.emptyList() : Arrays.asList(path.toString().split(" / "));
+    }
+
     private static void sortGroups(List<Map<String, Object>> groups) {
-        groups.sort(Comparator.comparing((Map<String, Object> g) -> lower(g.get("name")))
-                .thenComparing(g -> String.valueOf(g.get("key"))));
+        groups.sort(GROUP_ORDER);
     }
 
     private static String lower(Object value) {

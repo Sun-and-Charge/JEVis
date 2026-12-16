@@ -36,6 +36,7 @@ import javafx.stage.Stage;
 import javafx.util.StringConverter;
 import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
+import org.jevis.commons.utils.NaturalOrder;
 import org.jevis.api.JEVisDataSource;
 import org.jevis.api.JEVisObject;
 import org.jevis.commons.i18n.I18n;
@@ -44,6 +45,8 @@ import org.jevis.jeconfig.JEConfig;
 import org.jevis.jeconfig.TopMenu;
 
 import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.Comparator;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Set;
@@ -266,6 +269,9 @@ public class BuildingRightsDialog {
                     row.candidates.addAll(new BuildingRightsTemplate(model, node.id, row.groupName.get()).findUserCandidates());
                     rows.add(row);
                 }
+                /* as in the tree: organisation, building, ... level by level */
+                rows.sort(Comparator.comparing((BuildingRow r) -> Arrays.asList(r.path.split(" / ")), NaturalOrder::comparePaths)
+                        .thenComparingLong(r -> r.id));
                 return rows;
             }
         };
@@ -277,6 +283,9 @@ public class BuildingRightsDialog {
                     userRows.add(new UserRow(row, candidate));
                 }
             }
+            userRows.sort(Comparator.comparing((UserRow r) -> Arrays.asList(r.building.path.split(" / ")), NaturalOrder::comparePaths)
+                    .thenComparing(r -> r.candidate.getUserName(), NaturalOrder.NAMES)
+                    .thenComparingLong(r -> r.candidate.getUserId()));
             users.setAll(userRows);
             busy.set(false);
             status.setText(lastResult == null ? "" : lastResult);

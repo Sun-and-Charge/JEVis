@@ -3,6 +3,7 @@
 import { computed, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import type { AnalysisDirectory } from '../../api/analysis'
+import { comparePaths } from '../../nav/order'
 import EditDialog from '../edit/EditDialog.vue'
 
 /*
@@ -18,11 +19,11 @@ const props = defineProps<{
   error?: string | null
 }>()
 const emit = defineEmits<{ close: []; submit: [directoryId: number] }>()
-const { t } = useI18n()
+const { t, locale } = useI18n()
 
 const uid = `rtd-${Math.random().toString(36).slice(2, 9)}`
 const label = (d: AnalysisDirectory) => d.path || d.name
-const sorted = computed(() => [...(props.directories ?? [])].sort((a, b) => label(a).localeCompare(label(b))))
+const sorted = computed(() => [...(props.directories ?? [])].sort((a, b) => comparePaths(label(a), label(b), locale.value) || a.id - b.id))
 const directoryId = ref<number | null>(sorted.value[0]?.id ?? null)
 
 /* the directories may arrive after the dialog opened */

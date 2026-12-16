@@ -27,6 +27,7 @@ import jakarta.ws.rs.core.MediaType;
 import jakarta.ws.rs.core.Response;
 import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
+import org.jevis.commons.utils.NaturalOrder;
 import org.jevis.commons.chart.TimeRange;
 import org.jevis.commons.dashboard.DashboardTimeFrames;
 import org.jevis.commons.trc.*;
@@ -360,8 +361,7 @@ public class ResourceWebCosts {
      */
     static List<JsonObject> options(ResourceWebModules.Lookup lookup, String className, String filter) {
         List<JsonObject> result = matching(lookup, className, filter);
-        AlphanumComparator alphanum = new AlphanumComparator();
-        result.sort((a, b) -> alphanum.compare(realName(a, lookup), realName(b, lookup)));
+        result.sort((a, b) -> NaturalOrder.compare(realName(a, lookup), realName(b, lookup)));
         return result.size() > MAX_OPTIONS ? new ArrayList<>(result.subList(0, MAX_OPTIONS)) : result;
     }
 

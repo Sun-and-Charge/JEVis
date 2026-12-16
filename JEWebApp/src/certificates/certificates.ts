@@ -3,6 +3,7 @@
 import { ENERGY_CLASSES, type Certificate, type CertificateData, type CertificateStatus, type CertificateType, type CertificateUse } from '../api/certificates'
 import { localName } from '../api/navigation'
 import { parseUserNumber } from '../edit/edit'
+import { compareNames } from '../nav/order'
 import { matchesSite, matchesTerms, searchTerms, type SiteFilter } from '../modules/search'
 
 /*
@@ -51,7 +52,7 @@ export function sortCertificates(list: readonly Certificate[], locale: string): 
     }
     const ba = a.building ? localName(a.building, locale) : ''
     const bb = b.building ? localName(b.building, locale) : ''
-    return ba.localeCompare(bb, locale) || a.name.localeCompare(b.name, locale)
+    return compareNames(ba, bb, locale) || compareNames(a.name, b.name, locale)
   })
 }
 

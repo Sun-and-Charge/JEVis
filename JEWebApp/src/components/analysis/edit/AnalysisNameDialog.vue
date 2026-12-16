@@ -3,6 +3,7 @@
 import { computed, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import type { AnalysisDirectory } from '../../../api/analysis'
+import { comparePaths } from '../../../nav/order'
 import { nameProblem } from '../../../analysis/editor'
 import EditDialog from '../../edit/EditDialog.vue'
 
@@ -26,7 +27,7 @@ const props = defineProps<{
   texts?: { noDirectory?: string; taken?: string; openExisting?: string }
 }>()
 const emit = defineEmits<{ close: []; submit: [value: { name: string; directoryId: number }]; open: [id: number] }>()
-const { t } = useI18n()
+const { t, locale } = useI18n()
 
 const uid = `and-${Math.random().toString(36).slice(2, 9)}`
 const name = ref(props.name)
@@ -35,7 +36,7 @@ const problem = ref<string | null>(null)
 
 const text = (key: 'noDirectory' | 'taken' | 'openExisting') => t(props.texts?.[key] ?? 'analysisEdit.nameDialog.' + key)
 const label = (d: AnalysisDirectory) => d.path || d.name
-const sorted = computed(() => [...props.directories].sort((a, b) => label(a).localeCompare(label(b))))
+const sorted = computed(() => [...props.directories].sort((a, b) => comparePaths(label(a), label(b), locale.value) || a.id - b.id))
 
 function submit() {
   problem.value = nameProblem(name.value)

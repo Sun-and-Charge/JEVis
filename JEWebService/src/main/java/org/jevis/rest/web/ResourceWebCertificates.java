@@ -29,6 +29,7 @@ import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
 import org.glassfish.jersey.media.multipart.FormDataBodyPart;
 import org.glassfish.jersey.media.multipart.FormDataParam;
+import org.jevis.commons.utils.NaturalOrder;
 import org.jevis.api.JEVisConstants;
 import org.jevis.commons.certificate.CertificateLogic;
 import org.jevis.commons.certificate.CertificateState;
@@ -182,7 +183,7 @@ public class ResourceWebCertificates {
             entry.put("canCreate", canCreate);
             buildings.add(entry);
         }
-        buildings.sort(Comparator.comparing(b -> String.valueOf(b.get("name")).toLowerCase(Locale.ROOT)));
+        buildings.sort(Comparator.comparing(b -> (String) b.get("name"), NaturalOrder.NAMES));
 
         List<Map<String, Object>> transfers = new ArrayList<>();
         for (JsonObject object : lookup.readableOfClass(CLASS_TRANSFER)) {

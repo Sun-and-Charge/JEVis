@@ -20,7 +20,7 @@ import { isPaletteShortcut, isTyping, paletteKey, paletteSearch, type PaletteIte
 import { emptyPrefs, itemKey, loadPrefs, parseItemKey, parsePrefs, prefsKey, pushRecent, RECENT_MAX, savePrefs, toggleKey } from '../src/nav/prefs'
 import { useAuthStore } from '../src/stores/auth'
 import { useNavPrefsStore } from '../src/stores/navPrefs'
-import { navigation, noModules } from './fixtures/nav'
+import { item, navigation, noModules, site } from './fixtures/nav'
 
 describe('sidebar groups', () => {
   it('groups the visible modules, hides modules without entries and empty groups', () => {
@@ -205,30 +205,44 @@ describe('dashboards and analyses of the navigation', () => {
     expect(siteChoices(null, 'de')).toEqual([])
   })
 
-  it('flat, sorted lists with site path; items without site have none', () => {
+  it('lists by site in tree order, then name, with site path; items without site last and without path', () => {
     const dashboards = catalog(nav, 'dashboard', 'de')
     expect(dashboards.map((d) => [d.name, d.sitePath])).toEqual([
       ['Lageplan', 'Muster AG › Musterwerk'],
-      ['Sankey', 'Muster AG › Musterwerk › Halle 2'],
       ['Übersicht', 'Muster AG › Musterwerk'],
+      ['Sankey', 'Muster AG › Musterwerk › Halle 2'],
       ['Wetter', null],
     ])
     expect(dashboards[0]).toMatchObject({ kind: 'dashboard', id: 101, key: 'd:101', siteId: 2 })
     expect(catalog(nav, 'dashboard', 'en').map((d) => d.name)).toContain('Overview')
-    expect(catalog(nav, 'analysis', 'de').map((a) => a.key)).toEqual(['a:301', 'a:300', 'a:302'])
+    expect(catalog(nav, 'analysis', 'de').map((a) => a.key)).toEqual(['a:302', 'a:300', 'a:301'])
     expect(catalog(null, 'analysis', 'de')).toEqual([])
+  })
+
+  it('orders sites and items hierarchically with numbers by value, case and umlauts ignored', () => {
+    const two = navigation({
+      sites: [
+        site(10, 'Zweite GmbH', null, [item(500, 'zentrale')]),
+        site(11, 'erste AG', null),
+        site(12, 'Halle 10', 11, [item(501, 'Ärger'), item(502, 'Anlage 10'), item(503, 'Anlage 2')]),
+        site(13, 'Halle 2', 11, [item(504, 'Bad')]),
+      ],
+      other: { dashboards: [item(505, 'Allgemein')], analyses: [] },
+    })
+    expect(siteChoices(two, 'de').map((s) => s.path)).toEqual(['erste AG', 'erste AG › Halle 2', 'erste AG › Halle 10', 'Zweite GmbH'])
+    expect(catalog(two, 'dashboard', 'de').map((d) => d.name)).toEqual(['Bad', 'Anlage 2', 'Anlage 10', 'Ärger', 'zentrale', 'Allgemein'])
   })
 
   it('filters by name, site (with sub-sites) and favourites', () => {
     const dashboards = catalog(nav, 'dashboard', 'de')
     const f = (text: string, site: number | 'all', favouritesOnly = false, favs: string[] = []) =>
       filterCatalog(dashboards, { text, site, favouritesOnly }, favs, nav, 'de').map((d) => d.name)
-    expect(f('', 'all')).toEqual(['Lageplan', 'Sankey', 'Übersicht', 'Wetter'])
+    expect(f('', 'all')).toEqual(['Lageplan', 'Übersicht', 'Sankey', 'Wetter'])
     expect(f('über', 'all')).toEqual(['Übersicht'])
     expect(f('halle', 'all')).toEqual(['Sankey'])
-    expect(f('', 2)).toEqual(['Lageplan', 'Sankey', 'Übersicht'])
+    expect(f('', 2)).toEqual(['Lageplan', 'Übersicht', 'Sankey'])
     expect(f('', 3)).toEqual(['Sankey'])
-    expect(f('', 1)).toEqual(['Lageplan', 'Sankey', 'Übersicht'])
+    expect(f('', 1)).toEqual(['Lageplan', 'Übersicht', 'Sankey'])
     expect(f('', 4)).toEqual([])
     expect(f('', 'all', true, ['d:103', 'd:100'])).toEqual(['Übersicht', 'Wetter'])
     expect(filterCatalog(dashboards, { text: '', site: 'all', favouritesOnly: true }, new Set(['d:102']), nav, 'de').map((d) => d.id)).toEqual([102])

@@ -13,6 +13,7 @@ import {
   type RoundState,
 } from '../api/readingRounds'
 import { matchesTerms, searchTerms } from '../modules/search'
+import { compareNames } from '../nav/order'
 import { canRead } from './readings'
 
 /*
@@ -55,7 +56,7 @@ const stateRank = (state: string) => {
 /** Sorted as the server: own rounds first, then by state (urgent first), then by name. */
 export function sortRounds<R extends Pick<ReadingRound, 'mine' | 'state' | 'name'>>(rounds: readonly R[], locale: string): R[] {
   return [...rounds].sort(
-    (a, b) => Number(b.mine) - Number(a.mine) || stateRank(a.state) - stateRank(b.state) || a.name.localeCompare(b.name, locale, { sensitivity: 'base' }),
+    (a, b) => Number(b.mine) - Number(a.mine) || stateRank(a.state) - stateRank(b.state) || compareNames(a.name, b.name, locale),
   )
 }
 
@@ -319,7 +320,7 @@ export function meterOverlaps(
   const result: MeterOverlap[] = []
   for (const meter of meters) {
     const names = byMeter.get(meter)
-    if (names?.length) result.push({ meter, rounds: [...names].sort((a, b) => a.localeCompare(b, locale)) })
+    if (names?.length) result.push({ meter, rounds: [...names].sort((a, b) => compareNames(a, b, locale)) })
   }
   return result
 }
@@ -432,7 +433,7 @@ export function searchPeople(people: readonly RoundOptionPerson[], chosen: reado
   const taken = new Set(chosen)
   return people
     .filter((p) => !taken.has(p.id) && matchesTerms(terms, [p.name], locale))
-    .sort((a, b) => a.name.localeCompare(b.name, locale, { sensitivity: 'base' }))
+    .sort((a, b) => compareNames(a.name, b.name, locale))
     .slice(0, limit)
 }
 

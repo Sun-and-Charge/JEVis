@@ -2,6 +2,7 @@
  * Copyright (C) 2026 Sun and Charge Germany GmbH */
 import type { Appointment } from '../api/modules'
 import { localName } from '../api/navigation'
+import { compareNames } from '../nav/order'
 import { parseLocal } from './dates'
 import { compareTimes, matchesSite, matchesTerms, searchTerms, type SiteFilter } from './search'
 
@@ -39,7 +40,7 @@ export function sortAppointments(list: readonly Appointment[]): Appointment[] {
     const g = group(a) - group(b)
     if (g) return g
     const byDue = compareTimes(parseLocal(relevantDue(a)), parseLocal(relevantDue(b)), group(a) === 1 ? -1 : 1)
-    return byDue || a.title.localeCompare(b.title) || a.id - b.id
+    return byDue || compareNames(a.title, b.title) || a.id - b.id
   })
 }
 

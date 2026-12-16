@@ -2,6 +2,7 @@
  * Copyright (C) 2026 Sun and Charge Germany GmbH */
 import type { RegisterRow, RegisterValue } from '../api/registers'
 import { matchesTerms, searchTerms } from '../modules/search'
+import { compareNames } from '../nav/order'
 import type { RegisterColumnDef, RegisterEnv } from './columns'
 import { dueUntilEndOf, isFileValue, isTargetValue, mediumLabel } from './format'
 
@@ -65,7 +66,7 @@ export interface MeterOptions {
 }
 
 function distinct(values: Iterable<string>, locale: string): string[] {
-  return [...new Set([...values].filter(Boolean))].sort((a, b) => a.localeCompare(b, locale, { numeric: true, sensitivity: 'base' }))
+  return [...new Set([...values].filter(Boolean))].sort((a, b) => compareNames(a, b, locale))
 }
 
 /** Choices of the meter filters (from the rows of the tab). */
@@ -107,7 +108,7 @@ export interface MeterSummary {
 function counts(names: string[], locale: string): Count[] {
   const map = new Map<string, number>()
   for (const n of names) map.set(n, (map.get(n) ?? 0) + 1)
-  return [...map.entries()].map(([name, count]) => ({ name, count })).sort((a, b) => b.count - a.count || a.name.localeCompare(b.name, locale))
+  return [...map.entries()].map(([name, count]) => ({ name, count })).sort((a, b) => b.count - a.count || compareNames(a.name, b.name, locale))
 }
 
 /** Meter key figures of the shown rows: count per medium and per type (without type: "–"), overdue until end of year. */

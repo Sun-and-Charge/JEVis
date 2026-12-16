@@ -19,6 +19,7 @@
 package org.jevis.rest.web;
 
 import com.fasterxml.jackson.databind.JsonNode;
+import org.jevis.commons.utils.NaturalOrder;
 import org.jevis.api.JEVisConstants;
 import org.jevis.commons.permission.Rights;
 import org.jevis.commons.permission.RightsModel;
@@ -324,7 +325,7 @@ final class WebAdmin {
             else if (CLASS_GROUP_DIRECTORY.equals(object.getJevisClass())) groupDirs.add(object);
             else if (CLASS_USER_DIRECTORY.equals(object.getJevisClass())) userDirs.add(object);
         }
-        sites.sort(Comparator.comparing((JsonObject o) -> String.valueOf(o.getName()).toLowerCase(Locale.ROOT)).thenComparing(JsonObject::getId));
+        sites.sort(Comparator.comparing((JsonObject o) -> pathAndName(env, o), NaturalOrder::comparePaths).thenComparing(JsonObject::getId));
         List<Map<String, Object>> list = new ArrayList<>();
         for (JsonObject site : sites) {
             Map<String, Object> json = new LinkedHashMap<>();
@@ -419,7 +420,7 @@ final class WebAdmin {
             g.put("canWrite", env.canWrite(group));
             list.add(g);
         }
-        list.sort(Comparator.comparing(g -> String.valueOf(g.get("name")).toLowerCase(Locale.ROOT)));
+        list.sort(Comparator.comparing(g -> (String) g.get("name"), NaturalOrder.NAMES));
         json.put("groups", list);
         json.put("canWrite", env.canWrite(user));
         json.put("version", userVersion(user, attributes, groups));
@@ -449,7 +450,7 @@ final class WebAdmin {
             if (!query.isEmpty() && !matches(query, json.get("account"), json.get("firstName"), json.get("lastName"), json.get("email"))) continue;
             result.add(json);
         }
-        result.sort(Comparator.comparing(u -> String.valueOf(u.get("account")).toLowerCase(Locale.ROOT)));
+        result.sort(Comparator.comparing(u -> (String) u.get("account"), NaturalOrder.NAMES));
         return result;
     }
 
@@ -717,6 +718,14 @@ final class WebAdmin {
         return count;
     }
 
+    /** The readable objects above and the object itself, top-down, for the order of site lists. */
+    static List<String> pathAndName(Env env, JsonObject object) {
+        String above = path(env, object.getId());
+        List<String> names = new ArrayList<>(above.isEmpty() ? Collections.emptyList() : Arrays.asList(above.split(" / ")));
+        names.add(object.getName());
+        return names;
+    }
+
     static String path(Env env, long id) {
         LinkedList<String> parts = new LinkedList<>();
         Set<Long> seen = new HashSet<>();
@@ -753,7 +762,7 @@ final class WebAdmin {
             if (!query.isEmpty() && !matches(query, object.getName())) continue;
             result.add(group(env, object));
         }
-        result.sort(Comparator.comparing(g -> String.valueOf(g.get("name")).toLowerCase(Locale.ROOT)));
+        result.sort(Comparator.comparing(g -> (String) g.get("name"), NaturalOrder.NAMES));
         return result;
     }
 
@@ -858,7 +867,7 @@ final class WebAdmin {
             json.put("canWrite", env.canWrite(user));
             result.add(json);
         }
-        result.sort(Comparator.comparing(m -> String.valueOf(((Map<?, ?>) m.get("user")).get("account")).toLowerCase(Locale.ROOT)));
+        result.sort(Comparator.comparing(m -> String.valueOf(((Map<?, ?>) m.get("user")).get("account")), NaturalOrder.NAMES));
         return result;
     }
 
@@ -951,6 +960,8 @@ final class WebAdmin {
             json.put("preset", entry.getValue().name());
             users.add(json);
         }
+        users.sort(Comparator.comparing((Map<String, Object> u) -> (String) u.get("account"), NaturalOrder.NAMES)
+                .thenComparing(u -> String.valueOf(u.get("id"))));
         Map<String, Object> result = new LinkedHashMap<>();
         result.put("site", ref(site));
         result.put("groups", groups);

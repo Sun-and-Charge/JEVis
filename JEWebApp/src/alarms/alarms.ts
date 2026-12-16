@@ -4,6 +4,7 @@ import { formatNumber, localTimestamp } from '../analysis/format'
 import { CSV_BOM, csvField, csvNumber, csvSeparators } from '../analysis/table'
 import type { Alarm, AlarmAcknowledgeItem, AlarmAcknowledgeResult } from '../api/alarms'
 import type { ColumnDef } from '../iso/columns'
+import { compareNames } from '../nav/order'
 import { matchesSite, matchesTerms, searchTerms, siteOptions, type SiteFilter, type SiteOption } from '../modules/search'
 import { checkRange, isoDay, rowFullName, rowName, type RangeCheck } from '../notes/notes'
 
@@ -47,7 +48,7 @@ export function alarmTypeOptions(alarms: readonly Alarm[], selected: readonly st
     const i = (ALARM_TYPE_ORDER as readonly string[]).indexOf(id)
     return i < 0 ? ALARM_TYPE_ORDER.length : i
   }
-  return [...found.values()].sort((a, b) => rank(a.id) - rank(b.id) || a.name.localeCompare(b.name))
+  return [...found.values()].sort((a, b) => rank(a.id) - rank(b.id) || compareNames(a.name, b.name))
 }
 
 /** Names of the configurations that reported the alarm ("Gemeldet von"). */

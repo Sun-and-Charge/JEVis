@@ -3,6 +3,8 @@
 import { computed, onMounted, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { localName, type NavItem, type Navigation } from '../../../api/navigation'
+import { siteChoices } from '../../../nav/catalog'
+import { compareNames } from '../../../nav/order'
 import type { ReportSummary } from '../../../api/reports'
 import { useAuthStore } from '../../../stores/auth'
 import { useNavigationStore } from '../../../stores/navigation'
@@ -15,20 +17,26 @@ export interface Target {
   label: string
 }
 
-/** Analyses or dashboards of the navigation as "Site / Name", sorted. */
+/** Analyses or dashboards of the navigation as "Site / Name", by site in tree order (without site last), then name. */
 export function navTargets(nav: Navigation | null, kind: 'analyses' | 'dashboards', locale: string): Target[] {
   if (!nav) return []
-  const list: Target[] = []
+  const rank = new Map(siteChoices(nav, locale).map((s, i) => [s.id, i]))
+  const list: { target: Target; rank: number; name: string }[] = []
   const seen = new Set<number>()
-  const add = (item: NavItem, site: string | null) => {
+  const add = (item: NavItem, site: NavItem | null) => {
     if (!item || typeof item.id !== 'number' || seen.has(item.id)) return
     seen.add(item.id)
     const name = localName(item, locale)
-    list.push({ id: item.id, label: site ? `${site} / ${name}` : name })
+    const siteName = site ? localName(site, locale) : null
+    list.push({
+      target: { id: item.id, label: siteName ? `${siteName} / ${name}` : name },
+      rank: site ? (rank.get(site.id) ?? Number.MAX_SAFE_INTEGER - 1) : Number.MAX_SAFE_INTEGER,
+      name,
+    })
   }
-  for (const site of nav.sites ?? []) for (const item of site[kind] ?? []) add(item, localName(site, locale))
+  for (const site of nav.sites ?? []) for (const item of site[kind] ?? []) add(item, site)
   for (const item of nav.other?.[kind] ?? []) add(item, null)
-  return list.sort((a, b) => a.label.localeCompare(b.label, locale, { numeric: true }))
+  return list.sort((a, b) => a.rank - b.rank || compareNames(a.name, b.name, locale) || a.target.id - b.target.id).map((e) => e.target)
 }
 
 /** Reports as "Site / Path / Name" (the server sorts them). */

@@ -7,6 +7,7 @@ import { deleteRound, loadRoundOptions, loadRounds, type ReadingRound, type Roun
 import { useBusy, writeErrorKind, writeErrorText } from '../../edit/edit'
 import { useLoader } from '../../iso/useLoader'
 import { formatLocalDate } from '../../modules/dates'
+import { compareNames } from '../../nav/order'
 import { useNarrow } from '../../modules/useNarrow'
 import { defaultRoundFilter, filterRounds, peopleText, roundMailTexts, roundRowClass, sortRounds, type RoundFilter } from '../../readings/rounds'
 import { openRoundSheet } from '../../readings/sheet'
@@ -62,7 +63,7 @@ const allSites = computed(() => {
   const map = new Map<number, string>()
   for (const s of props.sites) map.set(s.id, s.name)
   for (const r of rounds.value) if (r.site) map.set(r.site.id, r.site.name)
-  return [...map].map(([id, name]) => ({ id, name })).sort((a, b) => a.name.localeCompare(b.name, locale.value))
+  return [...map].map(([id, name]) => ({ id, name })).sort((a, b) => compareNames(a.name, b.name, locale.value))
 })
 const showSite = computed(() => allSites.value.length > 1)
 

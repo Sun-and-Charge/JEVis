@@ -269,8 +269,9 @@ public class WebAdminTest {
         assertEquals(false, scope.get("sysAdmin"));
         List<Map<String, Object>> sites = list(scope.get("sites"));
         assertEquals(2, sites.size());
-        Map<String, Object> hall = sites.get(0);
-        Map<String, Object> org = sites.get(1);
+        /* in tree order: the organisation before the hall below it */
+        Map<String, Object> org = sites.get(0);
+        Map<String, Object> hall = sites.get(1);
         assertEquals("Halle Nord", hall.get("name"));
         assertNull(hall.get("groupDirectory"));
         assertEquals(false, hall.get("canManage"));

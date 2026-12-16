@@ -26,6 +26,7 @@ import jakarta.ws.rs.core.MediaType;
 import jakarta.ws.rs.core.Response;
 import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
+import org.jevis.commons.utils.NaturalOrder;
 import org.jevis.api.JEVisConstants;
 import org.jevis.commons.alarm.AlarmScope;
 import org.jevis.commons.ws.json.JsonObject;
@@ -590,7 +591,7 @@ public class ResourceWebEditAlarms {
             json.put("email", mail != null && !mail.trim().isEmpty());
             people.add(json);
         }
-        people.sort(Comparator.comparing((Map<String, Object> p) -> String.valueOf(p.get("name")).toLowerCase(Locale.ROOT))
+        people.sort(Comparator.comparing((Map<String, Object> p) -> (String) p.get("name"), NaturalOrder.NAMES)
                 .thenComparingLong(p -> (Long) p.get("id")));
         return people;
     }
@@ -695,7 +696,7 @@ public class ResourceWebEditAlarms {
             json.put("enabled", enabled.get(c.object.getId()));
             list.add(json);
         }
-        list.sort(Comparator.comparing((Map<String, Object> m) -> String.valueOf(m.get("name")))
+        list.sort(Comparator.comparing((Map<String, Object> m) -> (String) m.get("name"), NaturalOrder.NAMES)
                 .thenComparingLong(m -> (Long) m.get("id")));
         return list;
     }

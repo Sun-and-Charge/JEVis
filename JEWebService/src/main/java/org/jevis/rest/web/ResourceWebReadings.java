@@ -26,6 +26,7 @@ import jakarta.ws.rs.core.MediaType;
 import jakarta.ws.rs.core.Response;
 import org.glassfish.jersey.media.multipart.FormDataBodyPart;
 import org.glassfish.jersey.media.multipart.FormDataParam;
+import org.jevis.commons.utils.NaturalOrder;
 import org.jevis.api.JEVisConstants;
 import org.jevis.commons.object.ValueFormat;
 import org.jevis.commons.ws.json.JsonAttribute;
@@ -225,18 +226,17 @@ public class ResourceWebReadings {
             for (JsonObject meter : ResourceWebRegisters.below(directory, meterClasses, lookup)) {
                 meters.add(meterJson(store, translations, data, meter, now, automatic));
             }
-            meters.sort(Comparator.comparing((Map<String, Object> m) -> lower(m.get("name")))
-                    .thenComparingLong(m -> (Long) m.get("id")));
+            meters.sort(ResourceWebRegisters.ROW_ORDER);
             JsonObject building = ResourceWebRegisters.nearestOfClass(directory, ResourceWebNavigation.CLASS_BUILDING, lookup);
             Map<String, Object> group = new LinkedHashMap<>();
             group.put("key", String.valueOf(directory.getId()));
             group.put("name", building != null ? building.getName() : directory.getName());
             group.put("site", siteJson);
             group.put("meters", meters);
+            group.put("path", ResourceWebNotes.readableAbove(directory.getId(), lookup));
             groups.add(group);
         }
-        groups.sort(Comparator.comparing((Map<String, Object> g) -> lower(g.get("name")))
-                .thenComparing(g -> String.valueOf(g.get("key"))));
+        groups.sort(ResourceWebRegisters.GROUP_ORDER);
         Map<String, Object> result = new LinkedHashMap<>();
         result.put("today", now.toLocalDate().toString());
         result.put("groups", groups);
