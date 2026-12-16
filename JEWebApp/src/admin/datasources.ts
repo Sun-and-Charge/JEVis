@@ -62,6 +62,15 @@ export function cycleText(ms: number | null | undefined, t: T, locale = 'de-DE')
   return t('datasources.cycle.ms', { n: ms }, ms)
 }
 
+/**
+ * Why a target object is overdue, as tooltip of the badge (server rule ReadoutCheck: never read, last readout too old,
+ * a row without new values); null for an unknown or missing reason.
+ */
+export function overdueReasonText(reason: string | null | undefined, limitHours: number | null | undefined, t: T): string | null {
+  if (reason !== 'NO_READOUT' && reason !== 'READOUT_LATE' && reason !== 'ROW_LATE') return null
+  return t(`datasources.overdueReason.${reason}`, { hours: typeof limitHours === 'number' ? limitHours : 24 })
+}
+
 /* ---------- answers ---------- */
 
 function num(v: unknown): number {

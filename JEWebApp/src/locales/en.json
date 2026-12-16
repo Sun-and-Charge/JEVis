@@ -3927,6 +3927,11 @@
     "targetMissing": "Target {id} is missing",
     "readoutOf": "of {name}",
     "overdue": "overdue",
+    "overdueReason": {
+      "NO_READOUT": "Never read",
+      "READOUT_LATE": "Last readout too old (limit {hours} h)",
+      "ROW_LATE": "A data row gets no new values (limit {hours} h)"
+    },
     "changeTarget": "Change target",
     "changeTargetOf": "Change the target of {name}",
     "pickTarget": "Choose the target of “{name}”",

@@ -214,14 +214,129 @@ public class WebDataSourcesTest {
         assertNull(WebDataSources.runState("irgendwas").state);
     }
 
+    /**
+     * ReadoutCheck for every kind of driver (as JEStatus): channels with their own target (OPC UA, Loytec, JEVis
+     * server, Revolution Pi with "Target ID"; DWD, SQL, EC-Predictor, VIDA350 with "Target"), file channels with data
+     * points (FTP, sFTP, HTTP, SOAP, e-mail, local folder with CSV/XML/JSON/XLSX/MSCONS points), e-invoice channels
+     * without target objects, multi-row targets, asynchronous rows, disabled and nested sources, source and service
+     * limits.
+     */
     @Test
-    public void overdueByLatestReported() {
-        DateTime now = new DateTime(2026, 12, 3, 12, 0);
-        assertFalse("no limit", WebDataSources.overdue(null, null, now));
-        assertFalse("zero = no limit", WebDataSources.overdue(0L, null, now));
-        assertTrue("never read", WebDataSources.overdue(24L, null, now));
-        assertTrue(WebDataSources.overdue(24L, now.minusHours(25), now));
-        assertFalse(WebDataSources.overdue(24L, now.minusHours(23), now));
+    public void overdueForEveryKindOfDriver() throws Exception {
+        long mix = 60, dir = 61, opc = 62, opcStatus = 63, dwd = 64, ecp = 65, ftp = 66, csvFresh = 67, csvStale = 68;
+        long invoice = 69, never = 70, multi = 71, async = 72, nested = 73, nestedChannel = 74, service = 75;
+        long rQuarter = 80, rStale = 81, rDay = 82, rForecast = 83, rAsync = 84;
+        cls(env, "JEStatus", false, type("JEStatus", "Latest reported", PrimitiveType.LONG, null, 0));
+        cls(env, "E-Invoice Parser", false, type("E-Invoice Parser", "Target Directory", PrimitiveType.STRING, "Object Target", 0));
+        DateTime now = DateTime.now();
+        env.add(mix, "Mischbetrieb", "Test Server", SOURCE_DIR);
+        env.add(dir, "Kanäle", "Channel Directory", mix);
+        env.add(opc, "OPC Zähler", "Test Channel", dir);
+        env.add(opcStatus, "OPC nur Status", "Test Channel", dir);
+        env.add(dwd, "DWD Tageswerte", "Test Channel", dir);
+        env.add(ecp, "Prognose", "Test Channel", dir);
+        env.add(ftp, "FTP Tagesdatei", "CSV Channel", dir);
+        env.add(csvFresh, "Spalte frisch", "CSV Data Point", ftp);
+        env.add(csvStale, "Spalte alt", "CSV Data Point", ftp);
+        env.add(invoice, "Rechnungen", "CSV Channel", dir);
+        env.add(invoice + 100, "E-Rechnung", "E-Invoice Parser", invoice);
+        env.add(never, "Neu", "Test Channel", dir);
+        env.add(multi, "Mehrere Reihen", "Test Channel", dir);
+        env.add(async, "Ereignisse", "Test Channel", dir);
+        env.add(nested, "Unterquelle", "Test Server", dir);
+        env.add(nestedChannel, "Unterkanal", "Test Channel", nested);
+        env.add(service, "JEStatus", "JEStatus", ROOT);
+        for (long r : new long[]{rQuarter, rStale, rDay, rForecast, rAsync}) env.add(r, "Reihe " + r, "Data", DATA_DIR);
+        for (JsonObject object : new ArrayList<>(env.objects.values())) env.rights(object.getId(), true, true, true, true);
+        env.rights(ROOT, false, false, false, false);
+
+        env.sample(mix, "Enabled", T0, "true");
+        env.sample(nested, "Enabled", T0, "false");
+        env.sample(service, "Latest reported", T0, "24");
+        env.sample(rQuarter, "Period", T0, "PT15M");
+        env.sample(rQuarter, "Value", now.minusMinutes(30), "1");
+        env.sample(rStale, "Period", T0, "PT15M");
+        env.sample(rStale, "Value", now.minusDays(3), "1");
+        env.sample(rDay, "Period", T0, "P1D");
+        env.sample(rDay, "Value", now.minusHours(40), "1");
+        env.sample(rForecast, "Period", T0, "PT15M");
+        env.sample(rForecast, "Value", now.plusDays(2), "1");
+        env.sample(rAsync, "Period", T0, "PT0S");
+        env.sample(rAsync, "Value", now.minusDays(20), "1");
+
+        /* OPC UA / Loytec: read an hour ago, row fresh */
+        env.sample(opc, "Target ID", T0, rQuarter + ":Value");
+        env.sample(opc, "Last Readout", T0, now.minusHours(1).toString());
+        /* status values only: the readout goes on, the row stopped three days ago */
+        env.sample(opcStatus, "Target ID", T0, String.valueOf(rStale));
+        env.sample(opcStatus, "Last Readout", T0, now.minusMinutes(10).toString());
+        /* DWD daily values: "Last Readout" is the time of the newest value, 40 h ago */
+        env.sample(dwd, "Target ID", T0, String.valueOf(rDay));
+        env.sample(dwd, "Last Readout", T0, now.minusHours(40).toString());
+        /* EC-Predictor: forecast in the future */
+        env.sample(ecp, "Target ID", T0, String.valueOf(rForecast));
+        env.sample(ecp, "Last Readout", T0, now.plusDays(2).toString());
+        /* file channel: one column fresh, one stopped */
+        env.sample(ftp, "Last Readout", T0, now.minusHours(2).toString());
+        env.sample(csvFresh, "Target", T0, String.valueOf(rQuarter));
+        env.sample(csvStale, "Target", T0, rStale + ":Value");
+        /* e-invoice channel: read once a month, no target object, not checked */
+        env.sample(invoice, "Last Readout", T0, now.minusDays(25).toString());
+        /* a new channel that never read anything */
+        env.sample(never, "Target ID", T0, String.valueOf(rQuarter));
+        /* several rows in one target: one stopped */
+        env.sample(multi, "Target ID", T0, rQuarter + ":Value;" + rStale + ":Value");
+        env.sample(multi, "Last Readout", T0, now.minusHours(1).toString());
+        /* asynchronous row: old values, the readout decides */
+        env.sample(async, "Target ID", T0, String.valueOf(rAsync));
+        env.sample(async, "Last Readout", T0, now.minusHours(2).toString());
+        /* nested source disabled: not checked although never read */
+        env.sample(nestedChannel, "Target ID", T0, String.valueOf(rStale));
+        ctx = new WebObjects.Ctx(env, "de");
+
+        Map<String, Object> detail = WebDataSources.detail(ctx, mix);
+        assertNull("no own value", detail.get("latestReportedHours"));
+        assertEquals("the JEStatus service value", 24L, detail.get("limitHours"));
+        Map<String, Object> reasons = new LinkedHashMap<>();
+        for (Map<String, Object> t : list(detail.get("targets"))) reasons.put((String) t.get("name"), t.get("overdueReason"));
+        Map<String, Object> expected = new LinkedHashMap<>();
+        expected.put("Spalte alt", "ROW_LATE");
+        expected.put("Spalte frisch", null);
+        expected.put("DWD Tageswerte", null);
+        expected.put("Ereignisse", null);
+        expected.put("Mehrere Reihen", "ROW_LATE");
+        expected.put("Neu", "NO_READOUT");
+        expected.put("OPC nur Status", "ROW_LATE");
+        expected.put("OPC Zähler", null);
+        expected.put("Prognose", null);
+        assertEquals("e-invoice channel and the nested source not listed", expected, reasons);
+        assertEquals(4, map(detail.get("channels")).get("overdue"));
+
+        /* the asynchronous channel is late once its readout is older than the limit */
+        env.sample(async, "Last Readout", T0.plusDays(1), now.minusHours(30).toString());
+        /* an own limit of the source wins; the daily channel keeps its grace of two days */
+        env.sample(mix, "Latest reported", T0, "1");
+        detail = WebDataSources.detail(ctx, mix);
+        assertEquals(1L, detail.get("limitHours"));
+        assertEquals("READOUT_LATE", byName(list(detail.get("targets")), "Ereignisse").get("overdueReason"));
+        assertNull(byName(list(detail.get("targets")), "DWD Tageswerte").get("overdueReason"));
+        /* 0 switches the check off */
+        env.sample(mix, "Latest reported", T0.plusDays(1), "0");
+        assertEquals(0, map(WebDataSources.detail(ctx, mix).get("channels")).get("overdue"));
+        /* disabled sources are not checked */
+        env.sample(mix, "Latest reported", T0.plusDays(2), "24");
+        env.sample(mix, "Enabled", T0.plusDays(1), "false");
+        assertEquals(0, map(WebDataSources.detail(ctx, mix).get("channels")).get("overdue"));
+        /* the nested source on its own once enabled: never read */
+        env.sample(nested, "Enabled", T0.plusDays(1), "true");
+        assertEquals("NO_READOUT", list(WebDataSources.detail(ctx, nested).get("targets")).get(0).get("overdueReason"));
+    }
+
+    static Map<String, Object> byName(List<Map<String, Object>> list, String name) {
+        for (Map<String, Object> m : list) {
+            if (name.equals(m.get("name"))) return m;
+        }
+        return null;
     }
 
     // ---------------------------------------------------------------- overview and detail
@@ -245,7 +360,7 @@ public class WebDataSourcesTest {
         assertEquals(24L, server.get("latestReportedHours"));
         Map<String, Object> channels = map(server.get("channels"));
         assertEquals(4, channels.get("total"));
-        assertEquals("channel B and both points of the channel without readout", 3, channels.get("overdue"));
+        assertEquals("both points of the channel without readout; channel B has no target and is not checked", 2, channels.get("overdue"));
         assertEquals(1, channels.get("withoutTarget"));
         assertNull("not in the overview", server.get("targets"));
 
@@ -294,7 +409,7 @@ public class WebDataSourcesTest {
         assertEquals(true, a.get("canWrite"));
 
         Map<String, Object> b = targets.get(3);
-        assertEquals(true, b.get("overdue"));
+        assertEquals("no target: not checked", false, b.get("overdue"));
         assertTrue(list(b.get("targets")).isEmpty());
 
         Map<String, Object> point = targets.get(0);

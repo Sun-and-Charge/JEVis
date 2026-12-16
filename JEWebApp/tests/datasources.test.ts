@@ -11,6 +11,7 @@ import {
   initialDrafts,
   errorCode,
   newChannelRequest,
+  overdueReasonText,
   sourceDetailOf,
   sourcesOf,
   stateBadge,
@@ -41,6 +42,17 @@ import { i18n } from '../src/i18n'
 
 const t = (key: string, values?: Record<string, unknown>, plural?: number) =>
   plural == null ? i18n.global.t(key, values ?? {}) : i18n.global.t(key, values ?? {}, plural)
+
+describe('overdue reason (ReadoutCheck)', () => {
+  it('explains why a channel or data point is overdue', () => {
+    i18n.global.locale.value = 'de'
+    expect(overdueReasonText('NO_READOUT', 24, t)).toBe('Noch nie ausgelesen')
+    expect(overdueReasonText('READOUT_LATE', 48, t)).toBe('Letzte Auslesung zu alt (Grenze 48 h)')
+    expect(overdueReasonText('ROW_LATE', null, t)).toBe('Eine Datenreihe bekommt keine neuen Werte (Grenze 24 h)')
+    expect(overdueReasonText(null, 24, t)).toBeNull()
+    expect(overdueReasonText('SOMETHING', 24, t)).toBeNull()
+  })
+})
 
 describe('data source state and cycle', () => {
   it('maps the run state to a badge', () => {

@@ -38,6 +38,8 @@ export interface DataSource {
   lastRunMessage?: string | null
   nextRun?: string | null
   latestReportedHours?: number | null
+  /** the limit in force: the source value, else the JEStatus service value, else 24; null = not checked */
+  limitHours?: number | null
   channels?: ChannelCounts | null
   canWrite?: boolean
 }
@@ -64,6 +66,8 @@ export interface TargetObject {
   path?: string[] | string | null
   lastReadout?: string | null
   overdue?: boolean
+  /** why it is overdue (ReadoutCheck): NO_READOUT, READOUT_LATE or ROW_LATE */
+  overdueReason?: string | null
   targets?: ResolvedTarget[] | null
   /** the attribute to PUT for "Ziel ändern" (Target, Target ID or Target Id) */
   targetAttribute?: string | null
