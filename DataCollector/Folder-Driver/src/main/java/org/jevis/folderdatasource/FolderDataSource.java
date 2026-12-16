@@ -106,7 +106,8 @@ public class FolderDataSource implements DataSource {
                 logger.info("{} channel {}: {} new files", log, channel.getID(), files.size());
                 if (files.isEmpty()) continue;
 
-                boolean successful = true;
+                boolean parserFailed = false;
+                List<ParserReport> reports = new ArrayList<>();
                 for (JEVisObject parserObject : parsers) {
                     List<InputStream> input = new ArrayList<>();
                     try {
@@ -116,9 +117,9 @@ public class FolderDataSource implements DataSource {
                         parser.parse(input, timezone);
                         List<Result> results = parser.getResult();
                         if (!results.isEmpty()) JEVisImporterAdapter.importResults(results, importer, channel);
-                        if (DriverObjects.hasErrors(parser)) successful = false;
+                        reports.add(parser.getReport());
                     } catch (Exception e) {
-                        successful = false;
+                        parserFailed = true;
                         logger.error("{} parser {} of channel {} failed", log, parserObject.getID(), channel.getID(), e);
                     } finally {
                         for (InputStream in : input) {
@@ -130,7 +131,20 @@ public class FolderDataSource implements DataSource {
                         }
                     }
                 }
-                if (successful) {
+                /* files with parser errors are kept at the channel ("Failed Files") and then moved/deleted like
+                   good ones; temporary errors and failed parsers leave them in the folder */
+                boolean removable = FailedFiles.settle(channel, parserFailed, reports, () -> {
+                    List<FailedFiles.Input> inputs = new ArrayList<>();
+                    for (Path file : files) {
+                        try {
+                            inputs.add(new FailedFiles.Input(file.getFileName().toString(), Files.readAllBytes(file)));
+                        } catch (IOException e) {
+                            logger.error("{} could not read {}", log, file, e);
+                        }
+                    }
+                    return inputs;
+                }, new DateTime());
+                if (removable) {
                     for (Path file : files) {
                         try {
                             if (moveTo != null && !moveTo.trim().isEmpty()) FolderScan.moveTo(file, Paths.get(moveTo.trim()));

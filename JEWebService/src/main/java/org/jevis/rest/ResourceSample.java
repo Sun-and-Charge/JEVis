@@ -412,7 +412,8 @@ public class ResourceSample {
             @PathParam("attribute") String attribute,
             @DefaultValue("nameless.file") @QueryParam("filename") String filename,
             @DefaultValue("now") @PathParam("timestamp") String timestamp,
-            //            @DefaultValue("file.file") @QueryParam("filename") String filename,
+            /* optional note of the sample (e.g. the parser errors of a kept file); default "Uploaded by <user>" */
+            @QueryParam("note") String note,
             InputStream payload
     ) {
         try {
@@ -469,7 +470,7 @@ public class ResourceSample {
             JsonSample sample = new JsonSample();
             sample.setTs(JsonFactory.sampleDTF.print(fmt.parseDateTime(timestamp)));
             sample.setValue(filename);
-            sample.setNote("Uploaded by " + ds.getCurrentUser().getAccountName());
+            sample.setNote(note != null && !note.trim().isEmpty() ? note : "Uploaded by " + ds.getCurrentUser().getAccountName());
 
             List<JsonSample> samples = new ArrayList<>();
             samples.add(sample);

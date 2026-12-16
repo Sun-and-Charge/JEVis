@@ -42,6 +42,20 @@ export interface DataSource {
   limitHours?: number | null
   channels?: ChannelCounts | null
   canWrite?: boolean
+  /** time of the newest file a parser could not read (kept at its channel, "Failed Files"); null = none */
+  lastFailedFile?: string | null
+}
+
+/** A file a parser could not read without errors, kept at the channel for 90 days ("Failed Files"). */
+export interface FailedFile {
+  channel: { id: number; name: string }
+  /** time stamp of the copy (download key) */
+  ts: string
+  name: string
+  /** first line of the note: name, size, checksum */
+  info?: string | null
+  /** the parser errors (rest of the note) */
+  errors?: string | null
 }
 
 /** A target of a target object (`"<id>[:<attribute>]"`, resolved). */
@@ -89,6 +103,7 @@ export interface SourceContainer {
 export interface DataSourceDetail extends DataSource {
   targets: TargetObject[]
   containers?: SourceContainer[]
+  failedFiles?: FailedFile[]
 }
 
 /** A class allowed below an object that has a target attribute (GET objects/{id}/target-classes). */

@@ -200,6 +200,9 @@ public class JEVisAttributeWS implements JEVisAttribute {
                             + REQUEST.OBJECTS.ATTRIBUTES.SAMPLES.FILES.PATH
                             + HTTPConnection.FMT.print(s.getTimestamp())
                             + "?" + REQUEST.OBJECTS.ATTRIBUTES.SAMPLES.FILES.OPTIONS.FILENAME + URLEncoder.encode(s.getValueAsFile().getFilename(), StandardCharsets.UTF_8.name());
+                    /* the note goes along (servers before 2026-12 ignore it and write "Uploaded by …") */
+                    String note = s.getNote();
+                    if (note != null && !note.trim().isEmpty()) resource += "&note=" + URLEncoder.encode(note, StandardCharsets.UTF_8.name());
 
                     HttpURLConnection connection = ds.getHTTPConnection().getPostFileConnection(resource);
 //                    logger.trace("Upload file-------------: {}", s.getValueAsFile().getBytes().length);

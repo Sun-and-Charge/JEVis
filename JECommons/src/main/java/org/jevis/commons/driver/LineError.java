@@ -44,7 +44,7 @@ public class LineError {
     }
 
     public int getColumn() {
-        return column;
+        return column != null ? column : -1;
     }
 
     public Throwable getError() {

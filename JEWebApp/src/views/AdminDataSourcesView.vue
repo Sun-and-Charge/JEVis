@@ -219,6 +219,7 @@ const cycle = (s: DataSource) => cycleText(s.cycleMs, t, locale.value)
                   <span>{{ t('datasources.channelsTotal', { n: s.channels?.total ?? 0 }) }}</span>
                   <span v-if="s.channels?.overdue" class="ds-overdue">{{ t('datasources.channelsOverdue', { n: s.channels.overdue }) }}</span>
                   <span v-if="s.channels?.withoutTarget" class="ds-without">{{ t('datasources.channelsWithoutTarget', { n: s.channels.withoutTarget }) }}</span>
+                  <span v-if="s.lastFailedFile" class="ds-failed" :title="tsText(s.lastFailedFile, locale)">{{ t('datasources.failedFilesBadge') }}</span>
                 </td>
                 <td class="ds-actions" @click.stop>
                   <span class="adm-actions">

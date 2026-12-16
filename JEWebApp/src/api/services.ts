@@ -70,6 +70,8 @@ export interface HealthSource {
   lastRun?: string | null
   overdueChannels?: number | null
   withoutTarget?: number | null
+  /** newest file with parser errors of the last 7 days */
+  lastFailedFile?: string | null
 }
 
 export interface HealthCleanData {

@@ -313,7 +313,8 @@ const more = (shown: number, total: number) => (total > shown ? t('services.more
                 <td class="nowrap ds-channels">
                   <span v-if="x.overdueChannels" class="ds-overdue">{{ t('datasources.channelsOverdue', { n: x.overdueChannels }) }}</span>
                   <span v-if="x.withoutTarget" class="ds-without">{{ t('datasources.channelsWithoutTarget', { n: x.withoutTarget }) }}</span>
-                  <span v-if="!x.overdueChannels && !x.withoutTarget">–</span>
+                  <span v-if="x.lastFailedFile" class="ds-failed" :title="ts(x.lastFailedFile)">{{ t('datasources.failedFilesBadge') }}</span>
+                  <span v-if="!x.overdueChannels && !x.withoutTarget && !x.lastFailedFile">–</span>
                 </td>
               </tr>
             </tbody>

@@ -156,6 +156,13 @@ public class StatusHandler {
             logger.error("Could not generate data server table", e);
         }
 
+        /* files a parser could not read (kept at the channel, "Failed Files") */
+        try {
+            sb.append(new FailedFilesTable(_ds, entryPoint, new org.joda.time.DateTime()).getTableString());
+        } catch (Exception e) {
+            logger.error("Could not generate the table of files with parser errors", e);
+        }
+
         ReportTable reportTable = null;
         try {
             reportTable = new ReportTable(_ds, entryPoint, getLatestReported());

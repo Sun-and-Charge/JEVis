@@ -227,7 +227,8 @@ public class sFTPDataSource implements DataSource {
                                 logger.warn("{}: Cant get any data from the device", logDataSourceID);
                             }
 
-                            boolean successful = true;
+                            boolean parserFailed = false;
+                            List<ParserReport> reports = new ArrayList<>();
                             for (JEVisObject parserObject : parserObjects) {
                                 List<InputStream> input = new ArrayList<>();
                                 try {
@@ -239,11 +240,9 @@ public class sFTPDataSource implements DataSource {
                                     }
                                     parser.parse(input, timezone);
                                     JEVisImporterAdapter.importResults(parser.getResult(), importer, channel);
-                                    if (DriverObjects.hasErrors(parser)) {
-                                        successful = false;
-                                    }
+                                    reports.add(parser.getReport());
                                 } catch (Exception ex) {
-                                    successful = false;
+                                    parserFailed = true;
                                     logger.error("{}: Exception. For channel {}:{}, parser {}", logDataSourceID, channel.getID(),
                                             channel.getName(), parserObject.getID(), ex);
                                 } finally {
@@ -257,8 +256,22 @@ public class sFTPDataSource implements DataSource {
                                 }
                             }
 
-                            /* Delete Files: only those downloaded completely, only when every parser succeeded */
-                            if (deleteOnSuccess && successful) {
+                            /* files with parser errors are kept at the channel ("Failed Files") and then deleted like
+                               good ones; temporary errors and failed parsers leave them on the server */
+                            boolean removable = FailedFiles.settle(channel, parserFailed, reports, () -> {
+                                List<FailedFiles.Input> inputs = new ArrayList<>();
+                                for (int i = 0; i < completeFiles.size(); i++) {
+                                    try {
+                                        String remote = downloadedPaths.get(i);
+                                        inputs.add(new FailedFiles.Input(remote.substring(remote.lastIndexOf('/') + 1), Files.readAllBytes(completeFiles.get(i))));
+                                    } catch (IOException e) {
+                                        logger.error("{}: could not read the download {}", logDataSourceID, completeFiles.get(i), e);
+                                    }
+                                }
+                                return inputs;
+                            }, new DateTime());
+                            /* Delete Files: only those downloaded completely */
+                            if (deleteOnSuccess && removable) {
                                 for (String file : downloadedPaths) {
                                     try {
                                         logger.debug("{}: Delete File: {}", logDataSourceID, file);

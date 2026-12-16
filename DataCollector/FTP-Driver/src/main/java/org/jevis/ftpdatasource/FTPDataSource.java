@@ -88,7 +88,8 @@ public class FTPDataSource implements DataSource {
                     continue;
                 }
 
-                boolean successful = true;
+                boolean parserFailed = false;
+                List<ParserReport> reports = new ArrayList<>();
                 for (JEVisObject parserObject : parserList) {
                     logger.debug("parser.object: {}", parserObject.getID());
                     try {
@@ -101,19 +102,25 @@ public class FTPDataSource implements DataSource {
                         if (!result.isEmpty()) {
                             JEVisImporterAdapter.importResults(result, importer, channel);
                         }
-                        /* every parser must have parsed the files without errors before they are deleted */
-                        if (DriverObjects.hasErrors(this.parser)) {
-                            successful = false;
-                        }
+                        reports.add(this.parser.getReport());
                     } catch (Exception ex) {
                         logger.error("Parsing failed for channel {}:{}, parser {}. {}", channel.getID(), channel.getName(),
                                 parserObject.getID(), ex.getMessage());
                         logger.debug("Parsing failed for channel {}:{}", channel.getID(), channel.getName(), ex);
-                        successful = false;
+                        parserFailed = true;
                     }
                 }
 
-                if (successful && deleteOnSuccess && !downloadedFileNames.isEmpty()) {
+                /* files with parser errors are kept at the channel ("Failed Files") and then deleted like good ones;
+                   temporary errors and failed parsers leave them on the server */
+                List<byte[]> downloaded = files;
+                List<String> names = new ArrayList<>(downloadedFileNames);
+                boolean removable = FailedFiles.settle(channel, parserFailed, reports, () -> {
+                    List<FailedFiles.Input> inputs = new ArrayList<>();
+                    for (int i = 0; i < downloaded.size() && i < names.size(); i++) inputs.add(new FailedFiles.Input(names.get(i), downloaded.get(i)));
+                    return inputs;
+                }, new DateTime());
+                if (removable && deleteOnSuccess && !downloadedFileNames.isEmpty()) {
                     FTPClient ftpClient = initFTPClient();
                     try {
                         for (String fileName : downloadedFileNames) {
