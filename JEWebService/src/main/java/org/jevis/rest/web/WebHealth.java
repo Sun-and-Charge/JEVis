@@ -38,6 +38,8 @@ import java.util.*;
 final class WebHealth {
 
     static final int MAX_ITEMS = 200;
+    /** data sources with files a parser could not read in these last days are listed */
+    static final int FAILED_FILE_DAYS = 7;
     /** the minimum allowed lag of a clean data row or calculation output */
     static final long MIN_LAG_MS = 2L * 3600 * 1000;
     static final long DAY_MS = 24L * 3600 * 1000;
@@ -270,7 +272,10 @@ final class WebHealth {
             Map<String, Object> channels = (Map<String, Object>) source.get("channels");
             int overdue = ((Number) channels.get("overdue")).intValue();
             boolean error = WebDataSources.STATE_ERROR.equals(source.get("lastRunState"));
-            if (!error && overdue == 0) continue;
+            /* files a parser could not read in the last 7 days (kept at the channel, "Failed Files") */
+            Object lastFailed = source.get("lastFailedFile");
+            boolean failedFiles = lastFailed != null && new DateTime(lastFailed).isAfter(DateTime.now().minusDays(FAILED_FILE_DAYS));
+            if (!error && overdue == 0 && !failedFiles) continue;
             Map<String, Object> json = new LinkedHashMap<>();
             json.put("id", source.get("id"));
             json.put("name", source.get("name"));
@@ -279,6 +284,7 @@ final class WebHealth {
             json.put("message", source.get("lastRunMessage"));
             json.put("lastRun", source.get("lastRun"));
             json.put("overdueChannels", overdue);
+            json.put("lastFailedFile", failedFiles ? lastFailed : null);
             json.put("withoutTarget", channels.get("withoutTarget"));
             problems.add(json);
         }

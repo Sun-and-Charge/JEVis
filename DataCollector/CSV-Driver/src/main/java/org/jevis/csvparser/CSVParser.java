@@ -185,13 +185,18 @@ public class CSVParser {
             if (skipDatapointRow && dpIndex != null && row == dpIndex) {
                 continue;
             }
+            if (blank(table[row])) {
+                /* an empty line (e.g. at the end of the file) is not an error */
+                continue;
+            }
             if (anyFilter && !anyDataPointFor(table[row])) {
                 /* a record of another meter: not an error (the file may hold meters that are not configured) */
                 continue;
             }
             DateTime dateTime = getDateTime(getCell(table, row, dateIndex), getCell(table, row, timeIndex), row);
             if (dateTime == null) {
-                report.addError(new LineError(row, -2, null, "Date Error"));
+                /* numbers from 1 as in a spreadsheet (kept files show them, "Failed Files") */
+                report.addError(new LineError(row + 1, -2, null, "Datum/Zeit nicht lesbar"));
                 continue;
             }
             for (DataPoint dataPoint : _dataPoints) {
@@ -201,6 +206,14 @@ public class CSVParser {
                 addDataPointValue(dataPoint, getCell(table, row, valueIndex), dateTime, row, valueIndex);
             }
         }
+    }
+
+    static boolean blank(String[] row) {
+        if (row == null) return true;
+        for (String cell : row) {
+            if (cell != null && !cell.trim().isEmpty()) return false;
+        }
+        return true;
     }
 
     /** the row is read for at least one data point (one without row filter, or one whose identifier it contains) */
@@ -236,7 +249,7 @@ public class CSVParser {
             }
             DateTime dateTime = getDateTime(getCell(table, dateIndex, column), getCell(table, timeIndex, column), column);
             if (dateTime == null) {
-                report.addError(new LineError(column, -2, null, "Date Error"));
+                report.addError(new LineError(-1, column + 1, null, "Datum/Zeit nicht lesbar"));
                 continue;
             }
             for (DataPoint dataPoint : _dataPoints) {
@@ -261,7 +274,7 @@ public class CSVParser {
             addResult(new Result(dataPoint.getTarget(), value, dateTime));
             report.addSuccess(recordIndex, valueIndex);
         } catch (Exception ex) {
-            report.addError(new LineError(recordIndex, valueIndex, ex, "Value parsing error"));
+            report.addError(new LineError(recordIndex + 1, valueIndex + 1, ex, "Wert nicht lesbar: '" + valueString.trim() + "'"));
             logger.warn("Could not parse CSV value '{}' for target {} at record {}",
                     valueString, dataPoint.getTarget(), recordIndex + 1, ex);
         }

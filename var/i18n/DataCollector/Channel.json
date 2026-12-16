@@ -49,6 +49,17 @@
         "de": "Maximale Auslesung",
         "en": "Max Readout"
       }
+    },
+    {
+      "type": "Failed Files",
+      "descriptions": {
+        "de": "Kopien von Dateien, die ein Parser nicht fehlerfrei lesen konnte, mit den Fehlern als Notiz; sie werden 90 Tage aufbewahrt",
+        "en": "Copies of files a parser could not read without errors, with the errors as note; kept for 90 days"
+      },
+      "names": {
+        "de": "Fehlerhafte Dateien",
+        "en": "Failed Files"
+      }
     }
   ]
 }

@@ -97,8 +97,10 @@ public class EInvoiceParser implements Parser {
             /* the data sources move their last readout only with measurements; files that must be fetched again
                (server not reachable, no rights) keep it where it was */
             if (channel != null && !run.needsRetry() && !files.isEmpty()) JEVisImporterAdapter.setLastReadout(channel, new DateTime());
+            /* server not reachable or no rights: the files stay on the source and are read again */
+            report.setRetry(run.needsRetry());
             if (run.hasErrors()) {
-                for (InvoiceInbox.Entry e : run.of(InvoiceInbox.ERROR)) report.addError(new LineError(0, 0, null, e.toString()));
+                for (InvoiceInbox.Entry e : run.of(InvoiceInbox.ERROR)) report.addError(new LineError(-1, -1, null, e.toString()));
                 mail(ds, run, channel != null ? channel.getName() : null);
             }
         } catch (Exception e) {
@@ -120,7 +122,7 @@ public class EInvoiceParser implements Parser {
 
     private void error(String message) {
         logger.error(message);
-        report.addError(new LineError(0, 0, null, message));
+        report.addError(new LineError(-1, -1, null, message));
     }
 
     private String latest(String attribute) {

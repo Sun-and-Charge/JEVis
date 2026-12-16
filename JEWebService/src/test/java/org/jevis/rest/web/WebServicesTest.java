@@ -457,6 +457,28 @@ public class WebServicesTest {
     // ---------------------------------------------------------------- health
 
     @Test
+    public void filesWithParserErrorsOfTheLastWeekAreAProblem() throws Exception {
+        /* a source without run error and without overdue channel, only a kept file */
+        env.sample(SERVER, "Enabled", T0, "true");
+        DateTime old = DateTime.now().minusDays(WebHealth.FAILED_FILE_DAYS + 1);
+        env.samples.computeIfAbsent(CHANNEL_A + ":Failed Files", k -> new java.util.TreeMap<>())
+                .put(old.getMillis(), WebEdit.sample(old, "alt.csv", "Datei: alt.csv\nZeile 2: Wert nicht lesbar"));
+        Map<String, Object> source = byIdOrNull(list(map(WebHealth.health(ctx, null).get("sources")).get("items")), SERVER);
+        assertTrue("older than a week: only the run error counts", source == null || source.get("lastFailedFile") == null);
+
+        DateTime recent = DateTime.now().minusHours(2);
+        env.samples.get(CHANNEL_A + ":Failed Files").put(recent.getMillis(), WebEdit.sample(recent, "neu.csv", "Datei: neu.csv\nZeile 2: Wert nicht lesbar"));
+        source = byIdOrNull(list(map(WebHealth.health(ctx, null).get("sources")).get("items")), SERVER);
+        assertNotNull(source);
+        assertEquals(recent.getMillis(), new DateTime(source.get("lastFailedFile").toString()).getMillis());
+    }
+
+    private static Map<String, Object> byIdOrNull(List<Map<String, Object>> items, long id) {
+        for (Map<String, Object> item : items) if (((Number) item.get("id")).longValue() == id) return item;
+        return null;
+    }
+
+    @Test
     public void healthListsTheProblems() throws Exception {
         Map<String, Object> health = WebHealth.health(ctx, null);
         assertNotNull(health.get("checkedAt"));

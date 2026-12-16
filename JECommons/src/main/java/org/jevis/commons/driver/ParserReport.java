@@ -39,6 +39,10 @@ public class ParserReport {
     private final Map<Integer, List<LineError>> errorMap = new HashMap<>();
     private int total = 0;
     private int totalOK = 0;
+    /** in input order: the summary lists the errors as they came */
+    private final List<LineError> ordered = new ArrayList<>();
+    /** the errors are temporary (e.g. server not reachable): the files stay on the source to be read again */
+    private boolean retry = false;
 
     public ParserReport() {
     }
@@ -58,11 +62,58 @@ public class ParserReport {
 
         total++;
         lineErrors.add(error);
+        /* the list was never put into the map, so errors() was always empty and files with errors were deleted
+           like good ones */
+        errorMap.put(error.getLine(), lineErrors);
+        ordered.add(error);
 
     }
 
     public Map<Integer, List<LineError>> errors() {
         return errorMap;
+    }
+
+    public int errorCount() {
+        return total;
+    }
+
+    public boolean needsRetry() {
+        return retry;
+    }
+
+    public void setRetry(boolean retry) {
+        this.retry = retry;
+    }
+
+    /**
+     * The errors as text for people, one per line ("Zeile 3, Spalte 2: Value parsing error (NumberFormatException:
+     * For input string: "n/a")"), at most {@code max}, then "… and n more".
+     */
+    public String summary(int max) {
+        StringBuilder text = new StringBuilder();
+        int shown = 0;
+        for (LineError error : ordered) {
+            if (shown == max) break;
+            if (text.length() > 0) text.append('\n');
+            text.append(describe(error));
+            shown++;
+        }
+        if (total > shown) text.append('\n').append("… ").append(total - shown).append(" weitere Fehler");
+        return text.toString();
+    }
+
+    static String describe(LineError error) {
+        StringBuilder text = new StringBuilder();
+        if (error.getLine() >= 0) text.append("Zeile ").append(error.getLine());
+        if (error.getColumn() >= 0) text.append(text.length() > 0 ? ", " : "").append("Spalte ").append(error.getColumn());
+        if (text.length() > 0) text.append(": ");
+        text.append(error.getMessage() != null && !error.getMessage().isEmpty() ? error.getMessage() : "Fehler");
+        if (error.getError() != null) {
+            text.append(" (").append(error.getError().getClass().getSimpleName());
+            if (error.getError().getMessage() != null) text.append(": ").append(error.getError().getMessage());
+            text.append(')');
+        }
+        return text.toString();
     }
 
     public void print() {
@@ -80,7 +131,7 @@ public class ParserReport {
 
             if (lineErrors != null && !lineErrors.isEmpty()) {
                 logger.debug("[{}] Total errors:  {} First error: {} Detail:", key, lineErrors.size(),
-                        lineErrors.get(0).getMessage() + "" + lineErrors.get(0).getError().toString());
+                        describe(lineErrors.get(0)));
             }
 
         }

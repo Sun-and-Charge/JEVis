@@ -20,7 +20,8 @@ package org.jevis.rest.web;
 
 import com.fasterxml.jackson.databind.JsonNode;
 import org.jevis.commons.datasource.ReadoutCheck;
-import org.jevis.commons.driver.DataCollectorTypes;
+import org.jevis.commons.driver.DataCollectorTypes;
+import org.jevis.commons.driver.FailedFiles;
 import org.jevis.commons.utils.JEVisDates;
 import org.jevis.commons.ws.json.JsonAttribute;
 import org.jevis.commons.ws.json.JsonObject;
@@ -301,7 +302,56 @@ final class WebDataSources {
     private static final class SourceInfo {
         JsonObject source;
         List<TargetObject> targets;
+        /** all channels below the source (also those without target object, e.g. e-invoice channels) */
+        List<JsonObject> channels;
         Map<String, Object> json;
+    }
+
+    /** the attribute with the files a parser could not read ({@link FailedFiles}) */
+    static final String ATTRIBUTE_FAILED_FILES = FailedFiles.ATTRIBUTE;
+    /** kept files at most listed per channel on the detail page */
+    static final int MAX_FAILED_FILES = 50;
+
+    /**
+     * The kept files of the channels, newest first: channel, time stamp (for the download), file name and the parser
+     * errors (note of the sample)
+     */
+    private static List<Map<String, Object>> failedFiles(WebObjects.Ctx ctx, List<JsonObject> channels, Map<Long, long[]> ranges) throws Exception {
+        List<Map<String, Object>> result = new ArrayList<>();
+        for (JsonObject channel : channels) {
+            if (!ranges.containsKey(channel.getId())) continue;
+            List<JsonSample> samples = ctx.env.latestSamples(channel.getId(), ATTRIBUTE_FAILED_FILES, MAX_FAILED_FILES);
+            if (samples == null) continue;
+            for (JsonSample sample : samples) {
+                Map<String, Object> f = new LinkedHashMap<>();
+                f.put("channel", ref(ctx, channel));
+                f.put("ts", WebObjects.isoTs(sample.getTs(), ctx.zone));
+                f.put("name", sample.getValue());
+                String note = sample.getNote();
+                /* the first line is the key (name, size, checksum); the rest are the errors */
+                int cut = note != null ? note.indexOf('\n') : -1;
+                f.put("errors", note == null ? null : cut >= 0 ? note.substring(cut + 1) : "");
+                f.put("info", note == null ? null : cut >= 0 ? note.substring(0, cut) : note);
+                result.add(f);
+            }
+        }
+        result.sort((a, b) -> String.valueOf(b.get("ts")).compareTo(String.valueOf(a.get("ts"))));
+        return result;
+    }
+
+    /** the channels below the source in tree order; data sources below are skipped (listed on their own) */
+    static List<JsonObject> channelObjects(WebObjects.Ctx ctx, JsonObject source) {
+        List<JsonObject> result = new ArrayList<>();
+        collectChannels(ctx, source.getId(), result, new HashSet<>());
+        return result;
+    }
+
+    private static void collectChannels(WebObjects.Ctx ctx, long parent, List<JsonObject> result, Set<Long> seen) {
+        for (JsonObject child : sortedChildren(ctx, parent)) {
+            if (!seen.add(child.getId()) || isDataSource(ctx, child.getJevisClass())) continue;
+            if (isChannel(ctx, child.getJevisClass())) result.add(child);
+            collectChannels(ctx, child.getId(), result, seen);
+        }
     }
 
     private static List<SourceInfo> load(WebObjects.Ctx ctx, List<JsonObject> sources, boolean details) throws Exception {
@@ -319,6 +369,7 @@ final class WebDataSources {
             SourceInfo info = new SourceInfo();
             info.source = source;
             info.targets = targetObjects(ctx, source);
+            info.channels = channelObjects(ctx, source);
             for (TargetObject t : info.targets) {
                 targetIds.add(t.object.getId());
                 if (t.channel != null) channelIds.add(t.channel.getId());
@@ -328,6 +379,10 @@ final class WebDataSources {
         Map<String, Map<Long, String>> targetValues = latest(env, targetIds, TARGET_ATTRIBUTES);
         Map<Long, String> readouts = channelIds.isEmpty() ? new HashMap<>() : env.latestValues(channelIds, ATTRIBUTE_LAST_READOUT);
         Long serviceHours = serviceHours(env);
+        /* kept files with parser errors: newest per channel (one query) */
+        Set<Long> allChannels = new LinkedHashSet<>();
+        for (SourceInfo info : infos) for (JsonObject c : info.channels) allChannels.add(c.getId());
+        Map<Long, long[]> failedRanges = allChannels.isEmpty() ? new HashMap<>() : env.timeRanges(allChannels, ATTRIBUTE_FAILED_FILES);
 
         /* the rows the targets point to: newest value per attribute and period (one query each) */
         Map<String, Set<Long>> rowsByAttribute = new HashMap<>();
@@ -418,7 +473,14 @@ final class WebDataSources {
             channels.put("withoutTarget", withoutTarget);
             json.put("channels", channels);
             json.put("canWrite", env.canWrite(source));
+            Long newestFailed = null;
+            for (JsonObject c : info.channels) {
+                long[] range = failedRanges.get(c.getId());
+                if (range != null && (newestFailed == null || range[1] > newestFailed)) newestFailed = range[1];
+            }
+            json.put("lastFailedFile", newestFailed != null ? WebEdit.iso(newestFailed, ctx.zone) : null);
             if (details) {
+                json.put("failedFiles", failedFiles(ctx, info.channels, failedRanges));
                 json.put("targets", targets);
                 json.put("containers", containers(ctx, source));
             }

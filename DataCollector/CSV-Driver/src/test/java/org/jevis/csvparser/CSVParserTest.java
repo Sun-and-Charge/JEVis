@@ -126,6 +126,24 @@ class CSVParserTest {
     }
 
     @Test
+    void errorsAreReportedWithSpreadsheetNumbersAndEmptyLinesAreNone() {
+        CSVParser parser = recordParser("COLUMN", meter("DME-00000001-64-4", "1:Value"));
+
+        parser.parse(Collections.singletonList(csv(HEADER
+                + meterRow(0, "2026-09-01 01:44:49", "DME-00000001-64-4", "100")
+                + meterRow(1, "2026-09-01 02:44:49", "DME-00000001-64-4", "n/a")
+                + meterRow(2, "kein Datum", "DME-00000001-64-4", "5")
+                + ";;;;;;;\n\n")), DateTimeZone.UTC);
+
+        assertEquals(1, parser.getResult().size());
+        /* the errors are stored now (they were lost before, so files with errors were deleted unseen) */
+        assertEquals(2, parser.getReport().errorCount());
+        String summary = parser.getReport().summary(20);
+        assertTrue(summary.contains("Zeile 3, Spalte 7: Wert nicht lesbar: 'n/a'"), summary);
+        assertTrue(summary.contains("Zeile 4: Datum/Zeit nicht lesbar"), summary);
+    }
+
+    @Test
     void aFileWithOnlyOneOfTheMetersIsNoError() {
         CSVParser parser = recordParser("COLUMN", meter("DME-00000001-64-4", "1:Value"), meter("DME-00000002-64-4", "2:Value"));
 

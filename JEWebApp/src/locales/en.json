@@ -3903,6 +3903,21 @@
     "channelsTotal": "{n} total",
     "channelsOverdue": "{n} overdue",
     "channelsWithoutTarget": "{n} without target",
+    "failedFilesBadge": "Files with errors",
+    "failedFiles": {
+      "title": "Files with errors",
+      "hint": "Files a parser could not read without errors. The data collector keeps a copy with the errors at the channel for 90 days (attribute “Failed Files”) and then deletes the file on the server as configured.",
+      "none": "None in the last 90 days.",
+      "col": {
+        "time": "Time",
+        "file": "File",
+        "channel": "Channel",
+        "errors": "Errors"
+      },
+      "download": "Download",
+      "downloadOf": "Download {name}",
+      "downloadError": "The file could not be loaded."
+    },
     "disabled": "disabled",
     "trigger": "Fetch now",
     "triggerOf": "Fetch {name} now",

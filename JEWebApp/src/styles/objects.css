@@ -775,6 +775,21 @@ fieldset.obj-section > legend {
   font-weight: 400;
 }
 
+.ds-failed {
+  color: var(--error);
+  font-weight: 600;
+}
+
+.ds-failed-errors {
+  margin: 0;
+  font: inherit;
+  font-size: 0.85em;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  max-height: 9em;
+  overflow-y: auto;
+}
+
 .ds-actions .adm-actions {
   flex-wrap: nowrap;
 }

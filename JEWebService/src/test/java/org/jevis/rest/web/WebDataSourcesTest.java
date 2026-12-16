@@ -184,6 +184,28 @@ public class WebDataSourcesTest {
     // ---------------------------------------------------------------- last run and overdue
 
     @Test
+    public void filesWithParserErrorsAreListedNewestFirst() throws Exception {
+        DateTime older = DateTime.now().minusDays(3), newer = DateTime.now().minusHours(2);
+        env.samples.computeIfAbsent(CHANNEL_A + ":Failed Files", k -> new java.util.TreeMap<>()).put(older.getMillis(),
+                WebEdit.sample(older, "tag-1.csv", "Datei: tag-1.csv · 120 Bytes · abc\nZeile 3, Spalte 7: Wert nicht lesbar"));
+        env.samples.computeIfAbsent(CHANNEL_B + ":Failed Files", k -> new java.util.TreeMap<>()).put(newer.getMillis(),
+                WebEdit.sample(newer, "tag-2.csv", "Datei: tag-2.csv · 80 Bytes · def\nZeile 4: Datum/Zeit nicht lesbar"));
+
+        Map<String, Object> detail = WebDataSources.detail(ctx, SERVER);
+        List<Map<String, Object>> files = list(detail.get("failedFiles"));
+        assertEquals(2, files.size());
+        assertEquals("tag-2.csv", files.get(0).get("name"));
+        assertEquals(CHANNEL_B, ((Number) map(files.get(0).get("channel")).get("id")).longValue());
+        assertEquals("Zeile 4: Datum/Zeit nicht lesbar", files.get(0).get("errors"));
+        assertEquals("Datei: tag-2.csv · 80 Bytes · def", files.get(0).get("info"));
+        assertEquals(new DateTime(detail.get("lastFailedFile").toString()).getMillis(), newer.getMillis());
+
+        Map<String, Object> listed = byId(list(WebDataSources.list(ctx, null).get("sources")), SERVER);
+        assertNotNull(listed.get("lastFailedFile"));
+        assertNull("the list carries only the newest time", listed.get("failedFiles"));
+    }
+
+    @Test
     public void runStateFromTheNote() {
         WebDataSources.RunState ok = WebDataSources.runState("OK | next: 2026-12-03T10:15:00.000+01:00");
         assertEquals("OK", ok.state);

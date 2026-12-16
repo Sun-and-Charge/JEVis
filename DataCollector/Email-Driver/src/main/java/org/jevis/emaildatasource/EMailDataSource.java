@@ -62,6 +62,8 @@ public class EMailDataSource implements DataSource {
                 List<byte[]> attachments = readAll(this.sendSampleRequest(channel));
                 logger.info("Answer list size: {}", attachments.size());
 
+                boolean parserFailed = false;
+                List<ParserReport> reports = new ArrayList<>();
                 for (JEVisObject parser : parsers) {
                     try {
                         _parser = ParserFactory.getParser(parser);
@@ -74,10 +76,18 @@ public class EMailDataSource implements DataSource {
                         if (_result != null && !_result.isEmpty()) {
                             JEVisImporterAdapter.importResults(_result, _importer, channel);
                         }
+                        reports.add(_parser.getReport());
                     } catch (Exception e) {
+                        parserFailed = true;
                         logger.error("Parser {}:{} of channel {}:{} failed", parser.getID(), parser.getName(), channel.getID(), channel.getName(), e);
                     }
                 }
+                /* mails are not deleted; attachments with parser errors are kept at the channel ("Failed Files") */
+                FailedFiles.settle(channel, parserFailed, reports, () -> {
+                    List<FailedFiles.Input> inputs = new ArrayList<>();
+                    for (int i = 0; i < attachments.size(); i++) inputs.add(new FailedFiles.Input("Anhang-" + (i + 1), attachments.get(i)));
+                    return inputs;
+                }, new org.joda.time.DateTime());
 
 
             } catch (Exception ex) {

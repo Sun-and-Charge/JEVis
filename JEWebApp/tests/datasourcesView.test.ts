@@ -48,9 +48,10 @@ function source(over: Partial<DataSource> = {}): DataSource {
   }
 }
 
-function detail(): Detail {
+function detail(over: Partial<Detail> = {}): Detail {
   return {
     ...source(),
+    ...over,
     targets: [
       { id: 11, name: 'Kanal 1', className: 'OPC UA Channel', classLabel: 'OPC-UA-Kanal', channel: { id: 11, name: 'Kanal 1' }, path: ['Kanäle', 'Kanal 1'], lastReadout: '2026-12-01T09:00:00Z', overdue: false, targets: [{ id: 50, attribute: 'Value', name: 'Zähler 1', path: ['Musterwerk', 'Zähler 1'] }], canWrite: true },
       { id: 12, name: 'Kanal 2', className: 'OPC UA Channel', channel: { id: 12, name: 'Kanal 2' }, path: ['Kanäle', 'Kanal 2'], lastReadout: null, overdue: true, targets: [{ id: 77, missing: true }], canWrite: true },
@@ -87,7 +88,7 @@ function getMock(extra: Record<string, unknown> = {}) {
   })
 }
 
-function install(http: Partial<Record<'get' | 'post' | 'put' | 'postForm', Fn>>) {
+function install(http: Partial<Record<'get' | 'post' | 'put' | 'postForm' | 'getBlob', Fn>>) {
   const auth = useAuthStore()
   auth.user = { id: 7, name: 'admin' }
   const wrapped: Record<string, unknown> = {}
@@ -107,7 +108,7 @@ function makeRouter(): Router {
   })
 }
 
-async function mountView<C>(component: C, path: string, http: Partial<Record<'get' | 'post' | 'put' | 'postForm', Fn>>) {
+async function mountView<C>(component: C, path: string, http: Partial<Record<'get' | 'post' | 'put' | 'postForm' | 'getBlob', Fn>>) {
   install(http)
   const router = makeRouter()
   await router.push(path)
@@ -212,6 +213,43 @@ describe('data source detail', () => {
     expect(rows[1].find('.ds-targets').text()).toBe('Ziel 77 fehlt')
     expect(rows[2].find('.ds-targets').text()).toBe('ohne Ziel')
     expect(rows[2].find('[data-action="target"]').exists()).toBe(false)
+  })
+
+  it('lists the files with parser errors and downloads a copy', async () => {
+    const get = getMock({
+      '/web/admin/datasources/100': detail({
+        lastFailedFile: '2026-12-15T08:00:00.000+01:00',
+        failedFiles: [
+          { channel: { id: 21, name: 'Kanal 1' }, ts: '2026-12-15T08:00:00.000+01:00', name: 'tag-2.csv', info: 'Datei: tag-2.csv · 80 Bytes · def', errors: 'Zeile 4: Datum/Zeit nicht lesbar' },
+        ],
+      }),
+    })
+    const getBlob = vi.fn(async (_path: string) => new Blob(['a;b']))
+    const created: string[] = []
+    const createUrl = vi.spyOn(URL, 'createObjectURL').mockImplementation(() => (created.push('blob:1'), 'blob:1'))
+    const revoke = vi.spyOn(URL, 'revokeObjectURL').mockImplementation(() => {})
+    try {
+      const { wrapper } = await mountView(AdminDataSourcesView, '/admin/datasources/100', { get, getBlob })
+      const rows = wrapper.findAll('.ds-failed-table tbody tr')
+      expect(rows).toHaveLength(1)
+      expect(rows[0].text()).toContain('tag-2.csv')
+      expect(rows[0].find('.ds-failed-errors').text()).toBe('Zeile 4: Datum/Zeit nicht lesbar')
+      expect(rows[0].find('a').attributes('href')).toBe('/admin/objects/21')
+      await rows[0].find('[data-action="download-failed"]').trigger('click')
+      await flushPromises()
+      expect(getBlob.mock.calls[0][0]).toBe('/web/admin/objects/21/attributes/Failed%20Files/file?ts=2026-12-15T08%3A00%3A00.000%2B01%3A00')
+      expect(created).toHaveLength(1)
+    } finally {
+      createUrl.mockRestore()
+      revoke.mockRestore()
+    }
+  })
+
+  it('says when no file had parser errors', async () => {
+    const get = getMock({ '/web/admin/datasources/100': detail() })
+    const { wrapper } = await mountView(AdminDataSourcesView, '/admin/datasources/100', { get })
+    expect(wrapper.find('.ds-failed-table').exists()).toBe(false)
+    expect(wrapper.find('.ds-failed-none').text()).toBe('Keine in den letzten 90 Tagen.')
   })
 
   it('changes the target with the generic attribute write', async () => {

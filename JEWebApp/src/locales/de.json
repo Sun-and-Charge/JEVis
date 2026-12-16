@@ -3903,6 +3903,21 @@
     "channelsTotal": "{n} gesamt",
     "channelsOverdue": "{n} überfällig",
     "channelsWithoutTarget": "{n} ohne Ziel",
+    "failedFilesBadge": "Dateien mit Fehlern",
+    "failedFiles": {
+      "title": "Dateien mit Fehlern",
+      "hint": "Dateien, die ein Parser nicht fehlerfrei lesen konnte. Der Datensammler hebt eine Kopie mit den Fehlern 90 Tage am Kanal auf (Attribut „Fehlerhafte Dateien“) und löscht die Datei danach wie eingestellt auf dem Server.",
+      "none": "Keine in den letzten 90 Tagen.",
+      "col": {
+        "time": "Zeitpunkt",
+        "file": "Datei",
+        "channel": "Kanal",
+        "errors": "Fehler"
+      },
+      "download": "Herunterladen",
+      "downloadOf": "{name} herunterladen",
+      "downloadError": "Die Datei konnte nicht geladen werden."
+    },
     "disabled": "deaktiviert",
     "trigger": "Jetzt abrufen",
     "triggerOf": "{name} jetzt abrufen",

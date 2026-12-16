@@ -2,8 +2,9 @@
 <script setup lang="ts">
 import { computed, onMounted, ref, shallowRef } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { loadDataSource, triggerDataSource, type DataSourceDetail, type NewTargetObjectResult, type TargetObject } from '../../api/datasources'
-import { loadObject, writeAttribute } from '../../api/objects'
+import { loadDataSource, triggerDataSource, type DataSourceDetail, type FailedFile, type NewTargetObjectResult, type TargetObject } from '../../api/datasources'
+import { downloadAttributeFile, loadObject, writeAttribute } from '../../api/objects'
+import { saveBlob } from '../../iso/download'
 import { channelParents, cycleText, dataSourceErrorText, objectPath, overdueReasonText, sourceDetailOf, stateBadge, targetField, targetText, targetValue } from '../../admin/datasources'
 import { tsText } from '../../admin/objects'
 import { pathText } from '../../admin/cleanData'
@@ -48,6 +49,18 @@ async function load() {
 onMounted(load)
 
 const badge = computed(() => stateBadge(detail.value?.lastRunState))
+const failedFiles = computed(() => detail.value?.failedFiles ?? [])
+
+async function downloadFailed(f: FailedFile) {
+  error.value = null
+  await run(async () => {
+    try {
+      saveBlob(await downloadAttributeFile(auth.http, f.channel.id, 'Failed Files', f.ts), f.name)
+    } catch {
+      error.value = t('datasources.failedFiles.downloadError')
+    }
+  })
+}
 const parents = computed(() => (detail.value ? channelParents(detail.value) : []))
 const canCreate = computed(() => detail.value?.canWrite === true)
 
@@ -193,6 +206,40 @@ const firstTarget = (x: TargetObject) => x.targets?.find((r) => !r.missing)?.id 
                   @click="picking = x"
                 >
                   {{ t('datasources.changeTarget') }}
+                </button>
+              </td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+
+      <h2 class="adm-subtitle">{{ t('datasources.failedFiles.title') }}</h2>
+      <p class="muted">{{ t('datasources.failedFiles.hint') }}</p>
+      <p v-if="!failedFiles.length" class="muted ds-failed-none">{{ t('datasources.failedFiles.none') }}</p>
+      <div v-else class="mod-table-wrap">
+        <table class="mod-table ds-failed-table">
+          <caption class="visually-hidden">{{ t('datasources.failedFiles.title') }}</caption>
+          <thead>
+            <tr>
+              <th scope="col">{{ t('datasources.failedFiles.col.time') }}</th>
+              <th scope="col">{{ t('datasources.failedFiles.col.file') }}</th>
+              <th scope="col">{{ t('datasources.failedFiles.col.channel') }}</th>
+              <th scope="col">{{ t('datasources.failedFiles.col.errors') }}</th>
+              <th scope="col"><span class="visually-hidden">{{ t('datasources.col.actions') }}</span></th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr v-for="f in failedFiles" :key="f.channel.id + '|' + f.ts" class="mod-row">
+              <td class="nowrap">{{ tsText(f.ts, locale) }}</td>
+              <th scope="row">
+                {{ f.name }}
+                <span v-if="f.info" class="muted adm-reason-line">{{ f.info }}</span>
+              </th>
+              <td><RouterLink :to="{ name: 'adminObjects', params: { id: f.channel.id } }">{{ f.channel.name }}</RouterLink></td>
+              <td><pre class="ds-failed-errors">{{ f.errors || '–' }}</pre></td>
+              <td>
+                <button type="button" class="edit-btn is-small" data-action="download-failed" :disabled="busy" :aria-label="t('datasources.failedFiles.downloadOf', { name: f.name })" @click="downloadFailed(f)">
+                  {{ t('datasources.failedFiles.download') }}
                 </button>
               </td>
             </tr>

@@ -76,6 +76,15 @@
       "validity": 0,
       "inherited": false,
       "jevisClass": "Channel"
+    },
+    {
+      "name": "Failed Files",
+      "primitiveType": 3,
+      "guiType": "File Selector",
+      "guiposition": 3,
+      "validity": 0,
+      "inherited": false,
+      "jevisClass": "Channel"
     }
   ]
 }
