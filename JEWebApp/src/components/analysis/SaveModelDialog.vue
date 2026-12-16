@@ -5,7 +5,7 @@ import { useI18n } from 'vue-i18n'
 import { createModel, MODEL_AGGREGATIONS, previewModel, type ModelFit, type ModelRequest, type RegressionModelInfo } from '../../api/regressionModels'
 import { formatNumber } from '../../analysis/format'
 import type { RowView } from '../../analysis/model'
-import { exclusiveEndDate, formProblems, isoDate, modelAggregation, periodOf, type ModelForm } from '../../analysis/modelRows'
+import { aggregationOfSamples, exclusiveEndDate, formProblems, isoDate, modelAggregation, periodOf, type ModelForm } from '../../analysis/modelRows'
 import { useBusy, writeErrorText } from '../../edit/edit'
 import { serverMessages } from '../../iso/edit'
 import { useAuthStore } from '../../stores/auth'
@@ -26,7 +26,7 @@ const uid = `model-${Math.random().toString(36).slice(2, 9)}`
 
 const form = reactive<ModelForm>({
   name: props.target.name,
-  aggregation: modelAggregation(props.aggregation) ?? '',
+  aggregation: modelAggregation(props.aggregation) ?? aggregationOfSamples(props.target.samples) ?? '',
   mode: 'FIXED',
   from: props.from !== null ? isoDate(props.from, props.timeZone) : '',
   to: props.to !== null ? exclusiveEndDate(props.to, props.timeZone) : '',
