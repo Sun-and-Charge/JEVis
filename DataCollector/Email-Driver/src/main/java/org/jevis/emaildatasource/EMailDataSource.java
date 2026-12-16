@@ -50,30 +50,32 @@ public class EMailDataSource implements DataSource {
                 logger.info("Starting with IMAP Channel: [{}] {} ", channel.getID(), channel.getName());
                 _result = new ArrayList<>();
 
-                logger.debug("Init parser: {} ", DataCollectorTypes.Parser.NAME);
+                /* every parser of the channel reads the attachments (was only the first, as FTP does it for all) */
                 JEVisClass parserJevisClass = channel.getDataSource().getJEVisClass(DataCollectorTypes.Parser.NAME);
-                JEVisObject parser = channel.getChildren(parserJevisClass, true).get(0);
-
-                _parser = ParserFactory.getParser(parser);
-                logger.debug("parser to string: {}", _parser.toString());
-                _parser.initialize(parser);
-                logger.debug("done loading parser: {} ", DataCollectorTypes.Parser.NAME);
-
-                Thread.currentThread().setContextClassLoader(this.getClass().getClassLoader());
-                List<InputStream> input = this.sendSampleRequest(channel);
-
-                logger.info("Answer list size: {}", input.size());
-
-                if (!input.isEmpty()) {
-                    _parser.parse(input, _eMailServerParameters.getTimezone());
-                    _result = _parser.getResult();
+                List<JEVisObject> parsers = channel.getChildren(parserJevisClass, true);
+                if (parsers.isEmpty()) {
+                    logger.warn("Channel {}:{} has no parser", channel.getID(), channel.getName());
+                    continue;
                 }
 
-                if (!_result.isEmpty()) {
+                Thread.currentThread().setContextClassLoader(this.getClass().getClassLoader());
+                List<byte[]> attachments = readAll(this.sendSampleRequest(channel));
+                logger.info("Answer list size: {}", attachments.size());
+
+                for (JEVisObject parser : parsers) {
                     try {
-                        JEVisImporterAdapter.importResults(_result, _importer, channel);
-                    } catch (NullPointerException np) {
-                        logger.error("File is wrong or parse failed");
+                        _parser = ParserFactory.getParser(parser);
+                        _parser.initialize(parser);
+                        _result = new ArrayList<>();
+                        if (!attachments.isEmpty()) {
+                            _parser.parse(streams(attachments), _eMailServerParameters.getTimezone());
+                            _result = _parser.getResult();
+                        }
+                        if (_result != null && !_result.isEmpty()) {
+                            JEVisImporterAdapter.importResults(_result, _importer, channel);
+                        }
+                    } catch (Exception e) {
+                        logger.error("Parser {}:{} of channel {}:{} failed", parser.getID(), parser.getName(), channel.getID(), channel.getName(), e);
                     }
                 }
 
@@ -84,6 +86,27 @@ public class EMailDataSource implements DataSource {
             final long timeEnd = System.currentTimeMillis();
             logger.info("-----------{} execution time is: {} msec -----------", channel.getName(), (timeEnd - timeStart));
         }
+    }
+
+    /** the answers as bytes, so every parser of the channel can read them */
+    static List<byte[]> readAll(List<InputStream> input) {
+        List<byte[]> result = new ArrayList<>();
+        if (input == null) return result;
+        for (InputStream stream : input) {
+            if (stream == null) continue;
+            try (InputStream in = stream) {
+                result.add(in.readAllBytes());
+            } catch (java.io.IOException e) {
+                logger.error("Could not read an answer", e);
+            }
+        }
+        return result;
+    }
+
+    static List<InputStream> streams(List<byte[]> attachments) {
+        List<InputStream> result = new ArrayList<>();
+        for (byte[] bytes : attachments) result.add(new java.io.ByteArrayInputStream(bytes));
+        return result;
     }
 
     @Override
@@ -140,9 +163,9 @@ public class EMailDataSource implements DataSource {
     private void initializeChannelObjects(JEVisObject mailObject) {
         try {
             JEVisClass channelDirClass = mailObject.getDataSource().getJEVisClass(EMailConstants.EMailChannelDirectory.NAME);
-            JEVisObject channelDir = mailObject.getChildren(channelDirClass, false).get(0);
             JEVisClass channelClass = mailObject.getDataSource().getJEVisClass(EMailConstants.EMailChannel.NAME);
-            _channels = channelDir.getChildren(channelClass, false);
+            /* all channel directories, not only the first */
+            _channels = DriverObjects.channelsInDirectories(mailObject, channelDirClass, channelClass);
         } catch (Exception ex) {
             logger.error("Could not initialize channel {}:{}", mailObject.getID(), mailObject.getName(), ex);
         }

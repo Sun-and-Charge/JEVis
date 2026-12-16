@@ -239,7 +239,7 @@ public class sFTPDataSource implements DataSource {
                                     }
                                     parser.parse(input, timezone);
                                     JEVisImporterAdapter.importResults(parser.getResult(), importer, channel);
-                                    if (!parser.getReport().errors().isEmpty()) {
+                                    if (DriverObjects.hasErrors(parser)) {
                                         successful = false;
                                     }
                                 } catch (Exception ex) {
