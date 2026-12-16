@@ -60,6 +60,10 @@ public class CleanDataObjectLongGapTest {
     }
 
     private CleanDataObject cleanData(List<JEVisSample> raw, DateTime lastClean) throws Exception {
+        return cleanData(raw, lastClean, "PT15M");
+    }
+
+    private CleanDataObject cleanData(List<JEVisSample> raw, DateTime lastClean, String rawPeriodText) throws Exception {
         JEVisDataSource ds = mock(JEVisDataSource.class);
         JEVisObject cleanObject = mock(JEVisObject.class);
         JEVisObject rawObject = mock(JEVisObject.class);
@@ -70,7 +74,7 @@ public class CleanDataObjectLongGapTest {
         when(rawObject.getDataSource()).thenReturn(ds);
 
         JEVisAttribute cleanPeriod = periodAttribute("PT15M");
-        JEVisAttribute rawPeriod = periodAttribute("PT15M");
+        JEVisAttribute rawPeriod = periodAttribute(rawPeriodText);
         when(cleanObject.getAttribute("Period")).thenReturn(cleanPeriod);
         when(rawObject.getAttribute("Period")).thenReturn(rawPeriod);
 
@@ -147,5 +151,21 @@ public class CleanDataObjectLongGapTest {
         cleanData.getRawSamplesDown();
 
         assertEquals(lastClean, cleanData.getFirstDate());
+    }
+
+    @Test
+    public void asynchronousRawDataGoOnBehindALongGap() throws Exception {
+        DateTime old = new DateTime(2022, 12, 5, 15, 22, 38, DateTimeZone.UTC);
+        DateTime afterGap = new DateTime(2025, 11, 12, 5, 0, DateTimeZone.UTC);
+        List<JEVisSample> raw = new ArrayList<>();
+        raw.add(new VirtualSample(old, 1.0));
+        for (int i = 0; i < 60; i++) raw.add(new VirtualSample(afterGap.plusHours(12 * i), (double) (i % 2)));
+        CleanDataObject cleanData = cleanData(raw, old, "PT0S");
+
+        List<JEVisSample> window = cleanData.getRawSamplesDown();
+
+        assertEquals(afterGap.minusMinutes(15), cleanData.getFirstDate());
+        assertFalse(window.isEmpty());
+        assertTrue(cleanData.getMaxEndDate().isAfter(cleanData.getFirstDate()));
     }
 }
