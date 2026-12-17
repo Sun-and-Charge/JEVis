@@ -26,7 +26,9 @@ export const BAND_ROW_TYPES: readonly XyType[] = ['LINE', 'AREA', 'COLUMN', 'SCA
 export const chartOffersBand = (chart: Pick<ChartView, 'kind'>, sorted: boolean) => chart.kind === 'xy' && !sorted
 
 /** Whether a row of such a chart can show the band. */
-export const rowOffersBand = (row: Pick<RowView, 'type' | 'state' | 'readable'>) => row.readable && row.state === 'OK' && BAND_ROW_TYPES.includes(row.type)
+/** calculated columns (04 C) have no object of their own, so no expected band */
+export const rowOffersBand = (row: Pick<RowView, 'type' | 'state' | 'readable' | 'formula'>) =>
+  row.readable && row.state === 'OK' && !row.formula && BAND_ROW_TYPES.includes(row.type)
 
 const finite = (v: unknown): v is number => typeof v === 'number' && Number.isFinite(v)
 

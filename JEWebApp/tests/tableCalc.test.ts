@@ -599,3 +599,19 @@ describe('calculated columns: axis in charts', () => {
     expect(formulaAxis('MWh', rows)).toBe(0)
   })
 })
+
+describe('zoom hint and expected band of calculated columns', () => {
+  it('names the first and last value inside the zoomed range', async () => {
+    const { shownRange } = await import('../src/analysis/quickValues')
+    const rows = [{ samples: [[100, 1, null], [200, 2, null], [300, 3, null]] }] as never
+    expect(shownRange(rows, { from: 150, to: 320 })).toEqual({ from: 200, to: 300 })
+    expect(shownRange(rows, { from: 210, to: 290 })).toEqual({ from: 210, to: 290 })
+  })
+
+  it('offers no expected band for calculated columns', async () => {
+    const { rowOffersBand } = await import('../src/analysis/expected')
+    const row = { type: 'LINE', state: 'OK', readable: true } as never
+    expect(rowOffersBand(row)).toBe(true)
+    expect(rowOffersBand({ ...(row as object), formula: { id: 'f1', expression: '[1]', showInChart: true } } as never)).toBe(false)
+  })
+})
