@@ -57,7 +57,12 @@ const decimals = computed<number | null>(() => {
 const linkGone = computed(() => detail.value?.object.isLink === true && detail.value.object.link?.deleted === true)
 const linkMissing = computed(() => detail.value?.object.isLink === true && !detail.value.object.link)
 /* a link edits its target: the fields carry the target's right (readOnly) */
-const canWrite = computed(() => (detail.value?.attributesOf ? fields.value.some((f) => !f.readOnly) : detail.value?.canWrite === true))
+const canWriteObject = computed(() => (detail.value?.attributesOf ? fields.value.some((f) => !f.readOnly) : detail.value?.canWrite === true))
+/*
+ * the form is editable when the object is, or (finer site roles: "Konfiguration" without write on the row) when some
+ * fields are: the server marks each field readOnly, e.g. the settings of a row editable and "Value" not
+ */
+const canWrite = computed(() => canWriteObject.value || fields.value.some((f) => f.readOnly === false))
 const dirtyNames = computed(() => fields.value.filter((f) => drafts.value[f.name] !== undefined && isDraftDirty(f, drafts.value[f.name], locale.value)).map((f) => f.name))
 const dirty = computed(() => dirtyNames.value.length > 0)
 
@@ -76,7 +81,7 @@ const valueUnit = computed(() => {
   return v ? unitText(v.displayUnit) || unitText(v.inputUnit) || null : null
 })
 const progress = computed(() => detail.value?.progress ?? null)
-const canRecalc = computed(() => RECALC_CLASSES.includes(className.value ?? '') && canWrite.value && !linkGone.value && !linkMissing.value)
+const canRecalc = computed(() => RECALC_CLASSES.includes(className.value ?? '') && canWriteObject.value && !linkGone.value && !linkMissing.value)
 const canBulk = computed(() => !!detail.value && !detail.value.object.isLink && detail.value.object.hasChildren)
 const recalcOpen = ref(false)
 const bulkOpen = ref(false)
@@ -92,7 +97,7 @@ const sources = computed(() => (Array.isArray(detail.value?.sources) ? detail.va
 const canLinkObjects = hasRoute('adminObjects')
 const calculatedBy = computed(() => (Array.isArray(detail.value?.calculatedBy) ? detail.value!.calculatedBy! : []))
 const usedIn = computed(() => (Array.isArray(detail.value?.usedIn) ? detail.value!.usedIn! : []))
-const canImport = computed(() => hasRoute('adminImport') && className.value === 'Data' && canWrite.value && !linkGone.value && !linkMissing.value)
+const canImport = computed(() => hasRoute('adminImport') && className.value === 'Data' && canWriteObject.value && !linkGone.value && !linkMissing.value)
 
 /* ---------- R17: targets and action plan media ---------- */
 const TARGET_CLASSES = ['Data', CLEAN_DATA_CLASS]
@@ -109,7 +114,7 @@ function onRecalcFromBulk() {
 
 /* the output of a calculation (its first Output child) */
 const calc = computed(() => detail.value?.calculation ?? null)
-const canSetOutput = computed(() => !!calc.value && calc.value.canWrite !== false && canWrite.value)
+const canSetOutput = computed(() => !!calc.value && calc.value.canWrite !== false && canWriteObject.value)
 const outputPick = ref<null | 'target' | 'directory'>(null)
 const outputInfo = ref<string | null>(null)
 const outputError = ref<string | null>(null)
@@ -392,7 +397,7 @@ defineExpose({ dirty, reload: () => load(new Set(dirtyNames.value)), reset })
       :object-id="objectId"
       :field="history"
       :version="history.version ?? null"
-      :can-write="canWrite"
+      :can-write="canWrite && history.readOnly !== true"
       :can-delete="detail.canDelete"
       :decimals="decimals"
       @close="history = null"
@@ -402,7 +407,7 @@ defineExpose({ dirty, reload: () => load(new Set(dirtyNames.value)), reset })
       v-if="settings && detail"
       :object-id="objectId"
       :field="settings"
-      :can-write="canWrite"
+      :can-write="canWrite && settings.readOnly !== true"
       @close="settings = null"
       @saved="settings = null; onHistoryChanged()"
     />

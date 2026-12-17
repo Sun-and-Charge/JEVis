@@ -279,6 +279,11 @@ final class WebObjects {
         /** releases the data source of a job */
         default void close() {
         }
+
+        /** finer site roles ({@link AreaRules}) of the caller; null (no areas) is meant for tests */
+        default AreaRules areaRules() {
+            return null;
+        }
     }
 
     /** opens the environment a copy job runs in (its own data source with the caller's rights) */
@@ -801,7 +806,8 @@ final class WebObjects {
         for (JsonType type : ctx.types(object.getJevisClass())) {
             JsonAttribute attribute = attributes.get(type.getName());
             if (attribute == null) continue;
-            fields.add(field(ctx, object, type, attribute, readOnly));
+            /* finer site roles: "Konfiguration" (edit) is enough for the settings of a row (rule "settings") */
+            fields.add(field(ctx, object, type, attribute, readOnly && !settingsGrant(ctx.env, object, type.getName())));
         }
         return fields;
     }
@@ -1212,6 +1218,28 @@ final class WebObjects {
         return null;
     }
 
+    /**
+     * Finer site roles, rule "settings" (user 2026-12-17 "Konfiguration is enough"): the write right on the object, or
+     * {@link AreaRules#settingsGrant} for a settings attribute of a row.
+     *
+     * @param attribute null for unit and sample rate (any attribute)
+     */
+    static boolean canWriteSettings(Env env, JsonObject object, String attribute) {
+        return env.canWrite(object) || settingsGrant(env, object, attribute);
+    }
+
+    /** like {@link #canWriteSettings} for deleting samples ({@link AreaRules#settingsDeleteGrant}) */
+    static boolean canDeleteSettings(Env env, JsonObject object, String attribute) {
+        if (env.canDelete(object)) return true;
+        AreaRules rules = env.areaRules();
+        return rules != null && rules.settingsDeleteGrant(object, attribute);
+    }
+
+    static boolean settingsGrant(Env env, JsonObject object, String attribute) {
+        AreaRules rules = env.areaRules();
+        return rules != null && rules.settingsGrant(object, attribute);
+    }
+
     private static JsonType requireType(Ctx ctx, JsonObject object, String name) throws WebEdit.Stop {
         JsonType type = ctx.type(object.getJevisClass(), name);
         if (type == null) throw WebEdit.Stop.notFound("Attribute not found");
@@ -1221,7 +1249,7 @@ final class WebObjects {
     static Map<String, Object> currentField(Ctx ctx, JsonObject object, JsonType type) throws Exception {
         JsonAttribute attribute = attribute(ctx.env, object.getId(), type.getName());
         if (attribute == null) attribute = new JsonAttribute();
-        return field(ctx, object, type, attribute, !ctx.env.canWrite(object));
+        return field(ctx, object, type, attribute, !canWriteSettings(ctx.env, object, type.getName()));
     }
 
     static WebEdit.Stop invalid(String message) {
@@ -1238,7 +1266,7 @@ final class WebObjects {
         JsonNode json = WebEdit.body(body);
         JsonObject object = formObject(env, id);
         JsonType type = requireType(ctx, object, name);
-        if (!env.canWrite(object)) throw WebAdmin.stop(403, CODE_RIGHTS, "No write right on this object");
+        if (!canWriteSettings(env, object, name)) throw WebAdmin.stop(403, CODE_RIGHTS, "No write right on this object");
         String version = WebEdit.text(json, "version");
         if (version != null && !version.trim().isEmpty()) {
             List<JsonSample> latest = env.latestSamples(object.getId(), name, 1);
@@ -1722,7 +1750,7 @@ final class WebObjects {
         JsonObject object = formObject(env, id);
         JsonType type = requireType(ctx, object, name);
         if (type.getPrimitiveType() != JEVisConstants.PrimitiveType.FILE) throw invalid("Not a file attribute");
-        if (!env.canWrite(object)) throw WebAdmin.stop(403, CODE_RIGHTS, "No write right on this object");
+        if (!canWriteSettings(env, object, name)) throw WebAdmin.stop(403, CODE_RIGHTS, "No write right on this object");
         if (fileName == null || fileName.trim().isEmpty()) throw WebEdit.Stop.badRequest("filename missing");
         if (content == null || content.length == 0) throw WebEdit.Stop.badRequest("Empty file");
         DateTime from = fromText != null && !fromText.trim().isEmpty() ? WebEdit.timestamp(fromText, ctx.zone, "from") : DateTime.now(ctx.zone);
@@ -1768,7 +1796,8 @@ final class WebObjects {
         JsonNode json = WebEdit.body(body);
         JsonObject object = formObject(env, id);
         JsonType type = requireType(ctx, object, name);
-        if (!env.canWrite(object)) throw WebAdmin.stop(403, CODE_RIGHTS, "No write right on this object");
+        /* unit and sample rate: any attribute of the row, also "Value" (rule "settings") */
+        if (!canWriteSettings(env, object, null)) throw WebAdmin.stop(403, CODE_RIGHTS, "No write right on this object");
         JsonAttribute current = attribute(env, object.getId(), name);
         JsonAttribute changed = new JsonAttribute();
         changed.setType(name);
@@ -2028,8 +2057,8 @@ final class WebObjects {
         result.put("attribute", name);
         result.put("editor", editor);
         result.put("samples", samples);
-        result.put("canWrite", env.canWrite(object));
-        result.put("canDelete", env.canDelete(object));
+        result.put("canWrite", canWriteSettings(env, object, name));
+        result.put("canDelete", canDeleteSettings(env, object, name));
         return result;
     }
 
@@ -2048,7 +2077,7 @@ final class WebObjects {
         requireInteractive(env);
         JsonObject object = formObject(env, id);
         JsonType type = requireType(ctx, object, name);
-        if (!env.canDelete(object)) throw WebAdmin.stop(403, CODE_RIGHTS, "No delete right on this object");
+        if (!canDeleteSettings(env, object, name)) throw WebAdmin.stop(403, CODE_RIGHTS, "No delete right on this object");
         DateTime from, until;
         if (ts != null && !ts.trim().isEmpty()) {
             from = WebEdit.timestamp(ts, ctx.zone, "ts");

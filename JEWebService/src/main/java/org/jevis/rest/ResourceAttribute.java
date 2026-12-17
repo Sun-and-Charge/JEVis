@@ -19,6 +19,7 @@
  */
 package org.jevis.rest;
 
+import org.jevis.rest.web.AreaRules;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import org.apache.commons.lang3.exception.ExceptionUtils;
 import org.apache.logging.log4j.LogManager;
@@ -191,7 +192,12 @@ public class ResourceAttribute {
                     return Response.status(Response.Status.NOT_FOUND).build();
                 }
 
-                if (ds.getUserManager().canWrite(obj)) {
+                AreaRules areaRules = AreaRules.of(ds);
+                /* finer site roles: "Konfiguration" (edit) and read on the row are enough for unit and period */
+                if (areaRules.settingsGrant(obj, null) || ds.getUserManager().canWrite(obj)) {
+                    /* finer site roles: unit and period of rows of the area "Daten" need "Konfiguration" (edit) */
+                    String areaRefusal = areaRules.settingsRefusal(obj, null);
+                    if (areaRefusal != null) return AreaRules.forbidden(AreaRules.CODE_CONFIG, areaRefusal);
 //                JsonAttribute json = (new Gson()).fromJson(payload, JsonAttribute.class);
                     JsonAttribute json = OBJECT_MAPPER.readValue(payload, JsonAttribute.class);
                     ds.setAttribute(id, json);

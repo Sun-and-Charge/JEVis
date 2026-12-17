@@ -44,6 +44,7 @@
     "changed": "Das Passwort wurde geändert."
   },
   "nav": {
+    "readoutsOpen": "keine überfälligen Auslesungen | 1 überfällige Auslesung | {n} überfällige Auslesungen",
     "newAnalysis": "Neue Analyse",
     "analyses": "Analysen",
     "dashboards": "Dashboards",
@@ -1807,6 +1808,9 @@
     "save": "Speichern",
     "saving": "Wird gespeichert …",
     "error": {
+      "AREA_CONFIG": "Einstellungen von Datenreihen ändern dürfen nur Benutzer mit „Konfiguration“ ab „Bearbeiten“.",
+      "AREA_NOTES": "Notizen anlegen und ändern dürfen nur Benutzer mit „Betrieb“ ab „Bearbeiten“.",
+      "AREA_DIRECTORY": "Den obersten Ordner eines Bereichs kann nur ein Sys Admin löschen oder verschieben.",
       "forbidden": "Dafür fehlt Ihnen die Berechtigung.",
       "notFound": "Der Eintrag ist nicht mehr vorhanden oder nicht lesbar.",
       "conflict": "Der Eintrag wurde inzwischen geändert. Die Ansicht wurde neu geladen – bitte prüfen und erneut versuchen.",
@@ -3208,6 +3212,8 @@
     }
   },
   "admin": {
+    "area": {"ISO": "ISO 50001", "OPERATIONS": "Betrieb", "DATA": "Daten", "ANALYSIS": "Auswertungen", "CONFIG": "Konfiguration", "FINANCE": "Finanzen", "ACCESS": "Zugang", "groupArea": "{group} (Bereich {area})", "groupAccess": "{group} (Zugang zum Standort)"},
+    "areaLevel": {"NONE": "Keine", "VIEW": "Ansehen", "EDIT": "Bearbeiten", "DELETE": "Bearbeiten inkl. Löschen"},
     "nav": {
       "adminUsers": "Benutzer",
       "adminGroups": "Gruppen",
@@ -3343,6 +3349,36 @@
       "deleteHasMembers": "Nur Gruppen ohne Mitglieder können gelöscht werden."
     },
     "sharing": {
+      "areasIntro": "Der Standort ist in Bereiche gegliedert. Je Bereich legen Sie fest, was ein Benutzer darf. Jeder Bereich hat eine eigene Gruppe; wer in einem Bereich etwas darf, sieht auch den Standort selbst („Zugang“).",
+      "levels": "Ansehen: lesen · Bearbeiten: lesen, ändern, anlegen · Bearbeiten inkl. Löschen: zusätzlich löschen · Verwalten: Benutzer, Gruppen und Freigaben des Standorts, ohne Rechte auf Inhalte",
+      "areasFromPresets": "Der Standort nutzt noch Vorlagen. Die Tabelle zeigt die Bereiche, die Ihre Vorlagen ergeben; beim Übernehmen werden die Benutzer auf Bereiche umgestellt.",
+      "backToPresets": "Zurück zu den Vorlagen",
+      "areaGroups": "Gruppen der Bereiche",
+      "directories": "Ordner: {names}",
+      "noDirectories": "kein Ordner gefunden",
+      "accessHint": "sieht den Standort, automatisch für alle mit einem Bereich",
+      "areaTable": "Bereiche je Benutzer",
+      "user": "Benutzer",
+      "shortcuts": "Schnellauswahl",
+      "shortcutsOf": "Schnellauswahl für {name}",
+      "refusedGrant": "nicht erlaubt: Bereiche für sich selbst vergibt ein anderer Verwalter oder ein Sys Admin",
+      "refused": "nicht erlaubt",
+      "refusedHint": "Einige Änderungen dürfen Sie nicht vornehmen (markiert). Entfernen Sie sie, dann lässt sich die Vorschau übernehmen.",
+      "levelOf": "{area} für {name}",
+      "implied": "inbegriffen",
+      "impliedBy": "Ansehen inbegriffen über {areas}",
+      "impliedHint": "„Auswertungen“ und „Finanzen“ schließen das Ansehen von „Daten“ ein („inbegriffen“).",
+      "changed": "geändert",
+      "manageOf": "Verwalten für {name}",
+      "allView": "Alle ansehen",
+      "allViewOf": "Alle Bereiche ansehen für {name}",
+      "allEdit": "Alle bearbeiten",
+      "allEditOf": "Alle Bereiche bearbeiten für {name}",
+      "allNone": "Keine",
+      "allNoneOf": "Keine Bereiche für {name}",
+      "subtreeAreas": "Bereichsgruppen auch zu Eigentümern der vorhandenen Inhalte ihrer Ordner machen",
+      "subtreeAreasHint": "Neue Objekte erhalten die Eigentümer ihres übergeordneten Objekts; vorhandene Inhalte nur mit dieser Option.",
+      "convert": {"title": "In Bereiche umstellen", "intro": "Stellt die Mitglieder von „Ansehen“, „Bearbeiten“ und „Verwalten“ auf Bereiche um: Ansehen → alle Bereiche ansehen, Bearbeiten → alle Bereiche bearbeiten, Verwalten → Verwalten und alle Bereiche bearbeiten. Die alten Gruppen bleiben leer erhalten.", "preview": "Vorschau der Umstellung", "apply": "Umstellen", "manual": "Bereiche selbst festlegen", "planTitle": "Geplante Umstellung"},
       "intro": "Gibt Benutzern Zugriff auf einen Standort. Je Vorlage wird genau eine Gruppe angelegt oder wiederverwendet; jeder Benutzer wird Mitglied der Gruppe seiner Vorlage. Andere Gruppen, Mitgliedschaften und Rollen bleiben unverändert.",
       "presets": "Ansehen: Lesen · Bearbeiten: Lesen, Schreiben, Ausführen, Erstellen · Verwalten: alle Rechte inkl. Löschen auf Standort, Gruppen und Benutzer; Verwalter werden außerdem Mitglied (Lesen) in „Ansehen“ und lesen so alle Inhalte des Standorts, ohne sie zu ändern",
       "chooseSite": "Standort wählen …",
@@ -3365,12 +3401,22 @@
       "done": "Keine Änderung ausgeführt | 1 Änderung ausgeführt | {n} Änderungen ausgeführt",
       "failed": "keine fehlgeschlagen | 1 fehlgeschlagen | {n} fehlgeschlagen",
       "action": {
+        "addImplied": "„{user}“ erhält in „{group}“: {rights} (inbegriffen)",
+        "removeImplied": "„{user}“ verliert in „{group}“: {rights} (war inbegriffen)",
+        "addLegacy": "„{user}“ erhält in „{group}“: {rights}",
+        "removeLegacy": "„{user}“ verlässt „{group}“ ({rights}) – ersetzt durch Bereiche",
+        "addAccessMember": "„{user}“ erhält Zugang zum Standort über „{group}“: {rights}",
+        "removeAccessMember": "„{user}“ verliert den Zugang über „{group}“: {rights}",
+        "addAccessOwner": "„{group}“ wird Eigentümer von „{object}“ (Zugang)",
+        "removeAccessOwner": "„{group}“ ist nicht mehr Eigentümer von „{object}“ (Zugang)",
         "create": "Anlegen: „{name}“ ({className}) unter „{parent}“",
         "add": "Hinzufügen: {kind} „{from}“ → „{to}“",
         "remove": "Entfernen: {kind} „{from}“ → „{to}“",
         "createGroup": "Neue Gruppe „{name}“ in „{parent}“",
         "createDirectory": "Neuer Ordner „{name}“ in „{parent}“",
         "addOwner": "„{group}“ wird Eigentümer von „{object}“",
+        "addOwnerMany": "„{group}“ wird Eigentümer von {count} Objekten",
+        "removeOwnerMany": "„{group}“ ist nicht mehr Eigentümer von {count} Objekten",
         "removeOwner": "„{group}“ ist nicht mehr Eigentümer von „{object}“",
         "addEntry": "„{group}“ sieht „{object}“ als Einstieg im Objektbaum",
         "removeEntry": "„{group}“ sieht „{object}“ nicht mehr als Einstieg im Objektbaum",
@@ -3380,6 +3426,12 @@
         "removeManagerEdit": "„{user}“ verliert in „{group}“: {rights} – die Bearbeitungsrechte als Verwalter entfallen"
       },
       "category": {
+        "AREA_GROUP": "Bereichsgruppe",
+        "AREA_OWNER": "Eigentümer (Bereich)",
+        "AREA_MEMBERSHIP": "Mitgliedschaft (Bereich)",
+        "AREA_IMPLIED": "Mitgliedschaft (inbegriffen)",
+        "ACCESS": "Zugang",
+        "LEGACY": "alte Vorlage",
         "DIRECTORY": "Ordner",
         "GROUP": "Gruppe",
         "ROLE": "Rolle",
@@ -3870,6 +3922,7 @@
     }
   },
   "datasources": {
+    "hintReadOnly": "Die Datenquellen Ihrer Standorte mit dem Stand der letzten Auslesung; überfällige Kanäle sind rot markiert. Nur zum Ansehen.",
     "hint": "Die Datenquellen mit dem Stand ihres letzten Abrufs und ihren Kanälen. Ein Klick auf eine Zeile zeigt die Kanäle mit ihren Zielen.",
     "empty": "Keine Datenquellen gefunden.",
     "col": {

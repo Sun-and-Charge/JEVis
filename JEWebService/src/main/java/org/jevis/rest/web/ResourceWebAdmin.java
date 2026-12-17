@@ -193,6 +193,22 @@ public class ResourceWebAdmin {
         return run(headers, "apply the sharing of site " + id, env -> WebAdmin.apply(env, id, body));
     }
 
+    @POST
+    @Path("sites/{id}/sharing/convert/preview")
+    @Consumes(MediaType.APPLICATION_JSON)
+    @Produces(MediaType.APPLICATION_JSON)
+    public Response previewConversion(@Context HttpHeaders headers, @PathParam("id") long id, String body) {
+        return run(headers, "plan the area conversion of site " + id, env -> WebEdit.Reply.ok(WebAdmin.convertPreview(env, id, body)));
+    }
+
+    @POST
+    @Path("sites/{id}/sharing/convert/apply")
+    @Consumes(MediaType.APPLICATION_JSON)
+    @Produces(MediaType.APPLICATION_JSON)
+    public Response applyConversion(@Context HttpHeaders headers, @PathParam("id") long id, String body) {
+        return run(headers, "convert site " + id + " to areas", env -> WebAdmin.convertApply(env, id, body));
+    }
+
     // ---------------------------------------------------------------- who may do what
 
     @GET

@@ -10,6 +10,7 @@ import type { DataSource, DataSourceDetail as Detail, UploadedFile } from '../sr
 import type { ObjectDetail } from '../src/api/objects'
 import { i18n } from '../src/i18n'
 import { useAuthStore } from '../src/stores/auth'
+import { useNavigationStore } from '../src/stores/navigation'
 import { clearClassIcons } from '../src/admin/classIcons'
 import AdminDataSourcesView from '../src/views/AdminDataSourcesView.vue'
 import AdminImportView from '../src/views/AdminImportView.vue'
@@ -621,5 +622,44 @@ describe('data row form', () => {
     expect(w.find('.obj-sources').exists()).toBe(false)
     expect(w.find('[data-action="import"]').exists()).toBe(false)
     expect(buttonByText(document.body, 'CSV importieren …')).toBeUndefined()
+  })
+})
+
+describe('readouts through areas (finer site roles)', () => {
+  /* a user with "Daten" edit: no administration (scope without managed sites), navigation `admin.readouts` */
+  const NO_ADMIN = { sysAdmin: false, sites: [] }
+
+  async function readoutUser(path: string, extra: Record<string, unknown>) {
+    useNavigationStore().data = { user: { id: 9, name: 'demo-user', sysAdmin: false }, sites: [], other: { analyses: [], dashboards: [] }, admin: { readouts: true } }
+    const get = getMock({ '/web/admin/scope': NO_ADMIN, ...extra })
+    return mountView(AdminDataSourcesView, path, { get })
+  }
+
+  it('shows the list read-only without import and object links', async () => {
+    const { wrapper } = await readoutUser('/admin/datasources', { '/web/admin/datasources': { sources: [source({ canWrite: false })] } })
+    expect(wrapper.find('[role="alert"]').exists()).toBe(false)
+    expect(wrapper.findAll('tr.ds-row')).toHaveLength(1)
+    expect(wrapper.find('[data-action="trigger"]').exists()).toBe(false)
+    expect(wrapper.find('[data-action="enabled"]').exists()).toBe(false)
+    expect(wrapper.find('[data-action="open"]').exists()).toBe(false)
+    expect(wrapper.text()).not.toContain('CSV-Import')
+    expect(wrapper.text()).toContain('Nur zum Ansehen')
+  })
+
+  it('shows the detail without links into the object tree', async () => {
+    const { wrapper } = await readoutUser('/admin/datasources/100', { '/web/admin/datasources/100': detail({ canWrite: false }) })
+    expect(wrapper.find('h1').text()).toBe('Quelle A')
+    expect(wrapper.find('[data-action="open"]').exists()).toBe(false)
+    expect(wrapper.find('[data-action="new-channel"]').exists()).toBe(false)
+    const rows = wrapper.findAll('.ds-channel-table tbody tr')
+    expect(rows[0].find('.ds-targets').text()).toContain('Zähler 1')
+    expect(rows[0].find('a[href^="/admin/objects"]').exists()).toBe(false)
+  })
+
+  it('still refuses users without administration and without readouts', async () => {
+    useNavigationStore().data = { user: { id: 9, name: 'demo-user', sysAdmin: false }, sites: [], other: { analyses: [], dashboards: [] }, admin: { readouts: false } }
+    const get = getMock({ '/web/admin/scope': NO_ADMIN, '/web/admin/datasources': { sources: [] } })
+    const { wrapper } = await mountView(AdminDataSourcesView, '/admin/datasources', { get })
+    expect(wrapper.find('.alert-error').exists()).toBe(true)
   })
 })

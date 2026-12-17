@@ -27,6 +27,7 @@ import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
 import org.jevis.api.JEVisConstants;
 import org.jevis.commons.datetime.WorkDays;
+import org.jevis.commons.permission.SiteAreas;
 import org.jevis.commons.ws.json.JsonFactory;
 import org.jevis.commons.ws.json.JsonObject;
 import org.jevis.commons.ws.json.JsonRelationship;
@@ -396,6 +397,28 @@ final class WebEdit {
         default Set<Long> userAndGroups() throws Exception {
             return Collections.emptySet();
         }
+
+        /**
+         * Finer site roles, rule "notes" ({@link AreaRules#notes}); this default (no areas) is meant for tests.
+         */
+        default AreaRules.NoteDecision noteDecision(JsonObject row) {
+            return AreaRules.NoteDecision.NOT_APPLICABLE;
+        }
+
+        /**
+         * Finer site roles, rule "notes": the "Betrieb" group of the site of the row becomes owner of the new notes
+         * object (after {@link AreaRules.NoteDecision#ALLOWED}).
+         */
+        default void addNoteOwner(JsonObject notesObject, JsonObject row) throws Exception {
+        }
+
+        /**
+         * Finer site roles, rule "settings" ({@link AreaRules#settingsGrant}): "Konfiguration" (edit) is enough for the
+         * settings of a row without the write right; this default (no areas) is meant for tests.
+         */
+        default boolean settingsGrant(JsonObject object, String attribute) {
+            return false;
+        }
     }
 
     static Store sqlStore(SQLDataSource ds) {
@@ -411,6 +434,18 @@ final class WebEdit {
             private ResourceWebModules.Lookup lookup = known;
             private ResourceWebRegisters.Classes classes;
             private Rights rights;
+            private AreaRules areaRules;
+
+            private AreaRules areaRules() {
+                if (areaRules == null) areaRules = AreaRules.of(ds);
+                return areaRules;
+            }
+
+            /** finer site roles, rule "settings" ({@code 403 AREA_CONFIG}) */
+            private void checkSettings(long id, String attribute) throws Exception {
+                String refusal = areaRules().settingsRefusal(ds.getObject(id), attribute);
+                if (refusal != null) throw AreaRules.stop(AreaRules.CODE_CONFIG, refusal);
+            }
 
             @Override
             public ResourceWebModules.Lookup lookup() throws Exception {
@@ -462,11 +497,13 @@ final class WebEdit {
 
             @Override
             public int write(long id, String attribute, int primitiveType, List<JsonSample> samples) throws Exception {
+                checkSettings(id, attribute);
                 return ds.setSamples(id, attribute, primitiveType, samples);
             }
 
             @Override
-            public void delete(long id, String attribute, DateTime from, DateTime to) {
+            public void delete(long id, String attribute, DateTime from, DateTime to) throws Exception {
+                checkSettings(id, attribute);
                 ds.deleteSamplesBetween(id, attribute, from, to);
             }
 
@@ -492,7 +529,14 @@ final class WebEdit {
                 request.setJevisClass(jevisClass);
                 request.setParent(parent);
                 request.setisPublic(false);
-                return ds.buildObject(request, parent, null);
+                JsonObject created = ds.buildObject(request, parent, null);
+                /* the owners it got from its parent, so later rights checks of the request know them */
+                if (created != null) {
+                    for (JsonRelationship rel : ds.getRelationshipTable().getAllForObject(created.getId())) {
+                        ds.cacheRelationship(rel);
+                    }
+                }
+                return created;
             }
 
             @Override
@@ -548,6 +592,7 @@ final class WebEdit {
             @Override
             public int writeFile(long id, String attribute, DateTime timestamp, String fileName, byte[] content)
                     throws Exception {
+                checkSettings(id, attribute);
                 File file = storedFile(id, attribute, timestamp, fileName);
                 if (!file.getParentFile().exists() && !file.getParentFile().mkdirs()) {
                     throw new IOException("Could not create directory " + file.getParentFile());
@@ -565,6 +610,8 @@ final class WebEdit {
 
             @Override
             public void recycle(JsonObject object) throws Exception {
+                SiteAreas.Area area = areaRules().protectedDirectory(object);
+                if (area != null) throw AreaRules.stop(AreaRules.CODE_DIRECTORY, AreaRules.directoryRefusal(area));
                 ds.markAsDeletedObject(object);
                 try {
                     CachedAccessControl.getInstance(ds, true).invalidate();
@@ -582,6 +629,21 @@ final class WebEdit {
             @Override
             public ResourceWebRegisters.Data registerData() {
                 return new ResourceWebRegisters.SqlData(ds);
+            }
+
+            @Override
+            public AreaRules.NoteDecision noteDecision(JsonObject row) {
+                return areaRules().notes(row);
+            }
+
+            @Override
+            public boolean settingsGrant(JsonObject object, String attribute) {
+                return areaRules().settingsGrant(object, attribute);
+            }
+
+            @Override
+            public void addNoteOwner(JsonObject notesObject, JsonObject row) {
+                AreaRules.addNoteOwner(ds, notesObject.getId(), areaRules().operationsGroup(row));
             }
 
             @Override

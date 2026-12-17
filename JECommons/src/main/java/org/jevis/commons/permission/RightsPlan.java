@@ -124,7 +124,13 @@ public class RightsPlan {
          * The membership in the "Bearbeiten" group of a site that "Verwalten" implies: site managers edit the contents
          * of their site without deleting them ({@link SiteSharing}).
          */
-        MANAGER_EDIT
+        MANAGER_EDIT,
+        /**
+         * Area roles ({@link SiteAreas}): a new area or access group, an area group owning an area directory or its
+         * contents, a user's level in an area, the view of an area that another area implies, the access group
+         * ("– Zugang": owner of the site and the way, membership), the removal from the old preset groups.
+         */
+        AREA_GROUP, AREA_OWNER, AREA_MEMBERSHIP, AREA_IMPLIED, ACCESS, LEGACY
     }
 
     /**

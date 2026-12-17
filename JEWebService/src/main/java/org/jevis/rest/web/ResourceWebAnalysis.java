@@ -441,6 +441,7 @@ public class ResourceWebAnalysis {
         ResourceWebRegisters.Classes classes = null;
         WebEdit.Rights rights = WebEdit.sqlRights(sql.getUserManager());
         ResourceWebNotes.Samples samples = ResourceWebNotes.sqlSamples(sql);
+        AreaRules areas = null;
         for (ChartDefinition chart : definition.getCharts()) {
             for (RowDefinition row : chart.getRows()) {
                 if (row.getKey() == null) continue;
@@ -464,8 +465,9 @@ public class ResourceWebAnalysis {
                     JsonObject object = lookup.readable(row.getObjectId());
                     if (object == null) continue;
                     info.put("rowClass", object.getJevisClass());
+                    if (areas == null) areas = AreaRules.of(sql);
                     info.put("canAddNote", ResourceWebNotes.canAddNote(
-                            ResourceWebNotes.notesTarget(row.getObjectId(), lookup, classes), rights));
+                            ResourceWebNotes.notesTarget(row.getObjectId(), lookup, classes), rights, areas));
                     info.put("canEnter", WebEdit.canEnter(object, rights));
                     if (pie || result.getFrom() == null || result.getTo() == null) continue;
                     rowNotes.addAll(ResourceWebNotes.rowNotes(row.getObjectId(), result.getFrom(), result.getTo(),

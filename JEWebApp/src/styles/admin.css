@@ -151,6 +151,70 @@ tr.adm-changed {
   background: var(--warn-bg, #fff4cc);
 }
 
+/* finer site roles: table users × areas (scrolls horizontally in .mod-table-wrap at narrow widths) */
+.adm-area-table select {
+  width: 8.5rem;
+  max-width: 100%;
+  font-size: 0.85rem;
+  text-overflow: ellipsis;
+}
+
+/* position: relative keeps the screen-reader texts (.visually-hidden, absolute) inside the scrolling wrapper */
+.adm-area-table td,
+.adm-area-table th {
+  position: relative;
+  vertical-align: top;
+}
+
+/* the user column stays visible while the table scrolls sideways */
+.adm-area-table th:first-child {
+  position: sticky;
+  left: 0;
+  z-index: 1;
+  background: var(--surface);
+  box-shadow: inset -1px 0 0 var(--line);
+}
+
+.adm-area-table tr.adm-changed th:first-child {
+  background: var(--warn-bg, #fff4cc);
+}
+
+/* a changed cell: a bar on the left besides the row colour */
+.adm-area-table td.adm-cell-changed {
+  box-shadow: inset 3px 0 0 var(--blueberry);
+}
+
+/* "inbegriffen": the view another area implies, greyed */
+.adm-area-table td.is-implied select {
+  color: var(--muted);
+}
+
+.adm-implied {
+  display: block;
+  font-size: 0.8rem;
+  color: var(--muted);
+  font-style: italic;
+}
+
+.adm-block {
+  display: block;
+}
+
+/* row shortcut: one select per row */
+.adm-area-table td.adm-shortcuts select {
+  width: 9rem;
+}
+
+.adm-area-note {
+  margin-bottom: 0.75rem;
+}
+
+.adm-convert {
+  margin-top: 2rem;
+  padding-top: 0.5rem;
+  border-top: 1px solid var(--line);
+}
+
 .adm-subtree {
   margin: 1rem 0;
 }
@@ -339,4 +403,22 @@ tr.adm-changed {
 
 .svc-cycle-fields .edit-field input {
   width: 8rem;
+}
+
+/* many owner changes of one group: one line, the single objects open below */
+.adm-plan-list details summary {
+  cursor: pointer;
+}
+
+.adm-plan-items {
+  margin: 0.25rem 0 0.5rem 1.25rem;
+  font-size: 0.85rem;
+  color: var(--muted);
+}
+
+/* a planned change the caller may not make */
+.adm-refused {
+  margin-left: 0.35rem;
+  color: var(--error, #b42318);
+  font-weight: 600;
 }

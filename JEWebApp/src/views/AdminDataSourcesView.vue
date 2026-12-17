@@ -23,7 +23,9 @@ import '../styles/objects.css'
  * "Verwaltung → Datenquellen" (E10.4): the data sources with the state of their last run, last / next run, cycle and
  * their channels (overdue in red); "Jetzt abrufen" (sources whose class has "Manual Trigger"), "Aktivieren/Deaktivieren" (the generic attribute write of
  * "Enabled") and "Öffnen" (object form). The site of the top bar is the default filter. A click on a row opens the
- * detail view /admin/datasources/<id> with the channel ↔ data row mapping.
+ * detail view /admin/datasources/<id> with the channel ↔ data row mapping. Finer site roles: users who see the
+ * readouts only through their areas (navigation `admin.readouts`, no administration) get the page read-only: actions
+ * only where the server answers `canWrite`, no CSV import and no links into the object tree.
  */
 
 const { t, locale } = useI18n()
@@ -84,7 +86,9 @@ onMounted(() => {
   void admin.load()
   if (detailId.value == null) void fetchList()
 })
-const forbidden = computed(() => admin.loaded && !admin.visible)
+/* readouts through areas: the page without administration */
+const readOnly = computed(() => admin.loaded && !admin.visible && !nav.configures && nav.readouts)
+const forbidden = computed(() => admin.loaded && !admin.visible && !nav.configures && !nav.readouts)
 
 function setNote(id: number, ok: boolean, text: string) {
   notes.value = { ...notes.value, [id]: { ok, text } }
@@ -153,11 +157,11 @@ const cycle = (s: DataSource) => cycleText(s.cycleMs, t, locale.value)
     <template v-if="detailId == null">
       <div class="mod-head">
         <h1 id="ds-title">{{ t('admin.nav.adminDataSources') }}</h1>
-        <span class="adm-actions">
+        <span v-if="!readOnly" class="adm-actions">
           <RouterLink :to="{ name: 'adminImport' }" class="edit-btn">{{ t('csvImport.open') }}</RouterLink>
         </span>
       </div>
-      <p class="muted adm-hint">{{ t('datasources.hint') }}</p>
+      <p class="muted adm-hint">{{ t(readOnly ? 'datasources.hintReadOnly' : 'datasources.hint') }}</p>
       <p v-if="forbidden" class="alert alert-error" role="alert">{{ t('admin.forbidden') }}</p>
 
       <div v-if="sites.length > 1" class="edit-field ds-site">
@@ -245,7 +249,7 @@ const cycle = (s: DataSource) => cycleText(s.cycleMs, t, locale.value)
                     >
                       {{ s.enabled === false ? t('datasources.enable') : t('datasources.disable') }}
                     </button>
-                    <RouterLink :to="{ name: 'adminObjects', params: { id: s.id } }" class="edit-btn is-small" data-action="open" :aria-label="t('datasources.openOf', { name: s.name })">
+                    <RouterLink v-if="!readOnly" :to="{ name: 'adminObjects', params: { id: s.id } }" class="edit-btn is-small" data-action="open" :aria-label="t('datasources.openOf', { name: s.name })">
                       {{ t('datasources.open') }}
                     </RouterLink>
                   </span>
@@ -258,6 +262,6 @@ const cycle = (s: DataSource) => cycleText(s.cycleMs, t, locale.value)
       </template>
     </template>
 
-    <DataSourceDetail v-else :key="detailId" :source-id="detailId" />
+    <DataSourceDetail v-else :key="detailId" :source-id="detailId" :read-only="readOnly" />
   </section>
 </template>

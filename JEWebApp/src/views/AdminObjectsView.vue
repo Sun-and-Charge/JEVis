@@ -15,6 +15,7 @@ import ObjectForm from '../components/objects/ObjectForm.vue'
 import ObjectTree from '../components/objects/ObjectTree.vue'
 import RenameDialog from '../components/objects/RenameDialog.vue'
 import TargetDialog from '../components/objects/TargetDialog.vue'
+import { useNavigationStore } from '../stores/navigation'
 import { useAdminStore } from '../stores/admin'
 import { useAuthStore } from '../stores/auth'
 import '../styles/modules.css'
@@ -37,6 +38,7 @@ const { t, locale } = useI18n()
 setObjectsLanguage(locale.value)
 watch(locale, (l) => setObjectsLanguage(l))
 const auth = useAuthStore()
+const nav = useNavigationStore()
 const admin = useAdminStore()
 const route = useRoute()
 const router = useRouter()
@@ -308,7 +310,8 @@ async function confirmDropMove() {
 onMounted(() => {
   void admin.load()
 })
-const forbidden = computed(() => admin.loaded && !admin.visible)
+/* finer site roles: also for "Konfiguration" (edit) users, actions follow their rights */
+const forbidden = computed(() => admin.loaded && !admin.visible && !nav.configures)
 </script>
 
 <template>

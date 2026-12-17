@@ -407,7 +407,7 @@ public class ResourceWebEditRowAlarms {
 
         Map<String, Object> json = new LinkedHashMap<>();
         json.put("row", rowJson(store, clean));
-        json.put("canWrite", store.rights().canWrite(clean));
+        json.put("canWrite", canWrite(store, clean));
         json.put("version", stored.version());
         json.put("limits", limits);
         json.put("alarms", alarms);
@@ -845,11 +845,19 @@ public class ResourceWebEditRowAlarms {
      * {@code PUT /rows/{rowId}/alarm-settings} with {@code {version, limits?: {enabled, steps}, alarms?: {enabled,
      * rules}}}
      */
+    /**
+     * Write right on the clean data row, or (finer site roles, rule "settings") "Konfiguration" (edit) of its site: the
+     * limits and alarm rules are settings of the row.
+     */
+    static boolean canWrite(WebEdit.Store store, JsonObject clean) {
+        return store.rights().canWrite(clean) || store.settingsGrant(clean, ATTRIBUTE_ALARM_CONFIG);
+    }
+
     static WebEdit.Reply update(WebEdit.Store store, long rowId, String body, String language, DateTime now) throws Exception {
         JsonNode json = WebEdit.body(body);
         JsonObject clean = cleanRow(store, rowId);
         if (clean == null) return WebEdit.Reply.notFound("Clean data row not found");
-        if (!store.rights().canWrite(clean)) return WebEdit.Reply.forbidden("Not allowed to change the settings of this row");
+        if (!canWrite(store, clean)) return WebEdit.Reply.forbidden("Not allowed to change the settings of this row");
         String version = WebEdit.text(json, "version");
         if (version == null || version.trim().isEmpty()) return WebEdit.Reply.badRequest("version missing");
 
@@ -956,7 +964,7 @@ public class ResourceWebEditRowAlarms {
                 skipped.add(skip(id, rowJson(store, clean), "source"));
                 continue;
             }
-            if (!store.rights().canWrite(clean)) {
+            if (!canWrite(store, clean)) {
                 skipped.add(skip(id, rowJson(store, clean), "noWrite"));
                 continue;
             }

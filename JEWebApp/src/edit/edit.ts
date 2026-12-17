@@ -37,10 +37,29 @@ export function serverReason(e: unknown): string {
 }
 
 /**
- * Translated message of a failed write: `edit.error.<kind>` plus the server's reason for 400 / 403.
+ * Finer site roles: the 403 codes of the area rules (the server's message is English only, so the app translates the
+ * code): AREA_CONFIG (row settings need "Konfiguration" ≥ edit), AREA_NOTES (notes need "Betrieb" ≥ edit),
+ * AREA_DIRECTORY (the top folder of an area only for Sys Admins).
+ */
+export const AREA_ERROR_CODES = ['AREA_CONFIG', 'AREA_NOTES', 'AREA_DIRECTORY'] as const
+export type AreaErrorCode = (typeof AREA_ERROR_CODES)[number]
+
+/** The area rule code of a 403 answer `{code, message}`, null for anything else. */
+export function areaErrorCode(e: unknown): AreaErrorCode | null {
+  if (!(e instanceof HttpError) || e.status !== 403) return null
+  const json = e.json<Record<string, unknown>>()
+  const code = json && typeof json === 'object' ? (json.code ?? json.error) : null
+  return typeof code === 'string' && (AREA_ERROR_CODES as readonly string[]).includes(code) ? (code as AreaErrorCode) : null
+}
+
+/**
+ * Translated message of a failed write: `edit.error.<kind>` plus the server's reason for 400 / 403; the area rule
+ * codes get their own text.
  * `conflict` can be overridden per feature (e.g. "note exists").
  */
 export function writeErrorText(e: unknown, t: (key: string, values?: Record<string, unknown>) => string, conflictKey = 'edit.error.conflict'): string {
+  const area = areaErrorCode(e)
+  if (area) return t('edit.error.' + area)
   const kind = writeErrorKind(e)
   const base = kind === 'conflict' ? t(conflictKey) : t('edit.error.' + kind)
   const reason = kind === 'invalid' || kind === 'forbidden' ? serverReason(e) : ''

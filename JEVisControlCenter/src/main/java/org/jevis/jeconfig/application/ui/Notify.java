@@ -51,9 +51,9 @@ public final class Notify {
         show(text, "info", Duration.seconds(6));
     }
 
-    /** stays until clicked */
+    /** stays until clicked; area codes of the web service (AREA_CONFIG, …) are shown as their text */
     public static void error(String text) {
-        show(text, "error", null, null, null);
+        show(AreaErrors.explain(text, null), "error", null, null, null);
     }
 
     /** an error that stays, with a link to the technical details (stack trace) in a window with "Kopieren" */
@@ -65,7 +65,9 @@ public final class Notify {
         java.io.StringWriter sw = new java.io.StringWriter();
         details.printStackTrace(new java.io.PrintWriter(sw));
         String trace = sw.toString();
-        show(text, "error", null, SucDialog.text("dialog.ui.details", "Details", "Details"), () -> showDetails(text, trace));
+        /* finer site roles: a refusal of the web service says what is missing instead of a generic error */
+        String shown = AreaErrors.explain(text, details);
+        show(shown, "error", null, SucDialog.text("dialog.ui.details", "Details", "Details"), () -> showDetails(text, trace));
     }
 
     /** success with an action link, e.g. "Öffnen" after saving a file; disappears after a few seconds more */

@@ -196,6 +196,9 @@ describe('scope', () => {
     expect(adminPages(false, true)).toEqual([])
     expect(adminPages(true, false)).toEqual(['adminUsers', 'adminGroups', 'adminSharing', 'adminRights', 'adminObjects', 'adminDataSources', 'adminImport', 'adminServices', 'adminCo2'])
     expect(adminPages(true, true)).toContain('adminApiKeys')
+    /* finer site roles: "Konfiguration" (edit) without administration */
+    expect(adminPages(false, false, true)).toEqual(['adminObjects', 'adminDataSources', 'adminImport'])
+    expect(adminPages(true, false, true)).toContain('adminUsers')
     expect(groupOfRoute('adminGroups')).toBe('admin')
     expect(refName({ id: 1, name: 'Musterwerk' })).toBe('Musterwerk')
     expect(refName(null)).toBe('')

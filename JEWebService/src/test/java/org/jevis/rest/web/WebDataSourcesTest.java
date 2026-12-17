@@ -628,4 +628,105 @@ public class WebDataSourcesTest {
         assertEquals(2, env.deletedForever.size());
         assertTrue(env.log.stream().anyMatch(l -> l.startsWith("DELETE_OBJECT") && l.contains("rollback")));
     }
+
+    // ---------------------------------------------------------------- finer site roles: overdue readouts
+
+    static final long GROUP_DIR = 60, ACCESS = 61, DATA_GROUP = 62;
+
+    /** the caller is no manager; the organisation uses areas and he has "Daten" at the given level */
+    private void dataUser(org.jevis.commons.permission.SiteAreas.Level level) {
+        AreaRulesTest.FakeLookup lookup = new AreaRulesTest.FakeLookup();
+        lookup.add(ORG, "Musterwerk", "Organization", null);
+        lookup.add(GROUP_DIR, "Gruppen", "Group Directory", ORG);
+        lookup.add(ACCESS, "Musterwerk – Zugang", "Group", GROUP_DIR);
+        lookup.add(DATA_GROUP, "Musterwerk – Daten", "Group", GROUP_DIR);
+        lookup.own(ORG, ACCESS);
+        lookup.memberships.put(DATA_GROUP, level.mask);
+        env.areaRules = new AreaRules(lookup);
+        /* the data sources belong to "Konfiguration": not readable, not writable */
+        for (long id : new long[]{SOURCE_DIR, SERVER, CHANNEL_DIR, CHANNEL_A, CHANNEL_B, CSV_CHANNEL, POINT, POINT_MISSING, SERVER_IDLE, PLAIN_SOURCE}) {
+            env.unreadable.add(id);
+            env.writable.remove(id);
+        }
+        AreaReadouts.clearCache();
+    }
+
+    @Test
+    public void dataEditorsSeeTheReadoutsOfTheirSiteReadOnly() throws Exception {
+        dataUser(org.jevis.commons.permission.SiteAreas.Level.VIEW);
+        assertTrue(list(WebDataSources.list(AreaReadouts.forCaller(ctx), ORG).get("sources")).isEmpty());
+        assertEquals(403, status(env, () -> WebEdit.Reply.ok(WebHealth.health(ctx, ORG))));
+
+        dataUser(org.jevis.commons.permission.SiteAreas.Level.EDIT);
+        assertTrue("without the view nothing is readable", list(WebDataSources.list(ctx, ORG).get("sources")).isEmpty());
+        List<Map<String, Object>> sources = list(WebDataSources.list(AreaReadouts.forCaller(ctx), ORG).get("sources"));
+        Map<String, Object> server = byId(sources, SERVER);
+        assertNotNull(server);
+        assertEquals(Boolean.FALSE, server.get("canWrite"));
+        assertEquals(2, ((Number) map(server.get("channels")).get("overdue")).intValue());
+        assertNull("other sites stay hidden", byId(sources, HIDDEN_SERVER));
+        Map<String, Object> detail = WebDataSources.detail(AreaReadouts.forCaller(ctx), SERVER);
+        assertTrue(list(detail.get("targets")).stream().noneMatch(t -> Boolean.TRUE.equals(t.get("canWrite"))));
+        /* write actions keep their rules */
+        assertEquals(403, status(env, () -> WebDataSources.trigger(AreaReadouts.forCaller(ctx), SERVER)));
+
+        WebServices.Access access = WebServices.requireReadoutAccess(env);
+        assertEquals(java.util.Collections.singleton(ORG), access.readoutSites);
+        assertTrue(access.sites.isEmpty());
+        Map<String, Object> health = WebHealth.health(ctx, null);
+        assertNotNull(byId(list(map(health.get("sources")).get("items")), SERVER));
+        assertEquals(0, ((Number) map(health.get("cleanData")).get("total")).intValue());
+        /* the services page stays with managers */
+        assertEquals(403, status(env, () -> WebEdit.Reply.ok(WebServices.list(ctx))));
+    }
+
+    @Test
+    public void managersSeeTheReadoutsOfTheirSitesReadOnly() throws Exception {
+        /* user 2026-12-17: a site manager ("– Verwalten" only, no content rights) sees the readouts like the badge */
+        dataUser(org.jevis.commons.permission.SiteAreas.Level.NONE);
+        env.add(GROUP_DIR, "Gruppen", "Group Directory", ORG);
+        env.rights(GROUP_DIR, true, true, true, false);
+        for (long id : new long[]{DATA_DIR, ROW_A, ROW_B, CLEAN_A, TEXT_ROW, ALARM}) {
+            env.unreadable.add(id);
+            env.writable.remove(id);
+        }
+        assertEquals(java.util.Collections.singleton(ORG), WebServices.managedSites(env));
+        assertTrue(AreaReadouts.sites(env).isEmpty());
+        assertTrue("without the view nothing is readable", list(WebDataSources.list(ctx, ORG).get("sources")).isEmpty());
+
+        List<Map<String, Object>> sources = list(WebDataSources.list(AreaReadouts.forCaller(ctx), ORG).get("sources"));
+        Map<String, Object> server = byId(sources, SERVER);
+        assertNotNull(server);
+        assertEquals(Boolean.FALSE, server.get("canWrite"));
+        assertNull("other sites stay hidden", byId(sources, HIDDEN_SERVER));
+        assertNotNull(WebDataSources.detail(AreaReadouts.forCaller(ctx), SERVER));
+        assertEquals(403, status(env, () -> WebDataSources.trigger(AreaReadouts.forCaller(ctx), SERVER)));
+
+        Map<String, Object> health = WebHealth.health(ctx, ORG);
+        assertNotNull(byId(list(map(health.get("sources")).get("items")), SERVER));
+
+        /* the same numbers as the badge of the navigation */
+        Map<String, Object> modules = new LinkedHashMap<>();
+        AreaReadouts.addCounts(ctx, WebServices.managedSites(env), modules, new LinkedHashMap<>());
+        assertEquals(2, ((Number) modules.get(AreaReadouts.KEY_OPEN)).intValue());
+        AreaReadouts.clearCache();
+    }
+
+    @Test
+    public void navigationCountsOverdueReadouts() {
+        dataUser(org.jevis.commons.permission.SiteAreas.Level.EDIT);
+        Map<String, Object> modules = new LinkedHashMap<>();
+        Map<String, Map<String, Object>> bySite = new LinkedHashMap<>();
+        AreaReadouts.addCounts(ctx, java.util.Collections.emptySet(), modules, bySite);
+        assertEquals(2, ((Number) modules.get(AreaReadouts.KEY_OPEN)).intValue());
+        assertTrue(((Number) modules.get(AreaReadouts.KEY_TOTAL)).intValue() >= 2);
+        assertEquals(2, ((Number) bySite.get(String.valueOf(ORG)).get(AreaReadouts.KEY_OPEN)).intValue());
+
+        /* without areas and rights nothing is added */
+        env.areaRules = null;
+        Map<String, Object> none = new LinkedHashMap<>();
+        AreaReadouts.addCounts(ctx, java.util.Collections.emptySet(), none, new LinkedHashMap<>());
+        assertTrue(none.isEmpty());
+        AreaReadouts.clearCache();
+    }
 }

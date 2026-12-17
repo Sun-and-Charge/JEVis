@@ -9,6 +9,7 @@ import { HttpError } from '../src/api/http'
 import type { Service } from '../src/api/services'
 import { i18n } from '../src/i18n'
 import { useAuthStore } from '../src/stores/auth'
+import { useNavigationStore } from '../src/stores/navigation'
 import AdminServicesView from '../src/views/AdminServicesView.vue'
 import RecalcDialog from '../src/components/objects/RecalcDialog.vue'
 
@@ -201,5 +202,25 @@ describe('services page', () => {
     const dlg = wrapper.findComponent(RecalcDialog)
     expect(dlg.exists()).toBe(true)
     expect(dlg.props('objectId')).toBe(300)
+  })
+})
+
+describe('readouts through areas (finer site roles)', () => {
+  it('shows only the data source problems, without services and forbidden note', async () => {
+    useNavigationStore().data = { user: { id: 9, name: 'demo-user', sysAdmin: false }, sites: [], other: { analyses: [], dashboards: [] }, admin: { readouts: true } }
+    const get = getMock({
+      '/web/admin/scope': { sysAdmin: false, sites: [] },
+      '/web/admin/services': () => {
+        throw new HttpError(403, '{"code":"RIGHTS"}')
+      },
+      '/web/admin/health': { ...HEALTH, cleanData: { total: 0, items: [] }, reports: { total: 0, items: [] } },
+    })
+    const wrapper = await mountView({ get })
+    expect(wrapper.find('.alert-error').exists()).toBe(false)
+    expect(wrapper.find('.svc-tiles').exists()).toBe(false)
+    expect(wrapper.find('#svc-services').exists()).toBe(false)
+    expect(wrapper.find('#svc-clean').exists()).toBe(false)
+    expect(wrapper.find('#svc-sources').exists()).toBe(true)
+    expect(wrapper.find('[data-section="sources"]').text()).toContain('Quelle A')
   })
 })

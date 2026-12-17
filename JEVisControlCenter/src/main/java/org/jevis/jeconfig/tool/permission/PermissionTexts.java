@@ -25,6 +25,7 @@ import org.jevis.commons.permission.BuildingRightsTemplate;
 import org.jevis.commons.permission.PermissionConsistencyCheck;
 import org.jevis.commons.permission.Rights;
 import org.jevis.commons.permission.RightsPlan;
+import org.jevis.commons.permission.SiteAreas;
 import org.jevis.commons.permission.SiteSharing;
 
 import java.util.ArrayList;
@@ -68,6 +69,67 @@ final class PermissionTexts {
 
     static String preset(SiteSharing.Preset preset) {
         return preset == null ? "-" : get("permission.preset." + preset.name().toLowerCase(Locale.ROOT));
+    }
+
+    /** name of an area ("Daten") */
+    static String area(SiteAreas.Area area) {
+        return get("permission.area." + area.name().toLowerCase(Locale.ROOT));
+    }
+
+    /** name of an area level ("Bearbeiten inkl. Löschen") */
+    static String areaLevel(SiteAreas.Level level) {
+        return get("permission.arealevel." + (level == null ? SiteAreas.Level.NONE : level).name().toLowerCase(Locale.ROOT));
+    }
+
+    /**
+     * Readable sentence of a planned change of the sharing dialog, as in the web "Freigaben" (finer site roles):
+     * new groups, owners, entry points and memberships per category (area level, included view, access, old preset).
+     */
+    static String planText(RightsPlan.Action action) {
+        RightsPlan.Category category = action.getCategory();
+        if (action.getType() == RightsPlan.ActionType.CREATE_OBJECT) {
+            if (category == RightsPlan.Category.GROUP || category == RightsPlan.Category.AREA_GROUP) {
+                return get("permission.plan.creategroup", action.getObject().getName(), name(action.getFrom()));
+            }
+            return actionText(action);
+        }
+        boolean add = action.getType() == RightsPlan.ActionType.ADD_RELATIONSHIP;
+        String from = name(action.getFrom());
+        String to = name(action.getTo());
+        int type = action.getRelType();
+        boolean member = Rights.isMemberType(type);
+        String rights = member ? rights(Rights.bitOfMemberType(type)) : "";
+        if (type == JEVisConstants.ObjectRelationship.OWNER) {
+            /* owner: from the object to the group */
+            if (category == RightsPlan.Category.ACCESS) {
+                return get(add ? "permission.plan.addaccessowner" : "permission.plan.removeaccessowner", to, from);
+            }
+            return get(add ? "permission.plan.addowner" : "permission.plan.removeowner", to, from);
+        }
+        if (type == JEVisConstants.ObjectRelationship.ROOT) {
+            return get(add ? "permission.plan.addentry" : "permission.plan.removeentry", from, to);
+        }
+        if (member && category != null) {
+            switch (category) {
+                case ACCESS:
+                    return get(add ? "permission.plan.addaccessmember" : "permission.plan.removeaccessmember", from, to, rights);
+                case AREA_IMPLIED:
+                    return get(add ? "permission.plan.addimplied" : "permission.plan.removeimplied", from, to, rights);
+                case LEGACY:
+                    return get(add ? "permission.plan.addlegacy" : "permission.plan.removelegacy", from, to, rights);
+                case AREA_MEMBERSHIP:
+                case MEMBERSHIP:
+                case MANAGER_EDIT:
+                    return get(add ? "permission.plan.addmember" : "permission.plan.removemember", from, to, rights);
+                default:
+                    break;
+            }
+        }
+        return actionText(action);
+    }
+
+    private static String name(RightsPlan.Ref ref) {
+        return ref == null ? "" : ref.getName();
     }
 
     static String rights(int mask) {

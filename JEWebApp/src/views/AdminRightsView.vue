@@ -4,7 +4,7 @@ import { useSiteScope } from '../nav/useLinkedSite'
 import { computed, onMounted, ref, shallowRef, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { listGroups, listUsers, loadObjectRights, loadUserRights, type AdminGroup, type AdminUser, type ObjectRights, type UserRights } from '../api/admin'
-import { flagRights, refName, rightReasons, RIGHTS, sortByName, userName } from '../admin/admin'
+import { flagRights, groupWithArea, refName, rightReasons, RIGHTS, sortByName, userName } from '../admin/admin'
 import { writeErrorText } from '../edit/edit'
 import { useAdminStore } from '../stores/admin'
 import { useAuthStore } from '../stores/auth'
@@ -110,7 +110,7 @@ function setMode(m: 'object' | 'user') {
 }
 
 const reasonText = (sources: { group: string; roles: string[] }[]) =>
-  sources.map((s) => (s.roles.length ? t('admin.rightsView.viaRoles', { group: s.group, roles: s.roles.join(', ') }) : s.group)).join('; ')
+  sources.map((s) => (s.roles.length ? t('admin.rightsView.viaRoles', { group: groupWithArea(s.group, t), roles: s.roles.join(', ') }) : groupWithArea(s.group, t))).join('; ')
 const userLabel = (u: AdminUser) => u.account + (userName(u) !== u.account ? ' (' + userName(u) + ')' : '')
 </script>
 
@@ -166,7 +166,7 @@ const userLabel = (u: AdminUser) => u.account + (userName(u) !== u.account ? ' (
     <template v-if="state === 'ready' && objectResult">
       <h2 class="adm-subtitle">{{ objectResult.objectName ?? objectResult.objectId }} <span class="muted">({{ objectResult.jevisClass }}, {{ objectResult.objectId }})</span></h2>
       <p class="muted">
-        {{ t('admin.rightsView.owners') }}: {{ objectResult.ownerGroups.map((g) => refName(g)).join(', ') || '–' }}
+        {{ t('admin.rightsView.owners') }}: {{ objectResult.ownerGroups.map((g) => groupWithArea(refName(g), t)).join(', ') || '–' }}
         <template v-if="objectResult.publicObject"> · {{ t('admin.rightsView.public') }}</template>
       </p>
       <p v-if="!objectResult.complete" class="muted">{{ t('admin.rightsView.incomplete') }}</p>
@@ -228,7 +228,7 @@ const userLabel = (u: AdminUser) => u.account + (userName(u) !== u.account ? ' (
           </thead>
           <tbody>
             <tr v-for="g in userResult.groups" :key="g.groupId">
-              <th scope="row">{{ g.groupName ?? g.groupId }}</th>
+              <th scope="row">{{ g.groupName ? groupWithArea(g.groupName, t) : g.groupId }}</th>
               <td v-for="r in RIGHTS" :key="r" class="adm-right-cell">
                 <span v-if="flagRights(g).includes(r)" :aria-label="t('admin.rightsView.yes')">✓</span>
                 <span v-else aria-hidden="true">–</span>

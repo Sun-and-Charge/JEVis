@@ -620,6 +620,198 @@ public class WebAdminTest {
         assertTrue(list(WebAdmin.preview(env, ORG, "{\"assignments\":{}}").get("actions")).isEmpty());
     }
 
+    // ---------------------------------------------------------------- finer site roles: areas
+
+    static final long DATA_DIR = 40, ROW = 41;
+
+    private Map<String, Object> user(Map<String, Object> sharing, String account) {
+        return list(sharing.get("users")).stream().filter(u -> account.equals(u.get("account"))).findFirst().orElse(null);
+    }
+
+    private JsonObject named(String suffix) {
+        return env.objects.values().stream().filter(o -> o.getName().endsWith(suffix)).findFirst().orElse(null);
+    }
+
+    @Test
+    public void sharingShowsAreasBeforeTheyAreUsed() throws Exception {
+        env.add(DATA_DIR, "Messwerte", "Data Directory", ORG);
+        Map<String, Object> sharing = WebAdmin.sharing(env, ORG);
+        assertEquals(Boolean.FALSE, sharing.get("usesAreas"));
+        assertNull(sharing.get("access"));
+        List<Map<String, Object>> areas = list(sharing.get("areas"));
+        assertEquals(6, areas.size());
+        Map<String, Object> data = areas.stream().filter(a -> "DATA".equals(a.get("key"))).findFirst().get();
+        assertEquals("Daten", data.get("name"));
+        assertNull(data.get("group"));
+        List<Map<String, Object>> dirs = list(data.get("directories"));
+        assertEquals(1, dirs.size());
+        assertEquals(DATA_DIR, dirs.get(0).get("id"));
+        assertEquals("Data Directory", dirs.get(0).get("className"));
+        Map<String, Object> erika = user(sharing, "erika");
+        assertEquals("VIEW", erika.get("preset"));
+        assertEquals("NONE", map(erika.get("areas")).get("DATA"));
+        assertEquals(6, map(erika.get("areas")).size());
+        assertEquals(Boolean.FALSE, erika.get("manage"));
+        assertTrue(((List<?>) erika.get("implied")).isEmpty());
+        assertEquals(Boolean.TRUE, user(sharing, "verwalter").get("manage"));
+        assertEquals("MANAGE", user(sharing, "verwalter").get("preset"));
+    }
+
+    @Test
+    public void areaAssignmentsArePlannedAndApplied() throws Exception {
+        env.add(DATA_DIR, "Messwerte", "Data Directory", ORG);
+        env.add(ROW, "Zähler", "Data", DATA_DIR);
+        String body = "{\"assignments\":{\"" + MAX + "\":{\"areas\":{\"DATA\":\"EDIT\",\"analysis\":\"VIEW\"}}},\"includeSubtree\":true}";
+        Map<String, Object> preview = WebAdmin.preview(env, ORG, body);
+        List<Map<String, Object>> planned = list(preview.get("actions"));
+        Set<Object> categories = new HashSet<>();
+        for (Map<String, Object> action : planned) categories.add(action.get("category"));
+        assertTrue(categories.toString(), categories.containsAll(Arrays.asList("AREA_GROUP", "AREA_OWNER", "AREA_MEMBERSHIP", "ACCESS")));
+        assertTrue(env.log.isEmpty());
+
+        env.sysAdmin = true;
+        Map<String, Object> result = map(call(s -> WebAdmin.apply(env, ORG, body)).body);
+        assertTrue(list(result.get("failed")).toString(), list(result.get("failed")).isEmpty());
+        JsonObject data = named("– Daten");
+        JsonObject access = named("– Zugang");
+        assertNotNull(data);
+        assertNotNull(access);
+        assertTrue(env.has(DATA_DIR, data.getId(), ObjectRelationship.OWNER));
+        assertTrue(env.has(ROW, data.getId(), ObjectRelationship.OWNER));
+        assertTrue(env.has(MAX, data.getId(), ObjectRelationship.MEMBER_CREATE));
+        assertTrue(env.has(MAX, access.getId(), ObjectRelationship.MEMBER_READ));
+        assertTrue(env.log.stream().anyMatch(l -> l.contains("web:admin-sharing")));
+
+        Map<String, Object> sharing = WebAdmin.sharing(env, ORG);
+        assertEquals(Boolean.TRUE, sharing.get("usesAreas"));
+        assertEquals(access.getId(), map(sharing.get("access")).get("id"));
+        Map<String, Object> max = user(sharing, "max");
+        assertEquals("EDIT", map(max.get("areas")).get("DATA"));
+        assertEquals("VIEW", map(max.get("areas")).get("ANALYSIS"));
+        assertEquals("NONE", map(max.get("areas")).get("ISO"));
+        assertEquals("CUSTOM", max.get("preset"));
+        assertEquals(Boolean.FALSE, max.get("manage"));
+
+        /* the site uses areas now: the shorthand is planned with areas (all areas VIEW) */
+        Map<String, Object> all = map(call(s -> WebAdmin.apply(env, ORG, "{\"assignments\":{\"" + MAX + "\":\"VIEW\"}}")).body);
+        assertTrue(list(all.get("failed")).toString(), list(all.get("failed")).isEmpty());
+        max = user(WebAdmin.sharing(env, ORG), "max");
+        assertEquals("VIEW", max.get("preset"));
+        assertFalse(env.has(MAX, data.getId(), ObjectRelationship.MEMBER_WRITE));
+        /* missing keys stay unchanged */
+        call(s -> WebAdmin.apply(env, ORG, "{\"assignments\":{\"" + MAX + "\":{\"areas\":{\"ISO\":\"EDIT\"}}}}"));
+        max = user(WebAdmin.sharing(env, ORG), "max");
+        assertEquals("EDIT", map(max.get("areas")).get("ISO"));
+        assertEquals("VIEW", map(max.get("areas")).get("OPERATIONS"));
+        assertEquals("CUSTOM", max.get("preset"));
+        /* null = no access */
+        call(s -> WebAdmin.apply(env, ORG, "{\"assignments\":{\"" + MAX + "\":null}}"));
+        assertNull(user(WebAdmin.sharing(env, ORG), "max"));
+    }
+
+    @Test
+    public void managersGrantAreaLevelsToOthersOnly() throws Exception {
+        /* user decision 2026-12-17 "others only": the caller manages the site ("– Verwalten" with all rights, which
+           owns the group directory and so the area groups) and holds nothing in the area groups */
+        env.add(DATA_DIR, "Messwerte", "Data Directory", ORG);
+        env.add(ROW, "Zähler", "Data", DATA_DIR);
+        env.rel(GROUP_DIR, MANAGE, ObjectRelationship.OWNER);
+        env.writable.addAll(Arrays.asList(DATA_DIR, ROW));
+        String forMax = "{\"assignments\":{\"" + MAX + "\":{\"areas\":{\"DATA\":\"EDIT\"}}},\"includeSubtree\":true}";
+        /* the area groups are still planned: judged by their name and the owners of the group directory */
+        List<Map<String, Object>> planned = list(WebAdmin.preview(env, ORG, forMax).get("actions"));
+        assertTrue(planned.toString(), planned.stream().anyMatch(a -> "AREA_MEMBERSHIP".equals(a.get("category"))));
+        assertTrue(planned.toString(), planned.stream().allMatch(a -> Boolean.TRUE.equals(a.get("allowed"))));
+
+        Map<String, Object> result = map(call(s -> WebAdmin.apply(env, ORG, forMax)).body);
+        assertTrue(list(result.get("failed")).toString(), list(result.get("failed")).isEmpty());
+        JsonObject data = named("– Daten");
+        JsonObject access = named("– Zugang");
+        assertTrue(env.has(data.getId(), MANAGE, ObjectRelationship.OWNER));
+        assertTrue(env.has(MAX, data.getId(), ObjectRelationship.MEMBER_WRITE));
+        assertTrue(env.has(MAX, data.getId(), ObjectRelationship.MEMBER_CREATE));
+        assertTrue(env.has(MAX, access.getId(), ObjectRelationship.MEMBER_READ));
+        assertFalse(env.has(ME, data.getId(), ObjectRelationship.MEMBER_READ));
+
+        /* existing area groups: another level for another user, and taking it away again */
+        Map<String, Object> more = map(call(s -> WebAdmin.apply(env, ORG,
+                "{\"assignments\":{\"" + ERIKA + "\":{\"areas\":{\"DATA\":\"DELETE\"}}}}")).body);
+        assertTrue(list(more.get("failed")).toString(), list(more.get("failed")).isEmpty());
+        assertTrue(env.has(ERIKA, data.getId(), ObjectRelationship.MEMBER_DELETE));
+        Map<String, Object> less = map(call(s -> WebAdmin.apply(env, ORG,
+                "{\"assignments\":{\"" + MAX + "\":{\"areas\":{\"DATA\":\"NONE\"}}}}")).body);
+        assertTrue(list(less.get("failed")).toString(), list(less.get("failed")).isEmpty());
+        assertFalse(env.has(MAX, data.getId(), ObjectRelationship.MEMBER_READ));
+
+        /* not to himself: a Sys Admin or another manager must */
+        String forMe = "{\"assignments\":{\"" + ME + "\":{\"areas\":{\"DATA\":\"EDIT\"}}}}";
+        List<Map<String, Object>> own = list(WebAdmin.preview(env, ORG, forMe).get("actions"));
+        List<Map<String, Object>> memberships = own.stream().filter(a -> "AREA_MEMBERSHIP".equals(a.get("category")))
+                .collect(java.util.stream.Collectors.toList());
+        assertFalse(own.toString(), memberships.isEmpty());
+        for (Map<String, Object> action : memberships) {
+            assertEquals(Boolean.FALSE, action.get("allowed"));
+            assertEquals(WebAdmin.CODE_GRANT, action.get("reason"));
+        }
+        Map<String, Object> refused = map(call(s -> WebAdmin.apply(env, ORG, forMe)).body);
+        assertTrue(list(refused.get("failed")).stream().anyMatch(f -> WebAdmin.CODE_GRANT.equals(f.get("error"))));
+        assertFalse(env.has(ME, data.getId(), ObjectRelationship.MEMBER_WRITE));
+    }
+
+    @Test
+    public void conversionMovesPresetsToAreas() throws Exception {
+        env.add(DATA_DIR, "Messwerte", "Data Directory", ORG);
+        Map<String, Object> preview = WebAdmin.convertPreview(env, ORG, "{\"includeSubtree\":false}");
+        List<Map<String, Object>> planned = list(preview.get("actions"));
+        assertTrue(planned.stream().anyMatch(a -> "LEGACY".equals(a.get("category"))
+                && map(a.get("from")).get("id").equals(ERIKA) && map(a.get("to")).get("id").equals(VIEW)));
+        assertTrue(planned.stream().allMatch(a -> a.containsKey("allowed")));
+        assertEquals(planned.size(), list(WebAdmin.convertPreview(env, ORG, null).get("actions")).size());
+
+        env.interactive = false;
+        assertEquals(403, call(s -> WebAdmin.convertApply(env, ORG, "{}")).status);
+        env.interactive = true;
+        env.sysAdmin = true;
+        Map<String, Object> result = map(call(s -> WebAdmin.convertApply(env, ORG, "{}")).body);
+        assertTrue(list(result.get("failed")).toString(), list(result.get("failed")).isEmpty());
+        assertTrue(env.log.stream().anyMatch(l -> l.contains("web:admin-sharing-convert")));
+        assertFalse(env.has(ERIKA, VIEW, ObjectRelationship.MEMBER_READ));
+        Map<String, Object> sharing = WebAdmin.sharing(env, ORG);
+        Map<String, Object> erika = user(sharing, "erika");
+        assertEquals("VIEW", erika.get("preset"));
+        assertEquals("VIEW", map(erika.get("areas")).get("ISO"));
+        assertEquals(Boolean.TRUE, user(sharing, "verwalter").get("manage"));
+        assertEquals("MANAGE", user(sharing, "verwalter").get("preset"));
+        assertEquals("EDIT", map(user(sharing, "verwalter").get("areas")).get("CONFIG"));
+        /* nothing left to convert */
+        assertTrue(list(WebAdmin.convertPreview(env, ORG, "{}").get("actions")).isEmpty());
+    }
+
+    @Test
+    public void invalidAreaAssignments() throws Exception {
+        for (String value : new String[]{"{\"areas\":{\"NOPE\":\"VIEW\"}}", "{\"areas\":{\"DATA\":\"ALL\"}}",
+                "{\"manage\":\"yes\"}", "{\"areas\":[]}", "5"}) {
+            String body = "{\"assignments\":{\"" + MAX + "\":" + value + "}}";
+            assertEquals(value, 400, call(s -> WebEdit.Reply.ok(WebAdmin.preview(env, ORG, body))).status);
+        }
+        assertEquals(404, call(s -> WebEdit.Reply.ok(WebAdmin.convertPreview(env, GROUP_DIR, "{}"))).status);
+    }
+
+    @Test
+    public void derivedPresets() {
+        org.jevis.commons.permission.SiteAreas.UserAreas levels = new org.jevis.commons.permission.SiteAreas.UserAreas();
+        assertEquals("EDIT", WebAdmin.derivedPreset(levels, org.jevis.commons.permission.SiteSharing.Preset.EDIT));
+        assertEquals("NONE", WebAdmin.derivedPreset(levels, null));
+        for (org.jevis.commons.permission.SiteAreas.Area area : org.jevis.commons.permission.SiteAreas.Area.values()) {
+            levels.level(area, org.jevis.commons.permission.SiteAreas.Level.EDIT);
+        }
+        assertEquals("EDIT", WebAdmin.derivedPreset(levels, null));
+        levels.level(org.jevis.commons.permission.SiteAreas.Area.ISO, org.jevis.commons.permission.SiteAreas.Level.DELETE);
+        assertEquals("CUSTOM", WebAdmin.derivedPreset(levels, null));
+        levels.manage = true;
+        assertEquals("MANAGE", WebAdmin.derivedPreset(levels, null));
+    }
+
     @Test
     public void sharingOfUnknownSite() throws Exception {
         assertEquals(404, call(s -> WebEdit.Reply.ok(WebAdmin.sharing(env, GROUP_DIR))).status);

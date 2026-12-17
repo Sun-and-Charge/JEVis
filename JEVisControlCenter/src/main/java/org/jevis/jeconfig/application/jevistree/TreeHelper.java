@@ -178,7 +178,14 @@ public class TreeHelper {
                                     for (JEVisObject object : tmpObjects) {
                                         if (object.getDataSource().getCurrentUser().canDelete(object.getID())) {
                                             Long id = object.getID();
-                                            object.getDataSource().deleteObject(id, deleteforever);
+                                            if (!object.getDataSource().deleteObject(id, deleteforever)) {
+                                                /* e.g. the top folder of an area (finer site roles, AREA_DIRECTORY) */
+                                                String error = object.getDataSource() instanceof org.jevis.jeapi.ws.JEVisDataSourceWS
+                                                        ? ((org.jevis.jeapi.ws.JEVisDataSourceWS) object.getDataSource()).getLastDeleteError() : null;
+                                                String text = I18n.getInstance().getString("jevistree.dialog.delete.error.message")
+                                                        + " \"" + object.getName() + "\"" + (error != null ? ": " + error : "");
+                                                Platform.runLater(() -> org.jevis.jeconfig.application.ui.Notify.error(text));
+                                            }
                                         } else {
                                             Platform.runLater(() -> {
                                                 org.jevis.jeconfig.application.ui.Notify.error(org.jevis.jeconfig.application.navigation.PluginSidebar.text("jevistree.notallowed", "Dafür fehlt die Berechtigung. Eine Administratorin oder einen Administrator um Schreibrechte bitten.", "You do not have permission for this. Ask an administrator for write access."));

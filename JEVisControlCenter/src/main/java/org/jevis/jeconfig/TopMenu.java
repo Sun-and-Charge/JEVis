@@ -470,6 +470,12 @@ public class TopMenu extends MenuBar {
         welcome.setSelected(prefWelcome.getBoolean("show", true));
         welcome.setOnAction(e -> prefWelcome.putBoolean("show", !prefWelcome.getBoolean("show", false)));
 
+        /* "Bewegungen reduzieren": no blinking badges (finer site roles: overdue readouts in the navigation) */
+        CheckMenuItem reduceMotion = new CheckMenuItem(org.jevis.jeconfig.application.navigation.PluginSidebar.text(
+                "menu.options.reducemotion", "Bewegungen reduzieren", "Reduce motion"));
+        reduceMotion.setSelected(org.jevis.jeconfig.application.ui.ReducedMotion.isReduced());
+        reduceMotion.setOnAction(e -> org.jevis.jeconfig.application.ui.ReducedMotion.property().set(reduceMotion.isSelected()));
+
         MenuItem changePassword = new MenuItem(I18n.getInstance().getString("menu.options.changepassword"));
         changePassword.setOnAction(event -> {
             PasswordDialog dia = new PasswordDialog();
@@ -603,7 +609,7 @@ public class TopMenu extends MenuBar {
         MenuItem userLog = new MenuItem(I18n.getInstance().getString("app.userlog.title"));
         userLog.setOnAction(event -> UserLogDialog.show(JEConfig.getStage(), JEConfig.getDataSource()));
         options.getItems().add(userLog);
-        options.getItems().addAll(enablePreview, welcome, expertMode);
+        options.getItems().addAll(enablePreview, welcome, reduceMotion, expertMode);
 
         if (JEConfig.getExpert()) {
             options.getItems().add(threadCount);

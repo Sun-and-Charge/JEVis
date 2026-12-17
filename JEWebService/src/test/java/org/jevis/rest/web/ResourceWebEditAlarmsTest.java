@@ -761,6 +761,26 @@ public class ResourceWebEditAlarmsTest {
         assertFalse(body(reply).get("reprocessHint").asBoolean());
     }
 
+    @Test
+    public void configEditIsEnoughForTheAlarmSettingsOfARow() throws Exception {
+        /* finer site roles (2026-12-17): Daten "Ansehen" + Konfiguration "Bearbeiten", no write right on the row */
+        FakeEditStore store = store();
+        store.write.remove(41L);
+        JsonNode settings = body(ResourceWebEditRowAlarms.settings(store, 41, "de"));
+        assertFalse(settings.get("canWrite").asBoolean());
+        assertEquals(403, WebEdit.call(store, s -> ResourceWebEditRowAlarms.update(s, 41,
+                rowPutBody(settings).toString(), "de", NOW)).status);
+
+        store.settingsGrants.add(41L);
+        JsonNode granted = body(ResourceWebEditRowAlarms.settings(store, 41, "de"));
+        assertTrue(granted.get("canWrite").asBoolean());
+        ObjectNode put = rowPutBody(granted);
+        ((ObjectNode) put.get("limits").get("steps").get(0)).put("max", 120);
+        WebEdit.Reply reply = WebEdit.call(store, s -> ResourceWebEditRowAlarms.update(s, 41, put.toString(), "de", NOW));
+        assertEquals(messagesOrStatus(reply), 200, reply.status);
+        assertTrue(store.writes.toString(), store.writes.stream().anyMatch(w -> w.startsWith("41/Limits Configuration")));
+    }
+
     /** a row without "Limits Enabled"/"Alarm Enabled" samples: sending them back "off" writes nothing (local test 2026-11-18) */
     @Test
     public void missingEnabledFlagsCountAsOff() throws Exception {

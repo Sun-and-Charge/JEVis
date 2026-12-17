@@ -829,6 +829,35 @@
     -pluginSVG-background-color: -suc-error;
 }
 
+/* "Auslesung": overdue readouts with a count badge (finer site roles) */
+.plugin-sidebar-readouts {
+    -fx-border-width: 1 0 0 3;
+    -fx-border-color: derive(-suc-primary, 20%) transparent transparent transparent;
+}
+
+.plugin-sidebar-readouts-name {
+    -fx-text-fill: -suc-on-primary;
+}
+
+.plugin-sidebar-readouts:attention .plugin-sidebar-readouts-name {
+    -fx-text-fill: -suc-error;
+}
+
+.plugin-sidebar-badge {
+    -fx-background-color: -suc-error;
+    -fx-background-radius: 9;
+    -fx-text-fill: white;
+    -fx-font-size: 10px;
+    -fx-font-weight: bold;
+    -fx-padding: 0 5 0 5;
+    -fx-alignment: center;
+}
+
+.plugin-sidebar:compact .plugin-sidebar-badge {
+    -fx-font-size: 9px;
+    -fx-padding: 0 3 0 3;
+}
+
 .plugin-sidebar:compact .plugin-sidebar-item {
     -fx-alignment: center;
     -fx-padding: 9 0 9 0;

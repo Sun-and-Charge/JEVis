@@ -94,10 +94,12 @@ public class ResourceWebNavigation {
             admin.put("users", WebAdmin.managesSomething(user.isSysAdmin(), readable, um::canWriteWOE));
             /* E10.2: "Objekte" for Sys Admins and site managers (canManage of the E10.1 scope) */
             boolean managesObjects = WebObjects.managesObjects(user.isSysAdmin(), all, readable, parents, um::canWriteWOE);
-            admin.put("objects", managesObjects);
+            /* finer site roles (user 2026-12-17): also for "Konfiguration" (edit), actions follow the own rights */
+            boolean configures = !managesObjects && AreaReadouts.configures(ds);
+            admin.put("objects", managesObjects || configures);
             /* E10.4: "Datenquellen" and "CSV-Import" for the same users */
-            admin.put("datasources", managesObjects);
-            admin.put("import", managesObjects);
+            admin.put("datasources", managesObjects || configures);
+            admin.put("import", managesObjects || configures);
             /* E10.5: "Dienste" for the same users */
             admin.put("services", managesObjects);
             result.put("admin", admin);
@@ -105,9 +107,13 @@ public class ResourceWebNavigation {
             DateTime now = DateTime.now();
             ResourceWebAlarms.Store alarmStore = ResourceWebAlarms.sqlStore(ds);
             WebEdit.Store editStore = WebEdit.sqlStore(ds, lookup);
-            result.put("modules", ResourceWebModules.moduleCounts(lookup, alarmStore, editStore, now));
+            Map<String, Object> modules = ResourceWebModules.moduleCounts(lookup, alarmStore, editStore, now);
             /* the counts of the site chosen in the top bar are added up in the web app */
-            result.put("modulesBySite", ResourceWebModules.moduleCountsBySite(lookup, alarmStore, editStore, now));
+            Map<String, Map<String, Object>> modulesBySite = ResourceWebModules.moduleCountsBySite(lookup, alarmStore, editStore, now);
+            /* finer site roles: "Auslesung" (overdue readouts) for Sys Admins, site managers and "Daten"/"Konfiguration" (edit) */
+            admin.put("readouts", AreaReadouts.addToNavigation(ds, managesObjects, modules, modulesBySite));
+            result.put("modules", modules);
+            result.put("modulesBySite", modulesBySite);
             return Response.ok(MAPPER.writeValueAsString(result)).type(MediaType.APPLICATION_JSON)
                     .header("Cache-Control", "no-store").build();
         } catch (AuthenticationException ex) {
