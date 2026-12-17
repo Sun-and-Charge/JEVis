@@ -125,6 +125,23 @@ export function zoomRange(state: ZoomState | null | undefined, extent: readonly 
   return { from: Math.max(from, min), to: Math.min(to, max) }
 }
 
+/**
+ * The timestamps actually shown in a zoomed range: first and last sample time of the rows inside it (the slider ends
+ * lie between two values, e.g. 10.05. 22:08 for monthly values); the range itself when it holds no sample.
+ */
+export function shownRange(rows: readonly Pick<RowView, 'samples'>[], range: { from: number; to: number }): { from: number; to: number } {
+  let min = Infinity
+  let max = -Infinity
+  for (const row of rows) {
+    for (const s of row.samples) {
+      if (s[0] < range.from || s[0] > range.to) continue
+      min = Math.min(min, s[0])
+      max = Math.max(max, s[0])
+    }
+  }
+  return min <= max ? { from: min, to: max } : range
+}
+
 /** Smallest and largest timestamp of the samples of the rows, or null. */
 export function timeExtent(rows: readonly Pick<RowView, 'samples'>[]): [number, number] | null {
   let min = Infinity

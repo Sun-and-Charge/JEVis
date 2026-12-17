@@ -4,7 +4,7 @@ import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { formatDateTime, formatNumber } from '../../analysis/format'
 import { tableColumns, type ChartView, type RowView } from '../../analysis/model'
-import { difference, rangeStats, rowStats, type ValueStats } from '../../analysis/quickValues'
+import { difference, rangeStats, rowStats, shownRange, type ValueStats } from '../../analysis/quickValues'
 import { readableExpression, viewRowRefs } from '../../analysis/formulas'
 import { rowOffersBand } from '../../analysis/expected'
 import { stateText, type OptionContext } from '../../analysis/options'
@@ -37,9 +37,11 @@ const count = (row: RowView) => formatNumber(st(row).count, locale.value, { min:
 const at = (ts: number | null) => (ts != null ? t('tableCalc.stats.at', { time: formatDateTime(ts, locale.value) }) : undefined)
 const refs = computed(() => viewRowRefs(props.chart.rows))
 const formulaTitle = (row: RowView) => t('tableCalc.calculatedTitle', { expression: readableExpression(row.formula?.expression ?? '', refs.value) })
-const zoomText = computed(() =>
-  props.zoom ? t('tableCalc.zoom.hint', { from: formatDateTime(props.zoom.from, locale.value), to: formatDateTime(props.zoom.to, locale.value) }) : '',
-)
+const zoomText = computed(() => {
+  if (!props.zoom) return ''
+  const shown = shownRange(lines.value, props.zoom)
+  return t('tableCalc.zoom.hint', { from: formatDateTime(shown.from, locale.value), to: formatDateTime(shown.to, locale.value) })
+})
 const valueCols = computed(() => (hasSum.value ? 8 : 7))
 /** R12: "davon geschätzt 23 %" of rows with estimated values */
 const estShare = (row: RowView) => (row.state === 'OK' ? estimatedShareText(row.stats?.est, locale.value, t) : null)
