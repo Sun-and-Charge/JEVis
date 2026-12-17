@@ -84,6 +84,11 @@ public class RowDataLoaderTest {
         assertEquals("kWh", stats.getSumUnit());
         assertEquals(3, stats.getCount());
         assertNull(stats.getEnpi());
+        /* item 04 C: first and last value with their timestamps */
+        assertEquals(1d, stats.getFirst(), DELTA);
+        assertEquals(Long.valueOf(result.getSamples().get(0).getMillis()), stats.getFirstTs());
+        assertEquals(3d, stats.getLast(), DELTA);
+        assertEquals(Long.valueOf(result.getSamples().get(2).getMillis()), stats.getLastTs());
     }
 
     @Test

@@ -250,6 +250,8 @@
   margin: 0 0 0.6rem;
   padding: 0;
   display: grid;
+  /* one column no wider than the panel (an open card must not grow to its content width) */
+  grid-template-columns: minmax(0, 1fr);
   gap: 0.5rem;
 }
 

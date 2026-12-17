@@ -50,6 +50,7 @@ public class ChartDefinition {
     private String dayEnd = null;
     private Map<String, String> filterTexts = new LinkedHashMap<>();
     private List<RowDefinition> rows = new ArrayList<>();
+    private List<FormulaColumnDefinition> formulaColumns = new ArrayList<>();
 
     /**
      * @return true if the fraction digits are chosen automatically, like {@code ChartModel.isAutoFractionDigits()}
@@ -242,5 +243,16 @@ public class ChartDefinition {
 
     public void setRows(List<RowDefinition> rows) {
         this.rows = rows;
+    }
+
+    /**
+     * @return the formula columns of the chart (item 04 C), stored as chart key {@code formulaColumns}
+     */
+    public List<FormulaColumnDefinition> getFormulaColumns() {
+        return formulaColumns;
+    }
+
+    public void setFormulaColumns(List<FormulaColumnDefinition> formulaColumns) {
+        this.formulaColumns = formulaColumns != null ? formulaColumns : new ArrayList<>();
     }
 }

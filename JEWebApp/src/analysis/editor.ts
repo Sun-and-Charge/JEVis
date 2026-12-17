@@ -6,6 +6,7 @@ import type {
   AnalysisDefinition,
   AnalysisRowConfig,
   ChartDefinition,
+  FormulaColumn,
   LimitLine,
   NameTaken,
   RowDefinition,
@@ -16,6 +17,7 @@ import type {
 import { TIME_OFFSET_UNITS } from '../api/analysis'
 import { HttpError } from '../api/http'
 import { FALLBACK_COLORS } from './model'
+import { checkExpression, FORMULA_COLOR, MAX_FORMULA_NAME, MAX_FORMULAS, nextFormulaId, type FormulaRowRef } from './formulas'
 
 /*
  * Editing of analyses (E3): the form state ("draft") of the side panel, its mapping from the GET answer and to the
@@ -110,6 +112,21 @@ export interface DraftRow {
   locked?: RowDefinition
 }
 
+/** Item 04 C: a calculated column of a chart in the form. */
+export interface DraftFormula {
+  uid: string
+  /** f1, f2, … (stable across renames) */
+  id: string
+  name: string
+  expression: string
+  /** '' = the server's default (unit of the first referenced row) */
+  unit: string
+  /** -1: the decimals of the chart */
+  decimalDigits: number | ''
+  color: string
+  showInChart: boolean
+}
+
 export interface DraftChart {
   uid: string
   id: number
@@ -135,6 +152,8 @@ export interface DraftChart {
   dayEnd: string
   filterTexts: Record<string, string>
   rows: DraftRow[]
+  /** item 04 C: calculated columns */
+  formulas: DraftFormula[]
 }
 
 export interface DraftLimitLine {
@@ -204,6 +223,19 @@ export function rowToDraft(row: AnalysisRowConfig): DraftRow {
   return draft
 }
 
+export function formulaToDraft(f: FormulaColumn): DraftFormula {
+  return {
+    uid: newUid('f'),
+    id: f.id,
+    name: f.name ?? '',
+    expression: f.expression ?? '',
+    unit: f.unit ?? '',
+    decimalDigits: num(f.decimalDigits, -1),
+    color: f.color ?? '',
+    showInChart: !!f.showInChart,
+  }
+}
+
 export function chartToDraft(chart: AnalysisChartConfig): DraftChart {
   return {
     uid: newUid('c'),
@@ -228,6 +260,7 @@ export function chartToDraft(chart: AnalysisChartConfig): DraftChart {
     dayEnd: chart.dayEnd ?? '',
     filterTexts: { ...(chart.filterTexts ?? {}) },
     rows: (chart.rows ?? []).map(rowToDraft),
+    formulas: (chart.formulaColumns ?? []).map(formulaToDraft),
   }
 }
 
@@ -296,6 +329,18 @@ export function rowDefinition(row: DraftRow): RowDefinition {
   }
 }
 
+export function formulaDefinition(f: DraftFormula): FormulaColumn {
+  return {
+    id: f.id,
+    name: f.name.trim(),
+    expression: f.expression.trim(),
+    unit: f.unit.trim() || null,
+    decimalDigits: f.decimalDigits === '' ? -1 : f.decimalDigits,
+    color: f.color.trim() || null,
+    showInChart: f.showInChart,
+  }
+}
+
 export function chartDefinition(chart: DraftChart): ChartDefinition {
   const filterTexts: Record<string, string> = {}
   for (const [k, v] of Object.entries(chart.filterTexts ?? {})) if (k && v) filterTexts[k] = v
@@ -321,6 +366,7 @@ export function chartDefinition(chart: DraftChart): ChartDefinition {
     dayEnd: normaliseTime(chart.dayEnd),
     filterTexts,
     rows: chart.rows.map(rowDefinition),
+    formulaColumns: (chart.formulas ?? []).map(formulaDefinition),
   }
 }
 
@@ -357,6 +403,7 @@ export function previewKey(definition: AnalysisDefinition): string {
       c.dayStart,
       c.dayEnd,
       c.rows.map((r) => [r.objectId, r.attribute, r.chartType, r.unitPrefix, r.unitFormula, r.unitLabel, r.calculation, r.interval]),
+      (c.formulaColumns ?? []).map((f) => [f.id, f.expression]),
     ]),
   ])
 }
@@ -418,6 +465,7 @@ export function draftConfig(draft: Draft, base: AnalysisConfig, savedKeys = fals
       showColumnSums: c.showColumnSums,
       showRowSums: c.showRowSums,
       filterTexts: c.filterTexts,
+      formulaColumns: (c.formulas ?? []).map((f) => ({ ...formulaDefinition(f), color: validColor(f.color) ? f.color.trim() : null })),
       rows: c.rows.map(
         (r): AnalysisRowConfig => ({
           key: savedKeys && r.savedKey ? r.savedKey : rowKey(c.id, r),
@@ -513,8 +561,60 @@ export function validateDraft(draft: Draft, options: { checkName?: boolean } = {
         else if (end <= start) add(`${rb}.interval`, 'analysisEdit.problem.intervalOrder')
       }
     })
+    problems.push(...formulaProblems(c, ci))
   })
   return problems
+}
+
+/** The rows of a chart a calculated column may reference (text rows are marked, unreadable ones have no name). */
+export function formulaRowRefs(chart: Pick<DraftChart, 'rows'>): FormulaRowRef[] {
+  return chart.rows.map((r) => ({
+    objectId: r.objectId,
+    attribute: r.attribute || 'Value',
+    name: r.readable ? r.name.trim() || r.objectName || String(r.objectId) : null,
+    text: r.rowClass === 'String Data',
+  }))
+}
+
+/** Item 04 C: problems of the calculated columns of a chart (paths `charts.<i>.formulas.<j>.<field>`). */
+export function formulaProblems(chart: Pick<DraftChart, 'rows' | 'formulas'>, ci: number): Problem[] {
+  const problems: Problem[] = []
+  const add = (path: string, key: string, params?: Record<string, unknown>) => problems.push({ path, key, params })
+  const list = chart.formulas ?? []
+  const base = `charts.${ci}.formulas`
+  if (list.length > MAX_FORMULAS) add(base, 'tableCalc.problem.tooMany', { max: MAX_FORMULAS })
+  const refs = formulaRowRefs(chart)
+  const names = new Set<string>()
+  const ids = new Set<string>()
+  list.forEach((f, fi) => {
+    const fb = `${base}.${fi}`
+    const name = f.name.trim()
+    if (!name) add(`${fb}.name`, 'analysisEdit.problem.required')
+    else if (name.length > MAX_FORMULA_NAME) add(`${fb}.name`, 'tableCalc.problem.nameLength', { max: MAX_FORMULA_NAME })
+    else if (names.has(name.toLowerCase())) add(`${fb}.name`, 'tableCalc.problem.nameTaken')
+    names.add(name.toLowerCase())
+    if (!f.id || ids.has(f.id)) add(`${fb}.id`, 'tableCalc.problem.id')
+    ids.add(f.id)
+    const check = checkExpression(f.expression, refs)
+    if (!check.ok) add(`${fb}.expression`, check.problem.key, check.problem.params)
+    if (f.decimalDigits !== '' && f.decimalDigits !== -1 && !isInt(f.decimalDigits, 0, 20)) add(`${fb}.decimalDigits`, 'analysisEdit.problem.decimals')
+    if (f.color.trim() && !validColor(f.color)) add(`${fb}.color`, 'analysisEdit.problem.color')
+  })
+  return problems
+}
+
+/** A new calculated column for a chart (next free id, neutral colour, decimals as the chart). */
+export function newFormula(chart: Pick<DraftChart, 'formulas'>, name: string): DraftFormula {
+  return {
+    uid: newUid('f'),
+    id: nextFormulaId(chart.formulas ?? []),
+    name,
+    expression: '',
+    unit: '',
+    decimalDigits: -1,
+    color: FORMULA_COLOR,
+    showInChart: false,
+  }
 }
 
 /* ------------------------------------------------------------------ editing helpers */
@@ -545,6 +645,7 @@ export function newChart(charts: readonly Pick<DraftChart, 'id'>[], name: string
     dayEnd: '',
     filterTexts: {},
     rows: [],
+    formulas: [],
   }
 }
 

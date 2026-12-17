@@ -683,6 +683,10 @@ public class RowDataLoader {
             double max = -Double.MAX_VALUE;
             double sum = 0d;
             int numeric = 0;
+            Double firstValue = null;
+            Double lastValue = null;
+            Long firstTs = null;
+            Long lastTs = null;
             for (ChartSample sample : samples) {
                 try {
                     double currentValue = sample.getDouble();
@@ -690,6 +694,15 @@ public class RowDataLoader {
                     max = Math.max(max, currentValue);
                     sum += currentValue;
                     numeric++;
+                    /* item 04 C: value at the first/last timestamp with a number */
+                    if (!Double.isNaN(currentValue) && !Double.isInfinite(currentValue)) {
+                        if (firstValue == null) {
+                            firstValue = currentValue;
+                            firstTs = sample.getMillis();
+                        }
+                        lastValue = currentValue;
+                        lastTs = sample.getMillis();
+                    }
                 } catch (Exception ex) {
                     logger.debug("Not a number: {}", sample);
                 }
@@ -698,6 +711,8 @@ public class RowDataLoader {
 
             RowStatistics stats = new RowStatistics();
             stats.setCount(samples.size());
+            stats.setFirst(firstValue, firstTs);
+            stats.setLast(lastValue, lastTs);
             stats.setMin(min);
             stats.setMax(max);
 

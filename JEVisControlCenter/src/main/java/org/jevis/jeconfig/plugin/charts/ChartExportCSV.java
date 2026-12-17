@@ -51,6 +51,13 @@ import org.jevis.commons.utils.FileNames;
 import org.jevis.jeconfig.JEConfig;
 import org.jevis.jeconfig.application.Chart.Charts.Chart;
 import org.jevis.jeconfig.application.Chart.data.ChartDataRow;
+import org.jevis.commons.chart.ChartSample;
+import org.jevis.commons.chart.FormulaColumnDefinition;
+import org.jevis.commons.chart.FormulaColumnResult;
+import org.jevis.jeconfig.application.Chart.data.ChartModel;
+import org.jevis.jeconfig.application.Chart.data.FormulaColumnSupport;
+import org.jevis.jeconfig.application.Chart.data.FormulaDataRow;
+import org.jevis.jeconfig.application.Chart.data.ValueWithDateTime;
 import org.joda.time.DateTime;
 import org.joda.time.DateTimeComparator;
 import org.joda.time.format.DateTimeFormat;
@@ -74,13 +81,14 @@ public class ChartExportCSV {
     private final String DATE;
     private final String UNIT;
     private final String ID;
+    private final String SUM_LINE;
     private final String DATA_NOTES = "Data Notes";
     private final String USER_NOTES = "Value";
     private final String LINE_SEPARATOR = "line.separator";
     private final String COL_SEP = ";";
     private final String SPACE = " ";
     private final DateTimeFormatter standard = DateTimeFormat.forPattern("yyyy-MM-dd HH:mm:ss");
-    private final Map<Chart, List<ChartDataRow>> model;
+    private Map<Chart, List<ChartDataRow>> model;
     private final JEVisDataSource ds;
     private final DateTime minDate;
     private final DateTime maxDate;
@@ -97,6 +105,12 @@ public class ChartExportCSV {
     private Locale selectedLocale;
     private NumberFormat numberFormat;
     private Boolean withUserNotes = false;
+    /* item 04 C: export options; values are always exported */
+    private boolean withFormulas = true;
+    private boolean withSums = false;
+    private boolean withStatistics = false;
+    /* the "Summe" columns (sum per timestamp) added for the option "Summen" */
+    private final Set<ChartDataRow> sumRows = Collections.newSetFromMap(new IdentityHashMap<>());
 
     public ChartExportCSV(JEVisDataSource ds, Map<Chart, List<ChartDataRow>> model, String analysisName, DateTime xAxisLowerBound, DateTime xAxisUpperBound) {
         this(ds, model, xAxisLowerBound, xAxisUpperBound);
@@ -127,6 +141,7 @@ public class ChartExportCSV {
         this.DATE = I18n.getInstance().getString("plugin.graph.export.text.date");
         this.UNIT = I18n.getInstance().getString("plugin.graph.export.text.unit");
         this.ID = I18n.getInstance().getString("plugin.graph.export.text.id");
+        this.SUM_LINE = I18n.getInstance().getString("plugin.graph.table.sum");
 
         this.model = model;
 
@@ -186,18 +201,26 @@ public class ChartExportCSV {
         vBox.getStyleClass().add("suc-form");
 
         Label selection = new Label(I18n.getInstance().getString("plugin.graph.dialog.export.decimalseparator.selection"));
-        Label withUserNotesLabel = new Label(I18n.getInstance().getString("plugin.graph.dialog.export.withusernotes"));
-        CheckBox withUserNotes = new CheckBox();
-
+        CheckBox withUserNotes = new CheckBox(I18n.getInstance().getString("plugin.graph.dialog.export.withusernotes"));
         withUserNotes.selectedProperty().addListener((observable, oldValue, newValue) -> this.withUserNotes = newValue);
 
-        HBox hBox = new HBox();
-        hBox.setSpacing(4);
-        hBox.getChildren().setAll(withUserNotes, withUserNotesLabel);
-        hBox.setPadding(new javafx.geometry.Insets(10, 0, 0, 0));
-        withUserNotesLabel.setOnMouseClicked(event -> withUserNotes.setSelected(!withUserNotes.isSelected()));
+        /* item 04 C: content of the export besides the values */
+        Label contentLabel = new Label(I18n.getInstance().getString("plugin.graph.export.option.content"));
+        contentLabel.setPadding(new javafx.geometry.Insets(10, 0, 0, 0));
+        CheckBox formulasBox = new CheckBox(I18n.getInstance().getString("plugin.graph.export.option.formulas"));
+        formulasBox.setSelected(withFormulas);
+        formulasBox.selectedProperty().addListener((observable, oldValue, newValue) -> this.withFormulas = newValue);
+        CheckBox sumsBox = new CheckBox(I18n.getInstance().getString("plugin.graph.export.option.sums"));
+        sumsBox.setSelected(withSums);
+        sumsBox.selectedProperty().addListener((observable, oldValue, newValue) -> this.withSums = newValue);
+        CheckBox statisticsBox = new CheckBox(I18n.getInstance().getString("plugin.graph.export.option.statistics"));
+        statisticsBox.setSelected(withStatistics);
+        statisticsBox.selectedProperty().addListener((observable, oldValue, newValue) -> this.withStatistics = newValue);
+        boolean hasFormulas = model.keySet().stream().anyMatch(chart -> chart.getChartModel() != null
+                && !chart.getChartModel().getFormulaColumns().isEmpty() && FormulaColumnSupport.shows(chart.getChartModel().getChartType()));
+        formulasBox.setDisable(!hasFormulas);
 
-        vBox.getChildren().setAll(selection, decimalSeparatorChoiceBox, hBox);
+        vBox.getChildren().setAll(selection, decimalSeparatorChoiceBox, contentLabel, formulasBox, sumsBox, statisticsBox, withUserNotes);
 
         selectDecimalSeparators.getDialogPane().setContent(vBox);
 
@@ -258,6 +281,16 @@ public class ChartExportCSV {
 
 
     public void export() throws FileNotFoundException, UnsupportedEncodingException, JEVisException {
+        Map<Chart, List<ChartDataRow>> original = model;
+        model = exportModel(original);
+        try {
+            exportRows();
+        } finally {
+            model = original;
+        }
+    }
+
+    private void exportRows() throws FileNotFoundException, UnsupportedEncodingException, JEVisException {
         StringBuilder exportStrg = null;
         if (!multipleCharts) {
             if (!xlsx) {
@@ -271,6 +304,10 @@ public class ChartExportCSV {
             } else {
                 createXLSXFileMulti();
             }
+        }
+
+        if (!xlsx && exportStrg != null && withStatistics) {
+            exportStrg.append(statisticsCSV());
         }
 
         if (!xlsx && memoryOutput != null && exportStrg != null) {
@@ -340,7 +377,7 @@ public class ChartExportCSV {
                 if (chartDataRow.getDataProcessor() != null) {
                     idHeader.setCellValue(chartDataRow.getDataProcessor().getID());
                 } else {
-                    idHeader.setCellValue(chartDataRow.getObject().getID());
+                    if (chartDataRow.getObject() != null) idHeader.setCellValue(chartDataRow.getObject().getID());
                 }
                 columnIndex++;
 
@@ -491,7 +528,7 @@ public class ChartExportCSV {
                 map.put(chartDataRow.getName(), filteredSamples);
 
                 Map<DateTime, JEVisSample> sampleMap = new HashMap<>();
-                for (JEVisObject jeVisObject : chartDataRow.getObject().getChildren()) {
+                for (JEVisObject jeVisObject : childrenOf(chartDataRow)) {
                     try {
                         if (jeVisObject.getJEVisClassName().equals(DATA_NOTES)) {
                             JEVisAttribute notes = jeVisObject.getAttribute(USER_NOTES);
@@ -562,6 +599,29 @@ public class ChartExportCSV {
             }
         }
 
+        if (withSums) {
+            int sumLine = dateList.size() + 10;
+            columnIndex = 0;
+            for (Map.Entry<Chart, List<ChartDataRow>> entry : model.entrySet()) {
+                getOrCreateCell(sheet, sumLine, columnIndex).setCellValue(SUM_LINE);
+                columnIndex++;
+                for (ChartDataRow chartDataRow : entry.getValue()) {
+                    Double total = total(chartDataRow);
+                    if (total != null) {
+                        Cell cell = getOrCreateCell(sheet, sumLine, columnIndex);
+                        cell.setCellValue(total);
+                        cell.setCellStyle(cellStyleValues);
+                    }
+                    columnIndex++;
+                    if (withUserNotes) columnIndex++;
+                }
+            }
+        }
+
+        if (withStatistics) {
+            statisticsSheet(workbook);
+        }
+
         try {
             OutputStream fileOutputStream = memoryOutput != null ? memoryOutput : new FileOutputStream(destinationFile);
             workbook.write(fileOutputStream);
@@ -628,7 +688,7 @@ public class ChartExportCSV {
             if (chartDataRow.getDataProcessor() != null) {
                 idHeader.setCellValue(chartDataRow.getDataProcessor().getID());
             } else {
-                idHeader.setCellValue(chartDataRow.getObject().getID());
+                if (chartDataRow.getObject() != null) idHeader.setCellValue(chartDataRow.getObject().getID());
             }
             columnIndex++;
 
@@ -756,7 +816,7 @@ public class ChartExportCSV {
             map.put(chartDataRow.getName(), filteredSamples);
 
             Map<DateTime, JEVisSample> sampleMap = new HashMap<>();
-            for (JEVisObject jeVisObject : chartDataRow.getObject().getChildren()) {
+            for (JEVisObject jeVisObject : childrenOf(chartDataRow)) {
                 try {
                     if (jeVisObject.getJEVisClassName().equals(DATA_NOTES)) {
                         JEVisAttribute notes = jeVisObject.getAttribute(USER_NOTES);
@@ -814,6 +874,26 @@ public class ChartExportCSV {
             }
         }
 
+        if (withSums) {
+            int sumLine = dateColumn.size() + 10;
+            getOrCreateCell(sheet, sumLine, 0).setCellValue(SUM_LINE);
+            int sumColumn = 1;
+            for (ChartDataRow chartDataRow : chartDataRows) {
+                Double total = total(chartDataRow);
+                if (total != null) {
+                    Cell cell = getOrCreateCell(sheet, sumLine, sumColumn);
+                    cell.setCellValue(total);
+                    cell.setCellStyle(cellStyleValues);
+                }
+                sumColumn++;
+                if (withUserNotes) sumColumn++;
+            }
+        }
+
+        if (withStatistics) {
+            statisticsSheet(workbook);
+        }
+
         try {
             OutputStream fileOutputStream = memoryOutput != null ? memoryOutput : new FileOutputStream(destinationFile);
             workbook.write(fileOutputStream);
@@ -863,7 +943,7 @@ public class ChartExportCSV {
             if (chartDataRow.getDataProcessor() != null) {
                 header.append(chartDataRow.getDataProcessor().getID());
             } else {
-                header.append(chartDataRow.getObject().getID());
+                header.append(chartDataRow.getObject() != null ? String.valueOf(chartDataRow.getObject().getID()) : "");
             }
             header.append(COL_SEP);
 
@@ -960,20 +1040,18 @@ public class ChartExportCSV {
          * Building a list for the date Column
          */
 
-        List<String> dateColumn = new ArrayList<>();
-        boolean firstSet = true;
+        /* all timestamps of all rows: rows with gaps and calculated columns stay in their line (item 04 C) */
+        TreeSet<DateTime> dateSet = new TreeSet<>(DateTimeComparator.getInstance());
         for (ChartDataRow chartDataRow : chartDataRows) {
-            if (firstSet) {
-                for (JEVisSample sample : chartDataRow.getSamples()) {
-                    if (sample.getTimestamp().equals(minDate)
-                            || (sample.getTimestamp().isAfter(minDate) && sample.getTimestamp().isBefore(maxDate))
-                            || sample.getTimestamp().equals(maxDate)) {
-                        dateColumn.add(standard.print(sample.getTimestamp()));
-                    }
+            for (JEVisSample sample : chartDataRow.getSamples()) {
+                if (sample.getTimestamp().equals(minDate)
+                        || (sample.getTimestamp().isAfter(minDate) && sample.getTimestamp().isBefore(maxDate))
+                        || sample.getTimestamp().equals(maxDate)) {
+                    dateSet.add(sample.getTimestamp());
                 }
-                firstSet = false;
             }
         }
+        List<DateTime> dateColumn = new ArrayList<>(dateSet);
 
         /**
          * Building maps for the samples
@@ -992,7 +1070,7 @@ public class ChartExportCSV {
             map.put(chartDataRow.getName(), filteredSamples);
 
             Map<DateTime, JEVisSample> sampleMap = new HashMap<>();
-            for (JEVisObject jeVisObject : chartDataRow.getObject().getChildren()) {
+            for (JEVisObject jeVisObject : childrenOf(chartDataRow)) {
                 try {
                     if (jeVisObject.getJEVisClassName().equals(DATA_NOTES)) {
                         JEVisAttribute notes = jeVisObject.getAttribute(USER_NOTES);
@@ -1017,16 +1095,21 @@ public class ChartExportCSV {
         /**
          * Building the final date and value columns
          */
+        Map<String, Map<DateTime, JEVisSample>> samplesByTime = new HashMap<>();
+        for (Map.Entry<String, List<JEVisSample>> entry : map.entrySet()) {
+            Map<DateTime, JEVisSample> byTime = new HashMap<>();
+            for (JEVisSample sample : entry.getValue()) byTime.putIfAbsent(sample.getTimestamp(), sample);
+            samplesByTime.put(entry.getKey(), byTime);
+        }
         for (int i = 0; i < dateColumn.size(); i++) {
             StringBuilder s = new StringBuilder();
-            s.append(dateColumn.get(i)).append(COL_SEP);
+            s.append(standard.print(dateColumn.get(i))).append(COL_SEP);
 
             for (ChartDataRow chartDataRow : chartDataRows) {
                 String modelTitle = chartDataRow.getName();
-                List<JEVisSample> jeVisSamples = map.get(modelTitle);
+                JEVisSample sample = samplesByTime.get(modelTitle).get(dateColumn.get(i));
                 DateTime timeStamp = null;
-                if (i < jeVisSamples.size()) {
-                    JEVisSample sample = jeVisSamples.get(i);
+                if (sample != null) {
                     timeStamp = sample.getTimestamp();
                     String formattedValue;
                     if (!chartDataRow.isStringData()) {
@@ -1040,9 +1123,9 @@ public class ChartExportCSV {
                 s.append(COL_SEP);
                 if (withUserNotes && timeStamp != null) {
                     Map<DateTime, JEVisSample> notes = mapNotes.get(modelTitle);
-                    JEVisSample sample = notes.get(timeStamp);
-                    if (sample != null) {
-                        s.append(sample.getValueAsString());
+                    JEVisSample note = notes.get(timeStamp);
+                    if (note != null) {
+                        s.append(note.getValueAsString());
                     }
                     s.append(COL_SEP);
                 } else if (withUserNotes) {
@@ -1051,6 +1134,17 @@ public class ChartExportCSV {
             }
             sb.append(s);
             sb.append(System.getProperty(LINE_SEPARATOR));
+        }
+
+        if (withSums) {
+            StringBuilder line = new StringBuilder(SUM_LINE).append(COL_SEP);
+            for (ChartDataRow chartDataRow : chartDataRows) {
+                Double total = total(chartDataRow);
+                if (total != null) line.append(numberFormat.format(total));
+                line.append(COL_SEP);
+                if (withUserNotes) line.append(COL_SEP);
+            }
+            sb.append(line).append(System.getProperty(LINE_SEPARATOR));
         }
 
         return sb;
@@ -1086,7 +1180,7 @@ public class ChartExportCSV {
                 if (chartDataRow.getDataProcessor() != null) {
                     sb.append(chartDataRow.getDataProcessor().getID());
                 } else {
-                    sb.append(chartDataRow.getObject().getID());
+                    sb.append(chartDataRow.getObject() != null ? String.valueOf(chartDataRow.getObject().getID()) : "");
                 }
                 sb.append(COL_SEP);
 
@@ -1238,7 +1332,7 @@ public class ChartExportCSV {
                 map.put(chartDataRow.getName(), filteredSamples);
 
                 Map<DateTime, JEVisSample> sampleMap = new HashMap<>();
-                for (JEVisObject jeVisObject : chartDataRow.getObject().getChildren()) {
+                for (JEVisObject jeVisObject : childrenOf(chartDataRow)) {
                     try {
                         if (jeVisObject.getJEVisClassName().equals(DATA_NOTES)) {
                             JEVisAttribute notes = jeVisObject.getAttribute(USER_NOTES);
@@ -1295,6 +1389,244 @@ public class ChartExportCSV {
             sb.append(System.getProperty(LINE_SEPARATOR));
         }
 
+        if (withSums) {
+            StringBuilder line = new StringBuilder();
+            for (Map.Entry<Chart, List<ChartDataRow>> entry : model.entrySet()) {
+                line.append(SUM_LINE).append(COL_SEP);
+                for (ChartDataRow chartDataRow : entry.getValue()) {
+                    Double total = total(chartDataRow);
+                    if (total != null) line.append(numberFormat.format(total));
+                    line.append(COL_SEP);
+                    if (withUserNotes) line.append(COL_SEP);
+                }
+            }
+            sb.append(line).append(System.getProperty(LINE_SEPARATOR));
+        }
+
         return sb;
+    }
+
+    // ---------------------------------------------------------------- item 04 C: calculated columns, sums, statistics
+
+    private static List<JEVisObject> childrenOf(ChartDataRow row) throws JEVisException {
+        return row.getObject() != null ? row.getObject().getChildren() : new ArrayList<>();
+    }
+
+    /**
+     * The rows of each chart plus its calculated columns (option "Berechnete Spalten") and a "Summe" column with the
+     * sum of all numeric columns per timestamp (option "Summen").
+     */
+    private Map<Chart, List<ChartDataRow>> exportModel(Map<Chart, List<ChartDataRow>> source) {
+        sumRows.clear();
+        Map<Chart, List<ChartDataRow>> result = new LinkedHashMap<>();
+        for (Map.Entry<Chart, List<ChartDataRow>> entry : source.entrySet()) {
+            List<ChartDataRow> rows = new ArrayList<>();
+            for (ChartDataRow row : entry.getValue()) {
+                if (!(row instanceof FormulaDataRow)) rows.add(row);
+            }
+            ChartModel chartModel = entry.getKey().getChartModel();
+            if (withFormulas && chartModel != null && FormulaColumnSupport.shows(chartModel.getChartType())
+                    && !chartModel.getFormulaColumns().isEmpty()) {
+                try {
+                    List<FormulaColumnResult> results = FormulaColumnSupport.evaluate(chartModel, rows);
+                    List<ChartDataRow> formulaRows = new ArrayList<>();
+                    for (int k = 0; k < results.size() && k < chartModel.getFormulaColumns().size(); k++) {
+                        FormulaColumnDefinition definition = chartModel.getFormulaColumns().get(k);
+                        int decimals = definition.getDecimalDigits() > -1 ? definition.getDecimalDigits()
+                                : chartModel.getNumberFormat(FormulaColumnSupport.firstReferencedRow(definition.getExpression(), rows)).getMaximumFractionDigits();
+                        FormulaDataRow formulaRow = new FormulaDataRow(ds, definition, results.get(k), FormulaDataRow.color(definition.getColor()), decimals);
+                        applyStatistics(formulaRow);
+                        formulaRows.add(formulaRow);
+                    }
+                    rows.addAll(formulaRows);
+                } catch (Exception e) {
+                    logger.error("Could not compute the calculated columns of {}", entry.getKey().getChartName(), e);
+                }
+            }
+            if (withSums) {
+                ChartDataRow sumRow = sumRow(rows);
+                if (sumRow != null) rows.add(sumRow);
+            }
+            result.put(entry.getKey(), rows);
+        }
+        return result;
+    }
+
+    private ChartDataRow sumRow(List<ChartDataRow> rows) {
+        TreeMap<DateTime, Double> sums = new TreeMap<>(DateTimeComparator.getInstance());
+        String unit = null;
+        for (ChartDataRow row : rows) {
+            /* calculated columns come from rows of the same chart and would count twice */
+            if (row.isStringData() || row instanceof FormulaDataRow) continue;
+            if (unit == null) {
+                unit = row instanceof FormulaDataRow ? ((FormulaDataRow) row).getUnitText() : FormulaColumnSupport.unitText(row.getUnit());
+            }
+            for (JEVisSample sample : row.getSamples()) {
+                try {
+                    Double value = sample.getValueAsDouble();
+                    if (value == null || value.isNaN() || value.isInfinite()) continue;
+                    sums.merge(sample.getTimestamp(), value, Double::sum);
+                } catch (Exception ignored) {
+                }
+            }
+        }
+        if (sums.isEmpty()) return null;
+        List<ChartSample> samples = new ArrayList<>();
+        sums.forEach((ts, value) -> samples.add(new ChartSample(ts, value, null)));
+        FormulaColumnResult result = new FormulaColumnResult();
+        result.setUnit(unit);
+        result.setSamples(samples);
+        FormulaColumnDefinition definition = new FormulaColumnDefinition("sum", SUM_LINE, "");
+        FormulaDataRow sumRow = new FormulaDataRow(ds, definition, result, FormulaDataRow.color(null), 2);
+        sumRow.setName(SUM_LINE);
+        applyStatistics(sumRow);
+        sumRows.add(sumRow);
+        return sumRow;
+    }
+
+    /** min, max, average and sum of a calculated row for the lines below the names */
+    private void applyStatistics(FormulaDataRow row) {
+        List<Double> values = values(row);
+        if (values.isEmpty()) return;
+        double sum = 0d;
+        double min = Double.MAX_VALUE;
+        double max = -Double.MAX_VALUE;
+        for (Double value : values) {
+            sum += value;
+            min = Math.min(min, value);
+            max = Math.max(max, value);
+        }
+        row.setMin(new ValueWithDateTime(null, min));
+        row.setMax(new ValueWithDateTime(null, max));
+        row.setAvg(sum / values.size());
+        row.setSum(sum);
+    }
+
+    /** the numeric values of a row in the exported time frame, in time order */
+    private List<Double> values(ChartDataRow row) {
+        List<Double> values = new ArrayList<>();
+        if (row.isStringData()) return values;
+        for (JEVisSample sample : row.getSamples()) {
+            try {
+                DateTime ts = sample.getTimestamp();
+                if (minDate != null && ts.isBefore(minDate)) continue;
+                if (maxDate != null && ts.isAfter(maxDate)) continue;
+                Double value = sample.getValueAsDouble();
+                if (value != null && !value.isNaN() && !value.isInfinite()) values.add(value);
+            } catch (Exception ignored) {
+            }
+        }
+        return values;
+    }
+
+    /** the row adds up: quantities, calculated columns that add up and the "Summe" column */
+    private boolean adds(ChartDataRow row) {
+        if (sumRows.contains(row)) return true;
+        if (row instanceof FormulaDataRow) return FormulaColumnSupport.isSummable(((FormulaDataRow) row).getResult());
+        try {
+            return new QuantityUnits().isQuantityUnit(row.getUnit());
+        } catch (Exception e) {
+            return false;
+        }
+    }
+
+    /**
+     * The total of a column for the sum line: the sum for rows that add up, otherwise the average (as the table).
+     */
+    private Double total(ChartDataRow row) {
+        List<Double> values = values(row);
+        if (values.isEmpty()) return null;
+        double sum = 0d;
+        for (Double value : values) sum += value;
+        return adds(row) ? sum : sum / values.size();
+    }
+
+    private String unitOf(ChartDataRow row) {
+        if (row instanceof FormulaDataRow) return ((FormulaDataRow) row).getUnitText();
+        try {
+            String unit = UnitManager.getInstance().format(row.getUnit());
+            if (unit.isEmpty() || unit.equals(AbstractUnit.ONE.toString())) unit = row.getUnit().getLabel();
+            return unit != null ? unit : "";
+        } catch (Exception e) {
+            return "";
+        }
+    }
+
+    /** one line per row: name, unit, min, max, average, sum, count, first and last value (null = empty cell) */
+    private List<Object[]> statisticsLines() {
+        List<Object[]> lines = new ArrayList<>();
+        for (Map.Entry<Chart, List<ChartDataRow>> entry : model.entrySet()) {
+            for (ChartDataRow row : entry.getValue()) {
+                if (sumRows.contains(row) || row.isStringData()) continue;
+                String name = multipleCharts ? entry.getKey().getChartName() + " / " + row.getName() : row.getName();
+                List<Double> values = values(row);
+                if (values.isEmpty()) {
+                    lines.add(new Object[]{name, unitOf(row), null, null, null, null, 0, null, null});
+                    continue;
+                }
+                double sum = 0d;
+                double min = Double.MAX_VALUE;
+                double max = -Double.MAX_VALUE;
+                for (Double value : values) {
+                    sum += value;
+                    min = Math.min(min, value);
+                    max = Math.max(max, value);
+                }
+                lines.add(new Object[]{name, unitOf(row), min, max, sum / values.size(), adds(row) ? sum : null,
+                        values.size(), values.get(0), values.get(values.size() - 1)});
+            }
+        }
+        return lines;
+    }
+
+    private String[] statisticsHeader() {
+        String[] keys = {"name", "unit", "min", "max", "avg", "sum", "count", "first", "last"};
+        String[] header = new String[keys.length];
+        for (int i = 0; i < keys.length; i++) header[i] = I18n.getInstance().getString("plugin.graph.export.stats." + keys[i]);
+        return header;
+    }
+
+    /** CSV: the statistics as a block after an empty line */
+    private StringBuilder statisticsCSV() {
+        String newLine = System.getProperty(LINE_SEPARATOR);
+        StringBuilder sb = new StringBuilder(newLine);
+        sb.append(I18n.getInstance().getString("plugin.graph.export.sheet.statistics")).append(newLine);
+        sb.append(String.join(COL_SEP, statisticsHeader())).append(newLine);
+        for (Object[] line : statisticsLines()) {
+            for (int i = 0; i < line.length; i++) {
+                if (i > 0) sb.append(COL_SEP);
+                Object value = line[i];
+                if (value instanceof Double) sb.append(numberFormat.format(value));
+                else if (value != null) sb.append(value);
+            }
+            sb.append(newLine);
+        }
+        return sb;
+    }
+
+    /** XLSX: the statistics on a second sheet */
+    private void statisticsSheet(XSSFWorkbook workbook) {
+        Sheet sheet = workbook.createSheet(I18n.getInstance().getString("plugin.graph.export.sheet.statistics"));
+        CellStyle values = workbook.createCellStyle();
+        values.setDataFormat((short) 4);
+        String[] header = statisticsHeader();
+        for (int i = 0; i < header.length; i++) getOrCreateCell(sheet, 0, i).setCellValue(header[i]);
+        int lineIndex = 1;
+        for (Object[] line : statisticsLines()) {
+            for (int i = 0; i < line.length; i++) {
+                Object value = line[i];
+                if (value == null) continue;
+                Cell cell = getOrCreateCell(sheet, lineIndex, i);
+                if (value instanceof Double) {
+                    cell.setCellValue((Double) value);
+                    cell.setCellStyle(values);
+                } else if (value instanceof Integer) {
+                    cell.setCellValue((Integer) value);
+                } else {
+                    cell.setCellValue(String.valueOf(value));
+                }
+            }
+            lineIndex++;
+        }
     }
 }

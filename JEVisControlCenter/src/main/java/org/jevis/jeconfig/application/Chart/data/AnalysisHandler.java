@@ -34,11 +34,16 @@ import org.jevis.api.JEVisFile;
 import org.jevis.api.JEVisObject;
 import org.jevis.api.JEVisSample;
 import org.jevis.commons.JEVisFileImp;
+import org.jevis.commons.chart.FormulaColumnDefinition;
+import org.jevis.commons.chart.FormulaColumns;
 import org.jevis.commons.i18n.I18n;
 import org.jevis.jeconfig.application.Chart.ChartSetting;
 import org.joda.time.DateTime;
 
 import java.nio.charset.StandardCharsets;
+import java.util.HashSet;
+import java.util.Objects;
+import java.util.Set;
 
 /**
  * Serialises and deserialises a {@link DataModel} to/from JSON, and loads/saves
@@ -74,6 +79,20 @@ public class AnalysisHandler {
             this.mapper.readerForUpdating(dataModel).treeToValue(jsonNode, DataModel.class);
         } catch (Exception e) {
             logger.error("Could not parse json model", e);
+        }
+        /* calculated columns without id (written by hand) get the next free id, as in the web app (AnalysisReader) */
+        for (ChartModel chartModel : dataModel.getChartModels()) {
+            Set<String> ids = new HashSet<>();
+            chartModel.getFormulaColumns().removeIf(Objects::isNull);
+            chartModel.getFormulaColumns().forEach(column -> {
+                if (column.getId() != null) ids.add(column.getId());
+            });
+            for (FormulaColumnDefinition column : chartModel.getFormulaColumns()) {
+                if (column.getId() == null || column.getId().isEmpty()) {
+                    column.setId(FormulaColumns.nextId(ids));
+                    ids.add(column.getId());
+                }
+            }
         }
     }
 
@@ -223,6 +242,23 @@ public class AnalysisHandler {
             }
 
             chartModelNode.set("chartData", chartDataList);
+
+            /* item 04 C: calculated columns, same shape as the web app writes them (AnalysisWriter) */
+            if (chartModel.getFormulaColumns() != null && !chartModel.getFormulaColumns().isEmpty()) {
+                ArrayNode formulaColumnsNode = JsonNodeFactory.instance.arrayNode();
+                for (FormulaColumnDefinition column : chartModel.getFormulaColumns()) {
+                    ObjectNode columnNode = JsonNodeFactory.instance.objectNode();
+                    columnNode.put("id", column.getId());
+                    columnNode.put("name", column.getName() != null ? column.getName() : "");
+                    columnNode.put("expression", column.getExpression() != null ? column.getExpression() : "");
+                    if (column.getUnit() != null) columnNode.put("unit", column.getUnit());
+                    columnNode.put("decimalDigits", column.getDecimalDigits());
+                    if (column.getColor() != null) columnNode.put("color", column.getColor());
+                    columnNode.put("showInChart", column.isShowInChart());
+                    formulaColumnsNode.add(columnNode);
+                }
+                chartModelNode.set("formulaColumns", formulaColumnsNode);
+            }
 
             chartModels.add(chartModelNode);
 

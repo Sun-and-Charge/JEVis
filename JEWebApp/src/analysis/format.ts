@@ -29,6 +29,8 @@ export function formatNumber(value: number | null | undefined, locale: string, d
     format = new Intl.NumberFormat(locale, { minimumFractionDigits: decimals.min, maximumFractionDigits: decimals.max })
     numberFormats.set(key, format)
   }
+  /* a value that rounds to zero is shown as 0, not -0,0 */
+  if (value < 0 && Number(value.toFixed(Math.min(Math.max(decimals.max, 0), 20))) === 0) value = 0
   return format.format(value)
 }
 

@@ -900,22 +900,29 @@ public class ChartPlugin implements Plugin, Sites.SiteAware {
                         HBox.setHgrow(spacer, Priority.ALWAYS);
 
                         TableView tableHeaderTable;
+                        Node quickValueBar;
                         if (chart instanceof TableChartV) {
                             TableChartV tableChart = (TableChartV) chart;
                             tableHeaderTable = new TableHeaderTable(chart.getXyChartSerieList());
                             hBox.getChildren().add(tableChart.getFilterEnabledBox());
                             tableChart.setTableHeader((TableHeaderTable) tableHeaderTable);
+                            quickValueBar = tableChart.getQuickValueBar();
                         } else {
                             TableChartH tableChartH = (TableChartH) chart;
                             tableHeaderTable = new TableView<TableHSample>();
                             tableChartH.setTableHeader(tableHeaderTable);
                             hBox.getChildren().add(tableChartH.getFilterEnabledBox());
+                            quickValueBar = tableChartH.getQuickValueBar();
                         }
 
                         tableHeaderTable.prefWidthProperty().bind(bp.widthProperty());
+                        /* item 04 C: quick values of the selected cells below the table */
+                        VBox tableBox = new VBox(tableHeaderTable);
+                        VBox.setVgrow(tableHeaderTable, Priority.ALWAYS);
+                        if (quickValueBar != null) tableBox.getChildren().add(quickValueBar);
                         SplitPane vBox = new SplitPane();
                         vBox.setOrientation(Orientation.VERTICAL);
-                        vBox.getItems().addAll(hBox, tableHeaderTable);
+                        vBox.getItems().addAll(hBox, tableBox);
                         bp.setCenter(vBox);
                     }
                 } else if (chartModel.getChartType() != ChartType.LOGICAL) {

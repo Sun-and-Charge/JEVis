@@ -4,6 +4,7 @@ import { ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { CHART_TYPES, COLOR_MAPPINGS, ORIENTATIONS, isTableType, isXyType, move, newChart, type Draft, type DraftChart, type Problem } from '../../../analysis/editor'
 import { fieldHelpers } from '../../../analysis/editFields'
+import EditFormulas from './EditFormulas.vue'
 
 /* Tab "Diagramme" of the analysis editor (E3): add / remove / rename / order the charts and their settings. */
 
@@ -28,6 +29,7 @@ function toggle(chart: DraftChart) {
 const label = (group: string, value: string) => (te(`analysisEdit.${group}.${value}`) ? t(`analysisEdit.${group}.${value}`) : value)
 const chartLabel = (chart: DraftChart) => chart.name.trim() || t('analysisEdit.charts.unnamed')
 const hasProblem = (index: number) => props.problems.some((p) => p.path.startsWith(`charts.${index}.`) && !p.path.startsWith(`charts.${index}.rows.`))
+const fxCount = (chart: DraftChart) => (chart.formulas?.length ? ` · ${t('tableCalc.badge')} ${chart.formulas.length}` : '')
 
 function add() {
   const chart = newChart(props.draft.charts, t('analysisEdit.chartName', { n: props.draft.charts.length + 1 }))
@@ -65,7 +67,7 @@ const showColorMapping = (chart: DraftChart) => chart.type === 'HEAT_MAP' || isT
           >
             <span class="ae-chevron" aria-hidden="true">›</span>
             <span class="ae-card-title">{{ chartLabel(chart) }}</span>
-            <span class="ae-card-meta">{{ label('chartTypes', chart.type) }}</span>
+            <span class="ae-card-meta">{{ label('chartTypes', chart.type) }}{{ fxCount(chart) }}</span>
             <span v-if="hasProblem(i)" class="ae-badge" aria-hidden="true">!</span>
           </button>
           <button type="button" class="ae-icon-btn" :disabled="i === 0" :aria-label="t('analysisEdit.charts.upLabel', { name: chartLabel(chart) })" :title="t('analysisEdit.charts.up')" @click="move(draft.charts, i, -1)">↑</button>
@@ -193,6 +195,7 @@ const showColorMapping = (chart: DraftChart) => chart.type === 'HEAT_MAP' || isT
             {{ t('analysisEdit.charts.rows', { n: chart.rows.length }) }} →
           </button>
           <p v-if="f.problem(`charts.${i}.id`)" class="ae-error">{{ msg(`charts.${i}.id`) }}</p>
+          <EditFormulas :chart="chart" :index="i" :problems="problems" :uid="uid" />
         </div>
       </li>
     </ul>

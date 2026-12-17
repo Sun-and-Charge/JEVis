@@ -76,6 +76,8 @@ public class AnalysisEvaluator {
             for (RowDefinition row : chart.getRows()) {
                 chartResult.getRows().add(rowDataLoader.load(row, chart.getType(), range, dayFilter, settings));
             }
+            /* item 04 C: formula columns over the values of the rows */
+            chartResult.setFormulas(FormulaColumns.evaluate(chart, chartResult.getRows()));
             result.getCharts().add(chartResult);
         }
         return result;

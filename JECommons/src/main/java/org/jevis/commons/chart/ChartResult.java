@@ -28,6 +28,7 @@ import java.util.List;
 public class ChartResult {
     private int id;
     private List<RowResult> rows = new ArrayList<>();
+    private List<FormulaColumnResult> formulas = new ArrayList<>();
 
     public ChartResult() {
     }
@@ -50,5 +51,16 @@ public class ChartResult {
 
     public void setRows(List<RowResult> rows) {
         this.rows = rows;
+    }
+
+    /**
+     * @return the values of the formula columns of the chart (item 04 C)
+     */
+    public List<FormulaColumnResult> getFormulas() {
+        return formulas;
+    }
+
+    public void setFormulas(List<FormulaColumnResult> formulas) {
+        this.formulas = formulas != null ? formulas : new ArrayList<>();
     }
 }

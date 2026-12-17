@@ -73,6 +73,10 @@ public class BarChart implements Chart {
     private final boolean asDuration = false;
     private AtomicReference<ManipulationMode> manipulationMode;
     private DateTime nearest;
+    /* item 04 C: calculated columns with "Auch im Diagramm zeigen" as extra bars (value, entry, colour) */
+    private final List<XYChart.Data<Number, String>> formulaBars = new ArrayList<>();
+    private final List<TableEntry> formulaEntries = new ArrayList<>();
+    private final List<Color> formulaColors = new ArrayList<>();
 
     public BarChart(JEVisDataSource ds, ChartModel chartModel) {
         this.ds = ds;
@@ -87,6 +91,8 @@ public class BarChart implements Chart {
 
     private void init() {
         manipulationMode = new AtomicReference<>(ManipulationMode.NONE);
+        java.util.Map<org.jevis.jeconfig.application.Chart.data.ChartData, Double> barValues = new java.util.IdentityHashMap<>();
+        List<org.jevis.jeconfig.application.Chart.data.ChartData> rows = new ArrayList<>();
 
         chartModel.getChartData().forEach(chartData -> {
             ChartDataRow chartDataRow = new ChartDataRow(ds, chartData);
@@ -95,6 +101,8 @@ public class BarChart implements Chart {
             try {
                 BarChartSerie serie = new BarChartSerie(chartModel, chartDataRow, true);
                 barChartSerieList.add(serie);
+                rows.add(chartDataRow);
+                barValues.put(chartDataRow, serie.getData().getXValue().doubleValue());
                 hexColors.add(chartData.getColor());
 
             } catch (JEVisException e) {
@@ -106,6 +114,8 @@ public class BarChart implements Chart {
             unit = UnitManager.getInstance().format(chartDataRows.get(0).getUnit());
             if (unit.equals("")) unit = I18n.getInstance().getString("plugin.graph.chart.valueaxis.nounit");
         }
+
+        addFormulaBars(rows, barValues);
 
         NumberAxis numberAxis = new NumberAxis();
         CategoryAxis catAxis = new CategoryAxis();
@@ -127,6 +137,34 @@ public class BarChart implements Chart {
         addSeriesToChart();
     }
 
+    private void addFormulaBars(List<org.jevis.jeconfig.application.Chart.data.ChartData> rows,
+                                java.util.Map<org.jevis.jeconfig.application.Chart.data.ChartData, Double> barValues) {
+        for (org.jevis.commons.chart.FormulaColumnDefinition definition : chartModel.getFormulaColumns()) {
+            if (!definition.isShowInChart()) continue;
+            try {
+                Double value = org.jevis.jeconfig.application.Chart.data.FormulaColumnSupport.evaluateSingle(definition.getExpression(), rows, barValues::get);
+                if (value == null) continue;
+                String name = org.jevis.jeconfig.application.Chart.data.FormulaColumnSupport.MARK + " " + definition.getName();
+                Color color = org.jevis.jeconfig.application.Chart.data.FormulaDataRow.color(definition.getColor());
+                org.jevis.jeconfig.application.Chart.data.ChartData first =
+                        org.jevis.jeconfig.application.Chart.data.FormulaColumnSupport.firstReferencedRow(definition.getExpression(), rows);
+                String unit = definition.getUnit() != null && !definition.getUnit().trim().isEmpty() ? definition.getUnit().trim()
+                        : (first != null ? UnitManager.getInstance().format(first.getUnit()) : "");
+                java.text.NumberFormat nf = definition.getDecimalDigits() > -1
+                        ? org.jevis.commons.object.ValueFormat.numberFormat(definition.getDecimalDigits())
+                        : chartModel.getNumberFormat(first);
+                TableEntry entry = new TableEntry(name);
+                entry.setColor(color);
+                entry.setValue(nf.format(value) + (unit.isEmpty() ? "" : " " + unit));
+                formulaBars.add(new XYChart.Data<>(value, name));
+                formulaEntries.add(entry);
+                formulaColors.add(color);
+            } catch (Exception e) {
+                logger.error("Could not compute calculated column '{}'", definition.getName(), e);
+            }
+        }
+    }
+
     public void addSeriesToChart() {
         javafx.scene.chart.XYChart.Series<Number, String> serie = new XYChart.Series<>();
         for (BarChartSerie barChartSerie : barChartSerieList) {
@@ -140,6 +178,20 @@ public class BarChart implements Chart {
             Platform.runLater(() -> {
                 serie.getData().add(data);
                 tableData.add(barChartSerie.getTableEntry());
+            });
+        }
+        for (int i = 0; i < formulaBars.size(); i++) {
+            XYChart.Data<Number, String> data = formulaBars.get(i);
+            Color color = formulaColors.get(i);
+            TableEntry entry = formulaEntries.get(i);
+            /* calculated columns: lighter bar with a dashed outline */
+            data.nodeProperty().addListener((observable, oldNode, newNode) -> {
+                if (newNode != null) newNode.setStyle("-fx-bar-fill: " + ColorHelper.toRGBCode(color.deriveColor(0, 1, 1, 0.45))
+                        + "; -fx-border-color: " + ColorHelper.toRGBCode(color) + "; -fx-border-style: segments(6, 4); -fx-border-width: 1.5;");
+            });
+            Platform.runLater(() -> {
+                serie.getData().add(data);
+                tableData.add(entry);
             });
         }
         barChart.getData().add(serie);

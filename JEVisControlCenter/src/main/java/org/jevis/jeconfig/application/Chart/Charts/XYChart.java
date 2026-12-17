@@ -310,6 +310,7 @@ public class XYChart implements Chart {
                     logger.error("Error: Cant create series for data rows: ", e);
                 }
             }
+            addFormulaSeries();
         } else {
 
         }
@@ -650,6 +651,41 @@ public class XYChart implements Chart {
             updateTable(null, timeStampOfFirstSample.get());
         });
 
+    }
+
+    /**
+     * Item 04 C: calculated columns with "Auch im Diagramm zeigen" as dashed lines (line, area and column charts); they
+     * are part of the legend table, also of its values for a zoomed range.
+     */
+    private void addFormulaSeries() {
+        if (!org.jevis.jeconfig.application.Chart.data.FormulaColumnSupport.drawsInChart(chartType)
+                || chartModel.getFormulaColumns().isEmpty()) return;
+        try {
+            xyChartSerieList.removeIf(serie -> serie.getSingleRow() instanceof org.jevis.jeconfig.application.Chart.data.FormulaDataRow);
+            List<org.jevis.commons.chart.FormulaColumnResult> results =
+                    org.jevis.jeconfig.application.Chart.data.FormulaColumnSupport.evaluate(chartModel, chartDataRows);
+            for (int k = 0; k < results.size() && k < chartModel.getFormulaColumns().size(); k++) {
+                org.jevis.commons.chart.FormulaColumnDefinition definition = chartModel.getFormulaColumns().get(k);
+                org.jevis.commons.chart.FormulaColumnResult result = results.get(k);
+                if (!definition.isShowInChart() || result.getSamples() == null || result.getSamples().isEmpty()) continue;
+                int decimals = definition.getDecimalDigits() > -1 ? definition.getDecimalDigits()
+                        : chartModel.getNumberFormat(org.jevis.jeconfig.application.Chart.data.FormulaColumnSupport
+                        .firstReferencedRow(definition.getExpression(), chartDataRows)).getMaximumFractionDigits();
+                Color color = org.jevis.jeconfig.application.Chart.data.FormulaDataRow.color(definition.getColor());
+                org.jevis.jeconfig.application.Chart.data.FormulaDataRow row =
+                        new org.jevis.jeconfig.application.Chart.data.FormulaDataRow(ds, definition, result, color, decimals);
+                row.setAxis(org.jevis.jeconfig.application.Chart.data.FormulaColumnSupport.axisFor(result.getUnit(), chartDataRows));
+                XYChartSerie serie = new XYChartSerie(chartModel, row, false, false);
+                serie.getValueDataSet().setStyle("strokeColor=" + color + "; fillColor=" + color + "; strokeDashPattern=8, 5");
+                if (!org.jevis.jeconfig.application.Chart.data.FormulaColumnSupport.isSummable(result)) {
+                    serie.getTableEntry().setSum("-");
+                }
+                hexColors.add(color);
+                xyChartSerieList.add(serie);
+            }
+        } catch (Exception e) {
+            logger.error("Could not draw the calculated columns of {}", chartModel.getChartName(), e);
+        }
     }
 
     private void createSumModels() {

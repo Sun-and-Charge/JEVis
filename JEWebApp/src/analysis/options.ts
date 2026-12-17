@@ -6,7 +6,7 @@ import { expectedSeries, type BandPoint } from './expected'
 import { buildHeatMap, colorScale } from './heatmap'
 import type { LimitLine, ValueMark } from '../api/analysis'
 import { isEstimated, markOf, marksByTime } from './marks'
-import { lastValue, numericSamples, rowTotal, type ChartView, type RowView, type XyType } from './model'
+import { drawnRows, lastValue, numericSamples, rowTotal, type ChartView, type RowView, type XyType } from './model'
 import { noteMarkers, noteMarkPoint } from './notes'
 import { regression } from './regression'
 
@@ -216,6 +216,8 @@ function seriesFor(row: RowView, data: [number, number, string | null][], stackC
       Object.assign(base, { type: 'scatter', symbolSize: 7, large: data.length > 2000, data: markedData(data, marks, 'scatter') })
   }
   if (base.stack) stackCount.set(base.stack as string, (stackCount.get(base.stack as string) ?? 0) + 1)
+  /* item 04 C: calculated columns are dashed lines, so they are not mistaken for measured rows */
+  if (row.formula && base.type === 'line') base.lineStyle = { width: 2, type: 'dashed' }
   return base
 }
 
@@ -706,11 +708,13 @@ export function regressionOption(chart: ChartView, ctx: OptionContext): EChartsO
 
 /** ECharts option for a chart (not for table charts). `from`/`to`: resolved time frame (heat map lines). */
 export function chartOption(chart: ChartView, ctx: OptionContext, from?: number | null, to?: number | null): EChartsOption | null {
+  /* item 04 C: calculated columns with "Auch im Diagramm zeigen" as extra series (line, area, column, bar) */
+  const drawn = chart.formulas?.some((f) => f.formula?.showInChart) ? { ...chart, rows: drawnRows(chart) } : chart
   switch (chart.kind) {
     case 'xy':
-      return xyOption(chart, ctx)
+      return xyOption(drawn, ctx)
     case 'bar':
-      return barOption(chart, ctx)
+      return barOption(drawn, ctx)
     case 'pie':
       return pieOption(chart, ctx)
     case 'heatmap':

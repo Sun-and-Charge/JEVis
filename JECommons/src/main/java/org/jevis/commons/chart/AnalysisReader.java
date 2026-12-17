@@ -177,12 +177,43 @@ public class AnalysisReader {
                         chart.getRows().add(readRow(rowNode));
                     }
                 }
+                chart.setFormulaColumns(readFormulaColumns(chartNode.get("formulaColumns")));
                 definition.getCharts().add(chart);
             }
         }
 
         finish(definition);
         return definition;
+    }
+
+    /**
+     * Reads the formula columns of a chart (item 04 C, chart key {@code formulaColumns}); entries that are no object
+     * are skipped, entries without id get the next free id.
+     */
+    static List<FormulaColumnDefinition> readFormulaColumns(JsonNode node) {
+        List<FormulaColumnDefinition> columns = new ArrayList<>();
+        if (node == null || !node.isArray()) return columns;
+        Set<String> ids = new HashSet<>();
+        for (JsonNode columnNode : node) {
+            if (!columnNode.isObject()) continue;
+            FormulaColumnDefinition column = new FormulaColumnDefinition();
+            column.setId(text(columnNode, "id", null));
+            column.setName(text(columnNode, "name", ""));
+            column.setExpression(text(columnNode, "expression", ""));
+            column.setUnit(text(columnNode, "unit", null));
+            column.setDecimalDigits(integer(columnNode, "decimalDigits", -1));
+            column.setColor(text(columnNode, "color", null));
+            column.setShowInChart(bool(columnNode, "showInChart", true));
+            columns.add(column);
+            if (column.getId() != null) ids.add(column.getId());
+        }
+        for (FormulaColumnDefinition column : columns) {
+            if (column.getId() == null || column.getId().isEmpty()) {
+                column.setId(FormulaColumns.nextId(ids));
+                ids.add(column.getId());
+            }
+        }
+        return columns;
     }
 
     private RowDefinition readRow(JsonNode rowNode) {

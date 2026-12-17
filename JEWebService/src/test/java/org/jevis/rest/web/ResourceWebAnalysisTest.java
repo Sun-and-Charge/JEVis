@@ -178,6 +178,95 @@ public class ResourceWebAnalysisTest {
         assertEquals(0, pieRow.get("samples").size());
     }
 
+    private static RowDefinition rowDefinition(long id) {
+        RowDefinition row = new RowDefinition();
+        row.setObjectId(id);
+        row.setAttribute("Value");
+        row.setKey("0-" + id + "-Value");
+        return row;
+    }
+
+    @Test
+    public void dataCarriesFormulaColumnsAndFirstLastStats() throws Exception {
+        DateTimeZone zone = DateTimeZone.forID("Europe/Berlin");
+        DateTime t0 = new DateTime(2026, 12, 1, 0, 0, zone);
+        ChartDefinition definition = new ChartDefinition();
+        definition.setId(0);
+        definition.setType(AnalysisChartType.TABLE_V);
+        definition.getRows().add(rowDefinition(2001));
+        definition.getRows().add(rowDefinition(2002));
+        definition.getRows().add(rowDefinition(2003));
+        FormulaColumnDefinition diff = new FormulaColumnDefinition("f1", "Differenz Halle 1 − Halle 2", "[2001] - [2002]");
+        diff.setColor("#8a94a6");
+        definition.getFormulaColumns().add(diff);
+        definition.getFormulaColumns().add(new FormulaColumnDefinition("f2", "Geheim", "[2001] + [2003]"));
+
+        RowResult halle1 = new RowResult("0-2001-Value", RowStatus.OK, null);
+        halle1.setUnit("kWh");
+        halle1.setSamples(Arrays.asList(new ChartSample(t0, 10.0, "n"), new ChartSample(t0.plusDays(1), 20.0, null),
+                new ChartSample(t0.plusDays(2), 30.0, null)));
+        RowStatistics stats1 = new RowStatistics();
+        stats1.setSum(60.0);
+        stats1.setSumUnit("kWh");
+        stats1.setCount(3);
+        stats1.setFirst(10.0, t0.getMillis());
+        stats1.setLast(30.0, t0.plusDays(2).getMillis());
+        halle1.setStats(stats1);
+        RowResult halle2 = new RowResult("0-2002-Value", RowStatus.OK, null);
+        halle2.setUnit("kWh");
+        halle2.setSamples(Arrays.asList(new ChartSample(t0, 7.0, null), new ChartSample(t0.plusDays(2), 9.5, null)));
+        RowStatistics stats2 = new RowStatistics();
+        stats2.setSum(16.5);
+        stats2.setSumUnit("kWh");
+        halle2.setStats(stats2);
+        RowResult denied = new RowResult("0-2003-Value", RowStatus.NO_PERMISSION, null);
+
+        AnalysisResult result = new AnalysisResult();
+        ChartResult chart = new ChartResult(0);
+        chart.getRows().addAll(Arrays.asList(halle1, halle2, denied));
+        chart.setFormulas(FormulaColumns.evaluate(definition, chart.getRows()));
+        result.getCharts().add(chart);
+
+        JsonNode json = MAPPER.readTree(MAPPER.writeValueAsString(ResourceWebAnalysis.dataJson(result)));
+        JsonNode first = json.get("charts").get(0).get("rows").get(0).get("stats");
+        assertEquals(10.0, first.get("first").asDouble(), 0);
+        assertEquals(t0.getMillis(), first.get("firstTs").asLong());
+        assertEquals(30.0, first.get("last").asDouble(), 0);
+        assertEquals(t0.plusDays(2).getMillis(), first.get("lastTs").asLong());
+
+        JsonNode formulas = json.get("charts").get(0).get("formulas");
+        assertEquals(2, formulas.size());
+        JsonNode f = formulas.get(0);
+        assertEquals("0-f1", f.get("key").asText());
+        assertEquals("f1", f.get("id").asText());
+        assertEquals("Differenz Halle 1 − Halle 2", f.get("name").asText());
+        assertTrue(f.get("formula").asBoolean());
+        assertEquals("#8a94a6", f.get("color").asText());
+        assertEquals("OK", f.get("status").asText());
+        assertEquals("kWh", f.get("unit").asText());
+        assertEquals(2, f.get("samples").size());
+        assertEquals(t0.getMillis(), f.get("samples").get(0).get(0).asLong());
+        assertEquals(3.0, f.get("samples").get(0).get(1).asDouble(), 0);
+        assertTrue(f.get("samples").get(0).get(2).isNull());
+        assertEquals(20.5, f.get("samples").get(1).get(1).asDouble(), 0);
+        JsonNode s = f.get("stats");
+        assertEquals(3.0, s.get("min").asDouble(), 0);
+        assertEquals(20.5, s.get("max").asDouble(), 0);
+        assertEquals(11.75, s.get("avg").asDouble(), 0);
+        assertEquals(23.5, s.get("sum").asDouble(), 0);
+        assertEquals(2, s.get("count").asInt());
+        assertEquals(3.0, s.get("first").asDouble(), 0);
+        assertEquals(t0.getMillis(), s.get("firstTs").asLong());
+        assertEquals(20.5, s.get("last").asDouble(), 0);
+        assertEquals(t0.plusDays(2).getMillis(), s.get("lastTs").asLong());
+
+        JsonNode secret = formulas.get(1);
+        assertEquals("NO_PERMISSION", secret.get("status").asText());
+        assertEquals(0, secret.get("samples").size());
+        assertTrue(secret.get("stats").isNull());
+        assertTrue(secret.get("unit").isNull());
+    }
+
     @Test
     public void estimatedValuesGetAMarkAndTheStatsTheirShare() throws Exception {
         AnalysisResult result = new AnalysisResult();

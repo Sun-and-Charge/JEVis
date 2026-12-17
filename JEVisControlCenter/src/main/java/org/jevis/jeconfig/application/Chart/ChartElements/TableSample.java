@@ -44,6 +44,8 @@ public class TableSample {
     private final List<JEVisObject> calculationObjects = new ArrayList<>();
     private final UUID uuid;
     private String columnIdentifier = "";
+    /* item 04 C: columns whose cell holds a number (quick values of selected cells) */
+    private final java.util.BitSet numeric = new java.util.BitSet();
 
     public TableSample(DateTime timeStamp, int columns) {
         this.timeStamp = timeStamp;
@@ -104,6 +106,20 @@ public class TableSample {
 
     public UUID getUuid() {
         return uuid;
+    }
+
+    /**
+     * Marks the cell of a column as a number (not text, not empty).
+     */
+    public void setNumeric(int column) {
+        numeric.set(column);
+    }
+
+    /**
+     * @return true if the cell of the column holds a number
+     */
+    public boolean isNumeric(int column) {
+        return numeric.get(column);
     }
 
     public List<XYChartSerie> getChartSeries() {
