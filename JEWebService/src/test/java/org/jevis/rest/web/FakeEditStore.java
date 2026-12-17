@@ -46,6 +46,8 @@ class FakeEditStore implements WebEdit.Store {
     final Set<Long> execute = new HashSet<>();
     final Set<Long> delete = new HashSet<>();
     final Set<Long> create = new HashSet<>();
+    /** finer site roles, rule "settings": objects whose settings the caller writes through "Konfiguration" (edit) */
+    final Set<Long> settingsGrants = new HashSet<>();
     final Map<String, TreeMap<Long, JsonSample>> samples = new HashMap<>();
     final List<String> writes = new ArrayList<>();
     final List<String> deletes = new ArrayList<>();
@@ -209,6 +211,11 @@ class FakeEditStore implements WebEdit.Store {
                         || (PermissionExplainer.CREATE_EXCEPTION_CLASSES.contains(jevisClass) && execute.contains(parent.getId()));
             }
         };
+    }
+
+    @Override
+    public boolean settingsGrant(JsonObject object, String attribute) {
+        return object != null && settingsGrants.contains(object.getId()) && !"Value".equals(attribute);
     }
 
     @Override

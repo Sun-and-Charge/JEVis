@@ -4,7 +4,7 @@ import { defineStore } from 'pinia'
 import { computed, ref, watch } from 'vue'
 import { loadDirectories as fetchDirectories, type AnalysisDirectory } from '../api/analysis'
 import { loadDashboardDirectories as fetchDashboardDirectories, type DashboardDirectory } from '../api/dashboardEdit'
-import { moduleCounts, siteModuleCounts, type Navigation } from '../api/navigation'
+import { moduleCounts, readoutCounts, configures as configuresNav, seesReadouts, siteModuleCounts, type Navigation } from '../api/navigation'
 import { isSiteWithin, setSiteParents } from '../modules/search'
 import { effectiveSite } from '../nav/catalog'
 import { useNavPrefsStore } from './navPrefs'
@@ -35,6 +35,15 @@ export const useNavigationStore = defineStore('navigation', () => {
     const choice = effectiveSite(useNavPrefsStore().site, data.value)
     if (choice === 'all') return modules.value
     return siteModuleCounts(data.value, (id) => isSiteWithin(id, choice))
+  })
+
+  /** finer site roles: whether the user sees the readouts, and their counts for the site chosen in the top bar */
+  const readouts = computed(() => seesReadouts(data.value))
+  /* finer site roles: "Objekte", "Datenquellen", "CSV-Import" for "Konfiguration" (edit) without administration */
+  const configures = computed(() => configuresNav(data.value))
+  const siteReadouts = computed(() => {
+    const choice = effectiveSite(useNavPrefsStore().site, data.value)
+    return choice === 'all' ? readoutCounts(data.value) : readoutCounts(data.value, (id) => isSiteWithin(id, choice))
   })
 
   async function load(): Promise<void> {
@@ -106,6 +115,9 @@ export const useNavigationStore = defineStore('navigation', () => {
     counts,
     siteModules,
     modules,
+    readouts,
+    configures,
+    siteReadouts,
     loading,
     failed,
     load,

@@ -276,6 +276,8 @@ public class PluginManager {
                     }
                 }
 
+                /* finer site roles: modules without a readable directory are hidden, as in the web app */
+                org.jevis.jeconfig.application.navigation.PluginVisibility.filter(this._ds, false, enabledPlugins);
                 this._plugins.addAll(enabledPlugins);
             }
 
@@ -314,6 +316,8 @@ public class PluginManager {
                 this.tabPane.getSelectionModel().select(tab);
             }
         }));
+        /* "Auslesung": overdue readouts as a badge, loaded in the background every five minutes */
+        this.sidebar.startReadouts(this._ds);
 
 //        this.toolbar.setStyle("-fx-background-color: #CCFF99;");
         this.toolbar.getStyleClass().add("tool-bar");

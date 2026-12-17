@@ -349,6 +349,9 @@
                             <implementation-title>${project.name}</implementation-title>
                             <implementation-version>${project.version}</implementation-version>
                             <Application-Name>${project.name}</Application-Name>
+                            <!-- Java 22+: JavaFX loads native libraries; silences the warning for java -jar when JavaFX
+                                 comes from the jar (a JDK with JavaFX needs the option enable-native-access=javafx.graphics,javafx.web) -->
+                            <Enable-Native-Access>ALL-UNNAMED</Enable-Native-Access>
                         </manifestEntries>
                         <manifest>
                             <mainClass>org.jevis.jeconfig.Launcher</mainClass>

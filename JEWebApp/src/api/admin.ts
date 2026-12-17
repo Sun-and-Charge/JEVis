@@ -106,14 +106,57 @@ export interface GroupMember {
   rights: Right[]
 }
 
+/* Finer site roles (areas per site, docs/WEB-API.md "Finer site roles: areas per site") */
+export type AreaKey = 'ISO' | 'OPERATIONS' | 'DATA' | 'ANALYSIS' | 'CONFIG' | 'FINANCE'
+/** level of a user in an area: none, view (read), edit (read, write, execute, create), edit incl. delete */
+export type AreaLevel = 'NONE' | 'VIEW' | 'EDIT' | 'DELETE'
+
+export interface SharingArea {
+  key: AreaKey
+  /** German name (the app shows its own translation by key) */
+  name: string
+  /** the area group "<site> – <Bereich>", null until it is created */
+  group: AdminRef | null
+  /** the area directories found below the site (owned by the area group) */
+  directories: (AdminRef & { className?: string | null })[]
+}
+
+export interface SharingUser {
+  id: number
+  account: string
+  name: string | null
+  /** derived preset: VIEW/EDIT (all areas at that level), MANAGE, NONE or CUSTOM (mixed area levels) */
+  preset: Preset | 'NONE' | 'CUSTOM' | null
+  /** explicit levels, all six areas (servers with areas) */
+  areas?: Partial<Record<AreaKey, AreaLevel>> | null
+  /** areas the user views only because another area implies it ("inbegriffen") */
+  implied?: AreaKey[] | null
+  /** "Verwalten": users, groups and sharing of the site (no content rights) */
+  manage?: boolean | null
+}
+
 export interface SiteSharing {
   groups: Record<Preset, AdminRef | null>
-  users: { id: number; account: string; name: string | null; preset: Preset | 'NONE' | null }[]
+  users: SharingUser[]
+  /** the site uses areas (a site owner is a "– Zugang" group); missing on older servers */
+  usesAreas?: boolean | null
+  areas?: SharingArea[] | null
+  /** the access group "<site> – Zugang", null until it is created */
+  access?: AdminRef | null
+}
+
+/** Wanted state of a user in the area form; missing keys stay unchanged, `manage` omitted = unchanged. */
+export interface AreaAssignment {
+  manage?: boolean
+  areas?: Partial<Record<AreaKey, AreaLevel>>
 }
 
 export interface SharingRequest {
-  /** user id → preset; null removes the user from the sharing groups; users not listed stay unchanged */
-  assignments: Record<string, Preset | null>
+  /**
+   * user id → preset (null removes the user from the sharing groups) or the area form {manage, areas}; users not
+   * listed stay unchanged
+   */
+  assignments: Record<string, Preset | null | AreaAssignment>
   includeSubtree: boolean
 }
 
@@ -122,6 +165,7 @@ export type PlanActionType = 'CREATE_OBJECT' | 'ADD_RELATIONSHIP' | 'REMOVE_RELA
 /** One planned change (RightsPlan.Action); the server may add a ready-made `text`. */
 export interface PlanAction {
   type: PlanActionType
+  /** e.g. GROUP, OWNER, MEMBERSHIP; areas: AREA_GROUP, AREA_OWNER, AREA_MEMBERSHIP, AREA_IMPLIED, ACCESS, LEGACY */
   category?: string | null
   text?: string | null
   /** created object */
@@ -131,6 +175,9 @@ export interface PlanAction {
   from?: AdminRef | string | null
   to?: AdminRef | string | null
   relType?: number | null
+  /** preview: whether the caller may make this change, and why not (e.g. GRANT) */
+  allowed?: boolean | null
+  reason?: string | null
 }
 
 export interface SharingPlan {
@@ -311,6 +358,15 @@ export function previewSharing(http: Pick<HttpClient, 'post'>, site: number, req
 
 export function applySharing(http: Pick<HttpClient, 'post'>, site: number, request: SharingRequest): Promise<SharingResult> {
   return http.post<SharingResult>(`${BASE}/sites/${site}/sharing/apply`, request)
+}
+
+/** The conversion of the old preset groups ("– Ansehen/– Bearbeiten/– Verwalten") to area levels: the planned changes. */
+export function previewConversion(http: Pick<HttpClient, 'post'>, site: number, includeSubtree: boolean): Promise<SharingPlan> {
+  return http.post<SharingPlan>(`${BASE}/sites/${site}/sharing/convert/preview`, { includeSubtree })
+}
+
+export function applyConversion(http: Pick<HttpClient, 'post'>, site: number, includeSubtree: boolean): Promise<SharingResult> {
+  return http.post<SharingResult>(`${BASE}/sites/${site}/sharing/convert/apply`, { includeSubtree })
 }
 
 /* ---------- who may do what ---------- */

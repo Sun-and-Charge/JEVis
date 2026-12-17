@@ -436,10 +436,20 @@ public class ResourceWebNotes {
      */
     static Map<String, Object> editableRowJson(Long rowId, ResourceWebModules.Lookup lookup, Set<String> buildingClasses,
                                                ResourceWebRegisters.Classes classes, WebEdit.Rights rights) {
+        return editableRowJson(rowId, lookup, buildingClasses, classes, rights, null);
+    }
+
+    /**
+     * @param areas finer site roles, rule "notes" for a row without notes object ({@link #canAddNote(NotesTarget,
+     *              WebEdit.Rights, java.util.function.Function)}); null for the rights alone
+     */
+    static Map<String, Object> editableRowJson(Long rowId, ResourceWebModules.Lookup lookup, Set<String> buildingClasses,
+                                               ResourceWebRegisters.Classes classes, WebEdit.Rights rights,
+                                               java.util.function.Function<JsonObject, AreaRules.NoteDecision> areas) {
         Map<String, Object> json = rowJson(rowId, lookup, buildingClasses);
         if (json == null) return null;
         NotesTarget target = notesTarget(rowId, lookup, classes);
-        json.put("canAddNote", canAddNote(target, rights));
+        json.put("canAddNote", canAddNote(target, rights, areas));
         json.put("notesTarget", target != null ? target.row.getId() : null);
         return json;
     }
@@ -488,6 +498,22 @@ public class ResourceWebNotes {
      * @return whether the user may add a note to the target: write or execute right on its notes object, or (without
      * one) the right to create it and to write to it (the new object gets the owners of the target row)
      */
+    static boolean canAddNote(NotesTarget target, WebEdit.Rights rights, AreaRules areas) {
+        return canAddNote(target, rights, areas != null ? areas::notes : null);
+    }
+
+    /** like {@link #canAddNote(NotesTarget, WebEdit.Rights, AreaRules)} with the rule as function (e.g. of a store) */
+    static boolean canAddNote(NotesTarget target, WebEdit.Rights rights,
+                              java.util.function.Function<JsonObject, AreaRules.NoteDecision> areas) {
+        /* finer site roles, rule "notes": a new notes object in a site with areas follows "Betrieb" (edit) */
+        if (target != null && target.notesObject == null && areas != null) {
+            AreaRules.NoteDecision decision = areas.apply(target.row);
+            if (decision == AreaRules.NoteDecision.ALLOWED) return true;
+            if (decision == AreaRules.NoteDecision.REFUSED) return false;
+        }
+        return canAddNote(target, rights);
+    }
+
     static boolean canAddNote(NotesTarget target, WebEdit.Rights rights) {
         if (target == null) return false;
         if (target.notesObject != null) return WebEdit.canWriteNotes(rights, target.notesObject);

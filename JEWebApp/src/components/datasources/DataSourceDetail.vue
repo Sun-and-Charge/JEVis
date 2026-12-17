@@ -20,7 +20,8 @@ import NewChannelDialog from './NewChannelDialog.vue'
  * attribute write; "Neuer Kanal mit Datenreihe …" creates a target object with its data row.
  */
 
-const props = defineProps<{ sourceId: number }>()
+/* readOnly: readouts seen through the areas (no administration): no links into the object tree */
+const props = defineProps<{ sourceId: number; readOnly?: boolean }>()
 
 const { t, locale } = useI18n()
 const auth = useAuthStore()
@@ -123,7 +124,7 @@ const firstTarget = (x: TargetObject) => x.targets?.find((r) => !r.missing)?.id 
         <span class="adm-actions">
           <button v-if="detail.canWrite && detail.hasManualTrigger" type="button" class="edit-btn" data-action="trigger" :disabled="busy" @click="trigger">{{ t('datasources.trigger') }}</button>
           <button v-if="canCreate" type="button" class="btn btn-primary" data-action="new-channel" :disabled="busy" @click="creating = true">{{ t('datasources.newChannel') }}</button>
-          <RouterLink :to="{ name: 'adminObjects', params: { id: detail.id } }" class="edit-btn" data-action="open">{{ t('datasources.open') }}</RouterLink>
+          <RouterLink v-if="!readOnly" :to="{ name: 'adminObjects', params: { id: detail.id } }" class="edit-btn" data-action="open">{{ t('datasources.open') }}</RouterLink>
         </span>
       </div>
       <dl class="edit-facts obj-facts ds-facts">
@@ -171,7 +172,8 @@ const firstTarget = (x: TargetObject) => x.targets?.find((r) => !r.missing)?.id 
           <tbody>
             <tr v-for="x in detail.targets" :key="x.id" class="mod-row" :data-id="x.id">
               <th scope="row">
-                <RouterLink :to="{ name: 'adminObjects', params: { id: x.id } }">{{ x.name }}</RouterLink>
+                <span v-if="readOnly">{{ x.name }}</span>
+                <RouterLink v-else :to="{ name: 'adminObjects', params: { id: x.id } }">{{ x.name }}</RouterLink>
                 <span class="muted adm-reason-line">{{ x.classLabel || x.className }}</span>
               </th>
               <td>{{ objectPath(x) || '–' }}</td>
@@ -181,7 +183,8 @@ const firstTarget = (x: TargetObject) => x.targets?.find((r) => !r.missing)?.id 
                   <li v-for="(r, i) in x.targets" :key="i">
                     <span v-if="r.missing" class="iso-field-error">{{ t('datasources.targetMissing', { id: r.id }) }}</span>
                     <template v-else>
-                      <RouterLink :to="{ name: 'adminObjects', params: { id: r.id } }">{{ targetText(r) }}</RouterLink>
+                      <span v-if="readOnly">{{ targetText(r) }}</span>
+                      <RouterLink v-else :to="{ name: 'adminObjects', params: { id: r.id } }">{{ targetText(r) }}</RouterLink>
                       <span v-if="pathText(r.path)" class="muted obj-recalc-path">{{ pathText(r.path) }}</span>
                     </template>
                   </li>
@@ -235,10 +238,13 @@ const firstTarget = (x: TargetObject) => x.targets?.find((r) => !r.missing)?.id 
                 {{ f.name }}
                 <span v-if="f.info" class="muted adm-reason-line">{{ f.info }}</span>
               </th>
-              <td><RouterLink :to="{ name: 'adminObjects', params: { id: f.channel.id } }">{{ f.channel.name }}</RouterLink></td>
+              <td>
+                <span v-if="readOnly">{{ f.channel.name }}</span>
+                <RouterLink v-else :to="{ name: 'adminObjects', params: { id: f.channel.id } }">{{ f.channel.name }}</RouterLink>
+              </td>
               <td><pre class="ds-failed-errors">{{ f.errors || '–' }}</pre></td>
               <td>
-                <button type="button" class="edit-btn is-small" data-action="download-failed" :disabled="busy" :aria-label="t('datasources.failedFiles.downloadOf', { name: f.name })" @click="downloadFailed(f)">
+                <button v-if="!readOnly" type="button" class="edit-btn is-small" data-action="download-failed" :disabled="busy" :aria-label="t('datasources.failedFiles.downloadOf', { name: f.name })" @click="downloadFailed(f)">
                   {{ t('datasources.failedFiles.download') }}
                 </button>
               </td>

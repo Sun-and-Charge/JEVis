@@ -40,6 +40,7 @@ import { HttpError } from '../api/http'
 import { importApplyExtras, importRowWarnings, reasonOk } from '../corrections/corrections'
 import CorrectionReason from '../components/corrections/CorrectionReason.vue'
 import ObjectPickerDialog from '../components/objects/ObjectPickerDialog.vue'
+import { useNavigationStore } from '../stores/navigation'
 import { useAdminStore } from '../stores/admin'
 import { useAuthStore } from '../stores/auth'
 import '../styles/modules.css'
@@ -63,6 +64,7 @@ const { t, n, locale } = useI18n()
 setObjectsLanguage(locale.value)
 watch(locale, (l) => setObjectsLanguage(l))
 const auth = useAuthStore()
+const nav = useNavigationStore()
 const admin = useAdminStore()
 const route = useRoute()
 const { busy, run } = useBusy()
@@ -109,7 +111,8 @@ onMounted(async () => {
     }
   }
 })
-const forbidden = computed(() => admin.loaded && !admin.visible)
+/* finer site roles: also for "Konfiguration" (edit) users, actions follow their rights */
+const forbidden = computed(() => admin.loaded && !admin.visible && !nav.configures)
 
 async function go(s: ImportStep) {
   step.value = s

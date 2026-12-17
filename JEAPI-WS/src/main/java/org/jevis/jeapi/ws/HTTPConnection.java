@@ -167,6 +167,47 @@ public class HTTPConnection {
     }
 
     /**
+     * The body of an error answer (at most 4 KB, gzip decoded), or an empty string.
+     */
+    public static String readErrorBody(HttpURLConnection conn) {
+        try (InputStream raw = conn.getErrorStream()) {
+            if (raw == null) return "";
+            InputStream err = "gzip".equalsIgnoreCase(conn.getContentEncoding()) ? new GZIPInputStream(raw) : raw;
+            ByteArrayOutputStream out = new ByteArrayOutputStream();
+            byte[] buffer = new byte[1024];
+            int read;
+            while ((read = err.read(buffer)) != -1 && out.size() < 4096) {
+                out.write(buffer, 0, read);
+            }
+            return new String(out.toByteArray(), StandardCharsets.UTF_8).trim();
+        } catch (Exception ex) {
+            return "";
+        }
+    }
+
+    /**
+     * The text of an error answer for exception messages: the {@code message} of a JSON body, with the {@code code}
+     * in front for the codes of the finer site roles ("AREA_CONFIG: …", so that the Control Center can explain them),
+     * else the body itself.
+     */
+    public static String errorText(String body) {
+        if (body == null) return "";
+        String text = body.trim();
+        if (!text.startsWith("{")) return text;
+        try {
+            com.fasterxml.jackson.databind.JsonNode node = new ObjectMapper().readTree(text);
+            String message = node.hasNonNull("message") ? node.get("message").asText() : null;
+            String code = node.hasNonNull("code") && node.get("code").isTextual() && node.get("code").asText().startsWith("AREA_")
+                    ? node.get("code").asText() : null;
+            if (code != null && message != null) return code + ": " + message;
+            if (code != null) return code;
+            return message != null ? message : text;
+        } catch (Exception ex) {
+            return text;
+        }
+    }
+
+    /**
      * Switches this connection to SSO/Entra bearer-token authentication.
      * When set, this token is sent as the {@code Authorization} header value
      * instead of the Basic-auth credentials.
@@ -819,8 +860,11 @@ public class HTTPConnection {
             logger.trace("HTTP request closed after: " + ((new Date()).getTime() - start.getTime()) + " msec");
             return response;
         } else {
-            logger.error("Error getResponseCode: {} for '{}'", responseCode, resource);
-            throw new JEVisException("[" + responseCode + "] ", responseCode);
+            String error = errorText(readErrorBody(con));
+            con.disconnect();
+            logger.error("Error getResponseCode: {} for '{}': {}", responseCode, resource, error);
+            /* the server's code and message stay in the text (finer site roles: AREA_CONFIG, AREA_NOTES, AREA_DIRECTORY) */
+            throw new JEVisException("[" + responseCode + "] " + error, responseCode);
 
 //            return null;
         }

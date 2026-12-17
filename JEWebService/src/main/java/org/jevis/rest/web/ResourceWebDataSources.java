@@ -45,14 +45,14 @@ public class ResourceWebDataSources {
     @Path("datasources")
     @Produces(MediaType.APPLICATION_JSON)
     public Response list(@Context HttpHeaders headers, @QueryParam("site") Long site, @QueryParam("lang") String lang) {
-        return ResourceWebObjects.run(headers, lang, "list the data sources", (ctx, ds) -> WebEdit.Reply.ok(WebDataSources.list(ctx, site)));
+        return ResourceWebObjects.run(headers, lang, "list the data sources", (ctx, ds) -> WebEdit.Reply.ok(WebDataSources.list(AreaReadouts.forCaller(ctx), site)));
     }
 
     @GET
     @Path("datasources/{id}")
     @Produces(MediaType.APPLICATION_JSON)
     public Response detail(@Context HttpHeaders headers, @PathParam("id") long id, @QueryParam("lang") String lang) {
-        return ResourceWebObjects.run(headers, lang, "read data source " + id, (ctx, ds) -> WebEdit.Reply.ok(WebDataSources.detail(ctx, id)));
+        return ResourceWebObjects.run(headers, lang, "read data source " + id, (ctx, ds) -> WebEdit.Reply.ok(WebDataSources.detail(AreaReadouts.forCaller(ctx), id)));
     }
 
     @POST

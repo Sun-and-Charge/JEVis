@@ -23,9 +23,69 @@ export interface Navigation {
   /** the user's start dashboard (if readable), opened after login */
   startDashboard?: number | null
   /** number of readable appointments / maintenance entries (W4.1), plans (W4.2) and register objects (W4.3), notes (W4.4), alarms (W4.5), reports (W4.6), contracts and invoices (W4.7), cost calculations (W4.8); missing on older servers */
-  modules?: Partial<ModuleCounts> | null
+  modules?: NavModuleCounts | null
   /** the counts per site id ("none": entries without site), for the site chosen in the top bar (2026-12-15) */
-  modulesBySite?: Record<string, Partial<ModuleCounts>> | null
+  modulesBySite?: Record<string, NavModuleCounts> | null
+  /** what the user may administer; the web app takes the "Verwaltung" group from /web/admin/scope */
+  admin?: NavAdmin | null
+}
+
+/** The counts of the answer: the modules plus the readouts of the data sources (finer site roles, not a module). */
+export type NavModuleCounts = Partial<ModuleCounts> & {
+  /** checked target objects of the readable data sources */
+  readouts?: number
+  /** overdue target objects (badge) */
+  readoutsOpen?: number
+}
+
+export interface NavAdmin {
+  users?: boolean
+  objects?: boolean
+  datasources?: boolean
+  import?: boolean
+  services?: boolean
+  /** finer site roles: the user sees the readouts of data sources (Sys Admin, site manager, "Daten"/"Konfiguration" edit) */
+  readouts?: boolean
+}
+
+/** Readouts of the data sources (finer site roles): checked target objects and the overdue ones. */
+export interface ReadoutCounts {
+  total: number
+  open: number
+}
+
+/**
+ * The readout counts (`readouts`/`readoutsOpen` of `modules`, or added up from `modulesBySite` for the sites for
+ * which `within` is true, like the other counts of the site picker).
+ */
+export function readoutCounts(nav: Pick<Navigation, 'modules' | 'modulesBySite'> | null, within?: (siteId: number) => boolean): ReadoutCounts {
+  const n = (v: unknown) => (typeof v === 'number' && v > 0 ? v : 0)
+  const bySite = nav?.modulesBySite
+  if (!within || !bySite) {
+    const m = nav?.modules
+    return { total: n(m?.readouts), open: n(m?.readoutsOpen) }
+  }
+  const sum = { total: 0, open: 0 }
+  for (const [key, counts] of Object.entries(bySite)) {
+    const id = Number(key)
+    if (!Number.isInteger(id) || !within(id)) continue
+    sum.total += n(counts?.readouts)
+    sum.open += n(counts?.readoutsOpen)
+  }
+  return sum
+}
+
+/**
+ * Finer site roles (user 2026-12-17): users with "Konfiguration" (edit) but no administration get "Objekte",
+ * "Datenquellen" and "CSV-Import" (`admin.objects` of the navigation; every action there follows their rights).
+ */
+export function configures(nav: Pick<Navigation, 'admin'> | null): boolean {
+  return nav?.admin?.objects === true
+}
+
+/** The user sees the readouts (`admin.readouts` of the navigation). */
+export function seesReadouts(nav: Pick<Navigation, 'admin'> | null): boolean {
+  return nav?.admin?.readouts === true
 }
 
 export interface ModuleCounts {

@@ -791,6 +791,20 @@ public class SQLDataSource {
     }
 
     /**
+     * Adds a relationship the caller has just stored to the request cache, if the cache is loaded, so that later
+     * rights checks of the same request see it (a cache that is not loaded reads the database anyway).
+     *
+     * @param rel the stored relationship; null is ignored
+     */
+    public void cacheRelationship(JsonRelationship rel) {
+        if (rel == null || this.allRelationships == null || this.allRelationships.isEmpty()) return;
+        for (JsonRelationship cached : this.allRelationships) {
+            if (cached.getFrom() == rel.getFrom() && cached.getTo() == rel.getTo() && cached.getType() == rel.getType()) return;
+        }
+        this.allRelationships.add(rel);
+    }
+
+    /**
      * Returns the class definition for the given name from the class cache.
      *
      * @param name the class name

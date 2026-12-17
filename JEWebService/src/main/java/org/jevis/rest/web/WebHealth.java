@@ -230,7 +230,8 @@ final class WebHealth {
     /** {@code GET health?site=}: the problems in the readable part of the site (site managers: their sites) */
     static Map<String, Object> health(WebObjects.Ctx ctx, Long site) throws Exception {
         WebObjects.Env env = ctx.env;
-        WebServices.Access access = WebServices.requireAccess(env);
+        /* finer site roles: users with "Daten" or "Konfiguration" (edit) see the readout part ("sources") of their sites */
+        WebServices.Access access = WebServices.requireReadoutAccess(env);
         if (site != null) WebObjects.require(env, site);
         long now = DateTime.now().getMillis();
 
@@ -266,7 +267,10 @@ final class WebHealth {
 
     @SuppressWarnings("unchecked")
     static Map<String, Object> sources(WebObjects.Ctx ctx, Long site, WebServices.Access access) throws Exception {
-        Map<String, Object> list = WebDataSources.list(ctx, site, o -> access.inScope(ctx.env, o.getId()));
+        /* readout sites and (site managers without content rights) the managed sites, read-only */
+        Set<Long> viewSites = access.sysAdmin ? Collections.emptySet() : AreaReadouts.viewSites(ctx.env, access.sites, access.readoutSites);
+        WebObjects.Ctx view = viewSites.isEmpty() ? ctx : AreaReadouts.view(ctx, viewSites);
+        Map<String, Object> list = WebDataSources.list(view, site, o -> access.inReadoutScope(ctx.env, o.getId()));
         List<Map<String, Object>> problems = new ArrayList<>();
         for (Map<String, Object> source : (List<Map<String, Object>>) list.get("sources")) {
             if (!Boolean.TRUE.equals(source.get("enabled"))) continue;

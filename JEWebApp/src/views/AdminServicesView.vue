@@ -25,7 +25,8 @@ import '../styles/objects.css'
  * "Verwaltung → Dienste" (E10.5): the services with their state (läuft / wartet / gestoppt / keine Meldung), the
  * problems of the data pipeline (data sources, stuck clean data rows and calculations, overdue or failed reports) and,
  * for Sys Admins, the disk space of the web service host. Sys Admins enable/disable services and change their cycle;
- * site managers see everything read-only (their sites only). Tiles at the top jump to their section.
+ * site managers see everything read-only (their sites only). Tiles at the top jump to their section. Finer site roles:
+ * users who see the readouts only through their areas (navigation `admin.readouts`) get the data source section only.
  */
 
 const { t, locale } = useI18n()
@@ -95,7 +96,9 @@ onMounted(() => {
   void admin.load()
   refresh()
 })
-const forbidden = computed(() => admin.loaded && !admin.visible)
+/* readouts through areas, no administration: only the data source problems */
+const readoutsOnly = computed(() => admin.loaded && !admin.visible && nav.readouts)
+const forbidden = computed(() => admin.loaded && !admin.visible && !nav.readouts)
 const busy = computed(() => servicesState.value === 'loading' || healthState.value === 'loading')
 
 const counts = computed(() => tileCounts(services.value, health.value))
@@ -173,7 +176,7 @@ const more = (shown: number, total: number) => (total > shown ? t('services.more
     </div>
 
     <!-- tiles -->
-    <ul class="svc-tiles" :aria-label="t('services.tilesLabel')">
+    <ul v-if="!readoutsOnly" class="svc-tiles" :aria-label="t('services.tilesLabel')">
       <li>
         <button type="button" class="svc-tile" data-tile="services" :class="{ 'is-alert': counts.services.problems > 0 }" @click="jump('svc-services')">
           <span class="svc-tile-label">{{ t('services.tile.services') }}</span>
@@ -208,7 +211,7 @@ const more = (shown: number, total: number) => (total > shown ? t('services.more
     </ul>
 
     <!-- services -->
-    <section class="svc-section" aria-labelledby="svc-services">
+    <section v-if="!readoutsOnly" class="svc-section" aria-labelledby="svc-services">
       <h2 id="svc-services" class="adm-subtitle" tabindex="-1">{{ t('services.section.services') }}</h2>
       <p v-if="servicesState === 'loading'" class="muted" role="status">{{ t('admin.loading') }}</p>
       <div v-else-if="servicesState === 'error'" class="alert alert-error" role="alert">
@@ -323,7 +326,7 @@ const more = (shown: number, total: number) => (total > shown ? t('services.more
         <p v-if="more(items.sources.items.length, items.sources.total)" class="muted">{{ more(items.sources.items.length, items.sources.total) }}</p>
       </section>
 
-      <section class="svc-section" aria-labelledby="svc-clean">
+      <section v-if="!readoutsOnly" class="svc-section" aria-labelledby="svc-clean">
         <h2 id="svc-clean" class="adm-subtitle" tabindex="-1">{{ t('services.section.cleanData') }}</h2>
         <p v-if="!items.cleanData.items.length" class="muted svc-none">{{ t('services.noProblems') }}</p>
         <div v-else class="mod-table-wrap">
@@ -357,7 +360,7 @@ const more = (shown: number, total: number) => (total > shown ? t('services.more
         <p v-if="more(items.cleanData.items.length, items.cleanData.total)" class="muted">{{ more(items.cleanData.items.length, items.cleanData.total) }}</p>
       </section>
 
-      <section class="svc-section" aria-labelledby="svc-calcs">
+      <section v-if="!readoutsOnly" class="svc-section" aria-labelledby="svc-calcs">
         <h2 id="svc-calcs" class="adm-subtitle" tabindex="-1">{{ t('services.section.calculations') }}</h2>
         <p v-if="!items.calculations.items.length" class="muted svc-none">{{ t('services.noProblems') }}</p>
         <div v-else class="mod-table-wrap">
@@ -398,7 +401,7 @@ const more = (shown: number, total: number) => (total > shown ? t('services.more
         <p v-if="more(items.calculations.items.length, items.calculations.total)" class="muted">{{ more(items.calculations.items.length, items.calculations.total) }}</p>
       </section>
 
-      <section class="svc-section" aria-labelledby="svc-reports">
+      <section v-if="!readoutsOnly" class="svc-section" aria-labelledby="svc-reports">
         <h2 id="svc-reports" class="adm-subtitle" tabindex="-1">{{ t('services.section.reports') }}</h2>
         <p v-if="!items.reports.items.length" class="muted svc-none">{{ t('services.noProblems') }}</p>
         <div v-else class="mod-table-wrap">
@@ -440,7 +443,7 @@ const more = (shown: number, total: number) => (total > shown ? t('services.more
     </template>
 
     <!-- disk space (Sys Admin) -->
-    <section v-if="servicesState === 'ready' && diskRaw" class="svc-section" aria-labelledby="svc-disk">
+    <section v-if="!readoutsOnly && servicesState === 'ready' && diskRaw" class="svc-section" aria-labelledby="svc-disk">
       <h2 id="svc-disk" class="adm-subtitle" tabindex="-1">{{ t('services.section.disk') }}</h2>
       <p class="muted adm-hint">{{ t('services.diskHint') }}</p>
       <p v-if="!disk.length" class="muted">{{ t('services.noDisk') }}</p>

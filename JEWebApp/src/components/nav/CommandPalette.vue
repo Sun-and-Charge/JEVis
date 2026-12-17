@@ -62,7 +62,7 @@ const modules = computed<PaletteItem[]>(() => [
     .filter((p) => !!router?.hasRoute(p.key))
     .map((p): PaletteItem => ({ id: 'm:' + p.key, kind: 'module', label: t('modules.' + p.key), detail: t('nav.groups.' + p.group), route: { name: p.key } })),
   /* E10.1: the administration pages */
-  ...adminPages(admin.visible, admin.sysAdmin).map((p): PaletteItem => ({ id: 'm:' + p, kind: 'module', label: t('admin.nav.' + p), detail: t('nav.groups.admin'), route: { name: p } })),
+  ...adminPages(admin.visible, admin.sysAdmin, nav.configures).map((p): PaletteItem => ({ id: 'm:' + p, kind: 'module', label: t('admin.nav.' + p), detail: t('nav.groups.admin'), route: { name: p } })),
 ])
 
 const items = computed(() => [...pages.value, ...modules.value, ...dashboards.value.map(entryItem), ...analyses.value.map(entryItem)])

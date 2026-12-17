@@ -100,13 +100,19 @@ public class ResourceWebEditNotes {
         ResourceWebNotes.NotesTarget target = ResourceWebNotes.notesTarget(rowId, lookup, store.classes());
         if (target == null) return WebEdit.Reply.notFound("Row not found");
         WebEdit.Rights rights = store.rights();
-        if (!ResourceWebNotes.canAddNote(target, rights)) return WebEdit.Reply.forbidden("Not allowed to add notes to this row");
+        /* finer site roles, rule "notes": a new notes object in a site with areas needs "Betrieb" (edit) */
+        AreaRules.NoteDecision area = target.notesObject == null ? store.noteDecision(target.row) : AreaRules.NoteDecision.NOT_APPLICABLE;
+        if (area == AreaRules.NoteDecision.REFUSED) return WebAdmin.error(403, AreaRules.CODE_NOTES, AreaRules.notesRefusal());
+        if (area != AreaRules.NoteDecision.ALLOWED && !ResourceWebNotes.canAddNote(target, rights)) {
+            return WebEdit.Reply.forbidden("Not allowed to add notes to this row");
+        }
 
         if (target.notesObject != null) {
             ResourceWebNotes.Note existing = noteAt(store, target.notesObject.getId(), timestamp.getMillis());
             if (existing != null) return WebEdit.Reply.conflict(noteJson(store, existing, zone));
         }
         JsonObject notesObject = ensureNotesObject(store, target, ACTION_CREATE);
+        if (area == AreaRules.NoteDecision.ALLOWED) store.addNoteOwner(notesObject, target.row);
         ResourceWebNotes.Note note = writeNote(store, notesObject, target.row, timestamp, text, tags, ACTION_CREATE);
         return WebEdit.Reply.created(noteJson(store, note, zone));
     }
@@ -247,8 +253,9 @@ public class ResourceWebEditNotes {
     static Map<String, Object> noteJson(WebEdit.Store store, ResourceWebNotes.Note note, DateTimeZone zone) throws Exception {
         ResourceWebModules.Lookup lookup = store.lookup();
         Set<String> buildingClasses = store.classes().withHeirs(ResourceWebNavigation.CLASS_BUILDING);
+        /* as a fresh GET /notes: the rights now (with the owners of a new notes object) and the rule "notes" */
         Map<String, Object> row = ResourceWebNotes.editableRowJson(lookup.parent(note.notesObject), lookup, buildingClasses,
-                store.classes(), store.rights());
+                store.classes(), store.rights(), store::noteDecision);
         return ResourceWebNotes.noteJson(note, zone, row, ResourceWebNotes.siteOfNote(note.notesObject, lookup, buildingClasses),
                 lookup, store.rights());
     }

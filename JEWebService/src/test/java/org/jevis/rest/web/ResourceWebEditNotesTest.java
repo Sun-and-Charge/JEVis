@@ -27,6 +27,7 @@ import org.junit.Test;
 import java.util.Arrays;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 
 import static org.jevis.rest.web.FakeEditStore.ZONE;
 import static org.jevis.rest.web.FakeEditStore.obj;
@@ -44,7 +45,10 @@ public class ResourceWebEditNotesTest {
     /* organisation 1 > site 2 > folder 3 > row 20 "Total" > notes 21, clean data 25;
        folder 3 > row 30 "Hall" (no notes) > clean data 35; folder 3 > hidden row 40; folder 3 > row 50 in the bin */
     private static FakeEditStore store() {
-        FakeEditStore store = new FakeEditStore();
+        return fill(new FakeEditStore());
+    }
+
+    private static FakeEditStore fill(FakeEditStore store) {
         org.jevis.commons.ws.json.JsonObject bin = obj(50, "Old", "Data", 3);
         bin.setDeleteTS("2026-11-01T00:00:00.000+01:00");
         store.add(obj(1, "Organisation", ResourceWebNavigation.CLASS_ORGANIZATION, 0),
@@ -79,6 +83,92 @@ public class ResourceWebEditNotesTest {
     private static String existingVersion() {
         return ResourceWebNotes.version(new ResourceWebNotes.Note(21, T2.getMillis(), "Existing note",
                 Arrays.asList("4", "Something else"), "someone"));
+    }
+
+    // ---------------------------------------------------------------- finer site roles: rule "notes"
+
+    /** a store whose site uses areas: the rule decides, the owner added is recorded */
+    private static final class AreaStore extends FakeEditStore {
+        AreaRules.NoteDecision decision;
+        final List<String> owners = new java.util.ArrayList<>();
+
+        @Override
+        public AreaRules.NoteDecision noteDecision(org.jevis.commons.ws.json.JsonObject row) {
+            return decision;
+        }
+
+        @Override
+        public void addNoteOwner(org.jevis.commons.ws.json.JsonObject notesObject, org.jevis.commons.ws.json.JsonObject row) {
+            owners.add(notesObject.getId() + ">" + row.getId());
+            /* the "Betrieb" group (edit: read, write, execute, create) owns the notes object from now on */
+            write.add(notesObject.getId());
+            execute.add(notesObject.getId());
+        }
+    }
+
+    @Test
+    public void answerOfANewNoteShowsTheRightsOfAFreshRead() throws Exception {
+        AreaStore store = (AreaStore) fill(new AreaStore());
+        store.decision = AreaRules.NoteDecision.ALLOWED;
+        WebEdit.Reply reply = WebEdit.call(store, s -> ResourceWebEditNotes.create(s, 30, body(T1, "Checked", null), ZONE));
+        assertEquals(201, reply.status);
+        JsonNode json = FakeEditStore.json(reply);
+        assertTrue(json.toString(), json.get("canEdit").asBoolean());
+        assertTrue(json.toString(), json.get("canDelete").asBoolean());
+        assertTrue(json.toString(), json.get("row").get("canAddNote").asBoolean());
+
+        /* the update answer as well */
+        String id = json.get("id").asText();
+        String version = json.get("version").asText();
+        WebEdit.Reply updated = WebEdit.call(store, s -> ResourceWebEditNotes.update(s, id,
+                "{\"text\":\"Checked again\",\"version\":\"" + version + "\"}", ZONE));
+        assertEquals(200, updated.status);
+        assertTrue(FakeEditStore.json(updated).get("canEdit").asBoolean());
+        assertTrue(FakeEditStore.json(updated).get("row").get("canAddNote").asBoolean());
+    }
+
+    @Test
+    public void rowOfANoteFollowsTheNotesRule() throws Exception {
+        /* a row without notes object and without rights: the rule "notes" decides, as for the analyses */
+        AreaStore store = (AreaStore) fill(new AreaStore());
+        Set<String> buildings = store.classes().withHeirs(ResourceWebNavigation.CLASS_BUILDING);
+        store.decision = AreaRules.NoteDecision.ALLOWED;
+        Map<String, Object> row = ResourceWebNotes.editableRowJson(30L, store.lookup(), buildings, store.classes(),
+                store.rights(), store::noteDecision);
+        assertEquals(Boolean.TRUE, row.get("canAddNote"));
+        assertEquals(Boolean.FALSE, ResourceWebNotes.editableRowJson(30L, store.lookup(), buildings, store.classes(),
+                store.rights()).get("canAddNote"));
+        store.decision = AreaRules.NoteDecision.REFUSED;
+        store.create.add(30L);
+        store.write.add(30L);
+        assertEquals(Boolean.FALSE, ResourceWebNotes.editableRowJson(30L, store.lookup(), buildings, store.classes(),
+                store.rights(), store::noteDecision).get("canAddNote"));
+    }
+
+    @Test
+    public void operationsUsersAddNotesWithoutCreateRight() throws Exception {
+        AreaStore store = (AreaStore) fill(new AreaStore());
+        store.decision = AreaRules.NoteDecision.ALLOWED;
+        /* no create, write or execute right on row 30 */
+        WebEdit.Reply reply = WebEdit.call(store, s -> ResourceWebEditNotes.create(s, 30, body(T1, "Checked", null), ZONE));
+        assertEquals(201, reply.status);
+        assertEquals(1, store.owners.size());
+        assertTrue(store.owners.get(0).endsWith(">30"));
+
+        AreaStore refused = (AreaStore) fill(new AreaStore());
+        refused.decision = AreaRules.NoteDecision.REFUSED;
+        refused.create.add(30L);
+        refused.write.add(30L);
+        WebEdit.Reply no = WebEdit.call(refused, s -> ResourceWebEditNotes.create(s, 30, body(T1, "Checked", null), ZONE));
+        assertEquals(403, no.status);
+        assertEquals(AreaRules.CODE_NOTES, FakeEditStore.json(no).get("code").asText());
+        assertTrue(refused.owners.isEmpty());
+
+        /* an existing notes object follows its owners */
+        AreaStore existing = (AreaStore) fill(new AreaStore());
+        existing.decision = AreaRules.NoteDecision.REFUSED;
+        existing.write.add(21L);
+        assertEquals(201, WebEdit.call(existing, s -> ResourceWebEditNotes.create(s, 20, body(T1, "a", null), ZONE)).status);
     }
 
     // ---------------------------------------------------------------- create

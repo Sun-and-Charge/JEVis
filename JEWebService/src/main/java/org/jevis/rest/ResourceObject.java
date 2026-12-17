@@ -20,6 +20,8 @@
  */
 package org.jevis.rest;
 
+import org.jevis.commons.permission.SiteAreas;
+import org.jevis.rest.web.AreaRules;
 import com.fasterxml.jackson.core.JsonParseException;
 import com.fasterxml.jackson.databind.JsonMappingException;
 import com.fasterxml.jackson.databind.ObjectMapper;
@@ -233,6 +235,11 @@ public class ResourceObject {
                 return Response.status(Response.Status.NOT_FOUND).build();
             }
             this.ds.getUserManager().canDelete(obj);
+            /* finer site roles: area directories are deleted by Sys Admins only */
+            SiteAreas.Area areaDirectory = AreaRules.of(this.ds).protectedDirectory(obj);
+            if (areaDirectory != null) {
+                return AreaRules.forbidden(AreaRules.CODE_DIRECTORY, AreaRules.directoryRefusal(areaDirectory));
+            }
 
             Set<Long> affected;
             if (deleteForever) {
@@ -297,6 +304,20 @@ public class ResourceObject {
                     return Response.status(Response.Status.CONFLICT).entity("Parent is in the recycle bin").build();
                 }
                 boolean canCreate = this.ds.getUserManager().canCreateWOE(parentObj, json.getJevisClass());
+                /* finer site roles, rule "notes": in a site with areas notes need "Betrieb" (edit) and read on the row */
+                AreaRules.NoteDecision noteDecision = AreaRules.NoteDecision.NOT_APPLICABLE;
+                Long operationsGroup = null;
+                if (copyObject <= 0 && parentObj != null && SiteAreas.CLASS_NOTES.equals(json.getJevisClass())) {
+                    AreaRules rules = AreaRules.of(this.ds);
+                    noteDecision = rules.notes(parentObj);
+                    if (noteDecision == AreaRules.NoteDecision.REFUSED) {
+                        return AreaRules.forbidden(AreaRules.CODE_NOTES, AreaRules.notesRefusal());
+                    }
+                    if (noteDecision == AreaRules.NoteDecision.ALLOWED) {
+                        canCreate = true;
+                        operationsGroup = rules.operationsGroup(parentObj);
+                    }
+                }
 
                 if (parentObj != null && canCreate) {
 
@@ -304,6 +325,10 @@ public class ResourceObject {
                         JsonObject toCopyObj = this.ds.getObject(copyObject);
 
                         /* moving takes the object away from its old place: delete right on it as well (E10.0) */
+                        SiteAreas.Area areaDirectory = AreaRules.of(this.ds).protectedDirectory(toCopyObj);
+                        if (areaDirectory != null) {
+                            return AreaRules.forbidden(AreaRules.CODE_DIRECTORY, AreaRules.directoryRefusal(areaDirectory));
+                        }
                         if (toCopyObj != null && this.ds.getUserManager().canCreate(toCopyObj) && canDeleteQuietly(toCopyObj)) {
                             /* never below itself: that would cut the subtree off the tree (E10.2) */
                             if (isAtOrBelow(parentObj.getId(), toCopyObj.getId())) {
@@ -326,6 +351,7 @@ public class ResourceObject {
 
                         JsonObject newObj = this.ds.buildObject(json, parentObj.getId(), jsonString);
                         ds.logUserAction(SQLDataSource.LOG_EVENT.CREATE_OBJECT, String.format("%s:%s", newObj.getId(), newObj.getName()));
+                        if (noteDecision == AreaRules.NoteDecision.ALLOWED) AreaRules.addNoteOwner(this.ds, newObj.getId(), operationsGroup);
                         try {
                             CachedAccessControl.getInstance(ds, true).checkForChanges(json, CachedAccessControl.Change.ADD);
                         } catch (Exception ex) {

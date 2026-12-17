@@ -66,6 +66,26 @@ final class WebObjectsSql implements WebObjects.Env {
         this.owned = owned;
     }
 
+    private AreaRules areaRules;
+
+    @Override
+    public AreaRules areaRules() {
+        if (areaRules == null) areaRules = AreaRules.of(ds);
+        return areaRules;
+    }
+
+    /** finer site roles, rule "settings" ({@code 403 AREA_CONFIG}) */
+    private void checkSettings(long id, String attribute) throws WebEdit.Stop {
+        String refusal = areaRules().settingsRefusal(object(id), attribute);
+        if (refusal != null) throw AreaRules.stop(AreaRules.CODE_CONFIG, refusal);
+    }
+
+    /** finer site roles: area directories are deleted and moved by Sys Admins only ({@code 403 AREA_DIRECTORY}) */
+    private void checkDirectory(JsonObject object) throws WebEdit.Stop {
+        org.jevis.commons.permission.SiteAreas.Area area = areaRules().protectedDirectory(object);
+        if (area != null) throw AreaRules.stop(AreaRules.CODE_DIRECTORY, AreaRules.directoryRefusal(area));
+    }
+
     @Override
     public org.joda.time.DateTimeZone siteZone(JsonObject object) {
         if (object == null) return null;
@@ -206,6 +226,7 @@ final class WebObjectsSql implements WebObjects.Env {
 
     @Override
     public int writeSamples(long id, String attribute, int primitiveType, List<JsonSample> samples) throws Exception {
+        checkSettings(id, attribute);
         int count = ds.setSamples(id, attribute, primitiveType, samples);
         JsonObject object = object(id);
         if (object != null) {
@@ -219,7 +240,8 @@ final class WebObjectsSql implements WebObjects.Env {
     }
 
     @Override
-    public void deleteSamples(long id, String attribute, DateTime from, DateTime until) {
+    public void deleteSamples(long id, String attribute, DateTime from, DateTime until) throws Exception {
+        checkSettings(id, attribute);
         ds.deleteSamplesBetween(id, attribute, from, until);
     }
 
@@ -288,6 +310,7 @@ final class WebObjectsSql implements WebObjects.Env {
 
     @Override
     public void writeFile(long id, String attribute, DateTime timestamp, String fileName, byte[] content) throws Exception {
+        checkSettings(id, attribute);
         File file = WebEdit.storedFile(id, attribute, timestamp, fileName);
         if (!file.getParentFile().exists() && !file.getParentFile().mkdirs()) {
             throw new IOException("Could not create directory " + file.getParentFile());
@@ -300,6 +323,8 @@ final class WebObjectsSql implements WebObjects.Env {
 
     @Override
     public void setSettings(long id, JsonAttribute attribute) throws Exception {
+        /* unit and sample rate: any attribute of the row */
+        checkSettings(id, null);
         ds.setAttribute(id, attribute);
     }
 
@@ -358,6 +383,7 @@ final class WebObjectsSql implements WebObjects.Env {
 
     @Override
     public void move(JsonObject object, long newParent) throws Exception {
+        checkDirectory(object);
         ds.moveObject(object.getId(), newParent);
         invalidate();
         load();
@@ -378,6 +404,7 @@ final class WebObjectsSql implements WebObjects.Env {
 
     @Override
     public void recycle(JsonObject object) throws Exception {
+        checkDirectory(object);
         ds.markAsDeletedObject(object);
         invalidate();
         load();

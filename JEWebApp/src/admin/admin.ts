@@ -1,7 +1,7 @@
 /* SPDX-License-Identifier: GPL-3.0-only
  * Copyright (C) 2026 Sun and Charge Germany GmbH */
 import { HttpError } from '../api/http'
-import type { AdminRef, AdminScope, AdminSite, AdminUser, EffectiveRights, Membership, PlanAction, Preset, Right, SiteSharing, Version } from '../api/admin'
+import type { AdminRef, AdminScope, AdminSite, AdminUser, AreaAssignment, AreaKey, AreaLevel, EffectiveRights, Membership, PlanAction, Preset, Right, SiteSharing, Version } from '../api/admin'
 import { matchesTerms, searchTerms } from '../modules/search'
 import { compareNames } from '../nav/order'
 import { passwordProblem } from '../passwordRules'
@@ -249,6 +249,145 @@ export function changedAssignments(rows: readonly SharingRow[]): Record<string, 
   return out
 }
 
+/* ---------- site sharing with areas (finer site roles) ---------- */
+
+/** The six areas in table order. */
+export const AREA_KEYS: readonly AreaKey[] = ['ISO', 'OPERATIONS', 'DATA', 'ANALYSIS', 'CONFIG', 'FINANCE']
+/** The levels in ascending order. */
+export const AREA_LEVELS: readonly AreaLevel[] = ['NONE', 'VIEW', 'EDIT', 'DELETE']
+
+/** Areas whose level ≥ VIEW implies VIEW in the key area ("Auswertungen" and "Finanzen" read "Daten"). */
+export const AREA_IMPLIED_BY: Readonly<Partial<Record<AreaKey, readonly AreaKey[]>>> = { DATA: ['ANALYSIS', 'FINANCE'] }
+
+export type AreaLevels = Record<AreaKey, AreaLevel>
+
+export interface AreaState {
+  manage: boolean
+  areas: AreaLevels
+}
+
+export interface AreaRow {
+  id: number
+  account: string
+  name: string
+  /** the state stored now */
+  current: AreaState
+  /** the wanted state (table) */
+  wanted: AreaState
+}
+
+export function areaLevel(value: unknown): AreaLevel {
+  return typeof value === 'string' && (AREA_LEVELS as readonly string[]).includes(value) ? (value as AreaLevel) : 'NONE'
+}
+
+/** All six areas at one level. */
+export function allAreas(level: AreaLevel): AreaLevels {
+  return Object.fromEntries(AREA_KEYS.map((k) => [k, level])) as AreaLevels
+}
+
+/** The six explicit levels of a server answer (missing or unknown = NONE). */
+export function areaLevelsOf(value: Partial<Record<AreaKey, unknown>> | null | undefined): AreaLevels {
+  return Object.fromEntries(AREA_KEYS.map((k) => [k, areaLevel(value?.[k])])) as AreaLevels
+}
+
+/** The area state an old preset stands for (the conversion): VIEW/EDIT → all areas, MANAGE → manage + all EDIT. */
+export function presetAreaState(preset: unknown): AreaState {
+  if (preset === 'MANAGE') return { manage: true, areas: allAreas('EDIT') }
+  if (preset === 'EDIT') return { manage: false, areas: allAreas('EDIT') }
+  if (preset === 'VIEW') return { manage: false, areas: allAreas('VIEW') }
+  return { manage: false, areas: allAreas('NONE') }
+}
+
+/**
+ * The rows of the area table. `fromPresets` (a site without areas switched to the area table): the wanted state is
+ * that of the user's preset, as the conversion would set it, so that only real changes are left to choose.
+ */
+export function areaRows(sharing: SiteSharing | null | undefined, fromPresets = false): AreaRow[] {
+  return (sharing?.users ?? []).map((u) => {
+    const current: AreaState = { manage: u.manage === true, areas: areaLevelsOf(u.areas) }
+    const preset = fromPresets && !AREA_KEYS.some((k) => current.areas[k] !== 'NONE') ? presetAreaState(u.preset) : null
+    const wanted: AreaState = preset ? { manage: current.manage || preset.manage, areas: preset.areas } : { manage: current.manage, areas: { ...current.areas } }
+    return { id: u.id, account: u.account, name: u.name || u.account, current, wanted }
+  })
+}
+
+/** The areas whose VIEW another area implies at these levels (computed, so it follows the table while editing). */
+export function impliedAreas(levels: AreaLevels): AreaKey[] {
+  return AREA_KEYS.filter((k) => (AREA_IMPLIED_BY[k] ?? []).some((by) => levels[by] !== 'NONE'))
+}
+
+/** The effective level: the higher of the explicit and the implied one. */
+export function effectiveLevel(levels: AreaLevels, key: AreaKey): AreaLevel {
+  const explicit = levels[key]
+  return explicit === 'NONE' && impliedAreas(levels).includes(key) ? 'VIEW' : explicit
+}
+
+/** The cell shows "inbegriffen": no explicit level, but another area implies VIEW. */
+export function isImpliedOnly(levels: AreaLevels, key: AreaKey): boolean {
+  return levels[key] === 'NONE' && impliedAreas(levels).includes(key)
+}
+
+export function areaCellChanged(row: AreaRow, key: AreaKey): boolean {
+  return row.current.areas[key] !== row.wanted.areas[key]
+}
+
+export function areaRowChanged(row: AreaRow): boolean {
+  return row.current.manage !== row.wanted.manage || AREA_KEYS.some((k) => areaCellChanged(row, k))
+}
+
+/** Row shortcuts: "Alle ansehen" (VIEW), "Alle bearbeiten" (EDIT), "Keine" (NONE); "Verwalten" stays as it is. */
+export function withAllAreas(state: AreaState, level: AreaLevel): AreaState {
+  return { manage: state.manage, areas: allAreas(level) }
+}
+
+export function withAreaLevel(state: AreaState, key: AreaKey, level: AreaLevel): AreaState {
+  return { manage: state.manage, areas: { ...state.areas, [key]: level } }
+}
+
+/**
+ * The changed users in the area form of the request: per user only the changed areas and `manage` only when it
+ * changed (missing keys = unchanged on the server).
+ */
+export function changedAreaAssignments(rows: readonly AreaRow[]): Record<string, AreaAssignment> {
+  const out: Record<string, AreaAssignment> = {}
+  for (const r of rows) {
+    const a: AreaAssignment = {}
+    if (r.wanted.manage !== r.current.manage) a.manage = r.wanted.manage
+    const areas: Partial<AreaLevels> = {}
+    for (const k of AREA_KEYS) if (areaCellChanged(r, k)) areas[k] = r.wanted.areas[k]
+    if (Object.keys(areas).length) a.areas = areas
+    if (a.manage !== undefined || a.areas) out[String(r.id)] = a
+  }
+  return out
+}
+
+/** The area of a group name "<site> – <Bereich>" (German or English, also with "-" or "—"), "ACCESS" for "– Zugang". */
+export function areaOfGroupName(name: string | null | undefined): AreaKey | 'ACCESS' | null {
+  if (!name) return null
+  const m = /^.*\s[–—-]\s+(.+?)\s*$/.exec(name)
+  if (!m) return null
+  const word = m[1].toLocaleLowerCase('de')
+  for (const [key, names] of Object.entries(AREA_GROUP_WORDS)) if (names.includes(word)) return key as AreaKey | 'ACCESS'
+  return null
+}
+
+const AREA_GROUP_WORDS: Record<AreaKey | 'ACCESS', readonly string[]> = {
+  ISO: ['iso 50001'],
+  OPERATIONS: ['betrieb', 'operations'],
+  DATA: ['daten', 'data'],
+  ANALYSIS: ['auswertungen', 'analyses'],
+  CONFIG: ['konfiguration', 'configuration'],
+  FINANCE: ['finanzen', 'finance'],
+  ACCESS: ['zugang', 'access'],
+}
+
+/** A group name with the area it stands for ("Musterwerk – Daten (Bereich Daten)"); other groups unchanged. */
+export function groupWithArea(name: string, t: (key: string, values?: Record<string, unknown>) => string): string {
+  const area = areaOfGroupName(name)
+  if (!area) return name
+  return t(area === 'ACCESS' ? 'admin.area.groupAccess' : 'admin.area.groupArea', { group: name, area: area === 'ACCESS' ? '' : t('admin.area.' + area) })
+}
+
 /** Text of a planned change: the server's text, else composed from the action. */
 const MEMBER_RIGHTS: Record<number, Right> = { 101: 'READ', 102: 'WRITE', 103: 'EXECUTE', 104: 'CREATE', 105: 'DELETE' }
 
@@ -267,7 +406,7 @@ function planText(a: PlanAction, t: (key: string, values?: Record<string, unknow
     case 'CREATE_OBJECT': {
       if (!a.name) break
       const values = { name: a.name, className: a.className ?? '', parent: refName(a.parent) }
-      if (a.category === 'GROUP') return t('admin.sharing.action.createGroup', values)
+      if (a.category === 'GROUP' || a.category === 'AREA_GROUP') return t('admin.sharing.action.createGroup', values)
       if (a.category === 'DIRECTORY') return t('admin.sharing.action.createDirectory', values)
       return t('admin.sharing.action.create', values)
     }
@@ -275,7 +414,20 @@ function planText(a: PlanAction, t: (key: string, values?: Record<string, unknow
     case 'REMOVE_RELATIONSHIP': {
       if (!from || !to) break
       const add = a.type === 'ADD_RELATIONSHIP'
-      if (a.category === 'OWNER') return t(add ? 'admin.sharing.action.addOwner' : 'admin.sharing.action.removeOwner', { object: from, group: to })
+      if (a.category === 'OWNER' || a.category === 'AREA_OWNER') return t(add ? 'admin.sharing.action.addOwner' : 'admin.sharing.action.removeOwner', { object: from, group: to })
+      /* areas: the access group "– Zugang" owns the site and the way (owner) and every area member reads it (membership) */
+      if (a.category === 'ACCESS') {
+        if (rights.length) {
+          const names = rights.map((r) => t('admin.rights.' + r)).join(', ')
+          return t(add ? 'admin.sharing.action.addAccessMember' : 'admin.sharing.action.removeAccessMember', { user: from, group: to, rights: names })
+        }
+        return t(add ? 'admin.sharing.action.addAccessOwner' : 'admin.sharing.action.removeAccessOwner', { object: from, group: to })
+      }
+      if ((a.category === 'AREA_MEMBERSHIP' || a.category === 'AREA_IMPLIED' || a.category === 'LEGACY') && rights.length) {
+        const names = rights.map((r) => t('admin.rights.' + r)).join(', ')
+        const kind = a.category === 'AREA_MEMBERSHIP' ? 'Member' : a.category === 'AREA_IMPLIED' ? 'Implied' : 'Legacy'
+        return t('admin.sharing.action.' + (add ? 'add' : 'remove') + kind, { user: from, group: to, rights: names })
+      }
       if (a.category === 'ENTRY_POINT') return t(add ? 'admin.sharing.action.addEntry' : 'admin.sharing.action.removeEntry', { group: from, object: to })
       /* the rights in "Edit" that "Manage" implies (site managers edit the contents without deleting them) */
       if (a.category === 'MANAGER_EDIT') {
@@ -301,7 +453,7 @@ export function planLines(actions: PlanAction[], t: (key: string, values?: Recor
   const joined = new Map<string, { index: number; action: PlanAction; rights: Right[] }>()
   for (const a of actions) {
     const right = a.relType != null ? MEMBER_RIGHTS[a.relType] : undefined
-    if ((a.category === 'MEMBERSHIP' || a.category === 'MANAGER_EDIT') && right && a.from && a.to) {
+    if (a.category && JOINED_CATEGORIES.includes(a.category) && right && a.from && a.to) {
       const key = [a.type, a.category, refName(a.from), refId(a.from), refName(a.to), refId(a.to)].join('|')
       const entry = joined.get(key)
       if (entry) {
@@ -315,6 +467,105 @@ export function planLines(actions: PlanAction[], t: (key: string, values?: Recor
   }
   return lines
 }
+
+/** a preview line; many owner changes of one group come as one line with the single changes as {@code items} */
+export interface PlanLine {
+  text: string
+  type: string
+  items?: string[]
+  /** the server will refuse (a change of the line is not allowed): the reason code, e.g. GRANT */
+  refused?: string
+}
+
+/** whether a preview contains changes the caller may not make (then it cannot be applied) */
+export function hasRefused(actions: PlanAction[]): boolean {
+  return actions.some((a) => a.allowed === false)
+}
+
+/**
+ * {@link planLines} with the owner changes (OWNER, AREA_OWNER) of one group grouped into one line when there are more
+ * than {@code limit} of them (e.g. "include existing contents" plans hundreds), the single changes as {@code items}.
+ */
+export function groupedPlanLines(actions: PlanAction[], t: (key: string, values?: Record<string, unknown>) => string, limit = 5): PlanLine[] {
+  const groups = new Map<string, PlanAction[]>()
+  const order: (PlanAction[] | PlanAction)[] = []
+  const rest: PlanAction[] = []
+  for (const a of actions) {
+    if ((a.category === 'OWNER' || a.category === 'AREA_OWNER') && a.to) {
+      const key = [a.type, a.category, refName(a.to), refId(a.to)].join('|')
+      let list = groups.get(key)
+      if (!list) {
+        list = []
+        groups.set(key, list)
+        order.push(list)
+      }
+      list.push(a)
+    } else {
+      order.push(a)
+      rest.push(a)
+    }
+  }
+  const restLines = planLines(rest, t)
+  const lineOf = lineIndexes(rest)
+  const restIndex = new Map<PlanAction, number>()
+  rest.forEach((a, i) => restIndex.set(a, lineOf[i]))
+  const lines: PlanLine[] = []
+  const seen = new Set<number>()
+  for (const entry of order) {
+    if (Array.isArray(entry)) {
+      if (entry.length > limit) {
+        const first = entry[0]
+        const add = first.type === 'ADD_RELATIONSHIP'
+        const refused = entry.find((a) => a.allowed === false)
+        lines.push({
+          text: t(add ? 'admin.sharing.action.addOwnerMany' : 'admin.sharing.action.removeOwnerMany', { group: refName(first.to), count: entry.length }),
+          type: first.type,
+          items: entry.map((a) => planActionText(a, t)),
+          ...(refused ? { refused: refused.reason || 'REFUSED' } : {}),
+        })
+      } else {
+        for (const a of entry) lines.push({ text: planActionText(a, t), type: a.type, ...(a.allowed === false ? { refused: a.reason || 'REFUSED' } : {}) })
+      }
+    } else {
+      /* planLines joins memberships: a joined line is emitted at its first action only */
+      const index = restIndex.get(entry)!
+      if (!seen.has(index)) {
+        seen.add(index)
+        const line: PlanLine = { ...restLines[index] }
+        const refused = rest.find((a, i) => lineOf[i] === index && a.allowed === false)
+        if (refused) line.refused = refused.reason || 'REFUSED'
+        lines.push(line)
+      }
+    }
+  }
+  return lines
+}
+
+/* for each action of planLines(actions): the index of its line (joined memberships share the line of their first action) */
+function lineIndexes(actions: PlanAction[]): number[] {
+  const result: number[] = []
+  const joined = new Map<string, number>()
+  let line = -1
+  for (const a of actions) {
+    const right = a.relType != null ? MEMBER_RIGHTS[a.relType] : undefined
+    if (a.category && JOINED_CATEGORIES.includes(a.category) && right && a.from && a.to) {
+      const key = [a.type, a.category, refName(a.from), refId(a.from), refName(a.to), refId(a.to)].join('|')
+      const known = joined.get(key)
+      if (known != null) {
+        result.push(known)
+        continue
+      }
+      joined.set(key, ++line)
+      result.push(line)
+    } else {
+      result.push(++line)
+    }
+  }
+  return result
+}
+
+/* memberships joined into one line per user and group */
+const JOINED_CATEGORIES = ['MEMBERSHIP', 'MANAGER_EDIT', 'AREA_MEMBERSHIP', 'AREA_IMPLIED', 'ACCESS', 'LEGACY']
 
 function relationLabel(a: PlanAction, t: (key: string) => string): string {
   if (a.category) {

@@ -1046,9 +1046,11 @@ final class WebDataSettings {
             o.put("before", bulk.before(ctx, object));
             String after = bulk.after(ctx, object);
             o.put("after", after);
-            boolean allowed = ctx.env.canWrite(object) && after != null;
+            /* bulk changes are settings: "Konfiguration" (edit) is enough on rows of a site with areas */
+            boolean writable = WebObjects.canWriteSettings(ctx.env, object, null);
+            boolean allowed = writable && after != null;
             o.put("allowed", allowed);
-            o.put("reason", allowed ? null : !ctx.env.canWrite(object) ? REASON_NO_RIGHT : bulk.reason(ctx, object));
+            o.put("reason", allowed ? null : !writable ? REASON_NO_RIGHT : bulk.reason(ctx, object));
             if (allowed) allowedCount++;
             objects.add(o);
         }
@@ -1069,7 +1071,7 @@ final class WebDataSettings {
         int changed = 0;
         List<Map<String, Object>> failed = new ArrayList<>();
         for (JsonObject object : affected(ctx, start, bulk)) {
-            if (!ctx.env.canWrite(object)) {
+            if (!WebObjects.canWriteSettings(ctx.env, object, null)) {
                 failed.add(failure(ctx, object, REASON_NO_RIGHT));
                 continue;
             }

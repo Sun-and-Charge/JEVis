@@ -18,14 +18,25 @@
  */
 package org.jevis.jeconfig.application.navigation;
 
+import javafx.animation.Animation;
+import javafx.animation.FadeTransition;
+import javafx.animation.KeyFrame;
+import javafx.animation.Timeline;
+import javafx.concurrent.Task;
 import javafx.css.PseudoClass;
 import javafx.geometry.Pos;
 import javafx.scene.control.*;
-import javafx.scene.layout.Priority;
-import javafx.scene.layout.Region;
-import javafx.scene.layout.VBox;
+import javafx.scene.layout.*;
+import javafx.util.Duration;
+import org.apache.logging.log4j.LogManager;
+import org.apache.logging.log4j.Logger;
+import org.jevis.api.JEVisDataSource;
 import org.jevis.commons.i18n.I18n;
+import org.jevis.jeapi.ws.JEVisDataSourceWS;
+import org.jevis.jeconfig.Icon;
+import org.jevis.jeconfig.JEConfig;
 import org.jevis.jeconfig.Plugin;
+import org.jevis.jeconfig.application.ui.ReducedMotion;
 
 import java.util.*;
 import java.util.function.Consumer;
@@ -35,6 +46,11 @@ import java.util.prefs.Preferences;
  * Grouped, collapsible navigation of the Control Center modules (J25.5 stage 2, docs/DESIGN-CC.md), as in the web
  * app: Dashboards, Analysen, groups ISO 50001 / Betrieb / Anlagen / Finanzen, then Berichte and Konfiguration.
  * Modules without a known place go to "Weitere". Icon-only mode and collapsed groups are user preferences.
+ * <p>
+ * "Auslesung" above the collapse toggle (finer site roles): the overdue readouts of the chosen site as a badge, for the
+ * users the web service shows them to ({@code admin.readouts} of {@code GET /web/navigation}); loaded at start and every
+ * five minutes, hidden when the answer fails. The badge blinks unless "Bewegungen reduzieren" is set; a click opens the
+ * read-only list ({@link ReadoutsDialog}).
  */
 public class PluginSidebar extends VBox {
 
@@ -42,6 +58,8 @@ public class PluginSidebar extends VBox {
     private static final PseudoClass SELECTED = PseudoClass.getPseudoClass("selected");
     private static final PseudoClass COMPACT = PseudoClass.getPseudoClass("compact");
     private static final PseudoClass ATTENTION = PseudoClass.getPseudoClass("attention");
+    private static final Logger logger = LogManager.getLogger(PluginSidebar.class);
+    private static final Duration READOUTS_REFRESH = Duration.minutes(5);
 
     /** group key → plugin class names (Plugin.getClassName(), which differs from PLUGIN_NAME for some modules); a null key
      * means: no group header */
@@ -58,6 +76,14 @@ public class PluginSidebar extends VBox {
     private final List<Label> groupHeaders = new ArrayList<>();
     private final Button compactToggle = new Button();
     private boolean compact = PREFERENCES.getBoolean("compact", false);
+    /* "Auslesung": overdue readouts */
+    private final Button readoutsButton = new Button();
+    private final Region readoutsIcon = JEConfig.getSVGImage(Icon.FILE_DOWNLOAD, Plugin.IconSize, Plugin.IconSize, Icon.CSS_PLUGIN);
+    private final Label readoutsName = new Label(text("navigation.readouts", "Auslesung", "Readouts"));
+    private final Label readoutsBadge = new Label();
+    private final FadeTransition readoutsBlink = new FadeTransition(Duration.millis(500), readoutsBadge);
+    private OverdueReadouts readouts = OverdueReadouts.hidden();
+    private Timeline readoutsTimer;
 
     public PluginSidebar(List<Plugin> plugins, Consumer<Plugin> onSelect) {
         getStyleClass().add("plugin-sidebar");
@@ -88,8 +114,108 @@ public class PluginSidebar extends VBox {
         compactToggle.setMaxWidth(Double.MAX_VALUE);
         compactToggle.setOnAction(event -> setCompact(!compact));
 
-        getChildren().addAll(scroll, compactToggle);
+        buildReadouts();
+
+        getChildren().addAll(scroll, readoutsButton, compactToggle);
         setCompact(compact);
+    }
+
+    private void buildReadouts() {
+        readoutsButton.getStyleClass().addAll("plugin-sidebar-item", "plugin-sidebar-readouts");
+        readoutsButton.setMaxWidth(Double.MAX_VALUE);
+        readoutsButton.setAlignment(Pos.CENTER_LEFT);
+        readoutsButton.setFocusTraversable(false);
+        readoutsButton.setContentDisplay(ContentDisplay.GRAPHIC_ONLY);
+        readoutsName.getStyleClass().add("plugin-sidebar-readouts-name");
+        readoutsBadge.getStyleClass().add("plugin-sidebar-badge");
+        readoutsBadge.setMinWidth(Region.USE_PREF_SIZE);
+        /* 1 s cycle: fade out and in */
+        readoutsBlink.setFromValue(1.0);
+        readoutsBlink.setToValue(0.25);
+        readoutsBlink.setAutoReverse(true);
+        readoutsBlink.setCycleCount(Animation.INDEFINITE);
+        readoutsButton.setOnAction(event -> {
+            JEVisDataSource ds = JEConfig.getDataSource();
+            if (ds instanceof JEVisDataSourceWS) ReadoutsDialog.show((JEVisDataSourceWS) ds, readouts, Sites.chosen());
+        });
+        ReducedMotion.property().addListener((o, before, now) -> updateReadouts());
+        NavigationStore.siteProperty().addListener((o, before, now) -> updateReadouts());
+        updateReadouts();
+    }
+
+    /**
+     * Loads the overdue readouts now and every five minutes in the background (REST v1 {@code GET /web/navigation}).
+     */
+    public void startReadouts(JEVisDataSource ds) {
+        if (!(ds instanceof JEVisDataSourceWS) || readoutsTimer != null) return;
+        JEVisDataSourceWS ws = (JEVisDataSourceWS) ds;
+        readoutsTimer = new Timeline(new KeyFrame(Duration.ZERO, event -> loadReadouts(ws)), new KeyFrame(READOUTS_REFRESH));
+        readoutsTimer.setCycleCount(Animation.INDEFINITE);
+        readoutsTimer.play();
+    }
+
+    private void loadReadouts(JEVisDataSourceWS ds) {
+        Task<OverdueReadouts> task = new Task<OverdueReadouts>() {
+            @Override
+            protected OverdueReadouts call() throws Exception {
+                return OverdueReadouts.of(ds.getJson("web/navigation"));
+            }
+        };
+        task.setOnSucceeded(event -> setReadouts(task.getValue()));
+        task.setOnFailed(event -> {
+            logger.debug("Could not load the overdue readouts", task.getException());
+            setReadouts(OverdueReadouts.hidden());
+        });
+        Thread thread = new Thread(task, "overdue-readouts");
+        thread.setDaemon(true);
+        thread.start();
+    }
+
+    /** shows the answer of the navigation (hidden for users without readouts) */
+    public void setReadouts(OverdueReadouts readouts) {
+        this.readouts = readouts == null ? OverdueReadouts.hidden() : readouts;
+        updateReadouts();
+    }
+
+    private void updateReadouts() {
+        boolean visible = readouts.isVisible();
+        readoutsButton.setVisible(visible);
+        readoutsButton.setManaged(visible);
+        int open = readouts.open(Sites.chosen());
+        readoutsBadge.setText(String.valueOf(open));
+        readoutsBadge.setVisible(open > 0);
+        readoutsBadge.setManaged(open > 0);
+        readoutsButton.pseudoClassStateChanged(ATTENTION, open > 0);
+        String name = text("navigation.readouts", "Auslesung", "Readouts");
+        readoutsButton.setTooltip(new Tooltip(open > 0
+                ? name + " – " + String.format(text("navigation.readouts.tooltip", "%d überfällige Auslesungen", "%d overdue readouts"), open)
+                : name));
+        if (visible && open > 0 && !ReducedMotion.isReduced()) {
+            if (readoutsBlink.getStatus() != Animation.Status.RUNNING) readoutsBlink.playFromStart();
+        } else {
+            readoutsBlink.stop();
+            readoutsBadge.setOpacity(1.0);
+        }
+    }
+
+    /** name and badge in a row, or (icon-only mode) the badge on the icon */
+    private void layoutReadouts() {
+        if (compact) {
+            StackPane stack = new StackPane(readoutsIcon, readoutsBadge);
+            StackPane.setAlignment(readoutsBadge, Pos.TOP_RIGHT);
+            stack.setMinSize(28, 22);
+            readoutsButton.setGraphic(stack);
+        } else {
+            Region spacer = new Region();
+            HBox.setHgrow(spacer, Priority.ALWAYS);
+            HBox row = new HBox(8, readoutsIcon, readoutsName, spacer, readoutsBadge);
+            row.setAlignment(Pos.CENTER_LEFT);
+            row.setMaxWidth(Double.MAX_VALUE);
+            row.setPrefWidth(180);
+            readoutsButton.setGraphic(row);
+        }
+        readoutsButton.setAlignment(compact ? Pos.CENTER : Pos.CENTER_LEFT);
+        updateReadouts();
     }
 
     private static String safeClassName(Plugin plugin) {
@@ -171,6 +297,7 @@ public class PluginSidebar extends VBox {
             header.setManaged(!compact);
         });
         compactToggle.setText(compact ? "»" : "« " + text("navigation.collapse", "Einklappen", "Collapse"));
+        layoutReadouts();
         setPrefWidth(compact ? 48 : 210);
         setMinWidth(compact ? 48 : 210);
         setMaxWidth(compact ? 48 : 210);

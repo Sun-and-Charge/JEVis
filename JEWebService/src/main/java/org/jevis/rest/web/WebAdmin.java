@@ -24,6 +24,7 @@ import org.jevis.api.JEVisConstants;
 import org.jevis.commons.permission.Rights;
 import org.jevis.commons.permission.RightsModel;
 import org.jevis.commons.permission.RightsPlan;
+import org.jevis.commons.permission.SiteAreas;
 import org.jevis.commons.permission.SiteSharing;
 import org.jevis.commons.ws.json.JsonI18n;
 import org.jevis.commons.ws.json.JsonObject;
@@ -268,6 +269,26 @@ final class WebAdmin {
             }
         }
         return held;
+    }
+
+    /** names and owners of the snapshot, for the manager rule of {@link RelationshipGrant} */
+    static RelationshipGrant.Groups groups(Env env) {
+        return new RelationshipGrant.Groups() {
+            @Override
+            public String name(long id) {
+                JsonObject object = env.object(id);
+                return object != null ? object.getName() : null;
+            }
+
+            @Override
+            public Collection<Long> owners(long id) {
+                List<Long> owners = new ArrayList<>();
+                for (JsonRelationship rel : env.relationships()) {
+                    if (rel.getFrom() == id && rel.getType() == JEVisConstants.ObjectRelationship.OWNER) owners.add(rel.getTo());
+                }
+                return owners;
+            }
+        };
     }
 
     static String version(String... parts) {
@@ -636,7 +657,7 @@ final class WebAdmin {
         for (Change change : allowed) {
             List<String> refused = new ArrayList<>();
             for (int type : Rights.memberTypes(change.wanted & ~change.current)) {
-                if (!RelationshipGrant.mayGrant(env.sysAdmin(), type, change.user.getId(), change.group.getId(), held, Collections.emptyMap())) {
+                if (!RelationshipGrant.mayGrant(env.sysAdmin(), type, change.user.getId(), change.group.getId(), held, Collections.emptyMap(), env.userId(), groups(env))) {
                     refused.add(RIGHT_NAMES.get(type - JEVisConstants.ObjectRelationship.MEMBER_READ));
                 }
             }
@@ -936,28 +957,55 @@ final class WebAdmin {
         return site;
     }
 
-    /** {@code GET /web/admin/sites/{id}/sharing} */
+    /**
+     * {@code GET /web/admin/sites/{id}/sharing}: the preset groups and users of E10.1 plus the areas of the finer site
+     * roles ({@link SiteAreas}): {@code areas}, {@code access}, {@code usesAreas} and per user {@code areas} (explicit
+     * levels, every area), {@code implied} and {@code manage}.
+     */
     static Map<String, Object> sharing(Env env, long id) throws Exception {
         JsonObject site = readableSite(env, id);
-        SiteSharing sharing = new SiteSharing(model(env), id, null);
+        RightsModel model = model(env);
+        SiteSharing sharing = new SiteSharing(model, id, null);
+        SiteAreas siteAreas = new SiteAreas(model, id, null);
         Map<String, Object> groups = new LinkedHashMap<>();
         for (SiteSharing.Preset preset : SiteSharing.Preset.GROUP_PRESETS) {
-            RightsModel.Node group = sharing.getGroup(preset);
-            if (group == null) {
-                groups.put(preset.name(), null);
-            } else {
-                Map<String, Object> ref = new LinkedHashMap<>();
-                ref.put("id", group.id);
-                ref.put("name", group.name);
-                groups.put(preset.name(), ref);
-            }
+            groups.put(preset.name(), nodeRef(sharing.getGroup(preset)));
         }
+        List<Map<String, Object>> areas = new ArrayList<>();
+        for (SiteAreas.Area area : SiteAreas.Area.values()) {
+            Map<String, Object> json = new LinkedHashMap<>();
+            json.put("key", area.name());
+            json.put("name", area.german);
+            json.put("group", nodeRef(siteAreas.getGroup(area)));
+            List<Map<String, Object>> directories = new ArrayList<>();
+            for (RightsModel.Node directory : siteAreas.getDirectories(area)) {
+                Map<String, Object> dir = nodeRef(directory);
+                dir.put("className", directory.className);
+                directories.add(dir);
+            }
+            json.put("directories", directories);
+            areas.add(json);
+        }
+        Map<Long, SiteSharing.Preset> presets = sharing.currentPresets();
+        Map<Long, SiteAreas.UserAreas> current = siteAreas.current();
+        Set<Long> ids = new LinkedHashSet<>(presets.keySet());
+        ids.addAll(current.keySet());
         List<Map<String, Object>> users = new ArrayList<>();
-        for (Map.Entry<Long, SiteSharing.Preset> entry : sharing.currentPresets().entrySet()) {
-            JsonObject user = env.object(entry.getKey());
+        for (Long userId : ids) {
+            JsonObject user = env.object(userId);
             if (user == null) continue;
+            SiteAreas.UserAreas levels = current.getOrDefault(userId, new SiteAreas.UserAreas());
             Map<String, Object> json = userRef(env, user);
-            json.put("preset", entry.getValue().name());
+            json.put("preset", derivedPreset(levels, presets.get(userId)));
+            Map<String, Object> explicit = new LinkedHashMap<>();
+            for (SiteAreas.Area area : SiteAreas.Area.values()) {
+                explicit.put(area.name(), levels.levels.getOrDefault(area, SiteAreas.Level.NONE).name());
+            }
+            json.put("areas", explicit);
+            List<String> implied = new ArrayList<>();
+            for (SiteAreas.Area area : levels.implied) implied.add(area.name());
+            json.put("implied", implied);
+            json.put("manage", Boolean.TRUE.equals(levels.manage));
             users.add(json);
         }
         users.sort(Comparator.comparing((Map<String, Object> u) -> (String) u.get("account"), NaturalOrder.NAMES)
@@ -967,43 +1015,162 @@ final class WebAdmin {
         result.put("groups", groups);
         result.put("users", users);
         result.put("canManage", env.canWrite(site));
+        result.put("usesAreas", siteAreas.usesAreas());
+        result.put("areas", areas);
+        result.put("access", nodeRef(siteAreas.getAccessGroup()));
         return result;
     }
 
-    /** the plan of a preview or apply body {@code {assignments: {userId: preset|null}, includeSubtree}} */
+    private static Map<String, Object> nodeRef(RightsModel.Node node) {
+        if (node == null) return null;
+        Map<String, Object> ref = new LinkedHashMap<>();
+        ref.put("id", node.id);
+        ref.put("name", node.name);
+        return ref;
+    }
+
+    /**
+     * The preset shown for a user: "Verwalten" = {@code MANAGE}; all areas at the same level {@code VIEW} or
+     * {@code EDIT} = that level; other area levels = {@code CUSTOM}; users without areas keep their preset group.
+     */
+    static String derivedPreset(SiteAreas.UserAreas levels, SiteSharing.Preset old) {
+        boolean anyLevel = !levels.levels.isEmpty() || !levels.implied.isEmpty();
+        if (!anyLevel) {
+            if (old != null) return old.name();
+            return Boolean.TRUE.equals(levels.manage) ? SiteSharing.Preset.MANAGE.name() : SiteSharing.Preset.NONE.name();
+        }
+        if (Boolean.TRUE.equals(levels.manage)) return SiteSharing.Preset.MANAGE.name();
+        Set<SiteAreas.Level> found = EnumSet.noneOf(SiteAreas.Level.class);
+        for (SiteAreas.Area area : SiteAreas.Area.values()) found.add(levels.effective(area));
+        if (found.size() == 1) {
+            SiteAreas.Level level = found.iterator().next();
+            if (level == SiteAreas.Level.VIEW) return SiteSharing.Preset.VIEW.name();
+            if (level == SiteAreas.Level.EDIT) return SiteSharing.Preset.EDIT.name();
+        }
+        return PRESET_CUSTOM;
+    }
+
+    static final String PRESET_CUSTOM = "CUSTOM";
+
+    private static long userId(String key) throws WebEdit.Stop {
+        try {
+            return Long.parseLong(key.trim());
+        } catch (NumberFormatException e) {
+            throw WebEdit.Stop.badRequest("Invalid user " + key);
+        }
+    }
+
+    private static SiteSharing.Preset preset(JsonNode value) throws WebEdit.Stop {
+        if (value == null || value.isNull()) return SiteSharing.Preset.NONE;
+        if (!value.isTextual()) throw WebEdit.Stop.badRequest("Invalid preset " + value);
+        try {
+            return SiteSharing.Preset.valueOf(value.asText().trim().toUpperCase(Locale.ROOT));
+        } catch (IllegalArgumentException e) {
+            throw WebEdit.Stop.badRequest("Invalid preset " + value);
+        }
+    }
+
+    /** an assignment of the new form {@code {manage?, areas?: {KEY: LEVEL}}} or a preset (shorthand) */
+    static SiteAreas.UserAreas userAreas(JsonNode value) throws WebEdit.Stop {
+        if (value == null || !value.isObject()) return SiteAreas.presetLevels(preset(value));
+        SiteAreas.UserAreas result = new SiteAreas.UserAreas();
+        JsonNode manage = value.get("manage");
+        if (manage != null && !manage.isNull()) {
+            if (!manage.isBoolean()) throw WebEdit.Stop.badRequest("Invalid manage " + manage);
+            result.manage = manage.asBoolean();
+        }
+        JsonNode areas = value.get("areas");
+        if (areas != null && !areas.isNull()) {
+            if (!areas.isObject()) throw WebEdit.Stop.badRequest("Invalid areas");
+            Iterator<Map.Entry<String, JsonNode>> fields = areas.fields();
+            while (fields.hasNext()) {
+                Map.Entry<String, JsonNode> field = fields.next();
+                SiteAreas.Area area;
+                try {
+                    area = SiteAreas.Area.valueOf(field.getKey().trim().toUpperCase(Locale.ROOT));
+                } catch (IllegalArgumentException e) {
+                    throw WebEdit.Stop.badRequest("Invalid area " + field.getKey());
+                }
+                SiteAreas.Level level;
+                if (field.getValue() == null || field.getValue().isNull()) {
+                    level = SiteAreas.Level.NONE;
+                } else {
+                    try {
+                        level = SiteAreas.Level.valueOf(field.getValue().asText().trim().toUpperCase(Locale.ROOT));
+                    } catch (IllegalArgumentException e) {
+                        throw WebEdit.Stop.badRequest("Invalid level " + field.getValue());
+                    }
+                }
+                result.levels.put(area, level);
+            }
+        }
+        return result;
+    }
+
+    /**
+     * The plan of a preview or apply body {@code {assignments: {userId: preset|null|{manage, areas}}, includeSubtree}}:
+     * with {@link SiteAreas} when the site uses areas or an assignment is of the new form, else (presets only, site
+     * without areas) with {@link SiteSharing} as in E10.1.
+     */
     static RightsPlan plan(Env env, long id, String body) throws Exception {
         readableSite(env, id);
         JsonNode json = WebEdit.body(body);
         JsonNode assignments = json.get("assignments");
         if (assignments == null || !assignments.isObject()) throw WebEdit.Stop.badRequest("assignments missing");
-        Map<Long, SiteSharing.Preset> map = new LinkedHashMap<>();
+        Map<Long, JsonNode> values = new LinkedHashMap<>();
+        boolean anyObject = false;
         Iterator<Map.Entry<String, JsonNode>> fields = assignments.fields();
         while (fields.hasNext()) {
             Map.Entry<String, JsonNode> field = fields.next();
-            long userId;
-            try {
-                userId = Long.parseLong(field.getKey().trim());
-            } catch (NumberFormatException e) {
-                throw WebEdit.Stop.badRequest("Invalid user " + field.getKey());
-            }
-            SiteSharing.Preset preset;
-            if (field.getValue() == null || field.getValue().isNull()) {
-                preset = SiteSharing.Preset.NONE;
-            } else {
-                try {
-                    preset = SiteSharing.Preset.valueOf(field.getValue().asText().trim().toUpperCase(Locale.ROOT));
-                } catch (IllegalArgumentException e) {
-                    throw WebEdit.Stop.badRequest("Invalid preset " + field.getValue());
-                }
-            }
-            map.put(userId, preset);
+            values.put(userId(field.getKey()), field.getValue());
+            anyObject |= field.getValue() != null && field.getValue().isObject();
         }
-        return new SiteSharing(model(env), id, null).plan(map, WebEdit.optionalBool(json, "includeSubtree"));
+        boolean includeSubtree = WebEdit.optionalBool(json, "includeSubtree");
+        RightsModel model = model(env);
+        SiteAreas areas = new SiteAreas(model, id, null);
+        if (anyObject || areas.usesAreas()) {
+            Map<Long, SiteAreas.UserAreas> map = new LinkedHashMap<>();
+            for (Map.Entry<Long, JsonNode> entry : values.entrySet()) map.put(entry.getKey(), userAreas(entry.getValue()));
+            return areas.plan(map, includeSubtree);
+        }
+        Map<Long, SiteSharing.Preset> map = new LinkedHashMap<>();
+        for (Map.Entry<Long, JsonNode> entry : values.entrySet()) map.put(entry.getKey(), preset(entry.getValue()));
+        return new SiteSharing(model, id, null).plan(map, includeSubtree);
+    }
+
+    /** the plan of the conversion of the preset groups to areas, body {@code {includeSubtree}} (optional) */
+    static RightsPlan convertPlan(Env env, long id, String body) throws Exception {
+        readableSite(env, id);
+        boolean includeSubtree = body != null && !body.trim().isEmpty() && WebEdit.optionalBool(WebEdit.body(body), "includeSubtree");
+        return new SiteAreas(model(env), id, null).convert(includeSubtree);
     }
 
     /** {@code POST /web/admin/sites/{id}/sharing/preview}: the planned changes, each with whether the caller may make it */
     static Map<String, Object> preview(Env env, long id, String body) throws Exception {
-        RightsPlan plan = plan(env, id, body);
+        return preview(env, plan(env, id, body));
+    }
+
+    /** {@code POST /web/admin/sites/{id}/sharing/apply}: runs the plan with the caller's rights */
+    static WebEdit.Reply apply(Env env, long id, String body) throws Exception {
+        requireInteractive(env);
+        return apply(env, plan(env, id, body), ACTION_SHARING);
+    }
+
+    /** {@code POST /web/admin/sites/{id}/sharing/convert/preview}: the conversion to areas, as {@link #preview} */
+    static Map<String, Object> convertPreview(Env env, long id, String body) throws Exception {
+        return preview(env, convertPlan(env, id, body));
+    }
+
+    /** {@code POST /web/admin/sites/{id}/sharing/convert/apply}: the conversion to areas, as {@link #apply} */
+    static WebEdit.Reply convertApply(Env env, long id, String body) throws Exception {
+        requireInteractive(env);
+        return apply(env, convertPlan(env, id, body), ACTION_SHARING_CONVERT);
+    }
+
+    static final String ACTION_SHARING = "admin-sharing";
+    static final String ACTION_SHARING_CONVERT = "admin-sharing-convert";
+
+    private static Map<String, Object> preview(Env env, RightsPlan plan) {
         Executor executor = new Executor(env);
         List<Map<String, Object>> actions = new ArrayList<>();
         for (RightsPlan.Action action : plan.getActions()) {
@@ -1016,11 +1183,8 @@ final class WebAdmin {
         return planAnswer(plan, actions);
     }
 
-    /** {@code POST /web/admin/sites/{id}/sharing/apply}: runs the plan with the caller's rights */
-    static WebEdit.Reply apply(Env env, long id, String body) throws Exception {
-        requireInteractive(env);
-        RightsPlan plan = plan(env, id, body);
-        Executor executor = new Executor(env);
+    private static WebEdit.Reply apply(Env env, RightsPlan plan, String logAction) {
+        Executor executor = new Executor(env, logAction);
         List<Map<String, Object>> actions = new ArrayList<>();
         List<Map<String, Object>> failed = new ArrayList<>();
         int done = 0;
@@ -1106,10 +1270,18 @@ final class WebAdmin {
         /** created object id → existing object whose rights it has */
         private final Map<Long, Long> rightsOf = new HashMap<>();
         private final Map<Long, Set<Integer>> held;
+        private final RelationshipGrant.Groups groups;
+        private final String logAction;
 
         Executor(Env env) {
+            this(env, ACTION_SHARING);
+        }
+
+        Executor(Env env, String logAction) {
             this.env = env;
             this.held = held(env);
+            this.groups = groups(env);
+            this.logAction = logAction;
         }
 
         Long id(RightsPlan.Ref ref) {
@@ -1147,7 +1319,7 @@ final class WebAdmin {
                     if (from == null || to == null) return "object not found";
                     if (!canWrite(from) || !canWrite(to)) return "no write right";
                     if (action.getType() == RightsPlan.ActionType.ADD_RELATIONSHIP
-                            && !RelationshipGrant.mayGrant(env.sysAdmin(), action.getRelType(), from, to, held, Collections.emptyMap())) {
+                            && !RelationshipGrant.mayGrant(env.sysAdmin(), action.getRelType(), from, to, held, Collections.emptyMap(), env.userId(), groupsFor(action.getTo(), to))) {
                         return CODE_GRANT;
                     }
                     return null;
@@ -1155,6 +1327,25 @@ final class WebAdmin {
                 default:
                     return "unknown action";
             }
+        }
+
+        /**
+         * The groups for the manager rule; a group still to be created (preview) has its planned name and the owners
+         * of its nearest existing ancestor, which it inherits when it is created.
+         */
+        private RelationshipGrant.Groups groupsFor(RightsPlan.Ref ref, long known) {
+            if (ref == null || id(ref) != null) return groups;
+            return new RelationshipGrant.Groups() {
+                @Override
+                public String name(long id) {
+                    return id == known ? ref.getName() : groups.name(id);
+                }
+
+                @Override
+                public Collection<Long> owners(long id) {
+                    return groups.owners(id);
+                }
+            };
         }
 
         /** the id of the object, for planned objects the id of the nearest existing ancestor (preview) */
@@ -1179,7 +1370,7 @@ final class WebAdmin {
                         JsonObject object = env.create(parentId, ref.getClassName(), ref.getName(), ref.getLocalNames());
                         created.put(ref, object.getId());
                         rightsOf.put(object.getId(), rightsOf.getOrDefault(parentId, parentId));
-                        env.log(SQLDataSource.LOG_EVENT.CREATE_OBJECT, WebEdit.objectLog(object.getId(), object.getName(), "admin-sharing"));
+                        env.log(SQLDataSource.LOG_EVENT.CREATE_OBJECT, WebEdit.objectLog(object.getId(), object.getName(), logAction));
                         return null;
                     }
                     case ADD_RELATIONSHIP:
@@ -1193,10 +1384,10 @@ final class WebAdmin {
                             /* e.g. an owner a new group already got from its directory */
                             if (exists(from, to, action.getRelType())) return null;
                             env.addRelationship(from, to, action.getRelType());
-                            env.log(SQLDataSource.LOG_EVENT.CREATE_RELATIONSHIP, relationshipLog(from, to, action.getRelType(), "admin-sharing"));
+                            env.log(SQLDataSource.LOG_EVENT.CREATE_RELATIONSHIP, relationshipLog(from, to, action.getRelType(), logAction));
                         } else {
                             if (!env.removeRelationship(from, to, action.getRelType())) return "relationship was not removed";
-                            env.log(SQLDataSource.LOG_EVENT.DELETE_RELATIONSHIP, relationshipLog(from, to, action.getRelType(), "admin-sharing"));
+                            env.log(SQLDataSource.LOG_EVENT.DELETE_RELATIONSHIP, relationshipLog(from, to, action.getRelType(), logAction));
                         }
                         return null;
                     }

@@ -119,9 +119,15 @@ export type AdminPageKey =
 /* R17: "CO₂-Faktoren" (factor table, CO₂ rows, "Zählt zur Summe") for the same users */
 export const ADMIN_PAGES: readonly AdminPageKey[] = ['adminUsers', 'adminGroups', 'adminSharing', 'adminRights', 'adminObjects', 'adminDataSources', 'adminImport', 'adminServices', 'adminCo2', 'adminApiKeys']
 
-/** The administration pages the user gets: none without administration, API keys only for Sys Admins. */
-export function adminPages(visible: boolean, sysAdmin: boolean): AdminPageKey[] {
-  if (!visible) return []
+/* finer site roles: the pages of "Konfiguration" (edit) users without administration */
+export const CONFIG_PAGES: readonly AdminPageKey[] = ['adminObjects', 'adminDataSources', 'adminImport']
+
+/**
+ * The administration pages the user gets: none without administration (except the {@link CONFIG_PAGES} for
+ * "Konfiguration" users), API keys only for Sys Admins.
+ */
+export function adminPages(visible: boolean, sysAdmin: boolean, configures = false): AdminPageKey[] {
+  if (!visible) return configures ? [...CONFIG_PAGES] : []
   return ADMIN_PAGES.filter((p) => p !== 'adminApiKeys' || sysAdmin)
 }
 
@@ -141,4 +147,23 @@ export function groupOfRoute(routeName: unknown): GroupId | null {
 export function openGroupOfRoute(state: Readonly<Record<string, boolean>>, routeName: unknown): Readonly<Record<string, boolean>> {
   const id = groupOfRoute(routeName)
   return id && state[id] !== true ? { ...state, [id]: true } : state
+}
+
+/*
+ * Finer site roles: overdue readouts of the data sources. Users with administration see the badge at "Verwaltung →
+ * Datenquellen"; users who see the readouts only through their areas ("Daten"/"Konfiguration" edit, navigation
+ * `admin.readouts`) get an own entry to the data sources page (read-only) with the badge.
+ */
+export interface ReadoutsEntry {
+  /** route name of the data sources page */
+  route: 'adminDataSources'
+  /** overdue target objects (badge, blinks when > 0) */
+  open: number
+  /** an own sidebar entry (no "Verwaltung" group), else the badge goes to "Verwaltung → Datenquellen" */
+  standalone: boolean
+}
+
+export function readoutsEntry(seesReadouts: boolean, adminVisible: boolean, open: number): ReadoutsEntry | null {
+  if (!seesReadouts) return null
+  return { route: 'adminDataSources', open: open > 0 ? open : 0, standalone: !adminVisible }
 }

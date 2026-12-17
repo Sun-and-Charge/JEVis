@@ -183,7 +183,7 @@ public class EffectiveRightsExtension implements ObjectEditorExtension {
             lines.add(s("plugin.object.effectiverights.noowners"));
         } else {
             List<String> owners = new ArrayList<>();
-            for (JsonPermissionRef group : permissions.getOwnerGroups()) owners.add(name(group.getName(), group.getId()));
+            for (JsonPermissionRef group : permissions.getOwnerGroups()) owners.add(EffectiveRightsText.groupName(group.getName(), group.getId()));
             lines.add(s("plugin.object.effectiverights.owners", String.join(", ", owners)));
         }
         if (permissions.isPublicObject()) lines.add(s("plugin.object.effectiverights.public"));

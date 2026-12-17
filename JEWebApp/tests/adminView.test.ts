@@ -5,12 +5,15 @@ import { createPinia, setActivePinia } from 'pinia'
 import { defineComponent, h, type Component } from 'vue'
 import { createMemoryHistory, createRouter } from 'vue-router'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import type { AdminGroup, AdminScope, AdminUser, ApiKey, SiteSharing } from '../src/api/admin'
+import type { AdminGroup, AdminScope, AdminUser, ApiKey, ObjectRights, SiteSharing } from '../src/api/admin'
+import type { Navigation } from '../src/api/navigation'
 import SideNav from '../src/components/nav/SideNav.vue'
 import { i18n } from '../src/i18n'
 import { useAuthStore } from '../src/stores/auth'
+import { useNavigationStore } from '../src/stores/navigation'
 import AdminApiKeysView from '../src/views/AdminApiKeysView.vue'
 import AdminGroupsView from '../src/views/AdminGroupsView.vue'
+import AdminRightsView from '../src/views/AdminRightsView.vue'
 import AdminSharingView from '../src/views/AdminSharingView.vue'
 import AdminUsersView from '../src/views/AdminUsersView.vue'
 import { httpError } from './fixtures/edit'
@@ -377,5 +380,221 @@ describe('API-Schlüssel', () => {
     const w = await mountView(AdminApiKeysView, { get })
     expect(w.text()).toContain('nur Sys Admins')
     expect(get).not.toHaveBeenCalledWith('/web/admin/apikeys')
+  })
+})
+
+describe('Freigaben mit Bereichen', () => {
+  const areas = (over: Record<string, string> = {}) => ({ ISO: 'NONE', OPERATIONS: 'NONE', DATA: 'NONE', ANALYSIS: 'NONE', CONFIG: 'NONE', FINANCE: 'NONE', ...over }) as never
+  const sharing = (): SiteSharing => ({
+    groups: { VIEW: null, EDIT: null, MANAGE: { id: 43, name: 'Musterwerk – Verwalten' } },
+    usesAreas: true,
+    areas: [
+      { key: 'DATA', name: 'Daten', group: { id: 60, name: 'Musterwerk – Daten' }, directories: [{ id: 70, name: 'Messwerte', className: 'Data Directory' }] },
+      { key: 'ANALYSIS', name: 'Auswertungen', group: null, directories: [] },
+    ],
+    access: { id: 61, name: 'Musterwerk – Zugang' },
+    users: [{ id: 501, account: 'emuster', name: 'Erika Muster', preset: 'CUSTOM', areas: areas({ DATA: 'EDIT' }), implied: [], manage: false }],
+  })
+  const cell = (w: VueWrapper, area: string) => w.find(`tbody tr[data-id="501"] td[data-area="${area}"]`)
+
+  it('sets levels per area, shows the implied view and sends only the changes', async () => {
+    const get = api({ '/web/admin/scope': scope(), '/web/admin/sites/1/sharing': sharing(), '/web/admin/users': [user(), user({ id: 502, account: 'demo-user', firstName: null, lastName: null })] })
+    const post = vi.fn(async (p: string) => (p.endsWith('/preview') ? { actions: [{ type: 'ADD_RELATIONSHIP', category: 'AREA_MEMBERSHIP', from: { id: 501, name: 'emuster' }, to: { id: 62, name: 'Musterwerk – Auswertungen' }, relType: 101 }], warnings: [] } : { done: 1, failed: [] }))
+    const w = await mountView(AdminSharingView, { get, post })
+    expect(w.text()).toContain('in Bereiche gegliedert')
+    expect(w.find('.adm-area-groups').text()).toContain('Daten: Musterwerk – Daten')
+    expect(w.find('.adm-area-groups').text()).toContain('Ordner: Messwerte')
+    expect(w.find('.adm-area-groups').text()).toContain('Zugang: Musterwerk – Zugang')
+    expect(w.findAll('thead th').map((th) => th.text())).toEqual(['Benutzer', 'ISO 50001', 'Betrieb', 'Daten', 'Auswertungen', 'Konfiguration', 'Finanzen', 'Verwalten', 'Schnellauswahl'])
+    expect(cell(w, 'DATA').find('select').attributes('aria-label')).toBe('Daten für emuster')
+    expect(cell(w, 'DATA').find('select').element.value).toBe('EDIT')
+    expect(w.find('tr.adm-changed').exists()).toBe(false)
+
+    /* "Daten" back to none, "Auswertungen" view: the data view is included (live) */
+    await cell(w, 'DATA').find('select').setValue('NONE')
+    expect(cell(w, 'DATA').find('.adm-implied').exists()).toBe(false)
+    await cell(w, 'ANALYSIS').find('select').setValue('VIEW')
+    expect(cell(w, 'DATA').find('.adm-implied').text()).toBe('inbegriffen')
+    expect(cell(w, 'DATA').classes()).toContain('is-implied')
+    expect(cell(w, 'ANALYSIS').classes()).toContain('adm-cell-changed')
+    expect(w.find('tr.adm-changed').exists()).toBe(true)
+
+    await button(w, 'Vorschau')!.trigger('click')
+    await flushPromises()
+    expect(post).toHaveBeenCalledWith('/web/admin/sites/1/sharing/preview', { assignments: { '501': { areas: { DATA: 'NONE', ANALYSIS: 'VIEW' } } }, includeSubtree: false })
+    expect(w.find('.adm-plan').text()).toContain('„emuster“ erhält in „Musterwerk – Auswertungen“: Lesen')
+
+    /* a change after the preview makes it stale */
+    await w.find('tbody tr[data-id="501"] input[type="checkbox"]').setValue(true)
+    expect(w.find('.adm-plan').exists()).toBe(false)
+    expect((button(w, 'Übernehmen')!.element as HTMLButtonElement).disabled).toBe(true)
+    await button(w, 'Vorschau')!.trigger('click')
+    await flushPromises()
+    expect(post).toHaveBeenLastCalledWith('/web/admin/sites/1/sharing/preview', { assignments: { '501': { manage: true, areas: { DATA: 'NONE', ANALYSIS: 'VIEW' } } }, includeSubtree: false })
+    await button(w, 'Übernehmen')!.trigger('click')
+    await flushPromises()
+    expect(post).toHaveBeenLastCalledWith('/web/admin/sites/1/sharing/apply', { assignments: { '501': { manage: true, areas: { DATA: 'NONE', ANALYSIS: 'VIEW' } } }, includeSubtree: false })
+    expect(w.text()).toContain('1 Änderung ausgeführt')
+  })
+
+  it('offers row shortcuts and adds users with view on all areas', async () => {
+    const get = api({ '/web/admin/scope': scope(), '/web/admin/sites/1/sharing': sharing(), '/web/admin/users': [user(), user({ id: 502, account: 'demo-user', firstName: null, lastName: null })] })
+    const post = vi.fn(async () => ({ actions: [], warnings: [] }))
+    const w = await mountView(AdminSharingView, { get, post })
+    await w.find('select[aria-label="Schnellauswahl für emuster"]').setValue('EDIT')
+    expect(w.findAll('tbody tr[data-id=\"501\"] td[data-area] select').map((x) => (x.element as HTMLSelectElement).value)).toEqual(['EDIT', 'EDIT', 'EDIT', 'EDIT', 'EDIT', 'EDIT'])
+    await w.find('select[aria-label="Schnellauswahl für emuster"]').setValue('NONE')
+    expect(w.findAll('tbody tr[data-id=\"501\"] td[data-area] select').map((x) => (x.element as HTMLSelectElement).value)).toEqual(['NONE', 'NONE', 'NONE', 'NONE', 'NONE', 'NONE'])
+    await w.find('#adm-sharing-add').setValue('502')
+    await button(w, 'Benutzer hinzufügen')!.trigger('click')
+    expect(w.findAll('tbody tr[data-id=\"502\"] td[data-area] select').map((x) => (x.element as HTMLSelectElement).value)).toEqual(['VIEW', 'VIEW', 'VIEW', 'VIEW', 'VIEW', 'VIEW'])
+    await button(w, 'Vorschau')!.trigger('click')
+    await flushPromises()
+    const all = (level: string) => ({ ISO: level, OPERATIONS: level, DATA: level, ANALYSIS: level, CONFIG: level, FINANCE: level })
+    expect(post).toHaveBeenCalledWith('/web/admin/sites/1/sharing/preview', { assignments: { '501': { areas: { DATA: 'NONE' } }, '502': { areas: all('VIEW') } }, includeSubtree: false })
+  })
+
+  it('converts a site with presets to areas after a preview', async () => {
+    const old: SiteSharing = {
+      groups: { VIEW: { id: 42, name: 'Musterwerk – Ansehen' }, EDIT: null, MANAGE: null },
+      usesAreas: false,
+      areas: [],
+      access: null,
+      users: [{ id: 501, account: 'emuster', name: 'Erika Muster', preset: 'VIEW', areas: areas(), implied: [], manage: false }],
+    }
+    let converted = false
+    const get = api({ '/web/admin/scope': scope(), '/web/admin/sites/1/sharing': () => (converted ? sharing() : old), '/web/admin/users': [user()] })
+    const post = vi.fn(async (p: string) => {
+      if (p.endsWith('/convert/apply')) {
+        converted = true
+        return { done: 3, failed: [] }
+      }
+      return { actions: [{ type: 'REMOVE_RELATIONSHIP', category: 'LEGACY', from: { id: 501, name: 'emuster' }, to: { id: 42, name: 'Musterwerk – Ansehen' }, relType: 101 }], warnings: [] }
+    })
+    const w = await mountView(AdminSharingView, { get, post })
+    /* presets as before, plus the conversion */
+    expect(w.find('tbody select').attributes('aria-label')).toBe('Neuer Zugriff für emuster')
+    expect(w.find('#adm-convert-title').text()).toBe('In Bereiche umstellen')
+    expect((button(w, 'Umstellen')!.element as HTMLButtonElement).disabled).toBe(true)
+    await button(w, 'Vorschau der Umstellung')!.trigger('click')
+    await flushPromises()
+    expect(post).toHaveBeenCalledWith('/web/admin/sites/1/sharing/convert/preview', { includeSubtree: false })
+    expect(w.find('.adm-convert').text()).toContain('„emuster“ verlässt „Musterwerk – Ansehen“ (Lesen) – ersetzt durch Bereiche')
+    await button(w, 'Umstellen')!.trigger('click')
+    await flushPromises()
+    expect(post).toHaveBeenLastCalledWith('/web/admin/sites/1/sharing/convert/apply', { includeSubtree: false })
+    expect(w.text()).toContain('3 Änderungen ausgeführt')
+    /* now with areas */
+    expect(w.find('.adm-convert').exists()).toBe(false)
+    expect(w.find('.adm-area-table').exists()).toBe(true)
+  })
+
+  it('opens the area table for a site with presets, prefilled as the conversion', async () => {
+    const old: SiteSharing = {
+      groups: { VIEW: null, EDIT: { id: 44, name: 'Musterwerk – Bearbeiten' }, MANAGE: null },
+      usesAreas: false,
+      users: [{ id: 501, account: 'emuster', name: 'Erika Muster', preset: 'EDIT', areas: areas(), implied: [], manage: false }],
+    }
+    const get = api({ '/web/admin/scope': scope(), '/web/admin/sites/1/sharing': old, '/web/admin/users': [user()] })
+    const post = vi.fn(async () => ({ actions: [], warnings: [] }))
+    const w = await mountView(AdminSharingView, { get, post })
+    await button(w, 'Bereiche selbst festlegen')!.trigger('click')
+    expect(w.text()).toContain('nutzt noch Vorlagen')
+    expect(w.findAll('tbody tr[data-id=\"501\"] td[data-area] select').map((x) => (x.element as HTMLSelectElement).value)).toEqual(['EDIT', 'EDIT', 'EDIT', 'EDIT', 'EDIT', 'EDIT'])
+    await cell(w, 'FINANCE').find('select').setValue('NONE')
+    await button(w, 'Vorschau')!.trigger('click')
+    await flushPromises()
+    expect(post).toHaveBeenCalledWith('/web/admin/sites/1/sharing/preview', {
+      assignments: { '501': { areas: { ISO: 'EDIT', OPERATIONS: 'EDIT', DATA: 'EDIT', ANALYSIS: 'EDIT', CONFIG: 'EDIT' } } },
+      includeSubtree: false,
+    })
+    await button(w, 'Zurück zu den Vorlagen')!.trigger('click')
+    expect(w.find('.adm-area-table').exists()).toBe(false)
+  })
+})
+
+describe('Wer darf was? with areas', () => {
+  it('names the area of the granting groups', async () => {
+    const rights: ObjectRights = {
+      objectId: 70,
+      objectName: 'Messwerte',
+      jevisClass: 'Data Directory',
+      publicObject: false,
+      complete: true,
+      ownerGroups: [{ id: 60, name: 'Musterwerk – Daten' }],
+      users: [
+        {
+          userId: 501,
+          userName: 'emuster',
+          sysAdmin: false,
+          enabled: true,
+          publicObject: false,
+          ownObject: false,
+          read: true,
+          write: false,
+          create: false,
+          delete: false,
+          execute: false,
+          readSources: [{ groupId: 61, groupName: 'Musterwerk – Zugang', roles: [] }, { groupId: 60, groupName: 'Musterwerk – Daten', roles: [] }],
+          writeSources: [],
+          createSources: [],
+          deleteSources: [],
+          executeSources: [],
+        },
+      ],
+    }
+    const get = api({ '/web/admin/scope': scope(), '/web/admin/users': [user()], '/web/admin/groups': [], '/web/admin/rights': rights })
+    const w = await mountView(AdminRightsView, { get })
+    await w.find('#adm-rights-id').setValue('70')
+    await w.find('form').trigger('submit')
+    await flushPromises()
+    expect(w.text()).toContain('Eigentümergruppen: Musterwerk – Daten (Bereich Daten)')
+    expect(w.find('.adm-reason').text()).toContain('Musterwerk – Zugang (Zugang zum Standort); Musterwerk – Daten (Bereich Daten)')
+  })
+})
+
+describe('sidebar: overdue readouts', () => {
+  async function side(scopeAnswer: unknown, nav: Partial<Navigation>) {
+    const get = api({ '/web/admin/scope': scopeAnswer, '/web/analyses/directories': [] })
+    const auth = useAuthStore()
+    Object.assign(auth.http, { get })
+    useNavigationStore().data = { user: { id: SELF, name: 'demo-user', sysAdmin: false }, sites: [], other: { analyses: [], dashboards: [] }, ...nav }
+    const router = createRouter({ history: createMemoryHistory(), routes: [{ path: '/:p(.*)*', name: 'home', component: Stub }, ...['adminUsers', 'adminGroups', 'adminSharing', 'adminRights', 'adminObjects', 'adminDataSources', 'adminImport', 'adminServices', 'adminCo2', 'adminApiKeys', 'dashboard'].map((n) => ({ path: '/' + n, name: n, component: Stub }))] })
+    await router.push('/')
+    const w = mount(SideNav, { props: { rail: false }, global: { plugins: [router, i18n] } })
+    mounted.push(w)
+    await flushPromises()
+    return w
+  }
+
+  it('gives users with readouts through their areas an own entry with a blinking badge', async () => {
+    const w = await side(scope({ sites: [] }), { admin: { readouts: true }, modules: { readouts: 9, readoutsOpen: 2 } })
+    expect(w.find('#nav-group-admin').exists()).toBe(false)
+    const link = w.findAll('a').find((a) => a.attributes('href') === '/adminDataSources')!
+    expect(link.text()).toContain('Datenquellen')
+    const badge = link.find('.module-count')
+    expect(badge.classes()).toEqual(expect.arrayContaining(['is-alert', 'is-blink']))
+    expect(badge.text()).toContain('2 überfällige Auslesungen')
+  })
+
+  it('shows no badge without overdue readouts and nothing without readouts', async () => {
+    let w = await side(scope({ sites: [] }), { admin: { readouts: true }, modules: { readouts: 9, readoutsOpen: 0 } })
+    const link = w.findAll('a').find((a) => a.attributes('href') === '/adminDataSources')!
+    expect(link.find('.module-count').exists()).toBe(false)
+    w.unmount()
+    mounted.pop()
+    setActivePinia(createPinia())
+    w = await side(scope({ sites: [] }), { admin: { readouts: false } })
+    expect(w.findAll('a').some((a) => a.attributes('href') === '/adminDataSources')).toBe(false)
+  })
+
+  it('puts the badge at "Verwaltung → Datenquellen" for site managers', async () => {
+    const w = await side(scope(), { admin: { readouts: true }, modules: { readoutsOpen: 4 } })
+    const btn = w.findAll('button.group-btn').find((b) => b.text().includes('Verwaltung'))!
+    expect(btn.find('.module-count.is-blink').text()).toContain('4')
+    await btn.trigger('click')
+    const item = w.findAll('#nav-group-admin a').find((a) => a.text().includes('Datenquellen'))!
+    expect(item.find('.module-count.is-blink').text()).toContain('4 überfällige Auslesungen')
+    expect(w.findAll('.nav-list > li > a').some((a) => a.attributes('href') === '/adminDataSources')).toBe(false)
   })
 })

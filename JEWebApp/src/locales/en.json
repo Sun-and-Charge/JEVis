@@ -44,6 +44,7 @@
     "changed": "The password was changed."
   },
   "nav": {
+    "readoutsOpen": "no overdue readouts | 1 overdue readout | {n} overdue readouts",
     "newAnalysis": "New Analysis",
     "analyses": "Analyses",
     "dashboards": "Dashboards",
@@ -1807,6 +1808,9 @@
     "save": "Save",
     "saving": "Saving …",
     "error": {
+      "AREA_CONFIG": "Only users with \"Configuration\" at \"Edit\" or higher may change the settings of data rows.",
+      "AREA_NOTES": "Only users with \"Operations\" at \"Edit\" or higher may add or change notes.",
+      "AREA_DIRECTORY": "Only a Sys Admin can delete or move the top folder of an area.",
       "forbidden": "You do not have the permission for this.",
       "notFound": "The entry no longer exists or cannot be read.",
       "conflict": "The entry was changed in the meantime. The view was reloaded – please check and try again.",
@@ -3208,6 +3212,8 @@
     }
   },
   "admin": {
+    "area": {"ISO": "ISO 50001", "OPERATIONS": "Operations", "DATA": "Data", "ANALYSIS": "Analyses", "CONFIG": "Configuration", "FINANCE": "Finance", "ACCESS": "Access", "groupArea": "{group} (area {area})", "groupAccess": "{group} (access to the site)"},
+    "areaLevel": {"NONE": "None", "VIEW": "View", "EDIT": "Edit", "DELETE": "Edit incl. delete"},
     "nav": {
       "adminUsers": "Users",
       "adminGroups": "Groups",
@@ -3343,6 +3349,36 @@
       "deleteHasMembers": "Only groups without members can be deleted."
     },
     "sharing": {
+      "areasIntro": "The site is divided into areas. For each area you set what a user may do. Every area has its own group; whoever may do something in an area also sees the site itself (\"Access\").",
+      "levels": "View: read · Edit: read, change, create · Edit incl. delete: also delete · Manage: users, groups and sharing of the site, without rights on contents",
+      "areasFromPresets": "The site still uses presets. The table shows the areas your presets result in; applying moves the users to areas.",
+      "backToPresets": "Back to the presets",
+      "areaGroups": "Groups of the areas",
+      "directories": "Folders: {names}",
+      "noDirectories": "no folder found",
+      "accessHint": "sees the site, automatically for everyone with an area",
+      "areaTable": "Areas per user",
+      "user": "User",
+      "shortcuts": "Shortcuts",
+      "shortcutsOf": "Shortcuts for {name}",
+      "refusedGrant": "not allowed: another manager or a Sys Admin grants your own areas",
+      "refused": "not allowed",
+      "refusedHint": "Some changes are not allowed for you (marked). Remove them to apply the preview.",
+      "levelOf": "{area} for {name}",
+      "implied": "included",
+      "impliedBy": "View included through {areas}",
+      "impliedHint": "\"Analyses\" and \"Finance\" include viewing \"Data\" (\"included\").",
+      "changed": "changed",
+      "manageOf": "Manage for {name}",
+      "allView": "View all",
+      "allViewOf": "View all areas for {name}",
+      "allEdit": "Edit all",
+      "allEditOf": "Edit all areas for {name}",
+      "allNone": "None",
+      "allNoneOf": "No areas for {name}",
+      "subtreeAreas": "Also make the area groups owners of the existing contents of their folders",
+      "subtreeAreasHint": "New objects get the owners of their parent; existing contents only with this option.",
+      "convert": {"title": "Move to areas", "intro": "Moves the members of \"View\", \"Edit\" and \"Manage\" to areas: View → view all areas, Edit → edit all areas, Manage → manage and edit all areas. The old groups stay, empty.", "preview": "Preview the move", "apply": "Move to areas", "manual": "Set areas yourself", "planTitle": "Planned move"},
       "intro": "Gives users access to a site. Per preset exactly one group is created or reused; every user becomes a member of the group of his preset. Other groups, memberships and roles stay unchanged.",
       "presets": "View: read · Edit: read, write, execute, create · Manage: all rights incl. delete on site, groups and users; managers also become members (read) of “View” and so read all contents of the site without changing them",
       "chooseSite": "Choose site …",
@@ -3365,12 +3401,22 @@
       "done": "No change done | 1 change done | {n} changes done",
       "failed": "none failed | 1 failed | {n} failed",
       "action": {
+        "addImplied": "\"{user}\" gets in \"{group}\": {rights} (included)",
+        "removeImplied": "\"{user}\" loses in \"{group}\": {rights} (was included)",
+        "addLegacy": "\"{user}\" gets in \"{group}\": {rights}",
+        "removeLegacy": "\"{user}\" leaves \"{group}\" ({rights}) – replaced by areas",
+        "addAccessMember": "\"{user}\" gets access to the site through \"{group}\": {rights}",
+        "removeAccessMember": "\"{user}\" loses the access through \"{group}\": {rights}",
+        "addAccessOwner": "\"{group}\" becomes owner of \"{object}\" (access)",
+        "removeAccessOwner": "\"{group}\" is no longer owner of \"{object}\" (access)",
         "create": "Create: “{name}” ({className}) below “{parent}”",
         "add": "Add: {kind} “{from}” → “{to}”",
         "remove": "Remove: {kind} “{from}” → “{to}”",
         "createGroup": "New group “{name}” in “{parent}”",
         "createDirectory": "New directory “{name}” in “{parent}”",
         "addOwner": "“{group}” becomes owner of “{object}”",
+        "addOwnerMany": "“{group}” becomes owner of {count} objects",
+        "removeOwnerMany": "“{group}” is no longer owner of {count} objects",
         "removeOwner": "“{group}” is no longer owner of “{object}”",
         "addEntry": "“{group}” sees “{object}” as entry point in the object tree",
         "removeEntry": "“{group}” no longer sees “{object}” as entry point in the object tree",
@@ -3380,6 +3426,12 @@
         "removeManagerEdit": "“{user}” loses in “{group}”: {rights} – the manager's edit rights end"
       },
       "category": {
+        "AREA_GROUP": "Area group",
+        "AREA_OWNER": "Owner (area)",
+        "AREA_MEMBERSHIP": "Membership (area)",
+        "AREA_IMPLIED": "Membership (included)",
+        "ACCESS": "Access",
+        "LEGACY": "old preset",
         "DIRECTORY": "Directory",
         "GROUP": "Group",
         "ROLE": "Role",
@@ -3870,6 +3922,7 @@
     }
   },
   "datasources": {
+    "hintReadOnly": "The data sources of your sites with the state of the last readout; overdue channels are marked red. View only.",
     "hint": "The data sources with the state of their last run and their channels. Click a row to see the channels and their targets.",
     "empty": "No data sources found.",
     "col": {

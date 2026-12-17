@@ -92,10 +92,29 @@ final class WebServices {
         final boolean sysAdmin;
         /** the managed sites (organisations and buildings) of a site manager; empty for a Sys Admin */
         final Set<Long> sites;
+        /** finer site roles: the sites whose overdue readouts the caller sees through his areas (read-only) */
+        final Set<Long> readoutSites;
 
         Access(boolean sysAdmin, Set<Long> sites) {
+            this(sysAdmin, sites, Collections.emptySet());
+        }
+
+        Access(boolean sysAdmin, Set<Long> sites, Set<Long> readoutSites) {
             this.sysAdmin = sysAdmin;
             this.sites = sites;
+            this.readoutSites = readoutSites;
+        }
+
+        /** {@link #inScope} or at or below a readout site */
+        boolean inReadoutScope(WebObjects.Env env, long id) {
+            if (inScope(env, id)) return true;
+            Set<Long> seen = new HashSet<>();
+            Long current = id;
+            while (current != null && seen.add(current)) {
+                if (readoutSites.contains(current)) return true;
+                current = env.parent(current);
+            }
+            return false;
         }
 
         /** a Sys Admin sees everything, a site manager the objects at or below a managed site */
@@ -133,6 +152,18 @@ final class WebServices {
             }
         }
         return sites;
+    }
+
+    /**
+     * Finer site roles: Sys Admin, site manager or a user with readout sites ({@link AreaReadouts#sites}), else 403
+     * {@code RIGHTS}.
+     */
+    static Access requireReadoutAccess(WebObjects.Env env) throws WebEdit.Stop {
+        if (env.sysAdmin()) return new Access(true, Collections.emptySet());
+        Set<Long> sites = managedSites(env);
+        Set<Long> readouts = AreaReadouts.sites(env);
+        if (sites.isEmpty() && readouts.isEmpty()) throw WebAdmin.stop(403, WebObjects.CODE_RIGHTS, "Only for Sys Admins and site managers");
+        return new Access(false, sites, readouts);
     }
 
     /** Sys Admin or site manager, else 403 {@code RIGHTS} */

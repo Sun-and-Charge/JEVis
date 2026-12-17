@@ -6,7 +6,7 @@ import { useI18n } from 'vue-i18n'
 import { useRoute, useRouter } from 'vue-router'
 import { hasModules } from '../../api/navigation'
 import { catalog, entryRoute, favouriteEntries } from '../../nav/catalog'
-import { adminPages, menuGroups, openGroupOfRoute, singleModules, type GroupId, type MenuModule } from '../../nav/menu'
+import { adminPages, menuGroups, openGroupOfRoute, readoutsEntry, singleModules, type GroupId, type MenuModule } from '../../nav/menu'
 import { FAVOURITES_IN_MENU } from '../../nav/prefs'
 import { useAdminStore } from '../../stores/admin'
 import { useNavigationStore } from '../../stores/navigation'
@@ -16,7 +16,8 @@ import NavIcon from './NavIcon.vue'
 /*
  * Sidebar: Start, Dashboards and Analysen (overview pages, below them the user's favourites), the module groups
  * (collapsible, state remembered; the group of the current route opens), Berichte and, for Sys Admins and site
- * managers, the group "Verwaltung" (E10.1). As a rail (`rail`) only the
+ * managers, the group "Verwaltung" (E10.1); the overdue readouts of the data sources as a blinking badge at
+ * "Datenquellen", an own entry for users who see them only through their areas. As a rail (`rail`) only the
  * icons are shown; their names stay the accessible names and appear as tooltips.
  */
 
@@ -43,7 +44,11 @@ const groups = computed(() =>
     .filter((g) => g.modules.length),
 )
 const singles = computed(() => singleModules(nav.modules, nav.siteModules))
-const admins = computed(() => adminPages(admin.visible, admin.sysAdmin))
+const admins = computed(() => adminPages(admin.visible, admin.sysAdmin, nav.configures))
+/* finer site roles: overdue readouts (the site picker adds up the counts per site) */
+const readouts = computed(() => (admin.loaded ? readoutsEntry(nav.readouts, admin.visible || nav.configures, nav.siteReadouts.open) : null))
+const readoutsText = (n: number) => t('nav.readoutsOpen', n)
+const adminOpen = computed(() => (readouts.value && !readouts.value.standalone ? readouts.value.open : 0))
 
 /* favourites of the site chosen in the top bar (and below), as on the start page */
 const scope = useSiteScope()
@@ -162,6 +167,15 @@ const tip = (text: string) => (props.rail ? text : undefined)
           <span v-if="!rail" class="module-count">{{ m.count }}</span>
         </RouterLink>
       </li>
+      <li v-if="readouts?.standalone">
+        <RouterLink :to="{ name: readouts.route }" class="nav-link" :title="tip(t('admin.nav.adminDataSources'))" @click="emit('navigate')">
+          <NavIcon name="operations" /><span class="label">{{ t('admin.nav.adminDataSources') }}</span>
+          <span v-if="readouts.open > 0" class="module-count is-alert is-blink" :class="{ 'rail-badge': rail }" :title="readoutsText(readouts.open)">
+            <span aria-hidden="true">{{ readouts.open }}</span>
+            <span class="visually-hidden">{{ readoutsText(readouts.open) }}</span>
+          </span>
+        </RouterLink>
+      </li>
       <li v-if="admins.length" class="nav-group">
         <button
           type="button"
@@ -173,7 +187,11 @@ const tip = (text: string) => (props.rail ? text : undefined)
         >
           <NavIcon name="admin" />
           <span class="label">{{ t('nav.groups.admin') }}</span>
-          <span v-if="!rail && !isOpen('admin')" class="group-count">
+          <span v-if="!isOpen('admin') && adminOpen > 0" class="module-count is-alert is-blink" :class="{ 'rail-badge': rail }">
+            <span aria-hidden="true">{{ adminOpen }}</span>
+            <span class="visually-hidden">{{ readoutsText(adminOpen) }}</span>
+          </span>
+          <span v-else-if="!rail && !isOpen('admin')" class="group-count">
             <span aria-hidden="true">({{ admins.length }})</span>
             <span class="visually-hidden">{{ t('nav.groupModules', admins.length) }}</span>
           </span>
@@ -183,6 +201,10 @@ const tip = (text: string) => (props.rail ? text : undefined)
           <li v-for="p in admins" :key="p">
             <RouterLink :to="{ name: p }" class="module-item" @click="emit('navigate')">
               <span class="label">{{ t('admin.nav.' + p) }}</span>
+              <span v-if="p === 'adminDataSources' && adminOpen > 0" class="module-count is-alert is-blink" :title="readoutsText(adminOpen)">
+                <span aria-hidden="true">{{ adminOpen }}</span>
+                <span class="visually-hidden">{{ readoutsText(adminOpen) }}</span>
+              </span>
             </RouterLink>
           </li>
         </ul>
@@ -351,6 +373,23 @@ const tip = (text: string) => (props.rail ? text : undefined)
 .router-link-active .module-count.is-alert {
   background: var(--error);
   color: #fff;
+}
+
+/* overdue readouts: the badge blinks (1 s), not with reduced motion */
+.module-count.is-blink {
+  animation: nav-badge-blink 1s ease-in-out infinite;
+}
+
+@keyframes nav-badge-blink {
+  50% {
+    opacity: 0.35;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .module-count.is-blink {
+    animation: none;
+  }
 }
 
 .side-info {

@@ -1111,7 +1111,7 @@ public class JEVisDataSourceWS implements JEVisDataSource {
         }
         String answer = result.getBody() != null ? result.getBody().trim() : "";
         if (result.getCode() < 200 || result.getCode() > 299) {
-            String message = answer.isEmpty() ? "HTTP " + result.getCode() : messageOf(answer);
+            String message = answer.isEmpty() ? "HTTP " + result.getCode() : HTTPConnection.errorText(answer);
             logger.warn("Request {} answered HTTP {}: {}", resource, result.getCode(), message);
             throw new JEVisException("[" + result.getCode() + "] " + message, result.getCode());
         }
@@ -1169,7 +1169,7 @@ public class JEVisDataSourceWS implements JEVisDataSource {
         }
         if (result.getCode() != HttpURLConnection.HTTP_OK) {
             String body = result.getBodyAsString().trim();
-            String message = body.isEmpty() ? "HTTP " + result.getCode() : messageOf(body);
+            String message = body.isEmpty() ? "HTTP " + result.getCode() : HTTPConnection.errorText(body);
             logger.warn("Request {} answered HTTP {}: {}", resource, result.getCode(), message);
             throw new JEVisException("[" + result.getCode() + "] " + message, result.getCode());
         }
@@ -1668,6 +1668,17 @@ public class JEVisDataSourceWS implements JEVisDataSource {
         return getJEVisClass(className).getTypes();
     }
 
+    /** the answer of the last failed {@link #deleteObject} ("[403] AREA_DIRECTORY: …"), null after a success */
+    private volatile String lastDeleteError;
+
+    /**
+     * @return the status and server text of the last failed {@link #deleteObject(long, boolean)} (e.g.
+     * "[403] AREA_DIRECTORY: …"), null if the last delete worked or failed without an answer
+     */
+    public String getLastDeleteError() {
+        return lastDeleteError;
+    }
+
     @Override
     public boolean deleteObject(long objectID, boolean deleteForever) {
         try {
@@ -1687,9 +1698,12 @@ public class JEVisDataSourceWS implements JEVisDataSource {
             }
             List<JEVisObject> parents = object.getParents();
 
+            lastDeleteError = null;
             HttpURLConnection response = getHTTPConnection().getDeleteConnection(resource);
             if (response.getResponseCode() != HttpURLConnection.HTTP_OK) {
-                logger.error("Delete of {} failed: {}", objectID, response.getResponseCode());
+                String server = HTTPConnection.errorText(HTTPConnection.readErrorBody(response));
+                lastDeleteError = "[" + response.getResponseCode() + "] " + server;
+                logger.error("Delete of {} failed: {} {}", objectID, response.getResponseCode(), server);
                 response.disconnect();
                 return false;
             }
@@ -1842,8 +1856,9 @@ public class JEVisDataSourceWS implements JEVisDataSource {
             HTTPConnection.HttpResult result = this.con.postJson(resource, this.objectMapper.writeValueAsString(body), true);
             if (result.getCode() != HttpURLConnection.HTTP_OK) {
                 boolean rights = result.getCode() == HttpURLConnection.HTTP_UNAUTHORIZED || result.getCode() == HttpURLConnection.HTTP_FORBIDDEN;
-                throw new JEVisException(rights ? "Missing rights to move " + object.getName()
-                        : "Move failed [" + result.getCode() + "]", result.getCode());
+                String server = HTTPConnection.errorText(result.getBody());
+                throw new JEVisException((rights ? "Missing rights to move " + object.getName()
+                        : "Move failed [" + result.getCode() + "]") + (server.isEmpty() ? "" : ": " + server), result.getCode());
             }
             json = this.objectMapper.readValue(result.getBody(), JsonObject.class);
         } catch (IOException ex) {

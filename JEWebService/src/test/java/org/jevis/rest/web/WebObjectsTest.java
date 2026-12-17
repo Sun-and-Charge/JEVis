@@ -44,6 +44,13 @@ public class WebObjectsTest {
 
     static final class Fake implements WebObjects.Env {
         boolean sysAdmin;
+        /** finer site roles of the caller, null = no areas */
+        AreaRules areaRules;
+
+        @Override
+        public AreaRules areaRules() {
+            return areaRules;
+        }
         boolean interactive = true;
         final Map<Long, JsonObject> objects = new LinkedHashMap<>();
         final Map<Long, Long> parents = new HashMap<>();
@@ -1193,5 +1200,58 @@ public class WebObjectsTest {
         assertEquals("38 % anteilig aus Ablesungen verteilt (gewichtet)", mark.get("text"));
         assertEquals("split(38,w)", history.get(0).get("note"));
         assertFalse(history.get(1).containsKey("mark"));
+    }
+
+    // ---------------------------------------------------------------- finer site roles: settings with "Konfiguration"
+
+    static final long ACCESS_GROUP = 80, DATA_GROUP = 81, CONFIG_GROUP = 82;
+
+    /** the organisation uses areas, the meter belongs to "Daten"; the caller has Daten "Ansehen" and no write right */
+    private AreaRulesTest.FakeLookup areaSite(org.jevis.commons.permission.SiteAreas.Level config) {
+        AreaRulesTest.FakeLookup lookup = new AreaRulesTest.FakeLookup();
+        lookup.add(ORG, "Musterwerk", "Organization", null);
+        lookup.add(GROUP_DIR, "Gruppen", "Group Directory", ORG);
+        lookup.add(ACCESS_GROUP, "Musterwerk – Zugang", "Group", GROUP_DIR);
+        lookup.add(DATA_GROUP, "Musterwerk – Daten", "Group", GROUP_DIR);
+        lookup.add(CONFIG_GROUP, "Musterwerk – Konfiguration", "Group", GROUP_DIR);
+        lookup.add(DATA_DIR, "Messwerte", "Data Directory", ORG);
+        lookup.add(METER, "Zähler 1", "Data", DATA_DIR);
+        lookup.own(ORG, ACCESS_GROUP);
+        lookup.own(METER, DATA_GROUP);
+        lookup.memberships.put(DATA_GROUP, org.jevis.commons.permission.SiteAreas.Level.VIEW.mask);
+        lookup.memberships.put(CONFIG_GROUP, config.mask);
+        env.areaRules = new AreaRules(lookup);
+        env.writable.remove(METER);
+        env.deletable.remove(METER);
+        return lookup;
+    }
+
+    @Test
+    public void configEditIsEnoughForTheSettingsOfARow() throws Exception {
+        areaSite(org.jevis.commons.permission.SiteAreas.Level.EDIT);
+        WebObjects.setValue(ctx, METER, "Period", json("value", "PT1H"));
+        assertEquals("PT1H", env.latest(METER, "Period"));
+        WebObjects.setSettings(ctx, METER, "Value", "{\"displaySampleRate\":\"PT1H\"}");
+        assertEquals("PT1H", env.settings.get(METER + ":Value").getDisplaySampleRate());
+        /* values stay with the write right */
+        assertEquals(WebObjects.CODE_RIGHTS, code(() -> WebObjects.setValue(ctx, METER, "Value", json("value", 1.5))));
+        /* the form shows the settings editable, the values not */
+        Map<String, Object> form = WebObjects.object(ctx, METER);
+        assertEquals(Boolean.FALSE, field(form, "Period").get("readOnly"));
+        assertEquals(Boolean.TRUE, field(form, "Value").get("readOnly"));
+        /* deleting settings samples needs Konfiguration "Löschen" */
+        String t = "2026-01-01T00:00:00+01:00";
+        assertEquals(WebObjects.CODE_RIGHTS, code(() -> WebObjects.deleteSamples(ctx, METER, "Period", t, null, null)));
+        areaSite(org.jevis.commons.permission.SiteAreas.Level.DELETE);
+        assertNull(code(() -> WebObjects.deleteSamples(ctx, METER, "Period", t, null, null)));
+        assertEquals(WebObjects.CODE_RIGHTS, code(() -> WebObjects.deleteSamples(ctx, METER, "Value", t, null, null)));
+    }
+
+    @Test
+    public void settingsWithoutConfigNeedTheWriteRight() throws Exception {
+        areaSite(org.jevis.commons.permission.SiteAreas.Level.VIEW);
+        assertEquals(WebObjects.CODE_RIGHTS, code(() -> WebObjects.setValue(ctx, METER, "Period", json("value", "PT1H"))));
+        assertEquals(WebObjects.CODE_RIGHTS, code(() -> WebObjects.setSettings(ctx, METER, "Value", "{\"displaySampleRate\":\"PT1H\"}")));
+        assertEquals(Boolean.TRUE, field(WebObjects.object(ctx, METER), "Period").get("readOnly"));
     }
 }

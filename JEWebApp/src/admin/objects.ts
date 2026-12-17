@@ -17,7 +17,7 @@ import type {
   TreeNode,
   UnitValue,
 } from '../api/objects'
-import { fromDateTimeInput, isoWithOffset, parseUserNumber, toDateTimeInput, writeErrorText } from '../edit/edit'
+import { fromDateTimeInput, isoWithOffset, parseUserNumber, toDateTimeInput, writeErrorText, areaErrorCode } from '../edit/edit'
 import { configProblem } from './cleanData'
 
 /*
@@ -188,6 +188,8 @@ export function objectErrorText(e: unknown, t: T): string {
     if (code === 'INVALID_VALUE' && message) return `${t('objects.error.INVALID_VALUE')} (${message})`
     if (code && KNOWN.includes(code)) return t('objects.error.' + code)
     if (e.status === 413) return t('objects.error.TOO_LARGE')
+    /* area rules (finer site roles): translated by code, without the English message */
+    if (areaErrorCode(e)) return writeErrorText(e, t)
     if (message && (e.status === 400 || e.status === 403)) return `${writeErrorText(e, t, 'objects.error.conflict')} (${message})`
   }
   return writeErrorText(e, t, 'objects.error.conflict')

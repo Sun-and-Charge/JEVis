@@ -118,7 +118,7 @@ public class UserRightsExtension implements ObjectEditorExtension {
         groups.setPlaceholder(new Label(s("plugin.object.userrights.nogroups")));
         groups.setPrefHeight(220);
         List<TableColumn<JsonGroupRights, ?>> groupColumns = new ArrayList<>();
-        groupColumns.add(EffectiveRightsText.<JsonGroupRights>textColumn(s("plugin.object.userrights.group"), g -> name(g.getGroupName(), g.getGroupId()), 180));
+        groupColumns.add(EffectiveRightsText.<JsonGroupRights>textColumn(s("plugin.object.userrights.group"), g -> EffectiveRightsText.groupName(g.getGroupName(), g.getGroupId()), 180));
         for (int right = READ; right <= EXECUTE; right++) {
             final int current = right;
             groupColumns.add(EffectiveRightsText.<JsonGroupRights>tickColumn(rightName(current), g -> has(g, current), null));
@@ -132,7 +132,7 @@ public class UserRightsExtension implements ObjectEditorExtension {
         roles.setPrefHeight(160);
         List<TableColumn<RoleRow, ?>> roleColumns = new ArrayList<>();
         roleColumns.add(EffectiveRightsText.<RoleRow>textColumn(s("plugin.object.userrights.role"), r -> r.role, 160));
-        roleColumns.add(EffectiveRightsText.<RoleRow>textColumn(s("plugin.object.userrights.group"), r -> name(r.group.getGroupName(), r.group.getGroupId()), 160));
+        roleColumns.add(EffectiveRightsText.<RoleRow>textColumn(s("plugin.object.userrights.group"), r -> EffectiveRightsText.groupName(r.group.getGroupName(), r.group.getGroupId()), 160));
         for (int right = READ; right <= EXECUTE; right++) {
             final int current = right;
             roleColumns.add(EffectiveRightsText.<RoleRow>tickColumn(rightName(current), r -> has(r.group, current), null));

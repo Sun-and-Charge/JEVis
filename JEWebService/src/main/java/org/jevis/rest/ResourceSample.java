@@ -20,6 +20,7 @@
  */
 package org.jevis.rest;
 
+import org.jevis.rest.web.AreaRules;
 import com.fasterxml.jackson.core.JsonParseException;
 import com.fasterxml.jackson.databind.JsonMappingException;
 import com.fasterxml.jackson.databind.ObjectMapper;
@@ -324,6 +325,7 @@ public class ResourceSample {
             ds.setCorrection(reason, SampleHistory.v1Source(source));
 
             JsonObject object = ds.getObject(id);
+            AreaRules areaRules = AreaRules.of(ds);
 
             if (object.getJevisClass().equals("User") && !ds.getUserManager().isSysAdmin()) {
                 if (attribute.equals("Sys Admin")) {
@@ -339,9 +341,12 @@ public class ResourceSample {
                 if (!ds.getUserManager().canExecuteWOE(object)) {
                     ds.getUserManager().canDelete(object);
                 }
-            } else {
+            } else if (!areaRules.settingsDeleteGrant(object, attribute)) {
+                /* finer site roles: "Konfiguration" (delete) and read on the row are enough for settings */
                 ds.getUserManager().canDelete(object);
             }
+            String areaRefusal = areaRules.settingsRefusal(object, attribute);
+            if (areaRefusal != null) return AreaRules.forbidden(AreaRules.CODE_CONFIG, areaRefusal);
             DateTime startDate = null;
             DateTime endDate = null;
             if (onlyLatest) {
@@ -424,6 +429,7 @@ public class ResourceSample {
                 return Response.status(Status.NOT_FOUND)
                         .entity("Object is not accessible").build();
             }
+            AreaRules areaRules = AreaRules.of(ds);
 
             if (obj.getJevisClass().equals("User") && obj.getId() == ds.getCurrentUser().getUserID()) {
                 if (attribute.equals("Enabled") || attribute.equals("Sys Admin")) {
@@ -435,9 +441,12 @@ public class ResourceSample {
                 }
 
 
-            } else {
+            } else if (!areaRules.settingsGrant(obj, attribute)) {
+                /* finer site roles: "Konfiguration" (edit) and read on the row are enough for settings */
                 ds.getUserManager().canWrite(obj);
             }
+            String areaRefusal = areaRules.settingsRefusal(obj, attribute);
+            if (areaRefusal != null) return AreaRules.forbidden(AreaRules.CODE_CONFIG, areaRefusal);
 
             if (timestamp.equals("now")) {
                 timestamp = fmt.print(new DateTime());
@@ -683,6 +692,7 @@ public class ResourceSample {
                 JsonObject object = ds.getObject(id);
                 boolean canExecute = false;
                 boolean canWrite = false;
+                AreaRules areaRules = AreaRules.of(ds);
 
 
                 if (object.getJevisClass().equals("User") && !ds.getUserManager().isSysAdmin()) {
@@ -709,6 +719,8 @@ public class ResourceSample {
                      * hotfix implementation to allow users to update notes if they have execute permission but not write
                      */
                     canWrite = ds.getUserManager().canWriteWOE(object);
+                    /* finer site roles: "Konfiguration" (edit) and read on the row are enough for settings */
+                    if (!canWrite && areaRules.settingsGrant(object, attribute)) canWrite = true;
                     logger.debug("canWrite {}", canWrite);
                     if (!canWrite) {
                         if (ds.getUserManager().canExecuteWOE(object) && executeUpdateExceptions.contains(object.getJevisClass())) {
@@ -723,6 +735,10 @@ public class ResourceSample {
                                 .entity("User is not allowed to post samples").build();
                     }
                 }
+
+                /* finer site roles: settings of rows of the area "Daten" need "Konfiguration" (edit) */
+                String areaRefusal = areaRules.settingsRefusal(object, attribute);
+                if (areaRefusal != null) return AreaRules.forbidden(AreaRules.CODE_CONFIG, areaRefusal);
 
 
                 JsonAttribute att = ds.getAttribute(id, attribute);

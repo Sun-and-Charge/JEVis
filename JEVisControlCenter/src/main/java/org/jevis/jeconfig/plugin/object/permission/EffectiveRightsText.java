@@ -24,6 +24,7 @@ import javafx.scene.control.TableCell;
 import javafx.scene.control.TableColumn;
 import javafx.scene.control.Tooltip;
 import org.jevis.commons.i18n.I18n;
+import org.jevis.commons.permission.SiteAreas;
 import org.jevis.commons.ws.json.*;
 
 import java.util.*;
@@ -73,6 +74,19 @@ public final class EffectiveRightsText {
 
     public static String name(String name, long id) {
         return name != null && !name.isEmpty() ? name : "#" + id;
+    }
+
+    /**
+     * A group name with the area it stands for (finer site roles): "Musterwerk – Daten (Bereich Daten)",
+     * "Musterwerk – Zugang (Zugang zum Standort)"; other groups as {@link #name(String, long)}.
+     */
+    public static String groupName(String name, long id) {
+        String text = name(name, id);
+        if (name == null || name.isEmpty()) return text;
+        if (SiteAreas.isAccessGroupName(name)) return s("permission.area.group.access", text);
+        SiteAreas.Area area = SiteAreas.areaOfGroupName(name);
+        if (area == null) return text;
+        return s("permission.area.group", text, s("permission.area." + area.name().toLowerCase(java.util.Locale.ROOT)));
     }
 
     public static boolean has(JsonEffectiveRights rights, int right) {
@@ -141,7 +155,7 @@ public final class EffectiveRightsText {
      * "via group X (via role Y, Z)"
      */
     public static String sourceText(JsonPermissionSource source) {
-        StringBuilder sb = new StringBuilder(s("plugin.object.effectiverights.viagroup", name(source.getGroupName(), source.getGroupId())));
+        StringBuilder sb = new StringBuilder(s("plugin.object.effectiverights.viagroup", groupName(source.getGroupName(), source.getGroupId())));
         if (source.getRoles() != null && !source.getRoles().isEmpty()) {
             List<String> roles = new ArrayList<>();
             for (JsonPermissionRef role : source.getRoles()) {
@@ -197,7 +211,7 @@ public final class EffectiveRightsText {
         }
         for (Map.Entry<Long, JsonPermissionSource> entry : groups.entrySet()) {
             StringBuilder sb = new StringBuilder(s("plugin.object.effectiverights.viagroup",
-                    name(entry.getValue().getGroupName(), entry.getKey())));
+                    groupName(entry.getValue().getGroupName(), entry.getKey())));
             sb.append(": ").append(String.join(", ", groupRights.get(entry.getKey())));
             Map<Long, String> roles = groupRoles.get(entry.getKey());
             if (!roles.isEmpty()) {
