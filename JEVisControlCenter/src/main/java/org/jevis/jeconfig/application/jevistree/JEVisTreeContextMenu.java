@@ -175,8 +175,23 @@ public class JEVisTreeContextMenu extends ContextMenu {
                 new FileChooser.ExtensionFilter("All Files", "*.*"));
         File selectedFile = fileChooser.showOpenDialog(null);
         if (selectedFile != null) {
+            /* "Fortsetzen": continue an interrupted import of the same file into the same object */
+            javafx.scene.control.ButtonType fresh = new javafx.scene.control.ButtonType(
+                    org.jevis.jeconfig.application.navigation.PluginSidebar.text("jevistree.import.fresh", "Neu importieren", "Import new"));
+            javafx.scene.control.ButtonType resume = new javafx.scene.control.ButtonType(
+                    org.jevis.jeconfig.application.navigation.PluginSidebar.text("jevistree.import.resume", "Fortsetzen", "Resume"));
+            javafx.scene.control.Alert choice = new javafx.scene.control.Alert(javafx.scene.control.Alert.AlertType.CONFIRMATION, "",
+                    fresh, resume, javafx.scene.control.ButtonType.CANCEL);
+            choice.setTitle(org.jevis.jeconfig.application.navigation.PluginSidebar.text("jevistree.import.title", "Datenstruktur importieren", "Import data structure"));
+            choice.setHeaderText(selectedFile.getName());
+            choice.setContentText(org.jevis.jeconfig.application.navigation.PluginSidebar.text("jevistree.import.question",
+                    "„Fortsetzen“ setzt einen abgebrochenen Import derselben Datei in dieses Objekt fort: vorhandene Objekte werden weiterverwendet, nur fehlende Werte werden ergänzt, vorhandene Werte bleiben unverändert.",
+                    "\"Resume\" continues an interrupted import of the same file into this object: existing objects are reused, only missing values are added, existing values stay unchanged."));
+            java.util.Optional<javafx.scene.control.ButtonType> answer = choice.showAndWait();
+            if (!answer.isPresent() || answer.get() == javafx.scene.control.ButtonType.CANCEL) return;
             try {
                 TreeExporter exportMaster = new TreeExporter();
+                exportMaster.setResume(answer.get() == resume);
                 Task<Void> exportTask = exportMaster.importFromFile(selectedFile, obj);
                 JEConfig.getStatusBar().addTask("Tree Importer", exportTask, JEConfig.getImage(Icon.PNG_SAVE), true);
                 //List<DimpexObject> objects = DimpEX.readFile(selectedFile);
