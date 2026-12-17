@@ -101,6 +101,20 @@ public class TreeExporter {
      * another server, where an old id can belong to an unrelated object; unknown references stay unresolved.
      */
     private boolean strictReferences = false;
+    /** "Fortsetzen": continue an interrupted import into the same parent (see {@link ImportResume}) */
+    private boolean resume = false;
+    /** archive objects matched to objects already on the server (resume), by new id */
+    private final Set<Long> takenIds = new HashSet<>();
+    /** children per parent already on the server (resume), read once per parent */
+    private final Map<Long, List<JEVisObject>> childrenCache = new HashMap<>();
+    /** objects created by this run (resume): nothing below them to compare */
+    private final Set<Long> newIds = new HashSet<>();
+    /** newest archive sample per attribute ("objectId:name" of the server attribute), for the remap check (resume) */
+    private final Map<String, Long> archiveLatest = new HashMap<>();
+    /** newest archive sample per attribute (resume): the original content with the old ids */
+    private final Map<String, JEVisSample> archiveNewest = new HashMap<>();
+    /** archive samples of one comparison request (resume) */
+    private static final int RESUME_COMPARE_CHUNK = 20000;
 
     public TreeExporter() {
         this.mapper.configure(DeserializationFeature.FAIL_ON_UNKNOWN_PROPERTIES, false);
@@ -132,11 +146,17 @@ public class TreeExporter {
         alert.setContentText(
                 "Datei: " + report.sourceOrTarget + "\n"
                         + "Dauer: " + seconds + " s\n"
-                        + "Objekte: " + report.objects + expected + "\n"
+                        + "Objekte: " + report.objects + expected
+                        + (report.reusedObjects > 0 ? " (+ " + report.reusedObjects + " vorhanden)" : "") + "\n"
                         + "Attribute: " + report.attributes + "\n"
                         + "Samples: " + report.samples + "\n"
+                        + (report.existingSamples > 0 || report.differentSamples > 0
+                        ? "Samples schon vorhanden: " + report.existingSamples
+                        + (report.differentSamples > 0 ? " (davon " + report.differentSamples + " mit anderem Wert, beibehalten)" : "")
+                        + "\n" : "")
                         + "Datei-Samples: " + report.fileSamples + "\n"
-                        + "Beziehungen: " + report.relationships + "\n"
+                        + "Beziehungen: " + report.relationships
+                        + (report.existingRelationships > 0 ? " (+ " + report.existingRelationships + " vorhanden)" : "") + "\n"
                         + "Übersprungen: " + report.skipped + "\n"
                         + "Warnungen: " + report.warnings + "\n"
                         + "Fehler: " + report.errors);
@@ -199,6 +219,20 @@ public class TreeExporter {
         this.strictReferences = strictReferences;
     }
 
+    /**
+     * @param resume true: continue an interrupted import into the same parent. Objects with the same name and class
+     *               below the same parent are used instead of created; only samples whose timestamp is missing on the
+     *               server are written (existing values are kept, differences reported); file samples, relationships
+     *               and the id remapping of analysis/dashboard/template files are not done twice.
+     */
+    public void setResume(boolean resume) {
+        this.resume = resume;
+    }
+
+    private static String attributeKey(JEVisAttribute attribute) {
+        return attribute.getObjectID() + ":" + attribute.getName();
+    }
+
     public Task<Void> importFromFile(File file, JEVisObject parent) {
         final ProcessReport report = new ProcessReport("Import", file);
         return new Task<Void>() {
@@ -208,6 +242,8 @@ public class TreeExporter {
                     logger.info("==========================================");
                     logger.info("importFromFile: {} parent: {}", file, parent);
                     logger.info("TreeExporter importer revision: {}", IMPORTER_REVISION);
+                    logger.info("Resume mode: {}", resume);
+                    if (resume) report.info("Fortsetzen: vorhandene Objekte und Werte werden geprüft und nur Fehlendes ergänzt");
 
                     StringProperty messages = new SimpleStringProperty();
                     messages.addListener((observable, oldValue, newValue) -> updateMessage(newValue));
@@ -258,8 +294,12 @@ public class TreeExporter {
 
                     updateTargetAttributes(createdObjects, targets, report);
                     updateTargetLongAttributes(createdObjects, longTargets, report);
-                    updateTargetsInFiles(parent.getDataSource(), createdObjects, archiveObjectIds,
-                            fileAttributes, report);
+                    if (resume) {
+                        recheckRemaps(parent.getDataSource(), createdObjects, archiveObjectIds, fileAttributes, report);
+                    } else {
+                        updateTargetsInFiles(parent.getDataSource(), createdObjects, archiveObjectIds,
+                                fileAttributes, report);
+                    }
                     importRelationships(parent.getDataSource(), tmpDir, createdObjects, archiveObjectIds, report);
 
                     logger.info("All Done");
@@ -915,7 +955,11 @@ public class TreeExporter {
                         continue;
                     }
 
-                    if (!parent.getAllowedChildrenClasses().contains(objClass)) {
+                    String objectName = jsonObjectNode.get(OBJECT_NAME).asText();
+                    /* resume: look for the object of the earlier run first; unique classes (e.g. Output, Data Notes,
+                       Analyses Directory) are no longer "allowed" once that object exists */
+                    JEVisObject existing = resume ? existingChild(parent, objectName, objClass) : null;
+                    if (existing == null && !parent.getAllowedChildrenClasses().contains(objClass)) {
                         logger.error("Class '{}' is not allowed under '{}' (object file: {})",
                                 objClass.getName(), parent.getJEVisClassName(), objectPath);
                         report.error("Klasse '" + objClass.getName() + "' ist unter '"
@@ -924,19 +968,28 @@ public class TreeExporter {
                         continue;
                     }
 
-                    JEVisObject jeVisObject = parent.buildObject(jsonObjectNode.get(OBJECT_NAME).asText(), objClass);
-                    jeVisObject.commit();
-                    Thread.sleep(500);
+                    JEVisObject jeVisObject = existing;
+                    if (jeVisObject != null) {
+                        logger.info("Resume: using existing object {}:{} for {}", jeVisObject.getID(), objectName, objectPath);
+                        report.reusedObjects++;
+                    } else {
+                        jeVisObject = parent.buildObject(objectName, objClass);
+                        /* no pause after each request any more (was 0.5 s per object and per attribute) */
+                        jeVisObject.commit();
+                        newIds.add(jeVisObject.getID());
+                        report.objects++;
+                    }
+                    takenIds.add(jeVisObject.getID());
 
                     createdObjects.put(
                             Long.parseLong(FilenameUtils.removeExtension(objectPath.getFileName().toString()).substring(2)),
                             jeVisObject
                     );
-                    report.objects++;
+                    final JEVisObject importedObject = jeVisObject;
 
                     if (jsonObjectNode.get(OBJECT_LANG) != null && jsonObjectNode.get(OBJECT_LANG).isArray()) {
                         for (JsonNode jsonNode1 : jsonObjectNode.get(OBJECT_LANG)) {
-                            jsonNode1.fieldNames().forEachRemaining(s -> jeVisObject.setLocalName(s, jsonNode1.get(s).asText()));
+                            jsonNode1.fieldNames().forEachRemaining(s -> importedObject.setLocalName(s, jsonNode1.get(s).asText()));
                         }
                     }
                 } catch (Exception e) {
@@ -1013,7 +1066,9 @@ public class TreeExporter {
                         continue;
                     }
 
+                    boolean attributeChanged = false;
                     if (jsonAttributeNode.get(ATTRIBUTE_UNIT) != null) {
+                        attributeChanged = true;
                         JsonNode unit = jsonAttributeNode.get(ATTRIBUTE_UNIT);
                         String unitString = mapper.writeValueAsString(unit);
                         JEVisUnitImp jevUnitImp = new JEVisUnitImp(mapper.readValue(unitString, org.jevis.commons.ws.json.JsonUnit.class));
@@ -1022,12 +1077,13 @@ public class TreeExporter {
                     }
 
                     if (jsonAttributeNode.get(ATTRIBUTE_RATE) != null) {
+                        attributeChanged = true;
                         jevisAttribute.setInputSampleRate(Period.parse(jsonAttributeNode.get(ATTRIBUTE_RATE).asText()));
                         jevisAttribute.setDisplaySampleRate(Period.parse(jsonAttributeNode.get(ATTRIBUTE_RATE).asText()));
                     }
 
-                    jevisAttribute.commit();
-                    Thread.sleep(500);
+                    /* only unit and sample rate are written here; without them nothing to commit */
+                    if (attributeChanged) jevisAttribute.commit();
                     report.attributes++;
 
                     JsonNode jSamples = jsonAttributeNode.get(ATTRIBUTE_SAMPLES);
@@ -1065,6 +1121,10 @@ public class TreeExporter {
                             }
                         }
 
+                        if (resume && !jeVisSamples.isEmpty()) {
+                            rememberArchiveLatest(jevisAttribute, jeVisSamples);
+                            jeVisSamples = missingSamples(jevisAttribute, jeVisSamples, report);
+                        }
                         if (!jeVisSamples.isEmpty()) {
                             addSamplesInChunks(jevisAttribute, jeVisSamples);
                             report.samples += jeVisSamples.size();
@@ -1111,6 +1171,8 @@ public class TreeExporter {
                     report.attributes++;
 
                     List<JEVisSample> fileSamples = new ArrayList<>();
+                    /* timestamps of fileSamples (a built file sample does not return its timestamp before commit) */
+                    List<DateTime> fileTimes = new ArrayList<>();
                     Set<Path> fileDateFolders = listFileDateTimeFolders(folderPath);
 
                     for (Path fileDateFolderPath : fileDateFolders) {
@@ -1125,6 +1187,7 @@ public class TreeExporter {
                                         fileDateFolderPath.getFileName().toString());
                                 JEVisFile jeVisFile = new JEVisFileImp(decodeEntrySegment(listFile.getName()), listFile);
                                 fileSamples.add(jevisAttribute.buildSample(dateTime, jeVisFile));
+                                fileTimes.add(dateTime);
                             }
                         } catch (Exception e) {
                             logger.error("Failed to import file samples from {}", fileDateFolderPath, e);
@@ -1133,6 +1196,10 @@ public class TreeExporter {
                         }
                     }
 
+                    if (resume && !fileSamples.isEmpty()) {
+                        rememberArchiveLatest(jevisAttribute, fileSamples, fileTimes);
+                        fileSamples = missingFileSamples(jevisAttribute, fileSamples, fileTimes, report);
+                    }
                     if (!fileSamples.isEmpty()) {
                         addSamplesInChunks(jevisAttribute, fileSamples);
                         report.fileSamples += fileSamples.size();
@@ -1151,6 +1218,247 @@ public class TreeExporter {
             logger.error("Failed to read import directory {}", directory, e);
             report.error("Importverzeichnis konnte nicht gelesen werden: " + directory, e);
         }
+    }
+
+    /** Resume: the existing child with the same name and class not yet used by this import, else null. */
+    private JEVisObject existingChild(JEVisObject parent, String name, JEVisClass objClass) throws JEVisException {
+        if (newIds.contains(parent.getID())) return null;
+        List<ImportResume.Existing> candidates = new ArrayList<>();
+        Map<Long, JEVisObject> byId = new HashMap<>();
+        List<JEVisObject> children = childrenCache.get(parent.getID());
+        if (children == null) {
+            children = parent.getChildren();
+            childrenCache.put(parent.getID(), children);
+        }
+        for (JEVisObject child : children) {
+            if (!objClass.getName().equals(child.getJEVisClassName())) continue;
+            candidates.add(new ImportResume.Existing(child.getID(), child.getName(), child.getJEVisClassName()));
+            byId.put(child.getID(), child);
+        }
+        Long id = ImportResume.match(candidates, name, objClass.getName(), takenIds);
+        return id == null ? null : byId.get(id);
+    }
+
+    private void rememberArchiveLatest(JEVisAttribute attribute, List<JEVisSample> samples) throws JEVisException {
+        List<DateTime> times = new ArrayList<>(samples.size());
+        for (JEVisSample sample : samples) times.add(sample.getTimestamp());
+        rememberArchiveLatest(attribute, samples, times);
+    }
+
+    private void rememberArchiveLatest(JEVisAttribute attribute, List<JEVisSample> samples, List<DateTime> times) {
+        long latest = Long.MIN_VALUE;
+        JEVisSample newest = null;
+        for (int i = 0; i < samples.size(); i++) {
+            JEVisSample sample = samples.get(i);
+            long ts = times.get(i).getMillis();
+            if (newest == null || ts >= latest) {
+                latest = ts;
+                newest = sample;
+            }
+        }
+        archiveLatest.merge(attributeKey(attribute), latest, Math::max);
+        if (newest != null) archiveNewest.put(attributeKey(attribute), newest);
+    }
+
+    /**
+     * Resume: the archive samples whose timestamp is missing on the server. Compared in ranges of
+     * {@value #RESUME_COMPARE_CHUNK} archive samples (one server request per range); values already there are kept,
+     * differing ones counted.
+     */
+    private List<JEVisSample> missingSamples(JEVisAttribute attribute, List<JEVisSample> archive,
+                                             ProcessReport report) throws JEVisException {
+        JEVisSample serverLatest = attribute.getLatestSample();
+        if (serverLatest == null) return archive;
+        List<JEVisSample> sorted = new ArrayList<>(archive);
+        sorted.sort(Comparator.comparing(sample -> {
+            try {
+                return sample.getTimestamp().getMillis();
+            } catch (JEVisException e) {
+                return Long.MIN_VALUE;
+            }
+        }));
+        List<JEVisSample> missing = new ArrayList<>();
+        int same = 0;
+        int different = 0;
+        Long firstDifferent = null;
+        for (int from = 0; from < sorted.size(); from += RESUME_COMPARE_CHUNK) {
+            List<JEVisSample> chunk = sorted.subList(from, Math.min(from + RESUME_COMPARE_CHUNK, sorted.size()));
+            DateTime start = chunk.get(0).getTimestamp();
+            DateTime end = chunk.get(chunk.size() - 1).getTimestamp();
+            Map<Long, String> existing = new HashMap<>();
+            if (!start.isAfter(serverLatest.getTimestamp())) {
+                for (JEVisSample sample : attribute.getSamples(start, end)) {
+                    existing.put(sample.getTimestamp().getMillis(), sample.getValueAsString());
+                }
+            }
+            List<Long> timestamps = new ArrayList<>(chunk.size());
+            List<String> values = new ArrayList<>(chunk.size());
+            for (JEVisSample sample : chunk) {
+                timestamps.add(sample.getTimestamp().getMillis());
+                values.add(sample.getValueAsString());
+            }
+            ImportResume.SamplePlan plan = ImportResume.plan(timestamps, values, existing);
+            for (int index : plan.missing) missing.add(chunk.get(index));
+            same += plan.same;
+            different += plan.different;
+            if (firstDifferent == null) firstDifferent = plan.firstDifferent;
+        }
+        report.existingSamples += same + different;
+        report.differentSamples += different;
+        logger.info("Resume: object {} attribute '{}': {} archive samples, {} already there ({} with another value), {} missing",
+                attribute.getObjectID(), attribute.getName(), archive.size(), same + different, different, missing.size());
+        if (different > 0) {
+            report.warning("Objekt " + attribute.getObjectID() + ", Attribut '" + attribute.getName() + "': "
+                    + different + " vorhandene Werte weichen vom Archiv ab und wurden beibehalten (erster: "
+                    + new DateTime(firstDifferent) + ")");
+        }
+        return missing;
+    }
+
+    /**
+     * Resume: the file samples to write. The server stores file samples at the time of the upload (not at the
+     * archive's timestamp), so they cannot be compared by timestamp: a file attribute that already holds a sample was
+     * written by the earlier run (all its files go up in one request) and is skipped.
+     */
+    private List<JEVisSample> missingFileSamples(JEVisAttribute attribute, List<JEVisSample> archive,
+                                                 List<DateTime> times, ProcessReport report) throws JEVisException {
+        if (attribute.getLatestSample() == null) return archive;
+        report.existingSamples += archive.size();
+        return Collections.emptyList();
+    }
+
+    /** attributes whose content holds object ids (analysis, dashboard, template, SCADA), see updateTargetsInFiles */
+    private static boolean holdsIds(JEVisAttribute attribute) {
+        String name = attribute.getName();
+        return JC.Analysis.a_AnalysisFile.equals(name)
+                || JC.DashboardAnalysis.a_DataModelFile.equals(name)
+                || JC.AccountingConfiguration.a_TemplateFile.equals(name)
+                || SCADAPlugin.ATTRIBUTE_DATA_MODEL.equals(name);
+    }
+
+    /**
+     * Resume: the object ids inside analyses, dashboards, templates and SCADA models are checked again with the
+     * complete id table (objects created now and objects of the earlier run). Attributes not remapped yet are
+     * remapped as on a new import. Attributes remapped by the earlier run are remapped once more from the archive's
+     * original content: if the result equals the current content, the helper samples are removed again (history
+     * unchanged); otherwise the corrected content stays as the newest sample.
+     */
+    private void recheckRemaps(JEVisDataSource ds, Map<Long, JEVisObject> createdObjects, Set<Long> archiveObjectIds,
+                               List<JEVisAttribute> fileAttributes, ProcessReport report) throws JEVisException, IOException {
+        List<JEVisAttribute> fresh = new ArrayList<>();
+        List<JEVisAttribute> done = new ArrayList<>();
+        for (JEVisAttribute attribute : fileAttributes) {
+            try {
+                JEVisSample latest = attribute.getLatestSample();
+                Long serverLatest = latest == null ? null : latest.getTimestamp().getMillis();
+                String key = attributeKey(attribute);
+                if (holdsIds(attribute) && archiveNewest.containsKey(key)
+                        && !ImportResume.needsRemap(serverLatest, archiveLatest.get(key))) {
+                    done.add(attribute);
+                } else {
+                    fresh.add(attribute);
+                }
+            } catch (Exception e) {
+                logger.warn("Resume: could not check object {} attribute '{}', remapping it", attribute.getObjectID(), attribute.getName(), e);
+                fresh.add(attribute);
+            }
+        }
+        updateTargetsInFiles(ds, createdObjects, archiveObjectIds, fresh, report);
+
+        int unchanged = 0;
+        int corrected = 0;
+        for (JEVisAttribute attribute : done) {
+            try {
+                Boolean changed = remapAgain(ds, createdObjects, archiveObjectIds, attribute, report);
+                if (changed == null) continue;
+                if (changed) {
+                    corrected++;
+                    report.info("Objekt " + attribute.getObjectID() + ", '" + attribute.getName()
+                            + "': Objekt-IDs neu umgesetzt und korrigiert");
+                } else {
+                    unchanged++;
+                }
+            } catch (Exception e) {
+                logger.error("Resume: could not check the ids of object {} attribute '{}'", attribute.getObjectID(), attribute.getName(), e);
+                report.error("Objekt-IDs von Objekt " + attribute.getObjectID() + ", '" + attribute.getName()
+                        + "' konnten nicht erneut geprüft werden", e);
+            }
+        }
+        if (!done.isEmpty()) {
+            report.info("Analysen/Dashboards/Vorlagen aus dem früheren Lauf erneut geprüft: " + unchanged
+                    + " unverändert, " + corrected + " korrigiert");
+        }
+    }
+
+    /** @return true when the content was corrected, false when unchanged, null when the remap wrote nothing */
+    private Boolean remapAgain(JEVisDataSource ds, Map<Long, JEVisObject> createdObjects, Set<Long> archiveObjectIds,
+                               JEVisAttribute attribute, ProcessReport report) throws Exception {
+        JEVisSample previous = attribute.getLatestSample();
+        byte[] before = content(previous);
+        JEVisSample original = archiveNewest.get(attributeKey(attribute));
+
+        /* whole seconds: the server keeps seconds only, and file samples are stored at the upload time */
+        DateTime staged = new DateTime().withMillisOfSecond(0);
+        JEVisSample restore;
+        JEVisFile file = original.getValueAsFile();
+        if (file != null && file.getBytes() != null) {
+            restore = attribute.buildSample(staged, new JEVisFileImp(file.getFilename(), file.getBytes()));
+        } else {
+            restore = attribute.buildSample(staged, original.getValueAsString());
+        }
+        restore.commit();
+        /* the remapped content must land in a later second than the helper sample */
+        Thread.sleep(1100);
+
+        updateTargetsInFiles(ds, createdObjects, archiveObjectIds, Collections.singletonList(attribute), report);
+
+        JEVisSample after = attribute.getLatestSample();
+        DateTime stagedEnd = staged.plusMillis(999);
+        if (after == null || !after.getTimestamp().isAfter(stagedEnd)) {
+            /* nothing remapped: remove the helper sample, the earlier content stays the newest */
+            attribute.deleteSamplesBetween(staged, stagedEnd);
+            return null;
+        }
+        boolean same = sameContent(before, content(after));
+        attribute.deleteSamplesBetween(staged, same ? after.getTimestamp() : stagedEnd);
+        return !same;
+    }
+
+    private static byte[] content(JEVisSample sample) throws JEVisException {
+        if (sample == null) return null;
+        JEVisFile file = null;
+        try {
+            file = sample.getValueAsFile();
+        } catch (Exception ignored) {
+        }
+        if (file != null && file.getBytes() != null) return file.getBytes();
+        String text = sample.getValueAsString();
+        return text == null ? null : text.getBytes(java.nio.charset.StandardCharsets.UTF_8);
+    }
+
+    /** JSON compared as trees (formatting ignored), anything else byte by byte */
+    private boolean sameContent(byte[] a, byte[] b) {
+        if (a == null || b == null) return a == b;
+        try {
+            return mapper.readTree(a).equals(mapper.readTree(b));
+        } catch (Exception e) {
+            return Arrays.equals(a, b);
+        }
+    }
+
+    private boolean relationshipExists(JEVisDataSource ds, long from, long to, int type) {
+        try {
+            JEVisObject object = ds.getObject(from);
+            if (object == null) return false;
+            for (JEVisRelationship relationship : object.getRelationships()) {
+                if (relationship.getStartID() == from && relationship.getEndID() == to && relationship.getType() == type) {
+                    return true;
+                }
+            }
+        } catch (Exception e) {
+            logger.warn("Resume: could not read the relationships of {}", from, e);
+        }
+        return false;
     }
 
     /**
@@ -1904,7 +2212,10 @@ public class TreeExporter {
                     long newTo = resolveIdForRelationship(ds, createdObjects, archiveObjectIds,
                             resolvedIds, rel.getTo());
 
-                    if (newFrom > 0 && newTo > 0) {
+                    if (newFrom > 0 && newTo > 0 && resume && relationshipExists(ds, newFrom, newTo, rel.getType())) {
+                        report.existingRelationships++;
+                        consecutiveFailures = 0;
+                    } else if (newFrom > 0 && newTo > 0) {
                         JEVisRelationship newRel = ds.buildRelationship(newFrom, newTo, rel.getType());
                         if (newRel != null) {
                             created++;
@@ -2149,6 +2460,10 @@ public class TreeExporter {
         private long samples;
         private long fileSamples;
         private long relationships;
+        private long reusedObjects;
+        private long existingSamples;
+        private long differentSamples;
+        private long existingRelationships;
         private long skipped;
         private long warnings;
         private long errors;
