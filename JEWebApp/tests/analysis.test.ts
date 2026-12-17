@@ -179,6 +179,9 @@ describe('chart model', () => {
     expect(decimalsFor({ minFractionDigits: 4, maxFractionDigits: 1 }, -1)).toEqual({ min: 1, max: 1 })
     expect(formatNumber(1234.5, 'de', { min: 2, max: 2 })).toBe('1.234,50')
     expect(formatNumber(1234.5, 'en', { min: 0, max: 0 })).toBe('1,235')
+    /* rounding to zero gives 0, not -0 */
+    expect(formatNumber(-0.04, 'de', { min: 1, max: 1 })).toBe('0,0')
+    expect(formatNumber(-0.06, 'de', { min: 1, max: 1 })).toBe('-0,1')
   })
 })
 

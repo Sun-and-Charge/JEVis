@@ -5,12 +5,15 @@ import { useI18n } from 'vue-i18n'
 import VChart from 'vue-echarts'
 import { echartsLocale } from '../../analysis/echarts'
 import { bandHint, bandsByRow, chartOffersBand, type ExpectedBandState } from '../../analysis/expected'
-import type { ChartView, RowView } from '../../analysis/model'
+import { drawnRows, type ChartView, type RowView } from '../../analysis/model'
 import { editableRowNote, notePointFromClick, type ChartClick, type NotePoint } from '../../analysis/notes'
 import { chartOption, type OptionContext } from '../../analysis/options'
-import { buildCsv, fileName } from '../../analysis/table'
-import { buildXlsx, dataUrlBytes, jpegPdf } from '../../analysis/fileExport'
+import { fileName } from '../../analysis/table'
+import { dataUrlBytes, jpegPdf } from '../../analysis/fileExport'
+import { exportContent, exportCsv, exportXlsx, type ExportOptions } from '../../analysis/tableExport'
+import { timeExtent, zoomRange } from '../../analysis/quickValues'
 import DataTable from './DataTable.vue'
+import ExportDialog from './ExportDialog.vue'
 import RegressionSummary from './RegressionSummary.vue'
 import ModelPanel from './ModelPanel.vue'
 import { modelsInChart } from '../../analysis/modelRows'
@@ -89,6 +92,8 @@ function optionCtx(): OptionContext {
 const option = shallowRef(chartOption(props.chart, optionCtx(), props.from, props.to))
 function update() {
   option.value = chartOption(props.chart, optionCtx(), props.from, props.to)
+  // a new option (notMerge) shows the whole range again
+  zoom.value = null
 }
 watch(() => [props.chart, props.ctx, props.from, props.to, props.bands] as const, update)
 // ECharts measures (and caches) text widths when drawing: start once Montserrat is loaded, or the legend overlaps
@@ -135,22 +140,57 @@ function exportPdf() {
   downloadBytes(pdf, 'application/pdf', baseName.value + '.pdf')
 }
 
-/** R18: the values as Excel file (time stamps as dates, one column per row). */
-function exportXlsx() {
-  const rows = props.chart.rows.filter((r) => r.readable)
-  const xlsx = buildXlsx(rows, t('analysis.table.time'), props.chart.name)
-  downloadBytes(xlsx, 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet', baseName.value + '.xlsx')
-}
+/* ---- item 04 C: export dialog (values, calculated columns, sums, statistics, notes as CSV or XLSX) ---- */
+const exporting = ref(false)
 
-function exportCsv() {
-  const csv = buildCsv(
-    props.chart.rows.filter((r) => r.readable),
-    locale.value,
-    t('analysis.table.time'),
-  )
-  const url = URL.createObjectURL(new Blob([csv], { type: 'text/csv;charset=utf-8' }))
+function exportData(format: 'csv' | 'xlsx', options: ExportOptions) {
+  exporting.value = false
+  const content = exportContent(props.chart, options, {
+    time: t('analysis.table.time'),
+    sum: t('analysisEdit.table.sum'),
+    noteOf: (name: string) => t('tableCalc.export.noteOf', { name }),
+    values: t('tableCalc.export.sheetValues'),
+    statistics: t('tableCalc.export.sheetStatistics'),
+    stats: {
+      name: t('analysis.summary.name'),
+      min: t('analysis.summary.min'),
+      max: t('analysis.summary.max'),
+      avg: t('analysis.summary.avg'),
+      sum: t('analysis.summary.sum'),
+      count: t('tableCalc.stats.count'),
+      first: t('tableCalc.stats.first'),
+      last: t('tableCalc.stats.last'),
+      unit: t('analysis.summary.unit'),
+    },
+  })
+  if (format === 'xlsx') {
+    downloadBytes(exportXlsx(content), 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet', baseName.value + '.xlsx')
+    return
+  }
+  const url = URL.createObjectURL(new Blob([exportCsv(content, locale.value)], { type: 'text/csv;charset=utf-8' }))
   download(url, baseName.value + '.csv')
   setTimeout(() => URL.revokeObjectURL(url), 1000)
+}
+
+/* ---- item 04 C: statistics of the zoomed range (charts with a time axis, not for load duration curves) ---- */
+const zoom = ref<{ from: number; to: number } | null>(null)
+const zoomable = computed(() => props.chart.kind === 'xy' && !props.ctx.duration)
+
+interface ChartApi {
+  getOption?: () => { dataZoom?: unknown[] } | undefined
+  dispatchAction?: (action: Record<string, unknown>) => void
+}
+
+function onZoom() {
+  if (!zoomable.value) return
+  const api = chartRef.value as unknown as ChartApi | null
+  const state = api?.getOption?.()?.dataZoom?.[0] as Parameters<typeof zoomRange>[0]
+  zoom.value = zoomRange(state, timeExtent(drawnRows(props.chart)))
+}
+
+function resetZoom() {
+  zoom.value = null
+  ;(chartRef.value as unknown as ChartApi | null)?.dispatchAction?.({ type: 'dataZoom', start: 0, end: 100 })
 }
 </script>
 
@@ -168,11 +208,15 @@ function exportCsv() {
         <button v-if="!isTable" type="button" class="export" :aria-label="t('analysis.export.pdfLabel', { name: chart.name })" :title="t('analysis.export.pdfLabel', { name: chart.name })" @click="exportPdf">
           {{ t('analysis.export.pdf') }}
         </button>
-        <button type="button" class="export" :aria-label="t('analysis.export.csvLabel', { name: chart.name })" :title="t('analysis.export.csvLabel', { name: chart.name })" @click="exportCsv">
-          <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 2v8m-3.5-3.5L8 10l3.5-3.5M3 13h10" /></svg>{{ t('analysis.export.csv') }}
-        </button>
-        <button type="button" class="export" :aria-label="t('analysis.export.xlsxLabel', { name: chart.name })" :title="t('analysis.export.xlsxLabel', { name: chart.name })" @click="exportXlsx">
-          {{ t('analysis.export.xlsx') }}
+        <button
+          type="button"
+          class="export export-data"
+          aria-haspopup="dialog"
+          :aria-label="t('tableCalc.export.buttonLabel', { name: chart.name })"
+          :title="t('tableCalc.export.buttonLabel', { name: chart.name })"
+          @click="exporting = true"
+        >
+          <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 2v8m-3.5-3.5L8 10l3.5-3.5M3 13h10" /></svg>{{ t('tableCalc.export.button') }}…
         </button>
       </div>
     </header>
@@ -188,6 +232,7 @@ function exportCsv() {
           :update-options="{ notMerge: true }"
           autoresize
           @click="onClick"
+          @datazoom="onZoom"
         />
       </div>
       <p v-if="noteClicks" class="note-hint">{{ t('noteEdit.chartHint') }}</p>
@@ -210,11 +255,14 @@ function exportCsv() {
         :ctx="ctx"
         :bandable="bandable"
         :banded="banded"
+        :zoom="zoom"
+        @reset-zoom="resetZoom"
         @add-note="(r: RowView) => emit('addNote', r)"
         @entry="(r: RowView) => emit('entry', r)"
         @band="(r: RowView) => emit('band', r)"
       />
     </template>
+    <ExportDialog v-if="exporting" :chart="chart" @close="exporting = false" @export="exportData" />
   </section>
 </template>
 

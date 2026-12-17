@@ -42,6 +42,13 @@ import org.jevis.api.JEVisSample;
 import org.jevis.commons.i18n.I18n;
 import org.jevis.jeconfig.JEConfig;
 import org.jevis.jeconfig.application.Chart.ChartElements.TableHSample;
+import org.jevis.jeconfig.application.Chart.ChartElements.TableQuickValues;
+import org.jevis.commons.chart.FormulaColumnDefinition;
+import org.jevis.jeconfig.application.Chart.data.ChartData;
+import org.jevis.jeconfig.application.Chart.data.FormulaColumnSupport;
+import javafx.scene.Node;
+import javafx.scene.control.TableCell;
+import javafx.scene.control.Tooltip;
 import org.jevis.jeconfig.application.Chart.ChartElements.TableSerie;
 import org.jevis.jeconfig.application.Chart.ChartElements.XYChartSerie;
 import org.jevis.jeconfig.application.Chart.Charts.TableCells.ValueTableCell;
@@ -82,6 +89,7 @@ public class TableChartH extends XYChart {
     private boolean blockDatePickerEvent = false;
     private Boolean showColumnSums = false;
     private final Map<TableColumn<TableHSample, ?>, String> columnFilter = new HashMap<>();
+    private TableQuickValues<TableHSample> quickValues;
 
 
     public TableChartH(JEVisDataSource ds, ChartModel chartModel) {
@@ -157,6 +165,16 @@ public class TableChartH extends XYChart {
             nameColumn.setComparator(alphanumComparator);
             nameColumn.setSortable(true);
             nameColumn.setId("name");
+            /* item 04 C: calculated columns show their formula as tooltip */
+            nameColumn.setCellFactory(param -> new TableCell<TableHSample, String>() {
+                @Override
+                protected void updateItem(String item, boolean empty) {
+                    super.updateItem(item, empty);
+                    setText(empty ? null : item);
+                    TableHSample sample = empty || getTableRow() == null ? null : getTableRow().getItem();
+                    setTooltip(sample != null && sample.getFormulaTooltip() != null ? new Tooltip(sample.getFormulaTooltip()) : null);
+                }
+            });
 
             valueColumn = new TableColumn<>();
             valueColumn.setCellValueFactory(new PropertyValueFactory<>("sampleValue"));
@@ -219,6 +237,8 @@ public class TableChartH extends XYChart {
             double min = Double.MAX_VALUE;
             double max = -Double.MAX_VALUE;
             String firstUnit = "";
+            Map<ChartData, Double> singleValues = new IdentityHashMap<>();
+            Map<ChartData, XYChartSerie> seriesOfRows = new IdentityHashMap<>();
 
             for (XYChartSerie xyChartSerie : xyChartSerieList) {
                 try {
@@ -228,6 +248,10 @@ public class TableChartH extends XYChart {
                     List<JEVisSample> samples = xyChartSerie.getSingleRow().getSamples();
                     if (samples.isEmpty()) continue;
                     Double value = samples.get(0).getValueAsDouble();
+                    if (!xyChartSerie.getSingleRow().isStringData()) {
+                        singleValues.put(xyChartSerie.getSingleRow(), value);
+                        seriesOfRows.put(xyChartSerie.getSingleRow(), xyChartSerie);
+                    }
 
                     TableHSample tableHSample = new TableHSample(xyChartSerie);
                     if (firstUnit.isEmpty()) firstUnit = tableHSample.getSampleUnit();
@@ -237,6 +261,33 @@ public class TableChartH extends XYChart {
                     items.add(tableHSample);
                 } catch (Exception e) {
                     logger.error("Could not build row for series '{}'", xyChartSerie.getTableEntryName(), e);
+                }
+            }
+
+            /* item 04 C: calculated columns as rows after the data rows, from the single value of each row */
+            List<ChartData> rows = new ArrayList<>();
+            xyChartSerieList.forEach(serie -> rows.add(serie.getSingleRow()));
+            for (FormulaColumnDefinition definition : chartModel.getFormulaColumns()) {
+                try {
+                    Double value = FormulaColumnSupport.evaluateSingle(definition.getExpression(), rows, singleValues::get);
+                    if (value == null) continue;
+                    ChartData first = FormulaColumnSupport.firstReferencedRow(definition.getExpression(), rows);
+                    String unit = definition.getUnit() != null && !definition.getUnit().trim().isEmpty()
+                            ? definition.getUnit().trim()
+                            : (first != null && seriesOfRows.get(first) != null ? seriesOfRows.get(first).getUnit() : "");
+                    com.ibm.icu.text.NumberFormat formulaNf = com.ibm.icu.text.NumberFormat.getNumberInstance();
+                    java.text.NumberFormat digits = definition.getDecimalDigits() > -1
+                            ? org.jevis.commons.object.ValueFormat.numberFormat(definition.getDecimalDigits())
+                            : chartModel.getNumberFormat(first);
+                    formulaNf.setMinimumFractionDigits(digits.getMinimumFractionDigits());
+                    formulaNf.setMaximumFractionDigits(digits.getMaximumFractionDigits());
+                    String tooltip = I18n.getInstance().getString("plugin.graph.formula.tooltip",
+                            FormulaColumnSupport.readable(definition.getExpression(), rows));
+                    items.add(new TableHSample(value, FormulaColumnSupport.header(definition.getName(), null), unit, formulaNf, tooltip));
+                    min = Math.min(min, value);
+                    max = Math.max(max, value);
+                } catch (Exception e) {
+                    logger.error("Could not compute calculated column '{}'", definition.getName(), e);
                 }
             }
 
@@ -252,7 +303,8 @@ public class TableChartH extends XYChart {
             }
 
             if (showColumnSums) {
-                double sum = items.stream().mapToDouble(TableHSample::getSampleValue).sum();
+                /* calculated columns come from the rows above and would count twice */
+                double sum = items.stream().filter(s -> s.getFormulaTooltip() == null).mapToDouble(TableHSample::getSampleValue).sum();
                 sumSample = new TableHSample(sum, I18n.getInstance().getString("plugin.graph.table.sum"), firstUnit);
                 items.add(sumSample);
             } else {
@@ -322,6 +374,36 @@ public class TableChartH extends XYChart {
     public void setTableHeader(TableView<TableHSample> tableHeader) {
         this.tableHeader = tableHeader;
         this.tableHeader.getColumns().clear();
+        /* item 04 C: cell selection with quick values and Ctrl+C */
+        this.quickValues = new TableQuickValues<>(tableHeader, new TableQuickValues.CellSource<TableHSample>() {
+            /* one line per data row with one value each: no first/last */
+            @Override
+            public boolean seriesInColumns() {
+                return false;
+            }
+
+            @Override
+            public Double number(TableHSample item, TableColumn<TableHSample, ?> column) {
+                return item != null && item != sumSample && column == valueColumn ? item.getSampleValue() : null;
+            }
+
+            @Override
+            public String unit(TableHSample item, TableColumn<TableHSample, ?> column) {
+                return item != null ? item.getSampleUnit() : "";
+            }
+
+            @Override
+            public String copyNumber(TableHSample item, TableColumn<TableHSample, ?> column, double value) {
+                return item.getNf().format(value);
+            }
+        }, nf);
+    }
+
+    /**
+     * @return the bar with the quick values of the selected cells, below the table
+     */
+    public Node getQuickValueBar() {
+        return quickValues != null ? quickValues.getBar() : null;
     }
 
     public void showColumnSums(Boolean showColumnSums) {

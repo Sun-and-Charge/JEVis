@@ -375,6 +375,123 @@ public class ResourceWebEditAnalysisTest {
         assertFalse(meterC.has("aggregationPeriod"));
     }
 
+    // ---------------------------------------------------------------- formula columns (item 04 C)
+
+    private static ObjectNode formula(ArrayNode columns, String id, String name, String expression) {
+        ObjectNode column = columns.addObject();
+        if (id != null) column.put("id", id);
+        column.put("name", name);
+        column.put("expression", expression);
+        return column;
+    }
+
+    @Test
+    public void formulaColumnsAreSavedAndRead() throws Exception {
+        FakeEditStore store = store();
+        ObjectNode body = putBody(store, 10);
+        ObjectNode chartA = (ObjectNode) body.get("definition").get("charts").get(0);
+        assertEquals(0, chartA.get("formulaColumns").size());
+        ArrayNode columns = chartA.putArray("formulaColumns");
+        ObjectNode diff = formula(columns, "f1", "Differenz Halle 1 − Halle 2", "[21] − [23:Value]");
+        diff.put("unit", "kWh");
+        diff.put("decimalDigits", 1);
+        diff.put("color", "#8A94A6");
+        diff.put("showInChart", false);
+        /* without id: the next free one */
+        formula(columns, null, "Halbe", "[21] × 0,5");
+
+        WebEdit.Reply reply = put(store, 10, body.toString());
+        assertEquals(FakeEditStore.json(reply).toString(), 200, reply.status);
+        JsonNode stored = storedTree(store, 10).get("chartModels").get(0).get("formulaColumns");
+        assertEquals(2, stored.size());
+        assertEquals("f1", stored.get(0).get("id").asText());
+        assertEquals("[21] − [23:Value]", stored.get(0).get("expression").asText());
+        assertEquals("#8a94a6", stored.get(0).get("color").asText());
+        assertFalse(stored.get(0).get("showInChart").asBoolean());
+        assertEquals("f2", stored.get(1).get("id").asText());
+        assertTrue(stored.get(1).get("showInChart").asBoolean());
+        assertFalse(stored.get(1).has("unit"));
+        assertEquals(-1, stored.get(1).get("decimalDigits").asInt());
+
+        /* the GET answer carries them */
+        JsonNode read = getJson(store, 10).get("charts").get(0).get("formulaColumns");
+        assertEquals("Differenz Halle 1 − Halle 2", read.get(0).get("name").asText());
+        assertEquals("kWh", read.get(0).get("unit").asText());
+        assertEquals(1, read.get(0).get("decimalDigits").asInt());
+        assertEquals("#8a94a6", read.get(0).get("color").asText());
+        assertTrue(read.get(1).get("unit").isNull());
+        assertTrue(read.get(1).get("color").isNull());
+
+        /* a column sent with only id and name keeps the rest; unknown keys of the file are kept */
+        ObjectNode tree = storedTree(store, 10);
+        ((ObjectNode) tree.get("chartModels").get(0).get("formulaColumns").get(0)).put("customColumn", "keep");
+        store.file(10, FILE, NOW.plusSeconds(5), "Overview_x.json", tree.toString());
+        ObjectNode rename = putBody(store, 10);
+        ObjectNode chart = (ObjectNode) rename.get("definition").get("charts").get(0);
+        ArrayNode renamed = chart.putArray("formulaColumns");
+        formula(renamed, "f1", "Differenz", null).remove("expression");
+        reply = put(store, 10, rename.toString());
+        assertEquals(FakeEditStore.json(reply).toString(), 200, reply.status);
+        JsonNode column = storedTree(store, 10).get("chartModels").get(0).get("formulaColumns").get(0);
+        assertEquals("Differenz", column.get("name").asText());
+        assertEquals("[21] − [23:Value]", column.get("expression").asText());
+        assertEquals("keep", column.get("customColumn").asText());
+        assertEquals(1, storedTree(store, 10).get("chartModels").get(0).get("formulaColumns").size());
+    }
+
+    @Test
+    public void formulaColumnsAreValidated() throws Exception {
+        FakeEditStore store = store();
+        store.add(obj(26, "Notiz", "String Data", 20));
+        store.type("String Data", null, "Value", JEVisConstants.PrimitiveType.STRING);
+        ObjectNode body = putBody(store, 10);
+        ObjectNode chartA = (ObjectNode) body.get("definition").get("charts").get(0);
+        ((ArrayNode) chartA.get("rows")).addObject().put("objectId", 26);
+        ArrayNode columns = chartA.putArray("formulaColumns");
+        formula(columns, "f1", "Summe", "[21] + [23]");
+        formula(columns, "f1", "Andere", "[21]");
+        formula(columns, "f2", "summe", "[21]");
+        formula(columns, "f3", "Fehler", "([21] + 2");
+        formula(columns, "f4", "Fremd", "[22]");
+        formula(columns, "f5", "Text", "[26] * 2");
+        formula(columns, "f6", "Farbe", "[21]").put("color", "blau");
+
+        WebEdit.Reply reply = put(store, 10, body.toString());
+        assertEquals(400, reply.status);
+        List<String> messages = messages(reply);
+        assertTrue(messages.toString(), messages.contains("Duplicate formula column id: f1"));
+        assertTrue(messages.toString(), messages.contains("Duplicate formula column name: summe"));
+        assertTrue(messages.toString(), messages.contains(
+                "charts[0].formulaColumns[3].expression: Syntax error at position 10: ')' expected"));
+        assertTrue(messages.toString(), messages.contains(
+                "charts[0].formulaColumns[4].expression: unknown reference [22] (no row of this chart)"));
+        assertTrue(messages.toString(), messages.contains(
+                "charts[0].formulaColumns[5].expression: reference [26] is a text row"));
+        assertTrue(messages.toString(), messages.contains("Invalid charts[0].formulaColumns[6].color (#rrggbb or #rrggbbaa)"));
+        assertEquals(messages.toString(), 6, messages.size());
+        assertEquals(1, store.count(10, FILE));
+
+        /* more than 20 */
+        body = putBody(store, 10);
+        columns = ((ObjectNode) body.get("definition").get("charts").get(0)).putArray("formulaColumns");
+        for (int i = 1; i <= 21; i++) formula(columns, "f" + i, "F" + i, "[21]");
+        assertEquals(Collections.singletonList("More than 20 formula columns in charts[0].formulaColumns"),
+                messages(put(store, 10, body.toString())));
+
+        /* removing a referenced row while keeping the column */
+        body = putBody(store, 10);
+        chartA = (ObjectNode) body.get("definition").get("charts").get(0);
+        formula(chartA.putArray("formulaColumns"), "f1", "Summe", "[21] + [23]");
+        assertEquals(200, put(store, 10, body.toString()).status);
+        body = putBody(store, 10);
+        chartA = (ObjectNode) body.get("definition").get("charts").get(0);
+        chartA.remove("formulaColumns");
+        ((ArrayNode) chartA.get("rows")).remove(1);
+        assertEquals(Collections.singletonList(
+                        "charts[0].formulaColumns[0].expression: unknown reference [23] (no row of this chart)"),
+                messages(put(store, 10, body.toString())));
+    }
+
     @Test
     public void validationReportsAllProblems() throws Exception {
         FakeEditStore store = store();

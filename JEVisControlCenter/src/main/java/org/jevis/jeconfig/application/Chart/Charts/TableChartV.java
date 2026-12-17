@@ -47,6 +47,9 @@ import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
 import org.jevis.api.*;
 import org.jevis.commons.calculation.CalcJob;
+import org.jevis.commons.chart.ChartSample;
+import org.jevis.commons.chart.FormulaColumnDefinition;
+import org.jevis.commons.chart.FormulaColumnResult;
 import org.jevis.commons.calculation.CalcJobFactory;
 import org.jevis.commons.database.SampleHandler;
 import org.jevis.commons.dataprocessing.CleanDataObject;
@@ -57,11 +60,13 @@ import org.jevis.commons.unit.ChartUnits.QuantityUnits;
 import org.jevis.commons.utils.AlphanumComparator;
 import org.jevis.jeconfig.JEConfig;
 import org.jevis.jeconfig.application.Chart.ChartElements.TableHeaderTable;
+import org.jevis.jeconfig.application.Chart.ChartElements.TableQuickValues;
 import org.jevis.jeconfig.application.Chart.ChartElements.TableSample;
 import org.jevis.jeconfig.application.Chart.ChartElements.TableSerie;
 import org.jevis.jeconfig.application.Chart.ChartElements.XYChartSerie;
 import org.jevis.jeconfig.application.Chart.data.ChartDataRow;
 import org.jevis.jeconfig.application.Chart.data.ChartModel;
+import org.jevis.jeconfig.application.Chart.data.FormulaColumnSupport;
 import org.jevis.jeconfig.application.Chart.data.MarkStyle;
 import org.jevis.jeconfig.application.jevistree.methods.DataMethods;
 import org.jevis.jeconfig.application.tools.TableViewUtils;
@@ -113,6 +118,12 @@ public class TableChartV extends XYChart {
     private Boolean showColumnSums = false;
     private FilteredList<TableSample> filteredList;
     private TableSample sumSample;
+    /* item 04 C: calculated columns after the row columns, the value index of each column, the quick values */
+    private final List<FormulaColumnResult> formulaResults = new ArrayList<>();
+    private final Map<TableColumn<TableSample, ?>, Integer> valueColumns = new HashMap<>();
+    private int rowColumnCount = 0;
+    private String datePattern = "yyyy-MM-dd HH:mm";
+    private TableQuickValues<TableSample> quickValues;
 
     public TableChartV(JEVisDataSource ds, ChartModel chartModel) {
         super(ds, chartModel);
@@ -286,7 +297,16 @@ public class TableChartV extends XYChart {
             boolean nameEqualsExistingColumn = false;
 
             xyChartSerieList.stream().filter(xyChartSerie -> !listColumnTitles.contains(xyChartSerie.getTableEntryName())).forEach(xyChartSerie -> listColumnTitles.add(xyChartSerie.getTableEntryName()));
-            sumSample = new TableSample(maxDate, listColumnTitles.size());
+            /* calculated columns (item 04 C); not in a consolidated table (several rows with the same name) */
+            formulaResults.clear();
+            valueColumns.clear();
+            if (listColumnTitles.size() == xyChartSerieList.size()) {
+                formulaResults.addAll(FormulaColumnSupport.evaluate(chartModel, chartDataRows));
+            }
+            rowColumnCount = listColumnTitles.size();
+            int columnCount = rowColumnCount + formulaResults.size();
+            datePattern = normalPattern;
+            sumSample = new TableSample(maxDate, columnCount);
 
             for (int serieIdx2 = 0; serieIdx2 < xyChartSerieList.size(); serieIdx2++) {
                 XYChartSerie xyChartSerie = xyChartSerieList.get(serieIdx2);
@@ -329,7 +349,7 @@ public class TableChartV extends XYChart {
                         TableSample tableSample = tableSamples.get(sampleKey);
 
                         if (tableSample == null || (nameEqualsExistingColumn && !tableSample.getColumnIdentifier().equals(dataIdentifier))) {
-                            TableSample nts = new TableSample(ts, listColumnTitles.size());
+                            TableSample nts = new TableSample(ts, columnCount);
                             nts.setColumnIdentifier(dataIdentifier);
 
                             if (!nts.getChartSeries().contains(xyChartSerie)) {
@@ -458,7 +478,41 @@ public class TableChartV extends XYChart {
 
                 if (!nameEqualsExistingColumn) {
                     tableColumns.add(column);
+                    valueColumns.put(column, columnIndex);
                 }
+            }
+
+            /* item 04 C: calculated columns after the rows; they have their own column sum but do not count in the
+             * sum column (they come from rows of the same chart and would count twice) */
+            for (int k = 0; k < formulaResults.size(); k++) {
+                FormulaColumnResult result = formulaResults.get(k);
+                FormulaColumnDefinition definition = chartModel.getFormulaColumns().get(k);
+                int index = rowColumnCount + k;
+                NumberFormat formulaNf = formulaFormat(definition);
+                String unit = result.getUnit() != null ? result.getUnit().trim() : "";
+                sumSample.getNumberFormats().set(index, formulaNf);
+                for (ChartSample chartSample : result.getSamples()) {
+                    if (!(chartSample.getValue() instanceof Number)) continue;
+                    double value = ((Number) chartSample.getValue()).doubleValue();
+                    String sampleKey = chartSample.getTimestamp().toString() + "|";
+                    TableSample tableSample = tableSamples.get(sampleKey);
+                    if (tableSample == null) {
+                        tableSample = new TableSample(chartSample.getTimestamp(), columnCount);
+                        tableSamples.put(sampleKey, tableSample);
+                    }
+                    tableSample.getColumnValues().set(index, unit.isEmpty() ? formulaNf.format(value) : formulaNf.format(value) + " " + unit);
+                    tableSample.getColumnNumbers().set(index, value);
+                    tableSample.getColumnNumbersSize().set(index, 1L);
+                    tableSample.getNumberFormats().set(index, formulaNf);
+                    tableSample.setNumeric(index);
+                    if (showSum || showRowSums || showColumnSums) {
+                        sumSample.getColumnNumbers().set(index, sumSample.getColumnNumbers().get(index) + value);
+                        sumSample.getColumnNumbersSize().set(index, sumSample.getColumnNumbersSize().get(index) + 1);
+                    }
+                }
+                TableColumn<TableSample, String> formulaColumn = buildFormulaColumn(index, definition, unit);
+                tableColumns.add(formulaColumn);
+                valueColumns.put(formulaColumn, index);
             }
 
             Map<Integer, JEVisObject> calculations = new HashMap<>();
@@ -473,35 +527,13 @@ public class TableChartV extends XYChart {
 
                 List<Double> columnNumbers = sumSample.getColumnNumbers();
                 for (int i = 0; i < columnNumbers.size(); i++) {
-                    String s = "";
-                    Double v = columnNumbers.get(i);
-                    Long size = sumSample.getColumnNumbersSize().get(i);
-                    JEVisUnit unit = sumSample.getUnits().get(i);
-                    NumberFormat nf = sumSample.getNumberFormats().get(i);
-                    boolean isCalculation = sumSample.isCalculation().get(i);
-
-                    if (unit != null && !unit.toString().isEmpty()) {
-                        boolean isQuantity = qu.isQuantityUnit(unit);
-                        isQuantity = qu.isQuantityIfCleanData(sumSample.getChartSeries().get(i).getSingleRow().getAttribute(), isQuantity);
-
-                        if (!isQuantity) {
-                            v = v / size;
-                            if (isCalculation) {
-                                calculations.put(i, sumSample.getCalculationObjects().get(i));
-                            }
-                        }
-
-                        s = nf.format(v) + " " + unit;
-                    } else {
-                        s = nf.format(v);
-                    }
-                    sumSample.getColumnValues().set(i, s);
+                    sumSample.getColumnValues().set(i, columnTotalText(i, qu, calculations));
                 }
 
                 if (showRowSums) {
                     String sumKey = sumSample.getUuid().toString();
                     tableSamples.put(sumKey, sumSample);
-                    rowSums.put(sumKey, sumSample.getColumnNumbers().stream().mapToDouble(aDouble -> aDouble).sum());
+                    rowSums.put(sumKey, sumSample.getColumnNumbers().subList(0, rowColumnCount).stream().mapToDouble(aDouble -> aDouble).sum());
                 }
 
                 if (showColumnSums) {
@@ -749,6 +781,8 @@ public class TableChartV extends XYChart {
             if (!tableSample.equals(sumSample)) {
                 List<Double> columnNumbers = tableSample.getColumnNumbers();
                 for (int i = 0; i < columnNumbers.size(); i++) {
+                    /* calculated columns count only their values */
+                    if (i >= rowColumnCount && !tableSample.isNumeric(i)) continue;
                     Double aDouble = columnNumbers.get(i);
                     sumSample.getColumnNumbers().set(i, sumSample.getColumnNumbers().get(i) + aDouble);
                     sumSample.getColumnNumbersSize().set(i, sumSample.getColumnNumbersSize().get(i) + 1);
@@ -761,30 +795,7 @@ public class TableChartV extends XYChart {
         List<Double> columnNumbers = sumSample.getColumnNumbers();
         Map<Integer, JEVisObject> calculations = new HashMap<>();
         for (int i = 0; i < columnNumbers.size(); i++) {
-            String s = "";
-
-            Double v = columnNumbers.get(i);
-            Long size = sumSample.getColumnNumbersSize().get(i);
-            JEVisUnit unit = sumSample.getUnits().get(i);
-            NumberFormat nf = sumSample.getNumberFormats().get(i);
-            boolean isCalculation = sumSample.isCalculation().get(i);
-
-            if (unit != null && !unit.toString().isEmpty()) {
-                boolean isQuantity = qu.isQuantityUnit(unit);
-                isQuantity = qu.isQuantityIfCleanData(sumSample.getChartSeries().get(i).getSingleRow().getAttribute(), isQuantity);
-
-                if (!isQuantity) {
-                    v = v / size;
-                    if (isCalculation) {
-                        calculations.put(i, sumSample.getCalculationObjects().get(i));
-                    }
-                }
-
-                s = nf.format(v) + " " + unit;
-            } else {
-                s = nf.format(v);
-            }
-            sumSample.getColumnValues().set(i, s);
+            sumSample.getColumnValues().set(i, columnTotalText(i, qu, calculations));
         }
 
         createCalculations(calculations, filteredList);
@@ -802,6 +813,7 @@ public class TableChartV extends XYChart {
                 nts.getColumnValues().set(index, nf.format(jeVisSample.getValueAsDouble()));
             }
             nts.getColumnNumbers().set(index, jeVisSample.getValueAsDouble());
+            nts.setNumeric(index);
             nts.getColumnNumbersSize().set(index, nts.getColumnNumbersSize().get(index) + 1);
             nts.getNumberFormats().set(index, nf);
             boolean isCalculation = xyChartSerie.getSingleRow().isCalculation();
@@ -826,6 +838,94 @@ public class TableChartV extends XYChart {
                 nts.getColumnValues().set(index, jeVisSample.getValueAsString());
             }
         }
+    }
+
+    /**
+     * The text of the sum line of a column: the sum for quantities (and calculated columns that add up), otherwise the
+     * average; calculations get their own result later ({@link #createCalculations}).
+     */
+    private String columnTotalText(int i, QuantityUnits qu, Map<Integer, JEVisObject> calculations) {
+        Double v = sumSample.getColumnNumbers().get(i);
+        Long size = sumSample.getColumnNumbersSize().get(i);
+        NumberFormat nf = sumSample.getNumberFormats().get(i);
+
+        if (i >= rowColumnCount) {
+            int k = i - rowColumnCount;
+            if (k >= formulaResults.size() || size == null || size == 0) return "";
+            FormulaColumnResult result = formulaResults.get(k);
+            double total = FormulaColumnSupport.isSummable(result) ? v : v / size;
+            String unit = result.getUnit() != null ? result.getUnit().trim() : "";
+            return unit.isEmpty() ? nf.format(total) : nf.format(total) + " " + unit;
+        }
+
+        JEVisUnit unit = sumSample.getUnits().get(i);
+        boolean isCalculation = sumSample.isCalculation().get(i);
+
+        if (unit != null && !unit.toString().isEmpty()) {
+            boolean isQuantity = qu.isQuantityUnit(unit);
+            isQuantity = qu.isQuantityIfCleanData(sumSample.getChartSeries().get(i).getSingleRow().getAttribute(), isQuantity);
+
+            if (!isQuantity) {
+                v = v / size;
+                if (isCalculation) {
+                    calculations.put(i, sumSample.getCalculationObjects().get(i));
+                }
+            }
+
+            return nf.format(v) + " " + unit;
+        } else {
+            return nf.format(v);
+        }
+    }
+
+    /**
+     * Decimals of a calculated column: its own, else those of its first row in this chart.
+     */
+    private NumberFormat formulaFormat(FormulaColumnDefinition definition) {
+        NumberFormat format = NumberFormat.getNumberInstance();
+        java.text.NumberFormat digits;
+        if (definition.getDecimalDigits() > -1) {
+            digits = org.jevis.commons.object.ValueFormat.numberFormat(definition.getDecimalDigits());
+        } else {
+            digits = chartModel.getNumberFormat(FormulaColumnSupport.firstReferencedRow(definition.getExpression(), chartDataRows));
+        }
+        format.setMinimumFractionDigits(digits.getMinimumFractionDigits());
+        format.setMaximumFractionDigits(digits.getMaximumFractionDigits());
+        return format;
+    }
+
+    /**
+     * The column of a calculated column: heading "ƒ name [unit]", the readable formula as tooltip.
+     */
+    private TableColumn<TableSample, String> buildFormulaColumn(int index, FormulaColumnDefinition definition, String unit) {
+        TableColumn<TableSample, String> column = new TableColumn<>();
+        Label heading = new Label(FormulaColumnSupport.header(definition.getName(), unit));
+        heading.setTooltip(new Tooltip(I18n.getInstance().getString("plugin.graph.formula.tooltip",
+                FormulaColumnSupport.readable(definition.getExpression(), chartDataRows))));
+        column.setGraphic(heading);
+        column.setCellValueFactory(param -> new ReadOnlyObjectWrapper<>(param.getValue().getColumnValues().get(index)));
+        column.setCellFactory(param -> new TableCell<TableSample, String>() {
+            @Override
+            protected void updateItem(String item, boolean empty) {
+                super.updateItem(item, empty);
+                if (item == null || empty) {
+                    setText(null);
+                    setStyle(null);
+                    return;
+                }
+                setText(item);
+                boolean sumLine = getTableRow() != null && getTableRow().getItem() != null && getTableRow().getItem().equals(sumSample);
+                setStyle(sumLine ? "-fx-alignment: CENTER-RIGHT; -fx-font-weight: bold;" : "-fx-alignment: CENTER-RIGHT;");
+            }
+        });
+        return column;
+    }
+
+    /**
+     * @return the bar with the quick values of the selected cells, below the table
+     */
+    public Node getQuickValueBar() {
+        return quickValues != null ? quickValues.getBar() : null;
     }
 
     private TableColumn<TableSample, DateTime> buildDateColumn(String normalPattern) {
@@ -889,9 +989,51 @@ public class TableChartV extends XYChart {
         return tableHeader;
     }
 
+    @SuppressWarnings("unchecked")
     public void setTableHeader(TableHeaderTable tableHeader) {
         this.tableHeader = tableHeader;
         this.tableHeader.getColumns().clear();
+        /* item 04 C: cell selection with quick values and Ctrl+C */
+        this.quickValues = new TableQuickValues<>((TableView<TableSample>) tableHeader, new TableQuickValues.CellSource<TableSample>() {
+            private Integer index(TableSample item, TableColumn<TableSample, ?> column) {
+                if (item == null || item.equals(sumSample)) return null;
+                Integer index = valueColumns.get(column);
+                return index != null && item.isNumeric(index) ? index : null;
+            }
+
+            @Override
+            public Double number(TableSample item, TableColumn<TableSample, ?> column) {
+                Integer index = index(item, column);
+                return index != null ? item.getColumnNumbers().get(index) : null;
+            }
+
+            @Override
+            public String unit(TableSample item, TableColumn<TableSample, ?> column) {
+                Integer index = index(item, column);
+                if (index == null) return "";
+                if (index >= rowColumnCount) {
+                    FormulaColumnResult result = formulaResults.get(index - rowColumnCount);
+                    return result.getUnit() != null ? result.getUnit() : "";
+                }
+                JEVisUnit unit = item.getUnits().get(index);
+                return unit != null ? unit.toString() : "";
+            }
+
+            @Override
+            public String copyNumber(TableSample item, TableColumn<TableSample, ?> column, double value) {
+                Integer index = index(item, column);
+                return index != null ? item.getNumberFormats().get(index).format(value) : null;
+            }
+
+            @Override
+            public String text(TableSample item, TableColumn<TableSample, ?> column) {
+                Object data = column.getCellData(item);
+                if (data instanceof DateTime) {
+                    return data.equals(maxDate) ? I18n.getInstance().getString("plugin.graph.table.sum") : ((DateTime) data).toString(datePattern);
+                }
+                return null;
+            }
+        }, nf);
     }
 
     public void showRowSums(Boolean showRowSums) {

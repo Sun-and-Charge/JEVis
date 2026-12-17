@@ -49,7 +49,8 @@ import java.util.*;
  * {@code aggregationPeriod}/{@code manipulationMode} are not written (they come from the tool bar, OpenJEVis #2358);
  * stored ones of old files stay untouched. Optional keys the Control Center leaves out when empty
  * ({@code fractionDigitsAuto}, {@code dayStart}, {@code dayEnd}, {@code filterTexts}, axis titles,
- * {@code limitLines}) are removed when the definition has no value.
+ * {@code limitLines}, {@code formulaColumns}) are removed when the definition has no value. Formula columns (item 04 C)
+ * are matched by {@code id}, so their unknown keys are kept as well.
  * <p>
  * Colours of the definition are {@code #rrggbb} or {@code #rrggbbaa}; rows are written like JavaFX
  * {@code Color.toString()} ({@code 0xrrggbbaa}), limit lines like {@code UserLimitLine.setFxColor}
@@ -157,7 +158,41 @@ public class AnalysisWriter {
         setOptional(node, "xAxisTitle", chart.getXAxisTitle() != null ? NODES.textNode(chart.getXAxisTitle()) : null, Same.TEXT);
         setOptional(node, "yAxisTitle", chart.getYAxisTitle() != null ? NODES.textNode(chart.getYAxisTitle()) : null, Same.TEXT);
         node.set("chartData", rows);
+        formulaColumns(node, chart);
         return node;
+    }
+
+    /**
+     * Item 04 C: the formula columns, matched by {@code id} so their unknown keys are kept; removed when there are none
+     */
+    private void formulaColumns(ObjectNode node, ChartDefinition chart) {
+        if (chart.getFormulaColumns() == null || chart.getFormulaColumns().isEmpty()) {
+            node.remove("formulaColumns");
+            return;
+        }
+        Map<String, ObjectNode> storedColumns = new HashMap<>();
+        JsonNode stored = node.get("formulaColumns");
+        if (stored != null && stored.isArray()) {
+            for (JsonNode columnNode : stored) {
+                if (columnNode.isObject() && columnNode.hasNonNull("id")) {
+                    storedColumns.putIfAbsent(columnNode.get("id").asText(), (ObjectNode) columnNode);
+                }
+            }
+        }
+        ArrayNode columns = NODES.arrayNode();
+        for (FormulaColumnDefinition column : chart.getFormulaColumns()) {
+            ObjectNode storedColumn = column.getId() != null ? storedColumns.remove(column.getId()) : null;
+            ObjectNode c = storedColumn != null ? storedColumn.deepCopy() : NODES.objectNode();
+            set(c, "id", text(column.getId()), Same.TEXT);
+            set(c, "name", text(column.getName() != null ? column.getName() : ""), Same.TEXT);
+            set(c, "expression", text(column.getExpression() != null ? column.getExpression() : ""), Same.TEXT);
+            setOptional(c, "unit", column.getUnit() != null ? NODES.textNode(column.getUnit()) : null, Same.TEXT);
+            set(c, "decimalDigits", NODES.numberNode(column.getDecimalDigits()), Same.NUMBER);
+            setOptional(c, "color", column.getColor() != null ? NODES.textNode(column.getColor()) : null, Same.TEXT);
+            set(c, "showInChart", NODES.booleanNode(column.isShowInChart()), Same.BOOLEAN);
+            columns.add(c);
+        }
+        node.set("formulaColumns", columns);
     }
 
     private ArrayNode rows(JsonNode storedRows, ChartDefinition chart, DateTime now) {

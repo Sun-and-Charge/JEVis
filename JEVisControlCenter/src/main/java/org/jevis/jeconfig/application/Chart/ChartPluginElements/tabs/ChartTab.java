@@ -126,6 +126,8 @@ public class ChartTab extends Tab {
     private final TextField yAxisTitleTextField = new TextField();
     private boolean showChartSettings = true;
     private ChartModel chartModel;
+    /* item 04 C: "Berechnete Spalten" of the chart */
+    private FormulaColumnsPane formulaColumnsPane;
     private final ChangeListener<BigDecimal> groupingIntervalChangeListener = (observable, oldValue, newValue) -> {
         if (chartModel != null && !newValue.equals(oldValue)) {
             this.chartModel.setGroupingInterval(newValue.doubleValue());
@@ -285,7 +287,8 @@ public class ChartTab extends Tab {
         chartTable.getItems().setAll(chartModel.getChartData());
         VBox.setVgrow(chartTable, Priority.ALWAYS);
 
-        vBox.getChildren().setAll(chartSettings, tableMenu, chartTable);
+        formulaColumnsPane = new FormulaColumnsPane(ds, chartModel);
+        vBox.getChildren().setAll(chartSettings, tableMenu, chartTable, formulaColumnsPane);
 
         vBox.setSpacing(6);
         vBox.setPadding(new Insets(4, 4, 4, 4));
@@ -340,6 +343,7 @@ public class ChartTab extends Tab {
                             chartModel.getChartData().add(chartData);
                             chartTable.getItems().add(chartData);
                         }
+                        formulaColumnsPane.refresh();
                     }
                 } catch (Exception ex) {
                     logger.error(ex);
@@ -363,6 +367,7 @@ public class ChartTab extends Tab {
 
             chartModel.getChartData().removeAll(selectedItems);
             chartTable.getItems().removeAll(selectedItems);
+            formulaColumnsPane.refresh();
 
             chartTable.refresh();
         });
@@ -378,6 +383,7 @@ public class ChartTab extends Tab {
 
         int row = 0;
         chartSettings.getChildren().clear();
+        if (formulaColumnsPane != null) formulaColumnsPane.setChartType(chartModel.getChartType());
 
         chartSettings.add(chartNameLabel, 0, row);
         chartSettings.add(chartNameSecondTextField, 1, row);
@@ -689,7 +695,7 @@ public class ChartTab extends Tab {
 
     public void setCommonChartSettingsVisible(boolean visible) {
         if (visible) {
-            Platform.runLater(() -> vBox.getChildren().setAll(chartSettings, tableMenu, chartTable));
+            Platform.runLater(() -> vBox.getChildren().setAll(chartSettings, tableMenu, chartTable, formulaColumnsPane));
         } else {
             Platform.runLater(() -> vBox.getChildren().setAll(tableMenu, chartTable));
         }
@@ -771,7 +777,7 @@ public class ChartTab extends Tab {
         this.showChartSettings = showChartSettings;
 
         if (showChartSettings) {
-            vBox.getChildren().setAll(chartSettings, tableMenu, chartTable);
+            vBox.getChildren().setAll(chartSettings, tableMenu, chartTable, formulaColumnsPane);
         } else {
             vBox.getChildren().setAll(tableMenu, chartTable);
         }

@@ -44,6 +44,8 @@ public class TableHSample {
     private final DoubleProperty sampleValue = new SimpleDoubleProperty(this, "sampleValue", 0);
     private final StringProperty sampleUnit = new SimpleStringProperty(this, "sampleUnit", "");
     private final ObjectProperty<Color> sampleColor = new SimpleObjectProperty<>(this, "sampleColor", null);
+    /* item 04 C: the readable formula of a calculated column, null for rows */
+    private String formulaTooltip;
 
 
     /**
@@ -54,6 +56,21 @@ public class TableHSample {
         setSampleValue(value);
         setSampleUnit(unit);
         nf = com.ibm.icu.text.NumberFormat.getNumberInstance();
+    }
+
+    /**
+     * A calculated column (item 04 C) with its own number format.
+     */
+    public TableHSample(double value, String name, String unit, NumberFormat nf, String formulaTooltip) {
+        setSampleName(name);
+        setSampleValue(value);
+        setSampleUnit(unit != null ? unit : "");
+        this.nf = nf;
+        this.formulaTooltip = formulaTooltip;
+    }
+
+    public String getFormulaTooltip() {
+        return formulaTooltip;
     }
 
     public TableHSample(XYChartSerie xyChartSerie) {

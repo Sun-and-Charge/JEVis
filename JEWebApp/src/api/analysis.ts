@@ -115,6 +115,26 @@ export interface AnalysisChartConfig {
   dayEnd?: string | null
   /** filter text per column title (row name) of table charts */
   filterTexts?: Record<string, string> | null
+  /** item 04 C: calculated columns of the chart (missing on older servers) */
+  formulaColumns?: FormulaColumn[] | null
+}
+
+/**
+ * Item 04 C: a calculated column ("Berechnete Spalte") of a chart. `expression`: basic arithmetic over references
+ * `[objectId]` / `[objectId:attribute]` to rows of the same chart; computed by the server per timestamp.
+ */
+export interface FormulaColumn {
+  /** unique within the chart (f1, f2, …), stable across renames */
+  id: string
+  name: string
+  expression: string
+  /** free label (default on the server: unit of the first referenced row) */
+  unit?: string | null
+  /** -1 = as the chart */
+  decimalDigits?: number
+  color?: string | null
+  /** also drawn as a series in line, area, column and bar charts */
+  showInChart?: boolean
 }
 
 export interface AnalysisDefaults {
@@ -179,6 +199,11 @@ export interface RowStats {
   /** only for quantities */
   sum: number | null
   count: number
+  /** item 04 C: value at the first / last timestamp with a value, and those timestamps (epoch ms) */
+  first?: number | null
+  firstTs?: number | null
+  last?: number | null
+  lastTs?: number | null
   /** R12: value-weighted estimated share of the shown values (0–1), missing when 0 */
   est?: number
 }
@@ -219,9 +244,19 @@ export interface AnalysisRowData {
   corrected?: (number | string)[]
 }
 
+/** Item 04 C: a calculated column in the data answer (the shape of a row plus its id, name and colour). */
+export interface AnalysisFormulaData extends AnalysisRowData {
+  id: string
+  name?: string | null
+  color?: string | null
+  formula?: true
+}
+
 export interface AnalysisChartData {
   id: number
   rows: AnalysisRowData[]
+  /** item 04 C: calculated columns of the chart */
+  formulas?: AnalysisFormulaData[]
 }
 
 /** Answer of POST /web/analyses/{id}/data. */
@@ -317,6 +352,8 @@ export interface ChartDefinition {
   dayEnd: string | null
   filterTexts: Record<string, string>
   rows: RowDefinition[]
+  /** item 04 C */
+  formulaColumns: FormulaColumn[]
 }
 
 /** The editable part of an analysis (body of PUT / POST / preview). */

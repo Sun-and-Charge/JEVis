@@ -192,6 +192,71 @@ public class AnalysisWriterTest {
     }
 
     @Test
+    public void formulaColumnsAreWrittenReadBackAndKeepUnknownKeys() throws Exception {
+        ObjectNode stored = stored();
+        AnalysisDefinition definition = new AnalysisReader().readAnalysisFile(stored);
+        assertTrue(definition.getCharts().get(0).getFormulaColumns().isEmpty());
+        FormulaColumnDefinition column = new FormulaColumnDefinition("f1", "Halle 1 - Halle 2", "[101] - [102:Value]");
+        column.setUnit("kWh");
+        column.setDecimalDigits(1);
+        column.setColor("#8a94a6");
+        definition.getCharts().get(0).getFormulaColumns().add(column);
+
+        ObjectNode written = new AnalysisWriter().patch(stored, definition, NOW);
+        JsonNode columns = written.get("chartModels").get(0).get("formulaColumns");
+        assertEquals(1, columns.size());
+        assertEquals("f1", columns.get(0).get("id").asText());
+        assertEquals("[101] - [102:Value]", columns.get(0).get("expression").asText());
+        assertEquals("kWh", columns.get(0).get("unit").asText());
+        assertEquals(1, columns.get(0).get("decimalDigits").asInt());
+        assertEquals("#8a94a6", columns.get(0).get("color").asText());
+        assertTrue(columns.get(0).get("showInChart").asBoolean());
+        /* the rest of the chart is unchanged */
+        ObjectNode withoutColumns = ((ObjectNode) written.get("chartModels").get(0)).deepCopy();
+        withoutColumns.remove("formulaColumns");
+        assertEquals(stored.get("chartModels").get(0), withoutColumns);
+
+        /* read back */
+        AnalysisDefinition back = new AnalysisReader().readAnalysisFile(written);
+        FormulaColumnDefinition read = back.getCharts().get(0).getFormulaColumns().get(0);
+        assertEquals("f1", read.getId());
+        assertEquals("Halle 1 - Halle 2", read.getName());
+        assertEquals("kWh", read.getUnit());
+        assertEquals(1, read.getDecimalDigits());
+        assertEquals("#8a94a6", read.getColor());
+        assertTrue(read.isShowInChart());
+
+        /* unknown keys of a column (e.g. of a newer Control Center) are kept on a rename */
+        ((ObjectNode) written.get("chartModels").get(0).get("formulaColumns").get(0)).put("customColumn", "keep");
+        read.setName("Differenz");
+        read.setUnit(null);
+        read.setShowInChart(false);
+        ObjectNode renamed = new AnalysisWriter().patch(written, back, NOW);
+        JsonNode renamedColumn = renamed.get("chartModels").get(0).get("formulaColumns").get(0);
+        assertEquals("Differenz", renamedColumn.get("name").asText());
+        assertEquals("keep", renamedColumn.get("customColumn").asText());
+        assertFalse(renamedColumn.has("unit"));
+        assertFalse(renamedColumn.get("showInChart").asBoolean());
+
+        /* no columns: the key is removed */
+        back.getCharts().get(0).getFormulaColumns().clear();
+        ObjectNode cleared = new AnalysisWriter().patch(renamed, back, NOW);
+        assertFalse(cleared.get("chartModels").get(0).has("formulaColumns"));
+    }
+
+    @Test
+    public void formulaColumnsWithoutIdGetOne() throws Exception {
+        JsonNode chart = MAPPER.readTree("[{\"id\":\"f1\",\"name\":\"A\",\"expression\":\"[1]\"},"
+                + "{\"name\":\"B\",\"expression\":\"[2]\"}, 5]");
+        List<FormulaColumnDefinition> columns = AnalysisReader.readFormulaColumns(chart);
+        assertEquals(2, columns.size());
+        assertEquals("f2", columns.get(1).getId());
+        assertEquals(-1, columns.get(1).getDecimalDigits());
+        assertTrue(columns.get(1).isShowInChart());
+        assertNull(columns.get(1).getUnit());
+    }
+
+    @Test
     public void writtenFileIsPrettyPrintedLikeTheControlCenter() throws Exception {
         ObjectNode stored = stored();
         AnalysisWriter writer = new AnalysisWriter();

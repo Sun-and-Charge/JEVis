@@ -128,6 +128,22 @@ export function buildXlsx(rows: Pick<RowView, 'name' | 'unit' | 'samples'>[], ti
  * text as text, null as empty cell. The first column is wider (labels).
  */
 export function buildXlsxGrid(header: readonly string[], rows: readonly (readonly (string | number | null)[])[], sheetName: string): Uint8Array {
+  return xlsxPackage(gridSheet(header, rows, 34), sheetName)
+}
+
+/** A cell of a sheet: number, text, a date and time (epoch ms, shown as Excel date) or empty. */
+export type SheetCell = string | number | null | { time: number }
+
+/** A sheet of a workbook: bold header line, then the lines. */
+export interface SheetData {
+  name: string
+  header: readonly string[]
+  rows: readonly (readonly SheetCell[])[]
+  /** width of the first column (default 18) */
+  firstWidth?: number
+}
+
+function gridSheet(header: readonly string[], rows: readonly (readonly SheetCell[])[], firstWidth: number): string {
   const lines: string[] = []
   lines.push(`<row r="1">${header.map((h, c) => `<c r="${column(c)}1" t="inlineStr" s="1"><is><t>${xml(h)}</t></is></c>`).join('')}</row>`)
   rows.forEach((cells, i) => {
@@ -137,21 +153,42 @@ export function buildXlsxGrid(header: readonly string[], rows: readonly (readonl
       const ref = `${column(c)}${r}`
       if (typeof v === 'number' && Number.isFinite(v)) out.push(`<c r="${ref}"><v>${v}</v></c>`)
       else if (typeof v === 'string' && v) out.push(`<c r="${ref}" t="inlineStr"><is><t>${xml(v)}</t></is></c>`)
+      else if (v && typeof v === 'object' && Number.isFinite(v.time)) out.push(`<c r="${ref}" s="2"><v>${excelDate(v.time)}</v></c>`)
     })
     lines.push(`<row r="${r}">${out.join('')}</row>`)
   })
-  const widths = header.map((h, c) => `<col min="${c + 1}" max="${c + 1}" width="${c === 0 ? 34 : Math.min(40, Math.max(12, h.length + 2))}" customWidth="1"/>`).join('')
-  const sheet =
+  const widths = header.map((h, c) => `<col min="${c + 1}" max="${c + 1}" width="${c === 0 ? firstWidth : Math.min(40, Math.max(12, h.length + 2))}" customWidth="1"/>`).join('')
+  return (
     '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>' +
     '<worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main">' +
     '<sheetViews><sheetView workbookViewId="0"><pane ySplit="1" topLeftCell="A2" activePane="bottomLeft" state="frozen"/></sheetView></sheetViews>' +
     `<cols>${widths}</cols><sheetData>${lines.join('')}</sheetData></worksheet>`
-  return xlsxPackage(sheet, sheetName)
+  )
+}
+
+/** Item 04 C: XLSX with several sheets (export dialog: "Werte" and "Statistik"). */
+export function buildXlsxBook(sheets: readonly SheetData[]): Uint8Array {
+  return xlsxWorkbook(sheets.map((s) => ({ name: s.name, xml: gridSheet(s.header, s.rows, s.firstWidth ?? 18) })))
 }
 
 /** The ZIP package of a workbook with the one sheet (styles: 0 plain, 1 bold, 2 date and time). */
 function xlsxPackage(sheet: string, sheetName: string): Uint8Array {
-  const name = xml(sheetName.replace(/[\\/?*[\]:]/g, ' ').slice(0, 31).trim() || 'Daten')
+  return xlsxWorkbook([{ name: sheetName, xml: sheet }])
+}
+
+/** A valid, unique sheet name (max. 31 characters, without \\ / ? * [ ] :). */
+function sheetName(name: string, used: Set<string>): string {
+  const base = name.replace(/[\\/?*[\]:]/g, ' ').slice(0, 31).trim() || 'Daten'
+  let result = base
+  for (let i = 2; used.has(result.toLowerCase()); i++) result = `${base.slice(0, 28)} ${i}`
+  used.add(result.toLowerCase())
+  return result
+}
+
+/** The ZIP package of a workbook (styles: 0 plain, 1 bold, 2 date and time). */
+function xlsxWorkbook(sheets: readonly { name: string; xml: string }[]): Uint8Array {
+  const used = new Set<string>()
+  const names = sheets.map((s) => xml(sheetName(s.name, used)))
   const files: Record<string, string> = {
     '[Content_Types].xml':
       '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>' +
@@ -159,7 +196,7 @@ function xlsxPackage(sheet: string, sheetName: string): Uint8Array {
       '<Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/>' +
       '<Default Extension="xml" ContentType="application/xml"/>' +
       '<Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/>' +
-      '<Override PartName="/xl/worksheets/sheet1.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/>' +
+      sheets.map((_, i) => `<Override PartName="/xl/worksheets/sheet${i + 1}.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/>`).join('') +
       '<Override PartName="/xl/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.styles+xml"/>' +
       '</Types>',
     '_rels/.rels':
@@ -170,12 +207,12 @@ function xlsxPackage(sheet: string, sheetName: string): Uint8Array {
     'xl/workbook.xml':
       '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>' +
       '<workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships">' +
-      `<sheets><sheet name="${name}" sheetId="1" r:id="rId1"/></sheets></workbook>`,
+      `<sheets>${names.map((n, i) => `<sheet name="${n}" sheetId="${i + 1}" r:id="rId${i + 1}"/>`).join('')}</sheets></workbook>`,
     'xl/_rels/workbook.xml.rels':
       '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>' +
       '<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">' +
-      '<Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet1.xml"/>' +
-      '<Relationship Id="rId2" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/styles" Target="styles.xml"/>' +
+      sheets.map((_, i) => `<Relationship Id="rId${i + 1}" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet${i + 1}.xml"/>`).join('') +
+      `<Relationship Id="rId${sheets.length + 1}" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/styles" Target="styles.xml"/>` +
       '</Relationships>',
     'xl/styles.xml':
       '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>' +
@@ -189,8 +226,8 @@ function xlsxPackage(sheet: string, sheetName: string): Uint8Array {
       '<xf numFmtId="0" fontId="1" fillId="0" borderId="0" xfId="0" applyFont="1"/>' +
       '<xf numFmtId="164" fontId="0" fillId="0" borderId="0" xfId="0" applyNumberFormat="1"/></cellXfs>' +
       '</styleSheet>',
-    'xl/worksheets/sheet1.xml': sheet,
   }
+  sheets.forEach((s, i) => (files[`xl/worksheets/sheet${i + 1}.xml`] = s.xml))
   return zipStore(Object.entries(files).map(([n, text]) => ({ name: n, data: encoder.encode(text) })))
 }
 

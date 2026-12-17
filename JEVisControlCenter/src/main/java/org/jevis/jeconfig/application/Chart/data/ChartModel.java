@@ -24,6 +24,7 @@ import com.fasterxml.jackson.annotation.JsonIgnore;
 import eu.hansolo.fx.charts.tools.ColorMapping;
 import javafx.beans.property.*;
 import javafx.geometry.Orientation;
+import org.jevis.commons.chart.FormulaColumnDefinition;
 import org.jevis.commons.object.ValueFormat;
 import org.jevis.jeconfig.application.Chart.ChartType;
 import org.joda.time.LocalTime;
@@ -93,6 +94,8 @@ public class ChartModel {
     private final StringProperty yAxisTitle = new SimpleStringProperty(this, "yAxisTitle", null);
 
     private List<ChartData> chartData = new ArrayList<>();
+    /* item 04 C: calculated columns over the rows of this chart, chart key "formulaColumns" (also set by the web app) */
+    private List<FormulaColumnDefinition> formulaColumns = new ArrayList<>();
     private Map<String, String> filterTexts = new HashMap<>();
     private boolean customWorkDay = true;
 
@@ -102,6 +105,17 @@ public class ChartModel {
 
     public void setChartData(List<ChartData> chartData) {
         this.chartData = chartData;
+    }
+
+    /**
+     * Calculated columns of the chart (item 04 C, "Berechnete Spalten"), see {@link FormulaColumnSupport}.
+     */
+    public List<FormulaColumnDefinition> getFormulaColumns() {
+        return formulaColumns;
+    }
+
+    public void setFormulaColumns(List<FormulaColumnDefinition> formulaColumns) {
+        this.formulaColumns = formulaColumns != null ? formulaColumns : new ArrayList<>();
     }
 
     public int getChartId() {

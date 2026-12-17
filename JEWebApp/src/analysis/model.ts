@@ -4,6 +4,7 @@ import type { AnalysisChartConfig, AnalysisConfig, AnalysisData, AnalysisRowData
 import { decimalsFor, type Decimals } from './format'
 import { rowNotes } from './notes'
 import { correctedTimes } from '../corrections/corrections'
+import { drawsFormulas, FORMULA_COLOR, showsFormulas } from './formulas'
 
 /** Row types that can be drawn in one chart with a time axis. */
 export type XyType = 'LINE' | 'AREA' | 'STACKED_AREA' | 'COLUMN' | 'STACKED_COLUMN' | 'SCATTER' | 'LOGICAL' | 'BUBBLE'
@@ -43,6 +44,10 @@ export interface RowView {
   canEnter?: boolean
   /** R11: time stamps (epoch ms) of corrected values (marker in table and tooltip) */
   corrected?: Set<number>
+  /** item 04 C: attribute of the row object (references of calculated columns) */
+  attribute?: string
+  /** item 04 C: the column is calculated by the server from other rows of the chart */
+  formula?: { id: string; expression: string; showInChart: boolean }
 }
 
 export interface ChartView {
@@ -68,6 +73,8 @@ export interface ChartView {
   coloringEnabled?: boolean
   filterEnabled?: boolean
   filterTexts?: Record<string, string>
+  /** item 04 C: calculated columns (only for chart types that show them) */
+  formulas?: RowView[]
 }
 
 /** Fallback colours for rows without a colour (Control Center like). */
@@ -193,11 +200,39 @@ export function buildChartViews(config: AnalysisConfig, data: AnalysisData | nul
         pieValue: state === 'OK' && typeof d?.pieValue === 'number' ? d.pieValue : null,
         notes: readable ? rowNotes(d?.notes) : [],
         objectId: row.objectId,
+        attribute: row.attribute || 'Value',
         canAddNote: readable && (row.canAddNote === true || d?.canAddNote === true),
         canEnter: readable && (row.canEnter === true || d?.canEnter === true),
         ...correctedOf(state === 'OK' ? d?.corrected : null),
       }
     })
+    const dataFormulas = new Map((dataCharts.get(chart.id)?.formulas ?? []).map((f) => [f.id, f]))
+    const formulas = showsFormulas(type)
+      ? (chart.formulaColumns ?? []).map((f): RowView => {
+          const d = dataFormulas.get(f.id)
+          const state = rowState(d, true)
+          const unit = f.unit || d?.unit || ''
+          return {
+            key: d?.key ?? `${chart.id}-${f.id}`,
+            name: uniqueName(f.name || d?.name || f.id, used),
+            color: f.color || d?.color || FORMULA_COLOR,
+            axis: formulaAxis(unit, rows),
+            // drawn as a dashed line; in column charts as own columns (not stacked)
+            type: type === 'COLUMN' || type === 'STACKED_COLUMN' ? 'COLUMN' : 'LINE',
+            unit,
+            decimals: decimalsFor(chart, f.decimalDigits),
+            state,
+            message: state === 'ERROR' ? (d?.message ?? null) : null,
+            samples: state === 'OK' ? (d?.samples ?? []) : [],
+            stats: state === 'OK' ? (d?.stats ?? null) : null,
+            readable: true,
+            bubbleType: 'NONE',
+            pieValue: null,
+            notes: [],
+            formula: { id: f.id, expression: f.expression ?? '', showInChart: drawsFormulas(type) && !!f.showInChart },
+          }
+        })
+      : []
     return {
       id: chart.id,
       name: chart.name ?? '',
@@ -218,8 +253,30 @@ export function buildChartViews(config: AnalysisConfig, data: AnalysisData | nul
       coloringEnabled: !!chart.coloringEnabled,
       filterEnabled: !!chart.filterEnabled,
       filterTexts: chart.filterTexts ?? {},
+      formulas,
     }
   })
+}
+
+/** Item 04 C: the columns of a table (rows, then calculated columns). */
+/**
+ * Axis of a calculated column in a chart: the axis of a row with the same unit; a different unit gets the right axis
+ * while it is free (so MWh next to kWh does not lie flat on the left axis), else the left one.
+ */
+export function formulaAxis(unit: string, rows: readonly Pick<RowView, 'unit' | 'axis'>[]): 0 | 1 {
+  const same = rows.find((r) => (r.unit || '') === unit)
+  if (same) return same.axis
+  return rows.some((r) => r.axis === 1) ? 0 : 1
+}
+
+export function tableColumns(chart: Pick<ChartView, 'rows' | 'formulas'>): RowView[] {
+  return chart.formulas?.length ? [...chart.rows, ...chart.formulas] : chart.rows
+}
+
+/** Item 04 C: the rows drawn in a chart (rows, then the calculated columns with "Auch im Diagramm zeigen"). */
+export function drawnRows(chart: Pick<ChartView, 'rows' | 'formulas'>): RowView[] {
+  const shown = (chart.formulas ?? []).filter((f) => f.formula?.showInChart)
+  return shown.length ? [...chart.rows, ...shown] : chart.rows
 }
 
 /** Numeric samples of a row (text values and gaps are left out). */

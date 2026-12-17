@@ -135,10 +135,12 @@ export function rowTotalOf(row: Pick<RowView, 'stats'>, values: (number | string
 }
 
 /** Sum over all rows at one timestamp ("Spaltensummen": the extra column "Summe"); null without numbers. */
-export function timestampSum(table: TimeTable, index: number): number | null {
+export function timestampSum(table: TimeTable, index: number, skip?: (column: number) => boolean): number | null {
   let sum = 0
   let any = false
-  for (const column of table.values) {
+  for (const [c, column] of table.values.entries()) {
+    /* calculated columns are left out: they come from rows of the same chart, so they would count twice */
+    if (skip?.(c)) continue
     const v = column[index]
     if (typeof v === 'number' && Number.isFinite(v)) {
       sum += v

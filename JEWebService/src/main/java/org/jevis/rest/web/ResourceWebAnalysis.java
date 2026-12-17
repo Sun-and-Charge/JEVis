@@ -532,6 +532,12 @@ public class ResourceWebAnalysis {
                 rows.add(r);
             }
             c.put("rows", rows);
+            /* item 04 C: formula columns, same shape as a row plus id, name, color, formula */
+            List<Map<String, Object>> formulas = new ArrayList<>();
+            for (FormulaColumnResult formula : chart.getFormulas()) {
+                formulas.add(formulaDataJson(formula, language));
+            }
+            c.put("formulas", formulas);
             charts.add(c);
         }
         result.put("charts", charts);
@@ -540,6 +546,20 @@ public class ResourceWebAnalysis {
 
     static Map<String, Object> rowDataJson(RowResult row) {
         return rowDataJson(row, null);
+    }
+
+    /**
+     * Item 04 C: one formula column of the data answer ({@code key} = {@code <chartId>-<id>})
+     */
+    static Map<String, Object> formulaDataJson(FormulaColumnResult formula, String language) {
+        Map<String, Object> f = new LinkedHashMap<>();
+        f.put("key", formula.getKey());
+        f.put("id", formula.getId());
+        f.put("name", formula.getName());
+        f.put("formula", true);
+        f.put("color", formula.getColor() != null ? WebColor.toHex(formula.getColor(), null) : null);
+        f.putAll(rowDataJson(formula, language));
+        return f;
     }
 
     /**
@@ -586,6 +606,11 @@ public class ResourceWebAnalysis {
             s.put("avg", finite(stats.getAvg()));
             s.put("sum", finite(stats.getSum()));
             s.put("count", stats.getCount());
+            /* item 04 C: value at the first/last timestamp with a value */
+            s.put("first", finite(stats.getFirst()));
+            s.put("firstTs", stats.getFirstTs());
+            s.put("last", finite(stats.getLast()));
+            s.put("lastTs", stats.getLastTs());
             double est = estimatedShare(shownValues, shownMarks);
             if (est > 0) s.put("est", est);
             r.put("stats", s);

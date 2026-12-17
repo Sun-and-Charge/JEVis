@@ -67,6 +67,7 @@ public class ResourceWebEditAnalysis {
     static final String CLASS_ANALYSIS = ResourceWebNavigation.CLASS_ANALYSIS;
     static final String CLASS_DIRECTORY = "Analyses Directory";
     static final String CLASS_CLEAN_DATA = "Clean Data";
+    static final String CLASS_STRING_DATA = "String Data";
     static final String ATTRIBUTE_FILE = AnalysisReader.ANALYSIS_FILE_ATTRIBUTE_NAME;
     static final String ATTRIBUTE_DATA_MODEL = AnalysisReader.DATA_MODEL_ATTRIBUTE_NAME;
     static final String ATTRIBUTE_VALUE = AnalysisReader.VALUE_ATTRIBUTE_NAME;
@@ -349,6 +350,7 @@ public class ResourceWebEditAnalysis {
             c.put("dayStart", timeText(chart.getDayStart()));
             c.put("dayEnd", timeText(chart.getDayEnd()));
             c.put("filterTexts", new LinkedHashMap<>(chart.getFilterTexts()));
+            c.put("formulaColumns", formulaColumnsJson(chart));
             List<Map<String, Object>> rows = (List<Map<String, Object>>) c.get("rows");
             for (int j = 0; j < chart.getRows().size() && rows != null && j < rows.size(); j++) {
                 RowDefinition row = chart.getRows().get(j);
@@ -370,6 +372,25 @@ public class ResourceWebEditAnalysis {
             }
         }
         return json;
+    }
+
+    /**
+     * Item 04 C: the formula columns of a chart as stored ({@code unit} null = unit of the first referenced row)
+     */
+    static List<Map<String, Object>> formulaColumnsJson(ChartDefinition chart) {
+        List<Map<String, Object>> columns = new ArrayList<>();
+        for (FormulaColumnDefinition column : chart.getFormulaColumns()) {
+            Map<String, Object> f = new LinkedHashMap<>();
+            f.put("id", column.getId());
+            f.put("name", column.getName());
+            f.put("expression", column.getExpression());
+            f.put("unit", column.getUnit());
+            f.put("decimalDigits", column.getDecimalDigits());
+            f.put("color", column.getColor() != null ? WebColor.toHex(column.getColor(), null) : null);
+            f.put("showInChart", column.isShowInChart());
+            columns.add(f);
+        }
+        return columns;
     }
 
     /**
@@ -991,6 +1012,8 @@ public class ResourceWebEditAnalysis {
         }
 
         private void chart(ChartDefinition chart, JsonNode node, String prefix) throws Exception {
+            boolean rowsSent = false;
+            boolean formulasSent = false;
             Iterator<Map.Entry<String, JsonNode>> fields = node.fields();
             while (fields.hasNext()) {
                 Map.Entry<String, JsonNode> field = fields.next();
@@ -1063,10 +1086,113 @@ public class ResourceWebEditAnalysis {
                         break;
                     case "rows":
                         rows(chart, value, prefix);
+                        rowsSent = true;
+                        break;
+                    case "formulaColumns":
+                        formulaColumns(chart, value, prefix);
+                        formulasSent = true;
                         break;
                     default:
                         messages.add("Unknown key: " + key);
                 }
+            }
+            /* item 04 C: formula columns refer to rows of this chart */
+            if (formulasSent || (rowsSent && !chart.getFormulaColumns().isEmpty())) {
+                messages.addAll(FormulaColumns.validate(chart, this::isTextRow, prefix));
+            }
+        }
+
+        /**
+         * Item 04 C: {@code formulaColumns} of a chart; a column sent with the id of a stored one keeps the keys not
+         * sent, a column without id gets the next free {@code f<n>}.
+         */
+        private void formulaColumns(ChartDefinition chart, JsonNode value, String chartPrefix) {
+            List<FormulaColumnDefinition> columns = new ArrayList<>();
+            Map<String, FormulaColumnDefinition> storedColumns = new HashMap<>();
+            for (FormulaColumnDefinition column : chart.getFormulaColumns()) {
+                if (column.getId() != null) storedColumns.putIfAbsent(column.getId(), column);
+            }
+            chart.setFormulaColumns(columns);
+            if (value == null || value.isNull()) return;
+            if (!value.isArray()) {
+                messages.add("Invalid " + chartPrefix + "formulaColumns");
+                return;
+            }
+            Set<String> used = new HashSet<>();
+            for (JsonNode node : value) {
+                JsonNode id = node.get("id");
+                if (id != null && id.isTextual()) used.add(id.asText());
+            }
+            int index = 0;
+            for (JsonNode node : value) {
+                String prefix = chartPrefix + "formulaColumns[" + index++ + "].";
+                if (!node.isObject()) {
+                    messages.add("Invalid " + prefix.substring(0, prefix.length() - 1));
+                    continue;
+                }
+                JsonNode idNode = node.get("id");
+                String id;
+                if (idNode == null || idNode.isNull() || (idNode.isTextual() && idNode.asText().trim().isEmpty())) {
+                    id = FormulaColumns.nextId(used);
+                    used.add(id);
+                } else if (!idNode.isTextual()) {
+                    messages.add("Invalid " + prefix + "id");
+                    continue;
+                } else {
+                    id = idNode.asText();
+                }
+                FormulaColumnDefinition storedColumn = storedColumns.get(id);
+                FormulaColumnDefinition column = storedColumn != null ? storedColumn.copy() : new FormulaColumnDefinition(id, "", "");
+                column.setId(id);
+                Iterator<Map.Entry<String, JsonNode>> fields = node.fields();
+                while (fields.hasNext()) {
+                    Map.Entry<String, JsonNode> field = fields.next();
+                    JsonNode fieldValue = field.getValue();
+                    String key = prefix + field.getKey();
+                    switch (field.getKey()) {
+                        case "id":
+                            break;
+                        case "name":
+                            String name = text(fieldValue, key, column.getName());
+                            column.setName(name != null ? name.trim() : "");
+                            break;
+                        case "expression":
+                            String expression = text(fieldValue, key, column.getExpression());
+                            column.setExpression(expression != null ? expression : "");
+                            break;
+                        case "unit":
+                            String unit = text(fieldValue, key, column.getUnit());
+                            column.setUnit(unit != null && !unit.trim().isEmpty() ? unit.trim() : null);
+                            break;
+                        case "decimalDigits":
+                            column.setDecimalDigits(fieldValue == null || fieldValue.isNull() ? -1
+                                    : integer(fieldValue, key, -1, 20, column.getDecimalDigits()));
+                            break;
+                        case "color":
+                            column.setColor(fieldValue == null || fieldValue.isNull() ? null
+                                    : color(fieldValue, key, column.getColor()));
+                            break;
+                        case "showInChart":
+                            column.setShowInChart(bool(fieldValue, key, column.isShowInChart()));
+                            break;
+                        default:
+                            messages.add("Unknown key: " + key);
+                    }
+                }
+                columns.add(column);
+            }
+        }
+
+        /**
+         * @return true for rows with text values (String Data), which formula columns may not use
+         */
+        private boolean isTextRow(RowDefinition row) {
+            try {
+                JsonObject object = WebEdit.readable(store, row.getObjectId());
+                return object != null && CLASS_STRING_DATA.equals(object.getJevisClass());
+            } catch (Exception e) {
+                logger.debug("Could not read row {}", row.getObjectId(), e);
+                return false;
             }
         }
 
@@ -1532,6 +1658,9 @@ public class ResourceWebEditAnalysis {
         List<RowDefinition> rows = new ArrayList<>();
         for (RowDefinition row : source.getRows()) rows.add(copy(row));
         chart.setRows(rows);
+        List<FormulaColumnDefinition> columns = new ArrayList<>();
+        for (FormulaColumnDefinition column : source.getFormulaColumns()) columns.add(column.copy());
+        chart.setFormulaColumns(columns);
         return chart;
     }
 

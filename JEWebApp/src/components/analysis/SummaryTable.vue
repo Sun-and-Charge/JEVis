@@ -2,27 +2,54 @@
 <script setup lang="ts">
 import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { formatNumber } from '../../analysis/format'
-import type { ChartView, RowView } from '../../analysis/model'
+import { formatDateTime, formatNumber } from '../../analysis/format'
+import { tableColumns, type ChartView, type RowView } from '../../analysis/model'
+import { difference, rangeStats, rowStats, type ValueStats } from '../../analysis/quickValues'
+import { readableExpression, viewRowRefs } from '../../analysis/formulas'
 import { rowOffersBand } from '../../analysis/expected'
 import { stateText, type OptionContext } from '../../analysis/options'
 import { estimatedShareText } from '../../analysis/marks'
 import '../../styles/marks.css'
+import '../../styles/tableCalc.css'
 
-/* `bandable`: the chart offers the expected band per row; `banded`: row keys whose band is switched on */
-const props = defineProps<{ chart: ChartView; ctx: OptionContext; bandable?: boolean; banded?: readonly string[] }>()
-/* E1: note / manual value for a row (the view opens the dialog); expected band on / off */
-const emit = defineEmits<{ addNote: [row: RowView]; entry: [row: RowView]; band: [row: RowView] }>()
+/*
+ * `bandable`: the chart offers the expected band per row; `banded`: row keys whose band is switched on.
+ * Item 04 C: calculated columns are listed after the rows (mark "ƒ"); count, first and last value and last − first;
+ * `zoom`: the zoomed time range of the chart, the statistics are then those of that range.
+ */
+const props = defineProps<{ chart: ChartView; ctx: OptionContext; bandable?: boolean; banded?: readonly string[]; zoom?: { from: number; to: number } | null }>()
+/* E1: note / manual value for a row (the view opens the dialog); expected band on / off; item 04 C: whole period again */
+const emit = defineEmits<{ addNote: [row: RowView]; entry: [row: RowView]; band: [row: RowView]; resetZoom: [] }>()
 const canBand = (row: RowView) => props.bandable === true && rowOffersBand(row)
 const hasActions = computed(() => props.chart.rows.some((r) => r.canEnter || (r.canAddNote && props.chart.kind === 'xy') || canBand(r)))
 const { t, locale } = useI18n()
 
-const hasSum = computed(() => props.chart.rows.some((r) => r.stats?.sum != null))
+const lines = computed(() => tableColumns(props.chart))
+const stats = computed(() => {
+  const map = new Map<string, ValueStats>()
+  for (const row of lines.value) map.set(row.key, props.zoom ? rangeStats(row, props.zoom.from, props.zoom.to) : rowStats(row))
+  return map
+})
+const st = (row: RowView) => stats.value.get(row.key)!
+const hasSum = computed(() => lines.value.some((r) => r.stats?.sum != null))
+const fmt = (row: RowView, v: number | null | undefined) => formatNumber(v, locale.value, row.decimals)
+const count = (row: RowView) => formatNumber(st(row).count, locale.value, { min: 0, max: 0 })
+const at = (ts: number | null) => (ts != null ? t('tableCalc.stats.at', { time: formatDateTime(ts, locale.value) }) : undefined)
+const refs = computed(() => viewRowRefs(props.chart.rows))
+const formulaTitle = (row: RowView) => t('tableCalc.calculatedTitle', { expression: readableExpression(row.formula?.expression ?? '', refs.value) })
+const zoomText = computed(() =>
+  props.zoom ? t('tableCalc.zoom.hint', { from: formatDateTime(props.zoom.from, locale.value), to: formatDateTime(props.zoom.to, locale.value) }) : '',
+)
+const valueCols = computed(() => (hasSum.value ? 8 : 7))
 /** R12: "davon geschätzt 23 %" of rows with estimated values */
 const estShare = (row: RowView) => (row.state === 'OK' ? estimatedShareText(row.stats?.est, locale.value, t) : null)
 </script>
 
 <template>
+  <p v-if="zoom" class="zoom-hint" role="status">
+    <span>{{ zoomText }}</span>
+    <button type="button" class="btn-link zoom-reset" @click="emit('resetZoom')">{{ t('tableCalc.zoom.reset') }}</button>
+  </p>
   <div class="scroll">
     <table class="summary">
       <caption class="visually-hidden">{{ t('analysis.summary.caption', { name: chart.name }) }}</caption>
@@ -33,24 +60,34 @@ const estShare = (row: RowView) => (row.state === 'OK' ? estimatedShareText(row.
           <th scope="col">{{ t('analysis.summary.max') }}</th>
           <th scope="col">{{ t('analysis.summary.avg') }}</th>
           <th v-if="hasSum" scope="col">{{ t('analysis.summary.sum') }}</th>
+          <th scope="col">{{ t('tableCalc.stats.count') }}</th>
+          <th scope="col">{{ t('tableCalc.stats.first') }}</th>
+          <th scope="col">{{ t('tableCalc.stats.last') }}</th>
+          <th scope="col">{{ t('tableCalc.stats.diff') }}</th>
           <th scope="col" class="unit">{{ t('analysis.summary.unit') }}</th>
           <th v-if="hasActions" scope="col" class="actions"><span class="visually-hidden">{{ t('alarmEdit.actions') }}</span></th>
         </tr>
       </thead>
       <tbody>
-        <tr v-for="row in chart.rows" :key="row.key" :class="{ off: row.state !== 'OK' }">
+        <tr v-for="row in lines" :key="row.key" :class="{ off: row.state !== 'OK', formula: !!row.formula }">
           <th scope="row" class="name">
             <span class="swatch" :style="{ background: row.state === 'OK' ? row.color : 'var(--line)' }" aria-hidden="true" />
-            {{ row.name }}
+            <span v-if="row.formula" class="fx-badge" :title="formulaTitle(row)"
+              ><span aria-hidden="true">{{ t('tableCalc.badge') }}</span><span class="visually-hidden">{{ formulaTitle(row) }}</span></span
+            >{{ row.name }}
             <span v-if="estShare(row)" class="est-share">{{ estShare(row) }}</span>
           </th>
           <template v-if="row.state === 'OK'">
-            <td>{{ formatNumber(row.stats?.min, locale, row.decimals) }}</td>
-            <td>{{ formatNumber(row.stats?.max, locale, row.decimals) }}</td>
-            <td>{{ formatNumber(row.stats?.avg, locale, row.decimals) }}</td>
-            <td v-if="hasSum">{{ formatNumber(row.stats?.sum, locale, row.decimals) }}</td>
+            <td>{{ fmt(row, st(row).min) }}</td>
+            <td>{{ fmt(row, st(row).max) }}</td>
+            <td>{{ fmt(row, st(row).avg) }}</td>
+            <td v-if="hasSum">{{ fmt(row, st(row).sum) }}</td>
+            <td class="count">{{ count(row) }}</td>
+            <td class="first" :title="at(st(row).firstTs)">{{ fmt(row, st(row).first) }}</td>
+            <td class="last" :title="at(st(row).lastTs)">{{ fmt(row, st(row).last) }}</td>
+            <td class="diff">{{ fmt(row, difference(st(row))) }}</td>
           </template>
-          <td v-else :colspan="hasSum ? 4 : 3" class="state" :class="{ error: row.state === 'ERROR' }">{{ stateText(row, ctx) }}</td>
+          <td v-else :colspan="valueCols" class="state" :class="{ error: row.state === 'ERROR' }">{{ stateText(row, ctx) }}</td>
           <td class="unit">{{ row.unit }}</td>
           <td v-if="hasActions" class="actions">
             <span role="group" class="row-actions" :aria-label="t('noteEdit.actionsFor', { name: row.name })">
@@ -126,6 +163,10 @@ th.name {
   border-radius: 2px;
   margin-right: 0.45rem;
   vertical-align: baseline;
+}
+
+tr.formula th.name {
+  font-weight: 500;
 }
 
 tr.off th.name {

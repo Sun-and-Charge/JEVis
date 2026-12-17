@@ -31,6 +31,10 @@ public class RowStatistics {
     private String sumUnit;
     private Double enpi;
     private int count;
+    private Double first;
+    private Long firstTs;
+    private Double last;
+    private Long lastTs;
 
     public Double getMin() {
         return min;
@@ -103,5 +107,43 @@ public class RowStatistics {
 
     public void setCount(int count) {
         this.count = count;
+    }
+
+    /**
+     * @return the value at the first timestamp with a numeric value, {@code null} without
+     */
+    public Double getFirst() {
+        return first;
+    }
+
+    /**
+     * @return epoch milliseconds of {@link #getFirst()}, {@code null} without
+     */
+    public Long getFirstTs() {
+        return firstTs;
+    }
+
+    public void setFirst(Double first, Long firstTs) {
+        this.first = first;
+        this.firstTs = firstTs;
+    }
+
+    /**
+     * @return the value at the last timestamp with a numeric value, {@code null} without
+     */
+    public Double getLast() {
+        return last;
+    }
+
+    /**
+     * @return epoch milliseconds of {@link #getLast()}, {@code null} without
+     */
+    public Long getLastTs() {
+        return lastTs;
+    }
+
+    public void setLast(Double last, Long lastTs) {
+        this.last = last;
+        this.lastTs = lastTs;
     }
 }
