@@ -1,0 +1,250 @@
+#!/usr/bin/env bash
+# SPDX-License-Identifier: GPL-3.0-only
+# Copyright (C) 2026 Sun and Charge Germany GmbH
+#
+# Cleans up the JEVis database:
+#   1. empties the recycle bin (objects with deletets set) with their samples, attributes, relationships,
+#      correction history and stored files,
+#   2. removes samples, attributes and relationships of objects that no longer exist,
+#   3. optionally purges the binary logs and rebuilds the sample table to give the disk space back.
+#
+# Everything is deleted in small batches (no error 1206 "lock table size"); progress is printed as it goes.
+# Without --apply nothing is changed (dry run).
+#
+# Usage: jevis-db-cleanup [options]
+#   --apply              really delete (default: dry run, only counts)
+#   --db NAME            database (default: jevis)
+#   --older-than DAYS    only objects in the recycle bin for at least DAYS days (default: 0 = all)
+#   --files DIR          file directory of the web service (default: /home/jevis/jevis/var/files)
+#   --purge-binlogs      purge the binary logs up to now (skipped when replicas are connected)
+#   --optimize           rebuild the sample table afterwards (needs free space about the size of the table)
+#   --batch N            rows per delete statement (default: 50000)
+#   -h, --help
+# MySQL login: ~/.my.cnf, or MYSQL_OPTS="-u jevis -p" (then the password is asked for every statement).
+
+set -uo pipefail
+
+DB=jevis
+APPLY=0
+DAYS=0
+FILEDIR=/home/jevis/jevis/var/files
+PURGE=0
+OPTIMIZE=0
+BATCH=50000
+
+while [ $# -gt 0 ]; do
+    case "$1" in
+        --apply) APPLY=1 ;;
+        --db) DB="$2"; shift ;;
+        --older-than) DAYS="$2"; shift ;;
+        --files) FILEDIR="$2"; shift ;;
+        --purge-binlogs) PURGE=1 ;;
+        --optimize) OPTIMIZE=1 ;;
+        --batch) BATCH="$2"; shift ;;
+        -h|--help) sed -n '2,24p' "$0" | sed 's/^# \{0,1\}//'; exit 0 ;;
+        *) echo "Unknown option: $1" >&2; exit 2 ;;
+    esac
+    shift
+done
+case "$DAYS$BATCH" in *[!0-9]*) echo "--older-than and --batch need whole numbers" >&2; exit 2 ;; esac
+
+# shellcheck disable=SC2206
+MYSQL=(mysql ${MYSQL_OPTS:-} -N -B "$DB")
+START=$(date +%s)
+NOBINLOG=""
+
+say()  { printf '[%s +%4ss] %s\n' "$(date +%H:%M:%S)" "$(( $(date +%s) - START ))" "$*"; }
+q()    { "${MYSQL[@]}" -e "$1"; }
+die()  { say "ERROR: $*"; exit 1; }
+num()  { printf "%'d" "$1" 2>/dev/null || printf '%d' "$1"; }
+
+# deletes in batches until nothing is left; $1 = label, $2 = DELETE statement without LIMIT
+batched_delete() {
+    local label="$1" stmt="$2" total=0 n
+    while true; do
+        n=$(q "$NOBINLOG $stmt LIMIT $BATCH; SELECT ROW_COUNT();") || die "$label failed"
+        n=${n##*$'\n'}
+        total=$(( total + n ))
+        [ "$n" -gt 0 ] && printf '\r    %s: %s ' "$label" "$(num "$total")"
+        [ "$n" -lt "$BATCH" ] && break
+    done
+    [ "$total" -gt 0 ] && printf '\n'
+    echo "$total" > "$TMPCOUNT"
+}
+
+table_size() {
+    q "SELECT COALESCE(ROUND(SUM(data_length + index_length + data_free) / 1024 / 1024 / 1024, 2), 0)
+       FROM information_schema.tables WHERE table_schema = DATABASE() AND table_name = '$1';"
+}
+
+TMPCOUNT=$(mktemp)
+trap 'rm -f "$TMPCOUNT"' EXIT
+
+# ------------------------------------------------------------------ checks
+q "SELECT 1" >/dev/null || die "no connection to database '$DB' (login in ~/.my.cnf or MYSQL_OPTS)"
+say "Database '$DB' on $(q 'SELECT @@hostname') ($(q 'SELECT VERSION()'))"
+[ "$APPLY" -eq 1 ] && say "MODE: APPLY – data will be deleted" || say "MODE: DRY RUN – nothing is changed (use --apply to delete)"
+DATADIR=$(q "SELECT @@datadir")
+df -h "$DATADIR" 2>/dev/null | sed 's/^/    /'
+say "Size sample table: $(table_size sample) GB, sample_history: $(table_size sample_history) GB"
+
+HAS_HISTORY=$(q "SELECT COUNT(*) FROM information_schema.tables WHERE table_schema = DATABASE() AND table_name = 'sample_history'")
+
+if [ "$APPLY" -eq 1 ]; then
+    if q "SET SESSION sql_log_bin = 0" 2>/dev/null; then
+        NOBINLOG="SET SESSION sql_log_bin = 0;"
+        say "Deletes are kept out of the binary log (sql_log_bin = 0)"
+    else
+        say "Note: no right to switch off the binary log for this session; the deletes are logged there too"
+    fi
+fi
+
+# ------------------------------------------------------------------ 1. recycle bin
+say "1/3 Recycle bin: objects deleted at least $DAYS day(s) ago"
+q "DROP TABLE IF EXISTS tmp_cleanup_bin;
+   CREATE TABLE tmp_cleanup_bin (id BIGINT NOT NULL PRIMARY KEY) ENGINE=InnoDB;
+   INSERT INTO tmp_cleanup_bin SELECT id FROM object
+   WHERE deletets IS NOT NULL AND deletets <= NOW() - INTERVAL $DAYS DAY;" || die "could not list the recycle bin"
+BIN=$(q "SELECT COUNT(*) FROM tmp_cleanup_bin")
+say "    objects in the recycle bin: $(num "$BIN")"
+q "SELECT CONCAT('      ', o.type, ': ', COUNT(*)) FROM object o JOIN tmp_cleanup_bin t ON t.id = o.id
+   GROUP BY o.type ORDER BY COUNT(*) DESC LIMIT 15"
+
+# live objects whose parent would go: they would lose their place in the tree
+LOST=$(q "SELECT COUNT(DISTINCT r.startobject) FROM relationship r
+          JOIN tmp_cleanup_bin t ON t.id = r.endobject
+          JOIN object c ON c.id = r.startobject AND c.deletets IS NULL
+          WHERE r.relationtype = 1")
+if [ "$LOST" -gt 0 ]; then
+    say "    WARNING: $(num "$LOST") objects NOT in the recycle bin have a parent in it and would lose it:"
+    q "SELECT CONCAT('      ', c.id, ' (', c.type, ') below ', r.endobject) FROM relationship r
+       JOIN tmp_cleanup_bin t ON t.id = r.endobject
+       JOIN object c ON c.id = r.startobject AND c.deletets IS NULL
+       WHERE r.relationtype = 1 LIMIT 20"
+    if [ "$APPLY" -eq 1 ] && [ "${FORCE_LOST:-0}" != 1 ]; then
+        die "stopped; move or restore these objects first (or run with FORCE_LOST=1)"
+    fi
+fi
+
+# objects with samples (index on the primary key: cheap)
+q "DROP TABLE IF EXISTS tmp_cleanup_rows;
+   CREATE TABLE tmp_cleanup_rows (id BIGINT NOT NULL PRIMARY KEY) ENGINE=InnoDB;
+   INSERT INTO tmp_cleanup_rows SELECT DISTINCT s.object FROM sample s JOIN tmp_cleanup_bin t ON t.id = s.object;"
+ROWS=$(q "SELECT COUNT(*) FROM tmp_cleanup_rows")
+say "    of them with samples: $(num "$ROWS")"
+
+if [ "$APPLY" -eq 0 ]; then
+    if [ "$ROWS" -gt 0 ]; then
+        say "    counting their samples (can take a while) ..."
+        say "    samples: $(num "$(q "SELECT COUNT(*) FROM sample s JOIN tmp_cleanup_rows t ON t.id = s.object")")"
+    fi
+else
+    i=0; SAMPLES=0
+    for id in $(q "SELECT id FROM tmp_cleanup_rows ORDER BY id"); do
+        i=$(( i + 1 ))
+        batched_delete "[$i/$ROWS] object $id samples" "DELETE FROM sample WHERE object = $id"
+        SAMPLES=$(( SAMPLES + $(cat "$TMPCOUNT") ))
+        if [ "$HAS_HISTORY" -eq 1 ]; then
+            batched_delete "[$i/$ROWS] object $id history" "DELETE FROM sample_history WHERE object = $id"
+        fi
+    done
+    say "    samples deleted: $(num "$SAMPLES")"
+
+    # attributes, relationships and objects in chunks of 1000 objects
+    CHUNKS=$(( (BIN + 999) / 1000 )); c=0; ATTR=0; REL=0; OBJ=0
+    while true; do
+        LAST=$(q "SELECT COALESCE(MAX(id), 0) FROM (SELECT id FROM tmp_cleanup_bin ORDER BY id LIMIT 1000) x")
+        [ "$LAST" -eq 0 ] && break
+        c=$(( c + 1 ))
+        r=$(q "$NOBINLOG
+               DELETE a FROM attribute a JOIN tmp_cleanup_bin t ON t.id = a.object WHERE t.id <= $LAST; SELECT ROW_COUNT();
+               DELETE r FROM relationship r JOIN tmp_cleanup_bin t ON t.id = r.startobject WHERE t.id <= $LAST; SELECT ROW_COUNT();
+               DELETE r FROM relationship r JOIN tmp_cleanup_bin t ON t.id = r.endobject WHERE t.id <= $LAST; SELECT ROW_COUNT();
+               DELETE o FROM object o JOIN tmp_cleanup_bin t ON t.id = o.id WHERE t.id <= $LAST; SELECT ROW_COUNT();
+               DELETE FROM tmp_cleanup_bin WHERE id <= $LAST;") || die "deleting the objects up to id $LAST failed"
+        set -- $r
+        ATTR=$(( ATTR + $1 )); REL=$(( REL + $2 + $3 )); OBJ=$(( OBJ + $4 ))
+        printf '\r    [%d/%d] objects %s, attributes %s, relationships %s ' "$c" "$CHUNKS" "$(num "$OBJ")" "$(num "$ATTR")" "$(num "$REL")"
+    done
+    [ "$c" -gt 0 ] && printf '\n'
+    say "    deleted: $(num "$OBJ") objects, $(num "$ATTR") attributes, $(num "$REL") relationships"
+fi
+
+# ------------------------------------------------------------------ 2. leftovers of objects that no longer exist
+say "2/3 Leftovers of objects that no longer exist"
+q "DROP TABLE IF EXISTS tmp_cleanup_orphans;
+   CREATE TABLE tmp_cleanup_orphans (id BIGINT NOT NULL PRIMARY KEY) ENGINE=InnoDB;
+   INSERT INTO tmp_cleanup_orphans
+   SELECT x.object FROM (SELECT DISTINCT object FROM sample) x LEFT JOIN object o ON o.id = x.object WHERE o.id IS NULL;"
+ORPH=$(q "SELECT COUNT(*) FROM tmp_cleanup_orphans")
+ORPH_ATTR=$(q "SELECT COUNT(*) FROM attribute a LEFT JOIN object o ON o.id = a.object WHERE o.id IS NULL")
+ORPH_REL=$(q "SELECT COUNT(*) FROM relationship r LEFT JOIN object o1 ON o1.id = r.startobject
+              LEFT JOIN object o2 ON o2.id = r.endobject WHERE o1.id IS NULL OR o2.id IS NULL")
+say "    objects with samples but without object: $(num "$ORPH"), attributes: $(num "$ORPH_ATTR"), relationships: $(num "$ORPH_REL")"
+
+if [ "$APPLY" -eq 1 ]; then
+    i=0; SAMPLES=0
+    for id in $(q "SELECT id FROM tmp_cleanup_orphans ORDER BY id"); do
+        i=$(( i + 1 ))
+        batched_delete "[$i/$ORPH] object $id samples" "DELETE FROM sample WHERE object = $id"
+        SAMPLES=$(( SAMPLES + $(cat "$TMPCOUNT") ))
+    done
+    say "    samples deleted: $(num "$SAMPLES")"
+    batched_delete "attributes" "DELETE FROM attribute WHERE object NOT IN (SELECT id FROM object)"
+    say "    attributes deleted: $(num "$(cat "$TMPCOUNT")")"
+    batched_delete "relationships (start)" "DELETE FROM relationship WHERE startobject NOT IN (SELECT id FROM object)"
+    a=$(cat "$TMPCOUNT")
+    batched_delete "relationships (end)" "DELETE FROM relationship WHERE endobject NOT IN (SELECT id FROM object)"
+    say "    relationships deleted: $(num $(( a + $(cat "$TMPCOUNT") )))"
+fi
+q "DROP TABLE IF EXISTS tmp_cleanup_bin; DROP TABLE IF EXISTS tmp_cleanup_rows; DROP TABLE IF EXISTS tmp_cleanup_orphans;"
+
+# ------------------------------------------------------------------ stored files
+if [ -d "$FILEDIR" ]; then
+    say "Stored files in $FILEDIR of objects that no longer exist"
+    IDS=$(mktemp); DIRS=$(mktemp)
+    q "SELECT id FROM object" | sort > "$IDS"
+    find "$FILEDIR" -mindepth 1 -maxdepth 1 -type d -regex '.*/[0-9]+' -printf '%f\n' | sort > "$DIRS"
+    GONE=$(comm -13 "$IDS" "$DIRS")
+    COUNT=$(printf '%s' "$GONE" | grep -c . || true)
+    if [ "$COUNT" -gt 0 ]; then
+        SIZE=$(cd "$FILEDIR" && printf '%s\n' $GONE | xargs du -sc 2>/dev/null | tail -1 | cut -f1)
+        say "    folders: $COUNT, size: $(( SIZE / 1024 )) MB"
+        if [ "$APPLY" -eq 1 ]; then
+            (cd "$FILEDIR" && printf '%s\n' $GONE | xargs rm -rf --)
+            say "    deleted"
+        fi
+    else
+        say "    none"
+    fi
+    rm -f "$IDS" "$DIRS"
+else
+    say "File directory $FILEDIR not found, stored files skipped (option --files)"
+fi
+
+# ------------------------------------------------------------------ 3. disk space
+say "3/3 Disk space"
+if [ "$PURGE" -eq 1 ]; then
+    REPLICAS=$(q "SHOW REPLICAS" 2>/dev/null || q "SHOW SLAVE HOSTS" 2>/dev/null || true)
+    if [ -n "$REPLICAS" ]; then
+        say "    replicas connected, binary logs NOT purged"
+    else
+        q "SHOW BINARY LOGS" 2>/dev/null | awk '{s+=$2} END {printf "    binary logs: %d files, %.1f GB\n", NR, s/1024/1024/1024}'
+        if [ "$APPLY" -eq 1 ]; then
+            q "PURGE BINARY LOGS BEFORE NOW()" && say "    binary logs purged"
+        fi
+    fi
+fi
+if [ "$OPTIMIZE" -eq 1 ]; then
+    if [ "$APPLY" -eq 1 ]; then
+        say "    rebuilding the sample table (OPTIMIZE TABLE sample), this takes a while ..."
+        q "OPTIMIZE TABLE sample" | sed 's/^/    /'
+    else
+        say "    --optimize: would rebuild the sample table ($(table_size sample) GB)"
+    fi
+else
+    say "    deleted rows free space inside sample.ibd only; --optimize gives it back to the disk"
+fi
+say "Size sample table now: $(table_size sample) GB"
+df -h "$DATADIR" 2>/dev/null | sed 's/^/    /'
+say "Done."
