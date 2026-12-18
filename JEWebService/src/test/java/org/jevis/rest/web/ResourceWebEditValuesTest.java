@@ -173,6 +173,40 @@ public class ResourceWebEditValuesTest {
         assertEquals(new DateTime(2026, 11, 1, 0, 0, ZONE), ResourceWebEditValues.align(input, Mode.MONTH, late));
     }
 
+    // ---------------------------------------------------------------- POST dependents/reset
+
+    @Test
+    public void resetFromResetsLikeAnEntryAndCountsSkipped() throws Exception {
+        FakeEditStore store = store();
+        store.write.add(60L);
+        store.write.add(26L);
+        store.delete.add(70L);
+        store.dependents.addAll(Arrays.asList(26L, 70L, 80L));
+        store.sample(26, "Value", D10, "1", null);
+        store.sample(26, "Value", D11, "2", null);
+        store.sample(70, "Value", D11, "5", null);
+
+        WebEdit.Reply reply = WebEdit.call(store, s -> ResourceWebEditValues.resetFrom(s, 60, "2026-11-11T00:00:00.000+01:00"));
+        assertEquals(200, reply.status);
+        JsonNode json = FakeEditStore.json(reply);
+        assertEquals(1, json.get("rows").asInt());
+        /* 70 has values from the time on but only the delete right; 80 has no values */
+        assertEquals(1, json.get("skipped").asInt());
+        assertEquals(1, store.count(26, "Value"));
+        assertEquals(1, store.count(70, "Value"));
+        assertTrue(store.logs.get(0).endsWith("|web:manual-value-reset"));
+    }
+
+    @Test
+    public void resetFromNeedsTheWriteRightAndATime() throws Exception {
+        FakeEditStore store = store();
+        store.dependents.add(26L);
+        assertEquals(403, WebEdit.call(store, s -> ResourceWebEditValues.resetFrom(s, 60, "2026-11-11")).status);
+        store.write.add(60L);
+        assertEquals(400, WebEdit.call(store, s -> ResourceWebEditValues.resetFrom(s, 60, null)).status);
+        assertEquals(404, WebEdit.call(store, s -> ResourceWebEditValues.resetFrom(s, 999, "2026-11-11")).status);
+    }
+
     // ---------------------------------------------------------------- POST value
 
     @Test
