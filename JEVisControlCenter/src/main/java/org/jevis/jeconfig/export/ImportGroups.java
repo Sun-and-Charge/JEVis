@@ -55,6 +55,43 @@ public final class ImportGroups {
         }
     }
 
+    /**
+     * Text of the grouped message for a relationship that was skipped because an endpoint cannot be resolved; one
+     * line per relationship kind and missing object, so thousands of owner links to a group of the source system
+     * become one line.
+     *
+     * @param type      relationship type ({@code JEVisConstants.ObjectRelationship})
+     * @param missing old ids of the endpoints that are neither in the archive nor on this server (one or two)
+     */
+    public static String unresolvedRelationship(int type, List<Long> missing) {
+        String kind;
+        switch (type) {
+            case 100:
+                kind = "Eigentümer-Beziehung (Zugriffsrecht)";
+                break;
+            case 101:
+            case 102:
+            case 103:
+            case 104:
+            case 105:
+                kind = "Gruppenmitgliedschaft (Lesen/Schreiben/Ausführen/Anlegen/Löschen)";
+                break;
+            case 200:
+            case 201:
+                kind = "Rollen-Beziehung (Typ " + type + ")";
+                break;
+            default:
+                kind = "Beziehung (Typ " + type + ")";
+        }
+        StringBuilder ids = new StringBuilder();
+        for (Long id : missing) {
+            if (ids.length() > 0) ids.append(" und ");
+            ids.append(id);
+        }
+        String hint = type >= 100 && type <= 105 ? "; Zugriff bitte neu einrichten" : "";
+        return kind + " zu Objekt " + ids + " übersprungen (weder im Archiv noch auf diesem Server)" + hint;
+    }
+
     public boolean isEmpty() {
         return groups.isEmpty();
     }
