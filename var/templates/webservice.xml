@@ -56,6 +56,15 @@
             <pausems>100</pausems>
         </archive>
         -->
+        <!-- optional: push messages to the Sun and Charge app (docs/PUSH.md). Path to the service account JSON of the
+             Firebase project (role "Firebase Cloud Messaging API Admin"), readable by the service user only.
+             Missing or empty = push off: devices are still registered, nothing is sent, mails are unaffected.
+        <push>
+            <fcm>
+                <credentials>/etc/jevis/fcm-service-account.json</credentials>
+            </fcm>
+        </push>
+        -->
     </webservice>
 
 
