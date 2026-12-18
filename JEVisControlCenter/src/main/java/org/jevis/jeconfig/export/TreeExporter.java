@@ -123,6 +123,13 @@ public class TreeExporter {
         this.mapper.getFactory().disable(JsonGenerator.Feature.AUTO_CLOSE_TARGET);
     }
 
+    /** receives the report text instead of the dialog (tools and tests without a window) */
+    private java.util.function.Consumer<String> reportSink;
+
+    public void setReportSink(java.util.function.Consumer<String> reportSink) {
+        this.reportSink = reportSink;
+    }
+
     private void showProcessReport(ProcessReport report, Throwable taskFailure) {
         if (taskFailure != null && report.errors == 0) {
             report.error(report.operation + " wurde abgebrochen", taskFailure);
@@ -132,18 +139,10 @@ public class TreeExporter {
         boolean hasProblems = report.errors > 0 || report.warnings > 0;
         Alert.AlertType type = failed ? Alert.AlertType.ERROR
                 : hasProblems ? Alert.AlertType.WARNING : Alert.AlertType.INFORMATION;
-        /* J25.5: the report keeps its window (much content), in the new frame */
-        org.jevis.jeconfig.application.ui.SucDialog<javafx.scene.control.ButtonType> alert = org.jevis.jeconfig.application.ui.SucDialog.result("", null, org.jevis.jeconfig.application.ui.SucDialog.Size.L);
-        alert.setTitle("JEVis " + report.operation);
-        alert.setDescription(failed
-                ? report.operation + " fehlgeschlagen"
-                : report.errors > 0 ? report.operation + " mit Fehlern abgeschlossen"
-                  : report.warnings > 0 ? report.operation + " mit Warnungen abgeschlossen"
-                    : report.operation + " erfolgreich abgeschlossen");
 
         long seconds = Math.max(0, (System.currentTimeMillis() - report.startedAt) / 1000);
         String expected = report.expectedObjects > 0 ? " / " + report.expectedObjects : "";
-        alert.setContentText(
+        String summary = (
                 "Datei: " + report.sourceOrTarget + "\n"
                         + "Dauer: " + seconds + " s\n"
                         + "Objekte: " + report.objects + expected
@@ -160,13 +159,29 @@ public class TreeExporter {
                         + "Übersprungen: " + report.skipped + "\n"
                         + "Warnungen: " + report.warnings + "\n"
                         + "Fehler: " + report.errors);
+        List<String> lines = new ArrayList<>(report.groups.lines());
+        lines.addAll(report.details);
+        String detailText = String.join(System.lineSeparator(), lines);
+        if (report.omittedDetails > 0) {
+            detailText += System.lineSeparator() + "... " + report.omittedDetails
+                    + " weitere Meldungen (siehe Logdatei)";
+        }
+        logger.info("{} report:{}{}{}{}", report.operation, System.lineSeparator(), summary, System.lineSeparator(), detailText);
+        if (reportSink != null) {
+            reportSink.accept(summary + System.lineSeparator() + detailText);
+            return;
+        }
+        /* J25.5: the report keeps its window (much content), in the new frame */
+        org.jevis.jeconfig.application.ui.SucDialog<javafx.scene.control.ButtonType> alert = org.jevis.jeconfig.application.ui.SucDialog.result("", null, org.jevis.jeconfig.application.ui.SucDialog.Size.L);
+        alert.setTitle("JEVis " + report.operation);
+        alert.setDescription(failed
+                ? report.operation + " fehlgeschlagen"
+                : report.errors > 0 ? report.operation + " mit Fehlern abgeschlossen"
+                  : report.warnings > 0 ? report.operation + " mit Warnungen abgeschlossen"
+                    : report.operation + " erfolgreich abgeschlossen");
+        alert.setContentText(summary);
 
-        if (!report.details.isEmpty()) {
-            String detailText = String.join(System.lineSeparator(), report.details);
-            if (report.omittedDetails > 0) {
-                detailText += System.lineSeparator() + "... " + report.omittedDetails
-                        + " weitere Meldungen (siehe Logdatei)";
-            }
+        if (!lines.isEmpty()) {
             TextArea textArea = new TextArea(detailText);
             textArea.setEditable(false);
             textArea.setWrapText(true);
@@ -788,10 +803,12 @@ public class TreeExporter {
             JEVisAttribute jeVisAttribute = entry.getKey();
             JsonNode jsonNode = entry.getValue();
             List<JEVisSample> jeVisSamples = new ArrayList<>();
+            long latest = latestTimestamp(jsonNode);
 
             for (JsonNode jSample : jsonNode) {
+                DateTime dateTime = null;
                 try {
-                    DateTime dateTime = DateTime.parse(jSample.get(SAMPLE_TS).asText());
+                    dateTime = DateTime.parse(jSample.get(SAMPLE_TS).asText());
                     String text = jSample.get(SAMPLE_VALUE).asText();
 
                     List<String> targetStrings = new ArrayList<>();
@@ -818,8 +835,9 @@ public class TreeExporter {
                     );
                     jeVisSamples.add(sample);
                 } catch (Exception ex) {
-                    logger.error("Error while creating Target sample: {}", jSample, ex);
-                    report.error("Target-Sample konnte nicht aufgebaut werden: " + jSample, ex);
+                    logger.warn("Target sample not imported: {} ({})", jSample, ex.getMessage());
+                    reportUnresolvedTarget(report, jeVisAttribute, dateTime != null && dateTime.getMillis() == latest,
+                            jSample.get(SAMPLE_VALUE).asText());
                     report.skipped++;
                 }
             }
@@ -877,8 +895,8 @@ public class TreeExporter {
                     } else {
                         logger.warn("Cannot resolve BASIC_TARGET_LONG id {} for attribute '{}' on object {}",
                                 oldId, jeVisAttribute.getName(), jeVisAttribute.getObject().getID());
-                        report.warning("Ziel-ID " + oldId + " für Attribut '"
-                                + jeVisAttribute.getName() + "' konnte nicht aufgelöst werden");
+                        reportUnresolvedTarget(report, jeVisAttribute, ts.getMillis() == latestTimestamp(jSamples),
+                                String.valueOf(oldId));
                         report.skipped++;
                     }
                 } catch (Exception ex) {
@@ -951,31 +969,51 @@ public class TreeExporter {
                     logger.info("Create Object: {} [{}]", jsonObjectNode.get(OBJECT_NAME), jsonObjectNode.get(OBJECT_CLASS));
                     message.setValue("Create Object " + jsonObjectNode.get(OBJECT_NAME) + "[" + jsonObjectNode.get(OBJECT_CLASS) + "]");
 
-                    JEVisClass objClass = parent.getDataSource().getJEVisClass(jsonObjectNode.get(OBJECT_CLASS).asText());
+                    String className = jsonObjectNode.get(OBJECT_CLASS).asText();
+                    JEVisClass objClass = parent.getDataSource().getJEVisClass(className);
+                    String objectName = jsonObjectNode.get(OBJECT_NAME).asText();
+                    String oldId = FilenameUtils.removeExtension(objectPath.getFileName().toString()).substring(2);
 
-                    if (objClass == null) {
-                        logger.error("Class does not exist, skipping object file: {}", objectPath);
-                        report.error("Klasse fehlt; Objektdatei wird übersprungen: " + objectPath, null);
-                        report.skipped++;
+                    /* resume: look for the object of the earlier run first */
+                    JEVisObject existing = resume && objClass != null ? existingChild(parent, objectName, objClass) : null;
+                    JEVisObject sameClass = null;
+                    boolean anySameClass = false;
+                    boolean unique = objClass != null && objClass.isUnique();
+                    if (existing == null && unique) {
+                        for (JEVisObject child : parent.getChildren(objClass, false)) {
+                            if (!objClass.getName().equals(child.getJEVisClassName())) continue;
+                            anySameClass = true;
+                            if (sameClass == null && !takenIds.contains(child.getID())) sameClass = child;
+                        }
+                    }
+                    boolean validChild = objClass != null && parent.getJEVisClass().getValidChildren().contains(objClass);
+                    ImportPlacement.Action action = ImportPlacement.decide(objClass != null, existing != null,
+                            validChild, unique, sameClass != null, anySameClass);
+
+                    if (action == ImportPlacement.Action.SKIP_NO_CLASS) {
+                        logger.error("Class '{}' does not exist, skipping object file and subtree: {}", className, objectPath);
+                        report.grouped("FEHLER", "Klasse '" + className
+                                + "' gibt es auf diesem Server nicht; Objekt mit Unterobjekten übersprungen", objectName + " [" + oldId + "]");
+                        report.skipped += 1 + countArchiveObjects(objectPath.resolveSibling(oldId));
                         continue;
                     }
-
-                    String objectName = jsonObjectNode.get(OBJECT_NAME).asText();
-                    /* resume: look for the object of the earlier run first; unique classes (e.g. Output, Data Notes,
-                       Analyses Directory) are no longer "allowed" once that object exists */
-                    JEVisObject existing = resume ? existingChild(parent, objectName, objClass) : null;
-                    if (existing == null && !parent.getAllowedChildrenClasses().contains(objClass)) {
-                        logger.error("Class '{}' is not allowed under '{}' (object file: {})",
-                                objClass.getName(), parent.getJEVisClassName(), objectPath);
-                        report.error("Klasse '" + objClass.getName() + "' ist unter '"
-                                + parent.getJEVisClassName() + "' nicht erlaubt: " + objectPath, null);
-                        report.skipped++;
-                        continue;
+                    if (action == ImportPlacement.Action.REUSE && existing == null) {
+                        /* class allowed once per parent (e.g. "Monitored Object Directory"): merge into the existing one */
+                        existing = sameClass;
+                        report.grouped("INFO", "Vorhandenes Objekt der Klasse '" + className
+                                + "' (nur einmal je übergeordnetem Objekt erlaubt) weiterverwendet; Inhalte werden dort ergänzt",
+                                objectName + " [" + oldId + "] → " + existing.getName() + " [" + existing.getID() + "]");
+                    }
+                    if (action == ImportPlacement.Action.CREATE_OUTSIDE_MODEL) {
+                        logger.warn("Class '{}' is not in the class model below '{}', created anyway: {}",
+                                className, parent.getJEVisClassName(), objectPath);
+                        report.grouped("WARNUNG", "Klasse '" + className + "' unter '" + parent.getJEVisClassName()
+                                + "' angelegt, obwohl das Klassenmodell dieses Servers das nicht vorsieht", objectName + " [" + oldId + "]");
                     }
 
                     JEVisObject jeVisObject = existing;
                     if (jeVisObject != null) {
-                        logger.info("Resume: using existing object {}:{} for {}", jeVisObject.getID(), objectName, objectPath);
+                        logger.info("Using existing object {}:{} for {}", jeVisObject.getID(), objectName, objectPath);
                         report.reusedObjects++;
                     } else {
                         jeVisObject = parent.buildObject(objectName, objClass);
@@ -986,10 +1024,7 @@ public class TreeExporter {
                     }
                     takenIds.add(jeVisObject.getID());
 
-                    createdObjects.put(
-                            Long.parseLong(FilenameUtils.removeExtension(objectPath.getFileName().toString()).substring(2)),
-                            jeVisObject
-                    );
+                    createdObjects.put(Long.parseLong(oldId), jeVisObject);
                     final JEVisObject importedObject = jeVisObject;
 
                     if (jsonObjectNode.get(OBJECT_LANG) != null && jsonObjectNode.get(OBJECT_LANG).isArray()) {
@@ -1016,9 +1051,9 @@ public class TreeExporter {
                     if (correspondingJEVisObject == null) {
                         logger.error("Could not find created parent object for imported folder id {}. Subtree {} cannot be imported.",
                                 oldObjectId, objectFolderPath);
-                        report.error("Übergeordnetes Objekt " + oldObjectId
-                                + " fehlt; Teilbaum wird übersprungen: " + objectFolderPath, null);
-                        report.skipped++;
+                        /* already reported with the reason its object was skipped (e.g. missing class) */
+                        report.grouped("INFO", "Unterobjekte eines nicht importierten Objekts übersprungen",
+                                oldObjectId + " (" + countArchiveObjects(objectFolderPath) + " Objekte)");
                         continue;
                     }
 
@@ -1047,7 +1082,7 @@ public class TreeExporter {
                     if (correspondingJEVisObject == null) {
                         logger.error("Could not find created object for imported id {} (attribute file: {})",
                                 oldObjectId, attributePath);
-                        report.error("Objekt " + oldObjectId + " für Attributdatei fehlt: " + attributePath, null);
+                        report.grouped("INFO", "Attribute nicht importierter Objekte übersprungen", String.valueOf(oldObjectId));
                         report.skipped++;
                         continue;
                     }
@@ -1066,7 +1101,9 @@ public class TreeExporter {
                     if (jevisAttribute == null) {
                         logger.warn("Attribute '{}' from {} does not exist on imported object {}:{} and will be skipped",
                                 attributeName, attributePath, correspondingJEVisObject.getName(), correspondingJEVisObject.getID());
-                        report.warning("Attribut '" + attributeName + "' existiert am Zielobjekt nicht: " + attributePath);
+                        report.grouped("WARNUNG", "Attribut '" + attributeName + "' der Klasse '"
+                                + correspondingJEVisObject.getJEVisClassName() + "' gibt es auf diesem Server nicht; übersprungen",
+                                correspondingJEVisObject.getName() + " [" + correspondingJEVisObject.getID() + "]");
                         report.skipped++;
                         continue;
                     }
@@ -1159,7 +1196,7 @@ public class TreeExporter {
                     if (correspondingJEVisObject == null) {
                         logger.error("Could not find created object for imported id {} (file attribute folder: {})",
                                 oldObjectId, folderPath);
-                        report.error("Objekt " + oldObjectId + " für Datei-Attribut fehlt: " + folderPath, null);
+                        report.grouped("INFO", "Attribute nicht importierter Objekte übersprungen", String.valueOf(oldObjectId));
                         report.skipped++;
                         continue;
                     }
@@ -1168,8 +1205,9 @@ public class TreeExporter {
                     if (jevisAttribute == null) {
                         logger.warn("File attribute '{}' from {} does not exist on imported object {}:{} and will be skipped",
                                 attributeString, folderPath, correspondingJEVisObject.getName(), correspondingJEVisObject.getID());
-                        report.warning("Datei-Attribut '" + attributeString
-                                + "' existiert am Zielobjekt nicht: " + folderPath);
+                        report.grouped("WARNUNG", "Datei-Attribut '" + attributeString + "' der Klasse '"
+                                + correspondingJEVisObject.getJEVisClassName() + "' gibt es auf diesem Server nicht; übersprungen",
+                                correspondingJEVisObject.getName() + " [" + correspondingJEVisObject.getID() + "]");
                         report.skipped++;
                         continue;
                     }
@@ -1226,6 +1264,50 @@ public class TreeExporter {
     }
 
     /** Resume: the existing child with the same name and class not yet used by this import, else null. */
+    /** number of object files ({@code o_*.json}) in an archive folder and below; 0 if the folder does not exist */
+    static long countArchiveObjects(Path folder) {
+        if (folder == null || !Files.isDirectory(folder)) return 0;
+        try (java.util.stream.Stream<Path> files = Files.walk(folder)) {
+            return files.filter(f -> {
+                String name = f.getFileName().toString();
+                return name.startsWith("o_") && name.endsWith(".json");
+            }).count();
+        } catch (IOException e) {
+            return 0;
+        }
+    }
+
+    /** latest sample time (millis) of an exported sample list, {@code Long.MIN_VALUE} if none can be read */
+    static long latestTimestamp(JsonNode samples) {
+        long latest = Long.MIN_VALUE;
+        for (JsonNode sample : samples) {
+            try {
+                latest = Math.max(latest, DateTime.parse(sample.get("t").asText()).getMillis());
+            } catch (Exception ignored) {
+            }
+        }
+        return latest;
+    }
+
+    /**
+     * A target that points to an object neither imported nor on this server. Only the current (latest) value
+     * matters for the object; older values of the history (e.g. targets deleted in the source years ago) are counted.
+     */
+    private void reportUnresolvedTarget(ProcessReport report, JEVisAttribute attribute, boolean current, String oldTarget) {
+        String where;
+        try {
+            where = attribute.getObject().getName() + " [" + attribute.getObject().getID() + "], " + attribute.getName()
+                    + " → " + oldTarget;
+        } catch (Exception e) {
+            where = attribute.getName() + " → " + oldTarget;
+        }
+        if (current) {
+            report.grouped("WARNUNG", "Aktueller Zielverweis zeigt auf ein Objekt, das weder importiert wurde noch auf dem Server ist; bitte neu setzen", where);
+        } else {
+            report.grouped("INFO", "Ältere Werte von Zielverweisen auf nicht vorhandene Objekte übersprungen", where);
+        }
+    }
+
     private JEVisObject existingChild(JEVisObject parent, String name, JEVisClass objClass) throws JEVisException {
         if (newIds.contains(parent.getID())) return null;
         List<ImportResume.Existing> candidates = new ArrayList<>();
@@ -2459,6 +2541,8 @@ public class TreeExporter {
         private final String sourceOrTarget;
         private final long startedAt = System.currentTimeMillis();
         private final List<String> details = new ArrayList<>();
+        /** messages of the same kind as one line with count and examples (see {@link ImportGroups}) */
+        private final ImportGroups groups = new ImportGroups();
         private long expectedObjects;
         private long objects;
         private long attributes;
@@ -2491,6 +2575,13 @@ public class TreeExporter {
         private void error(String text, Throwable throwable) {
             errors++;
             addDetail("FEHLER", text, throwable);
+        }
+
+        /** a message of the kind {@code text} (level FEHLER, WARNUNG or INFO), shown once with its count */
+        private void grouped(String level, String text, String example) {
+            if ("FEHLER".equals(level)) errors++;
+            else if ("WARNUNG".equals(level)) warnings++;
+            groups.add(level, text, example);
         }
 
         private void addDetail(String level, String text, Throwable throwable) {
