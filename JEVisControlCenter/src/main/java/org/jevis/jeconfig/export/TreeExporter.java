@@ -130,6 +130,30 @@ public class TreeExporter {
         this.reportSink = reportSink;
     }
 
+    /**
+     * Writes the complete report (all messages, also those the dialog leaves out) as a text file next to the archive,
+     * or in the temp folder if that folder is not writable; the Control Center itself only logs to the console.
+     *
+     * @return the file, null if it could not be written
+     */
+    static Path writeReportFile(File dir, String archiveName, String operation, String text, DateTime now) {
+        String base = archiveName.replaceAll("\\.[^.]*$", "").replaceAll("[^\\p{L}\\p{N}._-]+", "_");
+        String name = base + "_" + operation + "-Bericht_" + now.toString("yyyyMMdd-HHmmss") + ".txt";
+        List<File> dirs = new ArrayList<>();
+        if (dir != null) dirs.add(dir);
+        dirs.add(new File(System.getProperty("java.io.tmpdir")));
+        for (File candidate : dirs) {
+            try {
+                Path file = candidate.toPath().resolve(name);
+                Files.write(file, text.getBytes(java.nio.charset.StandardCharsets.UTF_8));
+                return file;
+            } catch (Exception e) {
+                logger.warn("Could not write the report to {}: {}", candidate, e.getMessage());
+            }
+        }
+        return null;
+    }
+
     private void showProcessReport(ProcessReport report, Throwable taskFailure) {
         if (taskFailure != null && report.errors == 0) {
             report.error(report.operation + " wurde abgebrochen", taskFailure);
@@ -159,12 +183,20 @@ public class TreeExporter {
                         + "Übersprungen: " + report.skipped + "\n"
                         + "Warnungen: " + report.warnings + "\n"
                         + "Fehler: " + report.errors);
-        List<String> lines = new ArrayList<>(report.groups.lines());
+        List<String> groupLines = report.groups.lines();
+        List<String> lines = new ArrayList<>(groupLines);
         lines.addAll(report.details);
+        List<String> allLines = new ArrayList<>(groupLines);
+        allLines.addAll(report.allDetails);
+        File source = report.sourceOrTarget.isEmpty() ? null : new File(report.sourceOrTarget);
+        Path reportFile = writeReportFile(source != null ? source.getAbsoluteFile().getParentFile() : null,
+                source != null ? source.getName() : "jevis", report.operation,
+                summary + System.lineSeparator() + String.join(System.lineSeparator(), allLines), new DateTime());
+        if (reportFile != null) summary += "\nVollständiger Bericht: " + reportFile;
         String detailText = String.join(System.lineSeparator(), lines);
         if (report.omittedDetails > 0) {
-            detailText += System.lineSeparator() + "... " + report.omittedDetails
-                    + " weitere Meldungen (siehe Logdatei)";
+            detailText += System.lineSeparator() + "... " + report.omittedDetails + " weitere Meldungen ("
+                    + (reportFile != null ? "siehe " + reportFile : "siehe Konsolenausgabe") + ")";
         }
         logger.info("{} report:{}{}{}{}", report.operation, System.lineSeparator(), summary, System.lineSeparator(), detailText);
         if (reportSink != null) {
@@ -2331,8 +2363,17 @@ public class TreeExporter {
                         logger.debug("Skipping unresolvable relationship: from={} (resolved={}) to={} (resolved={}) type={}",
                                 rel.getFrom(), newFrom, rel.getTo(), newTo, rel.getType());
                         skipped++;
-                        report.warning("Beziehung mit nicht auflösbarem Endpunkt übersprungen: "
-                                + rel.getFrom() + " -> " + rel.getTo() + " (Typ " + rel.getType() + ")");
+                        String example = rel.getFrom() + " → " + rel.getTo();
+                        if ((newFrom <= 0 && archiveObjectIds.contains(rel.getFrom()))
+                                || (newTo <= 0 && archiveObjectIds.contains(rel.getTo()))) {
+                            /* follows from an object that was skipped above (e.g. missing class) */
+                            report.grouped("INFO", "Beziehungen nicht importierter Objekte übersprungen", example);
+                        } else {
+                            List<Long> missing = new ArrayList<>();
+                            if (newFrom <= 0) missing.add(rel.getFrom());
+                            if (newTo <= 0) missing.add(rel.getTo());
+                            report.grouped("WARNUNG", ImportGroups.unresolvedRelationship(rel.getType(), missing), example);
+                        }
                     }
                 } catch (Exception e) {
                     logger.error("Failed to recreate relationship {}", rel, e);
@@ -2541,6 +2582,8 @@ public class TreeExporter {
         private final String sourceOrTarget;
         private final long startedAt = System.currentTimeMillis();
         private final List<String> details = new ArrayList<>();
+        /** every detail line, also those beyond {@link #MAX_DETAILS}, for the report file */
+        private final List<String> allDetails = new ArrayList<>();
         /** messages of the same kind as one line with count and examples (see {@link ImportGroups}) */
         private final ImportGroups groups = new ImportGroups();
         private long expectedObjects;
@@ -2585,14 +2628,15 @@ public class TreeExporter {
         }
 
         private void addDetail(String level, String text, Throwable throwable) {
-            if (details.size() >= MAX_DETAILS) {
-                omittedDetails++;
-                return;
-            }
             StringBuilder line = new StringBuilder(level).append(": ").append(text);
             if (throwable != null && throwable.getMessage() != null
                     && !throwable.getMessage().trim().isEmpty()) {
                 line.append(" (").append(throwable.getMessage()).append(')');
+            }
+            allDetails.add(line.toString());
+            if (details.size() >= MAX_DETAILS) {
+                omittedDetails++;
+                return;
             }
             details.add(line.toString());
         }

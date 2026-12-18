@@ -80,6 +80,42 @@ public class ImportPlacementTest {
     }
 
     @Test
+    public void skippedRelationshipsToTheSameMissingObjectGiveOneLine() {
+        ImportGroups groups = new ImportGroups();
+        for (long object = 1; object <= 1000; object++) {
+            groups.add("WARNUNG", ImportGroups.unresolvedRelationship(100, List.of(900L)), object + " → 900");
+        }
+        for (int type = 101; type <= 105; type++) {
+            groups.add("WARNUNG", ImportGroups.unresolvedRelationship(type, List.of(800L, 900L)), "800 → 900");
+        }
+        groups.add("INFO", "Beziehungen nicht importierter Objekte übersprungen", "5 → 1");
+        List<String> lines = groups.lines();
+        assertEquals(3, lines.size());
+        assertEquals("WARNUNG: Eigentümer-Beziehung (Zugriffsrecht) zu Objekt 900 übersprungen (weder im Archiv noch auf "
+                + "diesem Server); Zugriff bitte neu einrichten – 1000× (z. B. 1 → 900; 2 → 900; 3 → 900)", lines.get(0));
+        assertEquals("WARNUNG: Gruppenmitgliedschaft (Lesen/Schreiben/Ausführen/Anlegen/Löschen) zu Objekt 800 und 900 "
+                + "übersprungen (weder im Archiv noch auf diesem Server); Zugriff bitte neu einrichten – 5× (z. B. 800 → 900)", lines.get(1));
+        assertEquals("INFO: Beziehungen nicht importierter Objekte übersprungen – 1× (z. B. 5 → 1)", lines.get(2));
+        assertEquals("Beziehung (Typ 7) zu Objekt 3 übersprungen (weder im Archiv noch auf diesem Server)",
+                ImportGroups.unresolvedRelationship(7, List.of(3L)));
+    }
+
+    @Test
+    public void completeReportIsWrittenNextToTheArchive() throws Exception {
+        java.io.File dir = temp.newFolder("archiv");
+        org.joda.time.DateTime now = new org.joda.time.DateTime(2026, 12, 18, 17, 5, 9);
+        Path file = TreeExporter.writeReportFile(dir, "Export Gebäude.jex", "Import", "Zeile 1\nZeile 2", now);
+        assertEquals(dir.toPath().resolve("Export_Gebäude_Import-Bericht_20261218-170509.txt"), file);
+        assertEquals("Zeile 1\nZeile 2", new String(Files.readAllBytes(file), java.nio.charset.StandardCharsets.UTF_8));
+
+        java.io.File missing = new java.io.File(dir, "gibt-es-nicht");
+        Path fallback = TreeExporter.writeReportFile(missing, "a.jex", "Import", "x", now);
+        assertNotNull(fallback);
+        assertEquals(new java.io.File(System.getProperty("java.io.tmpdir")).toPath().resolve("a_Import-Bericht_20261218-170509.txt"), fallback);
+        Files.delete(fallback);
+    }
+
+    @Test
     public void countsArchiveObjectsBelowAFolder() throws Exception {
         Path root = temp.getRoot().toPath();
         Files.createDirectories(root.resolve("35/40"));
