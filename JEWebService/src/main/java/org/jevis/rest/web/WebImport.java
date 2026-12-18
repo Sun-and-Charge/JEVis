@@ -1317,7 +1317,7 @@ final class WebImport {
      * end of the chain first); targets of this import are left alone.
      */
     static Map<String, Object> resetDependents(WebObjects.Ctx ctx, Request request, Map<Long, Long> firstWritten) throws Exception {
-        long rows = 0, samples = 0;
+        long rows = 0, samples = 0, skipped = 0;
         if (!firstWritten.isEmpty()) {
             WebDerived.Model model = WebDerived.model(WebDerived.graph(ctx.env));
             Set<Long> targets = new HashSet<>();
@@ -1331,14 +1331,19 @@ final class WebImport {
             DateTimeZone zone = DateTimeZone.forID(request.zone.getId());
             for (Long id : model.deleteOrder(new ArrayList<>(from.keySet()))) {
                 JsonObject row = WebObjects.readable(ctx.env, id);
-                if (row == null || !ctx.env.canWrite(row)) continue;
-                samples += WebDataSettings.resetRow(ctx, row, new DateTime(from.get(id), zone), LOG_IMPORT_RESET);
+                DateTime start = new DateTime(from.get(id), zone);
+                if (row == null || !WebObjects.canReset(ctx.env, row)) {
+                    if (ctx.env.stats(id, WebObjects.ATTRIBUTE_VALUE, start, null).count > 0) skipped++;
+                    continue;
+                }
+                samples += WebDataSettings.resetRow(ctx, row, start, LOG_IMPORT_RESET);
                 rows++;
             }
         }
         Map<String, Object> result = new LinkedHashMap<>();
         result.put("rows", rows);
         result.put("samples", samples);
+        result.put("skipped", skipped);
         return result;
     }
 }

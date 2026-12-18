@@ -586,6 +586,7 @@ public class ResourceWebReadingsReview {
                 : ignoreText(stored, unit, check.issues, language);
         if (comment != null) text += " – " + comment;
 
+        ResourceWebEditValues.ResetResult dependents = null;
         if (ACTION_CONFIRM.equals(action)) {
             writeReviewNote(store, rowJson.notes, timestamp, text);
         } else {
@@ -598,11 +599,12 @@ public class ResourceWebReadingsReview {
                 if (e instanceof WebEdit.Stop) return ((WebEdit.Stop) e).reply;
                 throw e;
             }
-            ResourceWebEditValues.resetDependents(store, row, timestamp);
+            dependents = ResourceWebEditValues.resetDependents(store, row, timestamp);
         }
         Map<String, Object> result = new LinkedHashMap<>();
         result.put("timestamp", WebEdit.iso(timestamp.getMillis(), zone));
         result.put("action", action);
+        if (dependents != null) result.put("dependents", dependents.json());
         return WebEdit.Reply.created(result);
     }
 

@@ -465,6 +465,42 @@ public class WebDataSettingsTest {
         assertEquals(4, rows.size());
     }
 
+    /** areas on the site: the clean data of the sum (no write right) belongs to "Daten"; Konfiguration at the level */
+    private void configArea(org.jevis.commons.permission.SiteAreas.Level config) {
+        AreaRulesTest.FakeLookup lookup = new AreaRulesTest.FakeLookup();
+        lookup.add(ORG, "Musterwerk", "Organization", null);
+        lookup.add(90, "Gruppen", "Group Directory", ORG);
+        lookup.add(91, "Musterwerk – Zugang", "Group", 90L);
+        lookup.add(92, "Musterwerk – Daten", "Group", 90L);
+        lookup.add(93, "Musterwerk – Konfiguration", "Group", 90L);
+        lookup.add(DATA_DIR, "Messwerte", "Data Directory", ORG);
+        lookup.add(OUT, "Summe Daten", "Data", DATA_DIR);
+        lookup.add(OUT_CLEAN, "Summe bereinigt", "Clean Data", OUT);
+        lookup.own(ORG, 91);
+        lookup.own(OUT_CLEAN, 92);
+        lookup.memberships.put(92L, org.jevis.commons.permission.SiteAreas.Level.VIEW.mask);
+        lookup.memberships.put(93L, config.mask);
+        env.areaRules = new AreaRules(lookup);
+    }
+
+    @Test
+    @SuppressWarnings("unchecked")
+    public void configEditMayRecalculateRowsWhoseSettingsItChanges() throws Exception {
+        String from = "{\"from\":\"" + T0.plusMinutes(90) + "\"}";
+        configArea(org.jevis.commons.permission.SiteAreas.Level.EDIT);
+        List<Map<String, Object>> rows = (List<Map<String, Object>>) WebDataSettings.recalculatePreview(ctx, METER, from).get("rows");
+        assertEquals(OUT_CLEAN, rows.get(3).get("id"));
+        assertEquals(true, rows.get(3).get("allowed"));
+        WebDataSettings.recalculate(ctx, METER, from);
+        assertEquals(2, env.count(OUT_CLEAN, "Value"));
+
+        /* Konfiguration "Ansehen" is not enough */
+        configArea(org.jevis.commons.permission.SiteAreas.Level.VIEW);
+        rows = (List<Map<String, Object>>) WebDataSettings.recalculatePreview(ctx, METER, from).get("rows");
+        assertEquals(false, rows.get(3).get("allowed"));
+        assertEquals("NO_RIGHT", rows.get(3).get("reason"));
+    }
+
     @Test
     @SuppressWarnings("unchecked")
     public void recalculationDeletesDerivedValues() throws Exception {
@@ -507,6 +543,7 @@ public class WebDataSettingsTest {
         Map<String, Object> dependents = (Map<String, Object>) ((Map<String, Object>) reply.body).get("dependents");
         assertEquals(4L, dependents.get("rows"));
         assertEquals(8L, dependents.get("samples"));
+        assertEquals("the clean data of the sum has values but no write right", 1L, dependents.get("skipped"));
         assertEquals(2, env.count(METER, "Value"));
         assertEquals(2, env.count(CLEAN, "Value"));
         assertEquals("plain data below the row stays", 4, env.count(SUB, "Value"));

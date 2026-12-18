@@ -1,6 +1,8 @@
 /* SPDX-License-Identifier: GPL-3.0-only
  * Copyright (C) 2026 Sun and Charge Germany GmbH */
 
+import { noticeDependents } from '../notices'
+
 /** Base path of the JEVis REST API (same origin as the app). */
 export const API = '/JEWebService/v1'
 
@@ -107,7 +109,10 @@ export class HttpClient {
       if (response.status === 401 && !retry) this.hooks.onUnauthorized()
       throw new HttpError(response.status, text)
     }
-    return (text ? JSON.parse(text) : undefined) as T
+    const parsed = text ? JSON.parse(text) : undefined
+    /* write answers that reset dependent rows: tell the user about rows left out (see notices.ts) */
+    if (method !== 'GET') noticeDependents(parsed)
+    return parsed as T
   }
 
   /**

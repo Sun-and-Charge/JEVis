@@ -81,7 +81,8 @@ const valueUnit = computed(() => {
   return v ? unitText(v.displayUnit) || unitText(v.inputUnit) || null : null
 })
 const progress = computed(() => detail.value?.progress ?? null)
-const canRecalc = computed(() => RECALC_CLASSES.includes(className.value ?? '') && canWriteObject.value && !linkGone.value && !linkMissing.value)
+/* "Konfiguration" (edit) without write on the row may recalculate too: the preview marks the rows it may not reset */
+const canRecalc = computed(() => RECALC_CLASSES.includes(className.value ?? '') && canWrite.value && !linkGone.value && !linkMissing.value)
 const canBulk = computed(() => !!detail.value && !detail.value.object.isLink && detail.value.object.hasChildren)
 const recalcOpen = ref(false)
 const bulkOpen = ref(false)

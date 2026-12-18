@@ -1235,6 +1235,15 @@ final class WebObjects {
         return rules != null && rules.settingsDeleteGrant(object, attribute);
     }
 
+    /**
+     * Whether the derived values of the row may be reset (recalculation, dependents after an entry or a deletion):
+     * the write right, or (finer site roles) "Konfiguration" edit for the settings of the row. Only derived values are
+     * deleted, so the delete right is not needed (E10.3).
+     */
+    static boolean canReset(Env env, JsonObject row) {
+        return env.canWrite(row) || settingsGrant(env, row, null);
+    }
+
     static boolean settingsGrant(Env env, JsonObject object, String attribute) {
         AreaRules rules = env.areaRules();
         return rules != null && rules.settingsGrant(object, attribute);

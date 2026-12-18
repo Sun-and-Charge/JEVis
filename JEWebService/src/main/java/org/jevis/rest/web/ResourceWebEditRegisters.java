@@ -1120,10 +1120,13 @@ public class ResourceWebEditRegisters {
             rollbackExchange(store, undo);
             throw e;
         }
-        ResourceWebEditValues.resetDependents(store, row, before);
-        for (RegisterExchange register : registers) ResourceWebEditValues.resetDependents(store, register.info.row, before);
+        ResourceWebEditValues.ResetResult dependents = ResourceWebEditValues.resetDependents(store, row, before);
+        for (RegisterExchange register : registers) {
+            dependents.add(ResourceWebEditValues.resetDependents(store, register.info.row, before));
+        }
 
         Map<String, Object> result = new LinkedHashMap<>();
+        result.put("dependents", dependents.json());
         result.put("rowId", row.getId());
         result.put("samples", exchangeSamples(before, timestamp, oldReading, newReading, zone));
         if (!registers.isEmpty()) {

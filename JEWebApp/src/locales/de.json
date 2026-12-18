@@ -4839,5 +4839,6 @@
       "sheetValues": "Werte",
       "sheetStatistics": "Statistik"
     }
-  }
+  },
+  "notices": { "dependentsSkipped": "{n} abhängige Datenreihen wurden nicht neu berechnet, weil Ihnen dafür die Rechte fehlen. Sie zeigen weiter die alten Werte; bitten Sie jemanden mit Schreibrecht oder „Konfiguration“, sie neu zu berechnen.", "close": "Hinweis schließen" }
 }
