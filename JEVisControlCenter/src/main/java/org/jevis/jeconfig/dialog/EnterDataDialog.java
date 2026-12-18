@@ -810,17 +810,9 @@ public class EnterDataDialog extends org.jevis.jeconfig.application.ui.SucDialog
                 String message = sample.getTimestamp() + " : " + sample.getValueAsDouble() + " " + I18n.getInstance().getString("plugin.object.dialog.data.import");
                 /* J25.5: success as a notification, then the question with its consequence */
                 org.jevis.jeconfig.application.ui.Notify.success(message);
-                Platform.runLater(() -> {
-                    if (org.jevis.jeconfig.application.ui.Confirm.ask(org.jevis.jeconfig.application.navigation.PluginSidebar.text("plugin.object.dialog.data.dependencies.question", "Abhängige Datenreihen neu berechnen?", "Recalculate the dependent rows?"),
-                            org.jevis.jeconfig.application.navigation.PluginSidebar.text("plugin.object.dialog.data.dependencies.consequence",
-                                    "Bereinigte Daten und Berechnungen, die auf dieser Datenreihe aufbauen, werden ab dem Zeitpunkt des Werts zurückgesetzt und neu berechnet.",
-                                    "Clean data and calculations based on this row are reset from the time of the value and calculated again."),
-                            org.jevis.jeconfig.application.navigation.PluginSidebar.text("plugin.object.calc.recalc.dialog.action", "Neu berechnen", "Recalculate"), false)) {
-                        List<JEVisObject> parentObject = new ArrayList<>();
-                        parentObject.add(valueAttribute.getObject());
-                        CommonMethods.cleanDependentObjects(parentObject, ts);
-                    }
-                });
+                /* like the web app: the server resets the dependent derived rows from the time of the value at once,
+                   the write right on each of them is enough; no question */
+                resetDependents(valueAttribute.getObject(), ts);
 
                 Platform.runLater(() -> doubleField.setText(""));
                 newSampleProperty.setValue(sample);
@@ -830,6 +822,48 @@ public class EnterDataDialog extends org.jevis.jeconfig.application.ui.SucDialog
                 logger.error("Could not commit sample {}", sample, e);
             }
         }
+    }
+
+    /**
+     * Resets the clean data and calculations based on the row from {@code from} on through the web service
+     * ({@code POST /web/rows/{id}/dependents/reset}), in the background; rows the user may not write are reported.
+     */
+    private void resetDependents(JEVisObject row, DateTime from) {
+        if (!(ds instanceof org.jevis.jeapi.ws.JEVisDataSourceWS)) return;
+        org.jevis.jeapi.ws.JEVisDataSourceWS ws = (org.jevis.jeapi.ws.JEVisDataSourceWS) ds;
+        Thread thread = new Thread(() -> {
+            try {
+                String time = java.net.URLEncoder.encode(from.toString(), java.nio.charset.StandardCharsets.UTF_8);
+                org.jevis.jeapi.ws.JEVisDataSourceWS.JsonAnswer answer =
+                        ws.postJsonAnswer("web/rows/" + row.getID() + "/dependents/reset?from=" + time, java.util.Collections.emptyMap());
+                if (answer.code != 200) {
+                    logger.warn("Resetting the dependents of {} answered {}", row.getID(), answer.code);
+                    Platform.runLater(() -> org.jevis.jeconfig.application.ui.Notify.error(text("plugin.object.dialog.data.dependencies.failed",
+                            "Abhängige Datenreihen konnten nicht zurückgesetzt werden.", "The dependent rows could not be reset.")));
+                    return;
+                }
+                int rows = answer.body.path("rows").asInt(0);
+                int skipped = answer.body.path("skipped").asInt(0);
+                Platform.runLater(() -> {
+                    if (skipped > 0) {
+                        org.jevis.jeconfig.application.ui.Notify.error(String.format(text("plugin.object.dialog.data.dependencies.skipped",
+                                "%d abhängige Datenreihen nicht neu berechnet (keine Schreibrechte); sie zeigen weiter die alten Werte.",
+                                "%d dependent rows not recalculated (no write right); they still show the old values."), skipped));
+                    } else if (rows > 0) {
+                        org.jevis.jeconfig.application.ui.Notify.info(String.format(text("plugin.object.dialog.data.dependencies.reset",
+                                "%d abhängige Datenreihen werden neu berechnet.", "%d dependent rows are calculated again."), rows));
+                    }
+                });
+            } catch (Exception e) {
+                logger.error("Could not reset the dependents of {}", row.getID(), e);
+            }
+        }, "reset-dependents");
+        thread.setDaemon(true);
+        thread.start();
+    }
+
+    private static String text(String key, String german, String english) {
+        return org.jevis.jeconfig.application.navigation.PluginSidebar.text(key, german, english);
     }
 
     private void loadLastValue() {

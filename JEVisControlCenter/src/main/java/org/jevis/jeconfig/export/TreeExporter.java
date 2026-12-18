@@ -238,6 +238,7 @@ public class TreeExporter {
         return new Task<Void>() {
             @Override
             protected Void call() throws Exception {
+                ImportTempDir importDir = null;
                 try {
                     logger.info("==========================================");
                     logger.info("importFromFile: {} parent: {}", file, parent);
@@ -248,7 +249,9 @@ public class TreeExporter {
                     StringProperty messages = new SimpleStringProperty();
                     messages.addListener((observable, oldValue, newValue) -> updateMessage(newValue));
 
-                    Path tmpDir = Files.createTempDirectory("import").toAbsolutePath();
+                    /* deleted at the end, also after an error or a cancel (the unpacked archive can be many GB) */
+                    importDir = ImportTempDir.create();
+                    Path tmpDir = importDir.dir;
 
                     ZipFile zipFile = new ZipFile(file);
                     Enumeration zipFileEntries = zipFile.entries();
@@ -307,6 +310,8 @@ public class TreeExporter {
                     logger.error("Failed extracting files from archive.", ex);
                     report.error("Import wurde abgebrochen", ex);
                     throw ex;
+                } finally {
+                    if (importDir != null) importDir.close();
                 }
 
                 return null;

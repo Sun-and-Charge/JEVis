@@ -114,6 +114,13 @@ public class ResourceWebEditValues {
         return WebEdit.run(httpHeaders, "delete a value of " + id, store -> deleteValue(store, id, timestamp, reason));
     }
 
+    @POST
+    @Path("rows/{id}/dependents/reset")
+    @Produces(MediaType.APPLICATION_JSON)
+    public Response resetDependents(@Context HttpHeaders httpHeaders, @PathParam("id") long id, @QueryParam("from") String from) {
+        return WebEdit.run(httpHeaders, "reset the dependents of " + id, store -> resetFrom(store, id, from));
+    }
+
     // ---------------------------------------------------------------- row settings
 
     /**
@@ -573,30 +580,59 @@ public class ResourceWebEditValues {
      * calculated again. Stage E10.3: rows the user may write (they only hold values the services produce again);
      * plain Data rows are never reset. The others are left (and logged).
      */
-    static void resetDependents(WebEdit.Store store, JsonObject row, DateTime from) {
+    /** what {@link #resetDependents} did: rows reset, and rows with values from the time on it could not reset */
+    static final class ResetResult {
+        int rows;
+        int skipped;
+    }
+
+    static ResetResult resetDependents(WebEdit.Store store, JsonObject row, DateTime from) {
+        ResetResult result = new ResetResult();
         List<Long> dependents;
         try {
             dependents = store.dependents(row);
         } catch (Exception e) {
             logger.error("Could not find the dependent rows of {}", row.getId(), e);
-            return;
+            return result;
         }
         for (Long id : dependents) {
             try {
-                JsonObject dependent = WebEdit.readable(store, id);
-                if (dependent == null) continue;
-                if (!store.rights().canWrite(dependent)) {
-                    logger.info("Not allowed to reset the dependent row {} of {}", id, row.getId());
-                    continue;
-                }
                 JsonSample last = store.latest(id, ATTRIBUTE_VALUE);
                 Long lastMillis = last != null ? ResourceWebNotes.millis(last.getTs()) : null;
                 if (lastMillis == null || lastMillis < from.getMillis()) continue;
+                JsonObject dependent = WebEdit.readable(store, id);
+                if (dependent == null || !store.rights().canWrite(dependent)) {
+                    logger.info("Not allowed to reset the dependent row {} of {}", id, row.getId());
+                    result.skipped++;
+                    continue;
+                }
                 WebEdit.deleteSamples(store, id, ATTRIBUTE_VALUE, from, new DateTime(lastMillis, from.getZone()), ACTION_RESET);
+                result.rows++;
             } catch (Exception e) {
                 logger.error("Could not reset the dependent row {} of {}", id, row.getId(), e);
+                result.skipped++;
             }
         }
+        return result;
+    }
+
+    // ---------------------------------------------------------------- POST dependents/reset
+
+    /**
+     * {@code POST /rows/{id}/dependents/reset?from=…}: after a value was written elsewhere (Control Center), resets the
+     * derived dependent rows from that time on exactly as after a web entry (write right on each dependent is enough)
+     * → {@code {rows, skipped}}. Needs the write right on the row itself.
+     */
+    static WebEdit.Reply resetFrom(WebEdit.Store store, long id, String fromText) throws Exception {
+        JsonObject row = WebEdit.readable(store, id);
+        if (row == null) return WebEdit.Reply.notFound("Row not found");
+        if (!store.rights().canWrite(row)) return WebEdit.Reply.forbidden("Not allowed to write this row");
+        DateTime from = WebEdit.timestamp(fromText, store.workDay(row).zone, "from");
+        ResetResult result = resetDependents(store, row, from);
+        Map<String, Object> body = new LinkedHashMap<>();
+        body.put("rows", result.rows);
+        body.put("skipped", result.skipped);
+        return WebEdit.Reply.ok(body);
     }
 
     // ---------------------------------------------------------------- DELETE value
