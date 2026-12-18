@@ -4839,5 +4839,6 @@
       "sheetValues": "Values",
       "sheetStatistics": "Statistics"
     }
-  }
+  },
+  "notices": { "dependentsSkipped": "{n} dependent rows were not recalculated because you lack the rights. They still show the old values; ask someone with the write right or \"Configuration\" to recalculate them.", "close": "Close notice" }
 }

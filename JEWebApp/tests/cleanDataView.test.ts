@@ -209,6 +209,13 @@ describe('recalculation', () => {
     await flushPromises()
     expect(w.find('[data-action="recalc"]').exists()).toBe(false)
   })
+
+  it('is offered with "Konfiguration" (edit) when only the settings are writable', async () => {
+    const fields = cleanFields().map((f) => ({ ...f, readOnly: f.name === 'Value' }))
+    const w = mountForm(20, { get: vi.fn(async () => cleanDetail({ canWrite: false, attributes: fields })) })
+    await flushPromises()
+    expect(w.find('[data-action="recalc"]').exists()).toBe(true)
+  })
 })
 
 describe('bulk changes', () => {

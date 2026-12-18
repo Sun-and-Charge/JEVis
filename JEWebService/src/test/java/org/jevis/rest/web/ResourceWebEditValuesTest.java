@@ -229,6 +229,9 @@ public class ResourceWebEditValuesTest {
         assertEquals("2026-11-11T00:00:00.000+01:00", json.get("timestamp").asText());
         assertEquals(1020.5, json.get("value").asDouble(), 0);
         assertEquals(0, json.get("warnings").size());
+        /* 26 reset; 70 has values from the time on but may not be reset: the web app warns */
+        assertEquals(1, json.get("dependents").get("rows").asInt());
+        assertEquals(1, json.get("dependents").get("skipped").asInt());
 
         JsonSample written = store.at(20, "Value", D11);
         assertEquals("1020.5", written.getValue());
@@ -381,11 +384,14 @@ public class ResourceWebEditValuesTest {
         WebEdit.Reply noReason = WebEdit.call(store, s -> ResourceWebEditValues.deleteValue(s, 20, ts, "  "));
         assertEquals("R11: a delete needs a reason", 400, noReason.status);
         assertEquals("reasonRequired", ((Map<?, ?>) noReason.body).get("error"));
-        assertEquals(204, WebEdit.call(store, s -> ResourceWebEditValues.deleteValue(s, 20, ts, "Typo")).status);
+        WebEdit.Reply deleted = WebEdit.call(store, s -> ResourceWebEditValues.deleteValue(s, 20, ts, "Typo"));
+        assertEquals(200, deleted.status);
+        assertEquals(1, FakeEditStore.json(deleted).get("dependents").get("rows").asInt());
+        assertEquals(0, FakeEditStore.json(deleted).get("dependents").get("skipped").asInt());
         assertNull(store.at(20, "Value", D11));
         assertEquals("DELETE_SAMPLE 20:Value|" + D11 + " -> " + D11 + "|web:manual-value-delete", store.logs.get(0));
         assertEquals(0, store.count(26, "Value"));
-        assertEquals(204, WebEdit.call(store, s -> ResourceWebEditValues.deleteValue(s, 20, "2026-11-12", "Typo")).status);
+        assertEquals(200, WebEdit.call(store, s -> ResourceWebEditValues.deleteValue(s, 20, "2026-11-12", "Typo")).status);
     }
 
     @Test

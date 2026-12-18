@@ -449,12 +449,13 @@ public class ResourceWebEditValues {
         WebEdit.writeSample(store, id, ATTRIBUTE_VALUE,
                 WebEdit.primitiveType(store, row, ATTRIBUTE_VALUE, JEVisConstants.PrimitiveType.DOUBLE),
                 WebEdit.sample(timestamp, BigDecimal.valueOf(value).stripTrailingZeros().toPlainString(), note), action);
-        resetDependents(store, row, timestamp);
+        ResetResult dependents = resetDependents(store, row, timestamp);
 
         Map<String, Object> result = new LinkedHashMap<>();
         result.put("timestamp", WebEdit.iso(timestamp.getMillis(), zone));
         result.put("value", value);
         result.put("warnings", warnings);
+        result.put("dependents", dependents.json());
         return WebEdit.Reply.created(result);
     }
 
@@ -584,6 +585,20 @@ public class ResourceWebEditValues {
     static final class ResetResult {
         int rows;
         int skipped;
+
+        ResetResult add(ResetResult other) {
+            rows += other.rows;
+            skipped += other.skipped;
+            return this;
+        }
+
+        /** {@code dependents} of a write answer: {@code {rows, skipped}}; the web app warns when rows were skipped */
+        Map<String, Object> json() {
+            Map<String, Object> json = new LinkedHashMap<>();
+            json.put("rows", rows);
+            json.put("skipped", skipped);
+            return json;
+        }
     }
 
     static ResetResult resetDependents(WebEdit.Store store, JsonObject row, DateTime from) {
@@ -601,7 +616,8 @@ public class ResourceWebEditValues {
                 Long lastMillis = last != null ? ResourceWebNotes.millis(last.getTs()) : null;
                 if (lastMillis == null || lastMillis < from.getMillis()) continue;
                 JsonObject dependent = WebEdit.readable(store, id);
-                if (dependent == null || !store.rights().canWrite(dependent)) {
+                /* write right, or "Konfiguration" edit for the settings of the row (WebObjects.canReset) */
+                if (dependent == null || !(store.rights().canWrite(dependent) || store.settingsGrant(dependent, null))) {
                     logger.info("Not allowed to reset the dependent row {} of {}", id, row.getId());
                     result.skipped++;
                     continue;
@@ -628,11 +644,7 @@ public class ResourceWebEditValues {
         if (row == null) return WebEdit.Reply.notFound("Row not found");
         if (!store.rights().canWrite(row)) return WebEdit.Reply.forbidden("Not allowed to write this row");
         DateTime from = WebEdit.timestamp(fromText, store.workDay(row).zone, "from");
-        ResetResult result = resetDependents(store, row, from);
-        Map<String, Object> body = new LinkedHashMap<>();
-        body.put("rows", result.rows);
-        body.put("skipped", result.skipped);
-        return WebEdit.Reply.ok(body);
+        return WebEdit.Reply.ok(resetDependents(store, row, from).json());
     }
 
     // ---------------------------------------------------------------- DELETE value
@@ -652,7 +664,8 @@ public class ResourceWebEditValues {
         if (SampleHistory.reason(reason) == null) return WebEdit.Reply.reasonRequired();
         store.correction(reason, SampleHistory.SOURCE_DELETE);
         WebEdit.deleteSamples(store, id, ATTRIBUTE_VALUE, timestamp, timestamp, ACTION_DELETE);
-        resetDependents(store, row, timestamp);
-        return WebEdit.Reply.noContent();
+        Map<String, Object> result = new LinkedHashMap<>();
+        result.put("dependents", resetDependents(store, row, timestamp).json());
+        return WebEdit.Reply.ok(result);
     }
 }

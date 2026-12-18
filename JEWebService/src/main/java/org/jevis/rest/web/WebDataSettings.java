@@ -335,7 +335,7 @@ final class WebDataSettings {
         for (Long id : model.deleteOrder(new ArrayList<>(new LinkedHashSet<>(rows)))) {
             JsonObject row = WebObjects.readable(env, id);
             if (row == null) continue;
-            plan.rows.add(new Row(row, role(row.getJevisClass()), env.canWrite(row)));
+            plan.rows.add(new Row(row, role(row.getJevisClass()), WebObjects.canReset(env, row)));
         }
         return plan;
     }
@@ -494,16 +494,20 @@ final class WebDataSettings {
      */
     static Map<String, Object> resetDependents(WebObjects.Ctx ctx, JsonObject object, DateTime from) throws Exception {
         WebDerived.Model model = WebDerived.model(WebDerived.graph(ctx.env));
-        long rows = 0, samples = 0;
+        long rows = 0, samples = 0, skipped = 0;
         for (Long id : model.deleteOrder(model.derivedDependents(Collections.singletonList(object.getId())))) {
             JsonObject row = WebObjects.readable(ctx.env, id);
-            if (row == null || !ctx.env.canWrite(row)) continue;
+            if (row == null || !WebObjects.canReset(ctx.env, row)) {
+                if (ctx.env.stats(id, WebObjects.ATTRIBUTE_VALUE, from, null).count > 0) skipped++;
+                continue;
+            }
             samples += resetRow(ctx, row, from, LOG_RESET);
             rows++;
         }
         Map<String, Object> result = new LinkedHashMap<>();
         result.put("rows", rows);
         result.put("samples", samples);
+        result.put("skipped", skipped);
         return result;
     }
 
