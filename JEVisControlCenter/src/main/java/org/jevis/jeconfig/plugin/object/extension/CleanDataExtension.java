@@ -747,7 +747,10 @@ public class CleanDataExtension implements ObjectEditorExtension {
             @Override
             protected Void call() {
                 try {
-                    if (all) {
+                    /* the web service deletes with the write right; then only compute (no local delete) */
+                    if ((all || from) && org.jevis.jeconfig.tool.ServerRecalculation.reset(obj, all ? null : finalFromDate)) {
+                        CommonMethods.processAllCleanDataNoDelete(obj);
+                    } else if (all) {
                         CommonMethods.processAllCleanData(obj, null, null);
                     } else if (from) {
                         CommonMethods.processAllCleanData(obj, finalFromDate, null);

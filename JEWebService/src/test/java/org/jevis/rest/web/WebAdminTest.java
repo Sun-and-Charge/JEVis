@@ -50,6 +50,13 @@ public class WebAdminTest {
         final Map<Long, Map<String, String>> attributes = new HashMap<>();
         final List<String> written = new ArrayList<>();
         final List<String> log = new ArrayList<>();
+        /** the server's full view of whether a site uses areas (null: unknown) */
+        Boolean usesAreasFull;
+
+        @Override
+        public Boolean usesAreas(long siteId) {
+            return usesAreasFull;
+        }
         final Set<Long> recycled = new HashSet<>();
         final Set<Integer> failingTypes = new HashSet<>();
         long nextId = 1000;
@@ -630,6 +637,15 @@ public class WebAdminTest {
 
     private JsonObject named(String suffix) {
         return env.objects.values().stream().filter(o -> o.getName().endsWith(suffix)).findFirst().orElse(null);
+    }
+
+    @Test
+    public void readersWhoCannotSeeTheAreaGroupsStillSeeThatTheSiteUsesAreas() throws Exception {
+        env.add(DATA_DIR, "Messwerte", "Data Directory", ORG);
+        env.usesAreasFull = true;
+        assertEquals(Boolean.TRUE, WebAdmin.sharing(env, ORG).get("usesAreas"));
+        env.usesAreasFull = null;
+        assertEquals(Boolean.FALSE, WebAdmin.sharing(env, ORG).get("usesAreas"));
     }
 
     @Test

@@ -57,6 +57,16 @@ final class WebAdminSql implements WebAdmin.Env {
         this.um = ds.getUserManager();
     }
 
+    @Override
+    public Boolean usesAreas(long siteId) {
+        try {
+            return AreaRules.of(ds).usesAreas(siteId);
+        } catch (Exception e) {
+            logger.warn("Could not check whether site {} uses areas", siteId, e);
+            return null;
+        }
+    }
+
     private void load() {
         if (objects != null) return;
         try {

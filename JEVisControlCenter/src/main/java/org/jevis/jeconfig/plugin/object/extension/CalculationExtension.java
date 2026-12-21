@@ -265,6 +265,8 @@ public class CalculationExtension implements ObjectEditorExtension {
                                     }
                                     _obj.getAttribute("Enabled").buildSample(new DateTime(), false).commit();
 
+                                    /* the web service deletes the outputs and their dependents with the write right */
+                                    boolean serverReset = (all || from) && org.jevis.jeconfig.tool.ServerRecalculation.reset(_obj, all ? null : fromDate);
                                     JEVisClass output = _obj.getDataSource().getJEVisClass("Output");
                                     List<JEVisObject> outputs = _obj.getChildren(output, true);
                                     List<JEVisObject> targets = new ArrayList<>();
@@ -275,6 +277,7 @@ public class CalculationExtension implements ObjectEditorExtension {
                                                 TargetHelper th = new TargetHelper(_obj.getDataSource(), attribute);
                                                 targets.addAll(th.getObject());
                                                 for (JEVisObject dataObject : th.getObject()) {
+                                                    if (serverReset) continue;
                                                     if (all) {
                                                         CommonMethods.deleteAllSamples(dataObject, true, true);
                                                     } else if (from) {
@@ -303,7 +306,9 @@ public class CalculationExtension implements ObjectEditorExtension {
 
                                     for (JEVisObject jeVisObject : targets) {
                                         for (JEVisObject jeVisObject1 : jeVisObject.getChildren()) {
-                                            if (all) {
+                                            if (serverReset) {
+                                                CommonMethods.processAllCleanDataNoDelete(jeVisObject1);
+                                            } else if (all) {
                                                 CommonMethods.processAllCleanData(jeVisObject1, null, null);
                                             } else if (from)
                                                 CommonMethods.processAllCleanData(jeVisObject1, fromDate, null);

@@ -56,6 +56,8 @@ public final class ReadoutsDialog {
         TableView<OverdueReadouts.Line> table = new TableView<>(lines);
         table.setPlaceholder(new Label(text("navigation.readouts.loading")));
         table.setPrefHeight(460);
+        /* the columns share the dialog width (their widths are weights): no horizontal scroll bar */
+        table.setColumnResizePolicy(TableView.CONSTRAINED_RESIZE_POLICY_ALL_COLUMNS);
         ZoneId zone = ZoneId.systemDefault();
         table.getColumns().add(column(text("navigation.readouts.column.site"), l -> l.site, 130));
         table.getColumns().add(column(text("navigation.readouts.column.source"), l -> l.source, 160));
