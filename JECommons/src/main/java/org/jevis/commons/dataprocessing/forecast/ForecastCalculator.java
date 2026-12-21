@@ -33,7 +33,9 @@ import org.joda.time.DateTime;
 import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.Collections;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.function.Predicate;
 
 /**
@@ -147,6 +149,59 @@ public final class ForecastCalculator {
     public static Double forecastValue(List<JEVisSample> samples, DateTime target, GapFillingType type,
                                        GapFillingBoundToSpecific bind, Predicate<LocalDate> holidays) {
         return calcValue(selectReferenceSamples(samples, target, bind, holidays), type, target);
+    }
+
+    /**
+     * Same result as {@link #forecastValue(List, DateTime, GapFillingType, GapFillingBoundToSpecific, Predicate)},
+     * but over samples grouped by time of day once: a forecast of many slots then only looks at the samples of the
+     * slot's time of day instead of the whole reference period for every slot.
+     */
+    public static Double forecastValue(References references, DateTime target, GapFillingType type,
+                                       GapFillingBoundToSpecific bind, Predicate<LocalDate> holidays) {
+        return calcValue(references.select(target, bind, holidays), type, target);
+    }
+
+    /**
+     * @return the reference samples grouped by time of day (hour and minute), in their original order
+     */
+    public static References index(List<JEVisSample> samples) {
+        return new References(samples);
+    }
+
+    /** Reference samples grouped by time of day, see {@link #index(List)}. */
+    public static final class References {
+        private final Map<Integer, List<JEVisSample>> byTimeOfDay = new HashMap<>();
+
+        private References(List<JEVisSample> samples) {
+            if (samples == null) return;
+            for (JEVisSample sample : samples) {
+                DateTime ts;
+                try {
+                    ts = sample.getTimestamp();
+                } catch (Exception e) {
+                    continue;
+                }
+                if (ts == null) continue;
+                byTimeOfDay.computeIfAbsent(key(ts), k -> new ArrayList<>()).add(sample);
+            }
+        }
+
+        private static int key(DateTime ts) {
+            return ts.getHourOfDay() * 60 + ts.getMinuteOfHour();
+        }
+
+        /** @return the number of samples in the index */
+        public int size() {
+            int n = 0;
+            for (List<JEVisSample> list : byTimeOfDay.values()) n += list.size();
+            return n;
+        }
+
+        List<JEVisSample> select(DateTime target, GapFillingBoundToSpecific bind, Predicate<LocalDate> holidays) {
+            if (target == null) return new ArrayList<>();
+            List<JEVisSample> slot = byTimeOfDay.get(key(target));
+            return slot == null ? new ArrayList<>() : selectReferenceSamples(slot, target, bind, holidays);
+        }
     }
 
     private static double average(List<double[]> points) {

@@ -511,6 +511,14 @@ public abstract class AbstractCliApp {
             }
 
             for (Map.Entry<Long, DateTime> entry : runningJobs.entrySet()) {
+                if (!runnables.containsKey(entry.getKey())) {
+                    /* cancelled before it started (its finally never runs) or already given up: without this the
+                       entry stays forever and the service never starts a new cycle */
+                    logger.warn("Job {} is listed as running but has no task any more; removing it", entry.getKey());
+                    runningJobs.remove(entry.getKey());
+                    plannedJobs.remove(entry.getKey());
+                    continue;
+                }
                 try {
                     Interval interval = new Interval(entry.getValue(), new DateTime());
 
@@ -523,15 +531,15 @@ public abstract class AbstractCliApp {
 
                     if (interval.toDurationMillis() > maxTime) {
                         logger.warn("Task for {} is out of time, trying to cancel", entry.getKey());
-                        try {
-                            runnables.get(entry.getKey()).cancel(true);
-                            logger.warn("Runnable for {} cancelled successfully", entry.getKey());
-                        } catch (Exception e) {
-                            logger.error("Could not cancel job {}", entry.getKey(), e);
+                        FutureTask<?> task = runnables.get(entry.getKey());
+                        if (task != null) {
+                            task.cancel(true);
+                            logger.warn("Runnable for {} cancelled", entry.getKey());
                         }
                         toRemove.add(entry.getKey());
                         plannedJobs.remove(entry.getKey());
-                        LogTaskManager.getInstance().getTask(entry.getKey()).setStatus(Task.Status.FAILED);
+                        Task logTask = LogTaskManager.getInstance().getTask(entry.getKey());
+                        if (logTask != null) logTask.setStatus(Task.Status.FAILED);
                     }
                 } catch (Exception e) {
                     logger.error("Could not stop object with id {}", entry.getKey(), e);

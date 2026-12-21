@@ -88,10 +88,14 @@ public class ForecastStep implements ProcessStep {
                 }
             }
 
+            ForecastCalculator.References references = ForecastCalculator.index(sampleCache);
             int lastIndex = intervals.size() - 1;
             for (int index = 0; index < intervals.size(); index++) {
+                if (Thread.currentThread().isInterrupted()) {
+                    throw new InterruptedException("Forecast " + forecastDataObject.getName() + " cancelled");
+                }
                 CleanInterval currentInterval = intervals.get(index);
-                Double value = ForecastCalculator.forecastValue(sampleCache, currentInterval.getDate(), gapFillingType, bind, holidays);
+                Double value = ForecastCalculator.forecastValue(references, currentInterval.getDate(), gapFillingType, bind, holidays);
                 if (value == null) value = 0d;
 
                 VirtualSample sample = currentInterval.getResult();
