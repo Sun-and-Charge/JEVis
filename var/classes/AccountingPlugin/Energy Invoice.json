@@ -171,6 +171,15 @@
       "validity": 0,
       "inherited": false,
       "jevisClass": "Energy Invoice"
+    },
+    {
+      "name": "Gas Factors",
+      "primitiveType": 0,
+      "guiType": "Text Area",
+      "guiposition": 18,
+      "validity": 0,
+      "inherited": false,
+      "jevisClass": "Energy Invoice"
     }
   ]
 }

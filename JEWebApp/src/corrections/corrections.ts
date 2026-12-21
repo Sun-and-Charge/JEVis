@@ -106,7 +106,7 @@ export function valuePeriod(timestamps: readonly number[], index: number): { fro
 /* ---------------------------------------------------------------- texts */
 
 export const CORRECTION_KINDS = ['UPDATE', 'DELETE'] as const
-export const CORRECTION_SOURCES = ['web:entry', 'web:review', 'web:import', 'web:admin', 'web:delete', 'cc', 'app', 'api'] as const
+export const CORRECTION_SOURCES = ['web:entry', 'web:review', 'web:import', 'web:admin', 'web:delete', 'web:invoice', 'cc', 'app', 'api'] as const
 
 /** i18n key part of a source ("web:entry" → "webEntry"). */
 export function sourceKey(source: string | null | undefined): string {

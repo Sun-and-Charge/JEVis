@@ -3,7 +3,7 @@
 import { computed, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { checkStatus } from '../../accounting/invoices'
-import { recheckInvoice, type Invoice, type InvoiceCheckPart } from '../../api/invoices'
+import { recheckInvoice, type Invoice, type InvoiceCheckFactor, type InvoiceCheckPart } from '../../api/invoices'
 import { useBusy, writeErrorText } from '../../edit/edit'
 import { formatNumber } from '../../analysis/format'
 import { useAuthStore } from '../../stores/auth'
@@ -44,6 +44,21 @@ const day = (iso: string) => {
   return Number.isNaN(ms) ? iso : new Intl.DateTimeFormat(locale.value, { dateStyle: 'medium' }).format(ms)
 }
 const unitOfQuantity = computed(() => result.value?.quantity?.unit ?? '')
+
+/* gas invoices: calorific value / state number taken over into the contract's rows */
+const factors = computed(() => (result.value?.factors ?? []).filter((f) => f && f.status))
+const factorKind = (f: InvoiceCheckFactor) => (te('invoices.check.factors.kinds.' + f.kind) ? t('invoices.check.factors.kinds.' + f.kind) : (f.kind ?? '–'))
+const factorStatus = (f: InvoiceCheckFactor) => {
+  const key = 'invoices.check.factors.status.' + f.status
+  return te(key) ? t(key, { min: num(f.min), max: num(f.max) }) : f.status
+}
+const factorClass = (f: InvoiceCheckFactor) =>
+  f.status === 'written' || f.status === 'unchanged' ? 'is-done' : f.status === 'noTarget' ? 'is-unknown' : 'is-overdue'
+const isoDay = (d: string | null | undefined) => {
+  if (!d) return '–'
+  const [y, m, dd] = d.split('-').map(Number)
+  return new Intl.DateTimeFormat(locale.value, { dateStyle: 'medium' }).format(new Date(y, m - 1, dd))
+}
 
 const parts = computed(() => {
   const list: { key: string; title: string; unit: string; expected: string; part: InvoiceCheckPart }[] = []
@@ -131,6 +146,31 @@ async function recheck() {
       </tbody>
     </table>
     <p v-if="segments.length > 1" class="muted inv-check-segments-hint">{{ t('invoices.check.segments.hint') }}</p>
+    <table v-if="factors.length" class="mod-table inv-check-factors">
+      <caption>{{ t('invoices.check.factors.title') }}</caption>
+      <thead>
+        <tr>
+          <th scope="col">{{ t('invoices.check.factors.kind') }}</th>
+          <th scope="col" class="num">{{ t('invoices.check.factors.value') }}</th>
+          <th scope="col">{{ t('invoices.check.factors.from') }}</th>
+          <th scope="col">{{ t('invoices.check.factors.target') }}</th>
+          <th scope="col">{{ t('invoices.check.factors.result') }}</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr v-for="(f, i) in factors" :key="i" :class="'inv-factor-' + f.status">
+          <th scope="row">{{ factorKind(f) }}</th>
+          <td class="num nowrap">{{ num(f.value as number, 6) }}</td>
+          <td class="nowrap">{{ isoDay(f.from) }}</td>
+          <td>{{ f.objectName ?? '–' }}</td>
+          <td>
+            <span class="mod-badge" :class="factorClass(f)">{{ factorStatus(f) }}</span>
+            <span v-if="f.status !== 'unchanged' && typeof f.previous === 'number'" class="muted"> {{ t('invoices.check.factors.previous', { value: num(f.previous, 6) }) }}</span>
+          </td>
+        </tr>
+      </tbody>
+    </table>
+    <p v-if="factors.length" class="muted inv-check-factors-hint">{{ t('invoices.check.factors.hint') }}</p>
     <p v-if="status === 'NONE'" class="muted">{{ t('invoices.check.none') }}</p>
     <div v-if="editable && invoice.canCheck" class="edit-actions">
       <button type="button" class="edit-btn inv-recheck" :disabled="busy" @click="recheck">{{ busy ? t('invoices.check.busy') : t('invoices.check.recheck') }}</button>

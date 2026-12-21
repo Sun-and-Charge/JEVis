@@ -1336,6 +1336,27 @@
         "measured": "Menge (Messung)",
         "expected": "Soll (Vertrag)",
         "hint": "Ein Vertragspreis hat sich im Abrechnungszeitraum geändert; das Soll ist je Abschnitt mit dem dort gültigen Preis gerechnet, die Rechnungsmenge nach Tagen aufgeteilt."
+      },
+      "factors": {
+        "title": "Gas-Kennwerte aus der Rechnung",
+        "kind": "Kennwert",
+        "value": "Wert",
+        "from": "Gültig ab",
+        "target": "Übernommen in",
+        "result": "Ergebnis",
+        "kinds": { "CALORIFIC_VALUE": "Brennwert (kWh/m³)", "STATE_NUMBER": "Zustandszahl" },
+        "status": {
+          "written": "Übernommen",
+          "unchanged": "Unverändert",
+          "kept": "Abweichender Wert bleibt stehen",
+          "implausible": "Nicht plausibel (erwartet {min}–{max})",
+          "noTarget": "Kein Eingang im Vertrag",
+          "noRight": "Keine Schreibrechte",
+          "noDate": "Kein Abrechnungszeitraum",
+          "error": "Fehler beim Schreiben"
+        },
+        "previous": "bisher {value}",
+        "hint": "Werte aus der Rechnung werden ab Beginn des Abrechnungszeitraums in die Datenreihen des Vertrags geschrieben. Ein abweichender Wert, der dort zum selben Datum schon steht (z. B. von Hand eingetragen), bleibt stehen."
       }
     },
     "title": "Energierechnungen",
@@ -4422,6 +4443,7 @@
       "webImport": "Web: CSV-Import",
       "webAdmin": "Web: Objekte",
       "webDelete": "Web: Wert gelöscht",
+      "webInvoice": "Web: Rechnungsimport",
       "cc": "Control Center",
       "app": "Sun and Charge App",
       "api": "Schnittstelle"

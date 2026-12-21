@@ -1336,6 +1336,27 @@
         "measured": "Quantity (measured)",
         "expected": "Expected (contract)",
         "hint": "A contract price changed inside the billing period; the expected amount is calculated per period with the price valid there, the invoiced quantity shared by days."
+      },
+      "factors": {
+        "title": "Gas factors from the invoice",
+        "kind": "Factor",
+        "value": "Value",
+        "from": "Valid from",
+        "target": "Taken over into",
+        "result": "Result",
+        "kinds": { "CALORIFIC_VALUE": "Calorific value (kWh/m³)", "STATE_NUMBER": "State number" },
+        "status": {
+          "written": "Taken over",
+          "unchanged": "Unchanged",
+          "kept": "Different value stays",
+          "implausible": "Not plausible (expected {min}–{max})",
+          "noTarget": "No input in the contract",
+          "noRight": "No write right",
+          "noDate": "No billing period",
+          "error": "Error while writing"
+        },
+        "previous": "was {value}",
+        "hint": "Values from the invoice are written to the contract's data rows from the start of the billing period. A different value already set there at the same date (e.g. entered by hand) stays."
       }
     },
     "title": "Energy invoices",
@@ -4422,6 +4443,7 @@
       "webImport": "Web: CSV import",
       "webAdmin": "Web: objects",
       "webDelete": "Web: value deleted",
+      "webInvoice": "Web: invoice import",
       "cc": "Control Center",
       "app": "Sun and Charge app",
       "api": "Interface"

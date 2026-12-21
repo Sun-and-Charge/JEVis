@@ -66,6 +66,24 @@ export interface InvoiceCheckResult {
   partial?: boolean
   /** R06: per price period when a price of the contract changed inside the billing period */
   segments?: InvoiceCheckSegment[] | null
+  /** gas invoices: calorific value / state number taken over into the contract's rows */
+  factors?: InvoiceCheckFactor[] | null
+}
+
+/** One gas factor of the invoice and what became of it (docs/ENERGY-INVOICES.md "Gas factors"). */
+export interface InvoiceCheckFactor {
+  kind?: 'CALORIFIC_VALUE' | 'STATE_NUMBER' | string
+  value?: number
+  /** first day (yyyy-MM-dd) */
+  from?: string | null
+  object?: number
+  objectName?: string
+  attribute?: string
+  /** written, unchanged, kept, implausible, noTarget, noRight, noDate, error */
+  status: string
+  previous?: number | string
+  min?: number
+  max?: number
 }
 
 export interface InvoiceCheckSegment {

@@ -149,7 +149,20 @@ public class ResourceWebInvoiceCheck {
             invoice.consumptionUnit = store.unit(id, "Consumption");
             invoice.net = InvoiceCheck.number(store.latest(id, "Net Amount"));
             invoice.previousStatus = InvoiceCheck.status(store.latest(id, InvoiceCheck.ATTRIBUTE_RESULT));
+            if ("GAS".equals(store.latest(id, "Medium"))) {
+                invoice.gasFactors = org.jevis.rest.invoice.GasFactors.fromJson(store.latest(id, org.jevis.rest.invoice.GasFactors.ATTRIBUTE));
+            }
             return invoice;
+        }
+
+        @Override
+        public List<Map<String, Object>> applyFactors(InvoiceCheck.Invoice invoice, InvoiceCheck.Contract contract) throws Exception {
+            ResourceWebCosts.Subject subject = ResourceWebCosts.subject(lookup(), ResourceWebRegisters.Classes.fromCache(),
+                    contractStore(), contract.id);
+            String label = (invoice.number != null ? invoice.number : "#" + invoice.id)
+                    + (invoice.seller != null ? " (" + invoice.seller + ")" : "");
+            return InvoiceFactorUpdate.apply(InvoiceFactorUpdate.sqlStore(ds, lookup()), invoice.gasFactors,
+                    InvoiceFactorUpdate.targets(subject.template), zone(contract.id), label);
         }
 
         @Override

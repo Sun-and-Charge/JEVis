@@ -85,6 +85,8 @@ public final class InvoiceAnalysis {
         public final List<String> mediumReasons = new ArrayList<>();
         /** warnings of the reader and of the analysis */
         public final List<String> warnings = new ArrayList<>();
+        /** calorific value and state number of a gas invoice (empty if none) */
+        public final List<GasFactors.Factor> gasFactors = new ArrayList<>();
     }
 
     /**
@@ -117,6 +119,7 @@ public final class InvoiceAnalysis {
         }
         analysis.meterPoint = meterPoint(invoice, analysis.warnings);
         guessMedium(invoice, analysis);
+        analysis.gasFactors.addAll(GasFactors.read(invoice, analysis.periodStart, analysis.periodEnd, analysis.warnings));
         return analysis;
     }
 
