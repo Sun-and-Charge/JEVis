@@ -1861,6 +1861,9 @@ public class XYChart implements Chart {
                     String correction = org.jevis.jeconfig.application.correction.SampleHistoryDialog.summary(
                             serie.getSingleRow().getCorrections().get(sample.getTimestamp().getMillis()));
                     Platform.runLater(() -> tableEntry.setCorrection(correction));
+                    /* expected band: temperature of the day and its effect */
+                    String expectedNote = expectedBands.noteAt(serie, sample.getTimestamp());
+                    Platform.runLater(() -> tableEntry.setExpected(expectedNote));
                     String unit = serie.getUnit();
 
                     if (!sample.getNote().contains("Zeros")) {

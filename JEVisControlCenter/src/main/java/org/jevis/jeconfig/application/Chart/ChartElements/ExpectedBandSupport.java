@@ -20,6 +20,7 @@ package org.jevis.jeconfig.application.Chart.ChartElements;
 
 import de.gsi.dataset.spi.DoubleErrorDataSet;
 import org.jevis.commons.alarm.PatternCheck;
+import org.jevis.commons.alarm.TemperatureModel;
 import org.jevis.commons.chart.AnalysisChartType;
 import org.jevis.commons.chart.EvaluationSettings;
 import org.jevis.commons.chart.RowDefinition;
@@ -225,6 +226,49 @@ public final class ExpectedBandSupport {
 
     private static boolean finite(double value) {
         return !Double.isNaN(value) && !Double.isInfinite(value);
+    }
+
+    /**
+     * Note on a temperature-adjusted band, e.g. "temperaturbereinigt (Heizung, R² 0,87)"; null without a model.
+     */
+    public static String modelNote(TemperatureModel model, boolean german) {
+        return model == null ? null : modelNote(model.getMode(), model.getR2(), german);
+    }
+
+    static String modelNote(TemperatureModel.Mode fitted, double r2Value, boolean german) {
+        if (fitted == null || fitted == TemperatureModel.Mode.NONE) return null;
+        String mode;
+        switch (fitted) {
+            case HEATING:
+                mode = german ? "Heizung" : "heating";
+                break;
+            case COOLING:
+                mode = german ? "Kühlung" : "cooling";
+                break;
+            default:
+                mode = german ? "Heizung und Kühlung" : "heating and cooling";
+                break;
+        }
+        String r2 = finite(r2Value) ? ", R² " + String.format(locale(german), "%.2f", r2Value) : "";
+        return (german ? "temperaturbereinigt (" : "temperature-adjusted (") + mode + r2 + ")";
+    }
+
+    /**
+     * Temperature of the day of a band point, e.g. "Tagesmittel 2,4 °C · erwartet +18 %" (factor − 1); null if the
+     * point has no temperature.
+     */
+    public static String pointNote(Double temperature, double factor, boolean german) {
+        if (temperature == null || !finite(temperature)) return null;
+        String text = (german ? "Tagesmittel " : "Daily mean ") + String.format(locale(german), "%.1f", temperature) + " °C";
+        if (finite(factor)) {
+            long percent = Math.round((factor - 1) * 100);
+            text += " · " + (german ? "erwartet " : "expected ") + (percent > 0 ? "+" : percent < 0 ? "−" : "±") + Math.abs(percent) + " %";
+        }
+        return text;
+    }
+
+    private static Locale locale(boolean german) {
+        return german ? Locale.GERMANY : Locale.ENGLISH;
     }
 
     /** expected value as y, the band as negative and positive error (so that the y axis range includes the band) */

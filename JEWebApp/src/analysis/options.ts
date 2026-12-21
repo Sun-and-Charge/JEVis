@@ -36,6 +36,8 @@ export interface OptionContext {
   duration?: { label: string }
   /** expected bands per row key (view option of a saved analysis, charts with a time axis) */
   bands?: Record<string, BandPoint[]>
+  /** tooltip text of a band's day per row key, e.g. "Tagesmittel 2,4 °C · erwartet +18 %" (temperature-adjusted bands) */
+  bandDays?: Record<string, (ms: number) => string | null>
   /** R12: legend text of a row's estimated share, e.g. "davon geschätzt 23 %" (null: not shown) */
   estimatedShare?: (est: number) => string | null
 }
@@ -125,13 +127,15 @@ function valueLine(row: RowView, value: unknown, note: string | null, ctx: Optio
   return `<div>${marker}${escapeHtml(row.name)}: <b>${escapeHtml(v)}</b>${unit}${corrected}</div>${noteText}`
 }
 
-/** Tooltip line of the expected band: "Erwartet: 12,3 kWh (10,1 – 14,5)". */
+/** Tooltip line of the expected band: "Erwartet: 12,3 kWh (10,1 – 14,5)", with the day's temperature when adjusted. */
 function expectedLine(row: RowView, value: unknown[] | undefined, ctx: OptionContext): string {
-  const [, expected, lower, upper] = value ?? []
+  const [ts, expected, lower, upper] = value ?? []
   if (typeof expected !== 'number') return ''
   const f = (v: unknown) => (typeof v === 'number' ? escapeHtml(formatValue(v, ctx.locale, row.decimals)) : '')
   const unit = row.unit ? ' ' + escapeHtml(row.unit) : ''
-  return `<div style="color:${MUTED};margin-left:14px">${escapeHtml(ctx.labels.expected ?? 'Expected')}: <b>${f(expected)}</b>${unit} (${f(lower)} – ${f(upper)})</div>`
+  const dayText = typeof ts === 'number' ? ctx.bandDays?.[row.key]?.(ts) : null
+  const day = dayText ? `<div style="color:${MUTED};margin-left:14px">${escapeHtml(dayText)}</div>` : ''
+  return `<div style="color:${MUTED};margin-left:14px">${escapeHtml(ctx.labels.expected ?? 'Expected')}: <b>${f(expected)}</b>${unit} (${f(lower)} – ${f(upper)})</div>${day}`
 }
 
 interface TooltipParam {

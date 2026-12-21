@@ -679,8 +679,10 @@ public class AlarmProcess {
         if (rule.getPattern().excludeAcknowledged) {
             excluded = acknowledgedDays(cleanData.getID(), alarmLogAttribute, zone, historyStart, from);
         }
+        java.util.Map<org.joda.time.LocalDate, Double> temperatures = org.jevis.commons.alarm.PatternTemperatures.load(
+                cleanData.getDataSource(), rule.getPattern(), historyStart, end.plusDays(1), zone);
         PatternCheck.Result result = PatternCheck.evaluate(rule, points, from, end.plusMillis(1), zone,
-                org.jevis.commons.datetime.HolidayCalendar.forObject(cleanData), excluded);
+                org.jevis.commons.datetime.HolidayCalendar.forObject(cleanData), excluded, temperatures);
         if (result.learning) {
             logger.info("Alarm rule '{}' of {}:{} is still learning (less than {} weeks of values)", rule.getName(),
                     cleanData.getName(), cleanData.getID(), rule.getPattern().minHistoryWeeks);

@@ -217,13 +217,34 @@ public class ResourceWebAnalysis {
             Map<String, Object> settings = new java.util.LinkedHashMap<>();
             settings.put("weeks", band.settings.weeks);
             settings.put("sensitivity", band.settings.sensitivity.name());
+            settings.put("learning", band.settings.learning.name());
+            if (band.settings.temperatureRow != null) settings.put("temperatureRow", band.settings.temperatureRow);
             json.put("settings", settings);
         }
         List<Object[]> points = new ArrayList<>();
+        /* temperature adjustment per local day (docs/ALARMS-OUTAGE.md "Seasons and outside temperature") */
+        Map<String, Map<String, Object>> days = new java.util.LinkedHashMap<>();
         for (org.jevis.commons.alarm.PatternCheck.BandPoint p : band.points) {
             points.add(new Object[]{p.ts.getMillis(), p.expected, p.lower, p.upper, p.value});
+            if (p.temperature != null || p.factor != 1) {
+                String day = p.ts.toLocalDate().toString();
+                if (!days.containsKey(day)) {
+                    Map<String, Object> d = new java.util.LinkedHashMap<>();
+                    d.put("date", day);
+                    d.put("factor", p.factor);
+                    d.put("temperature", p.temperature);
+                    days.put(day, d);
+                }
+            }
         }
         json.put("points", points);
+        if (band.model.getMode() != org.jevis.commons.alarm.TemperatureModel.Mode.NONE) {
+            Map<String, Object> model = new java.util.LinkedHashMap<>();
+            model.put("mode", band.model.getMode().name());
+            model.put("r2", band.model.getR2());
+            json.put("temperature", model);
+        }
+        if (!days.isEmpty()) json.put("days", new ArrayList<>(days.values()));
         return json;
     }
 

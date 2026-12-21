@@ -66,7 +66,17 @@ describe('pattern rule model', () => {
       silent: null,
       standby: { simple: true, days: ['SUN'], from: '00:00', to: '06:00' },
       valid: null,
-      pattern: { weeks: 12, sensitivity: 'HIGH', slots: 0, dailyPercent: 12.5, excludeAcknowledged: true },
+      pattern: {
+        weeks: 12,
+        sensitivity: 'HIGH',
+        slots: 0,
+        dailyPercent: 12.5,
+        excludeAcknowledged: true,
+        learning: 'SEASON',
+        temperatureRow: null,
+        heatingBase: 15,
+        coolingBase: 18,
+      },
     })
     expect('operator' in sent).toBe(false)
     expect('average' in sent).toBe(false)
@@ -91,7 +101,18 @@ describe('pattern rule model', () => {
     const check = checkRow(form, rowChanges(initial, form), 'de')
     expect(check.problems).toEqual({})
     const rules = check.body!.alarms!.rules
-    expect(rules[1].pattern).toEqual({ weeks: 4, sensitivity: 'MEDIUM', slots: 4, dailyPercent: 25, excludeAcknowledged: false })
+    expect(rules[1].pattern).toEqual({
+      weeks: 4,
+      sensitivity: 'MEDIUM',
+      slots: 4,
+      dailyPercent: 25,
+      excludeAcknowledged: false,
+      learning: 'SEASON',
+      temperatureRow: null,
+      heatingBase: 15,
+      coolingBase: 18,
+    })
+    expect([r.patternLearning, r.patternTemperature, r.patternHeating, r.patternCooling]).toEqual(['SEASON', null, '15', '18'])
     expect(rules[0].pattern).toBeUndefined()
     expect(ruleForm({ ...patternRule(null), kind: 'PATTERN' }, 'de').patternWeeks).toBe('4')
   })
@@ -114,6 +135,80 @@ describe('pattern rule model', () => {
     /* a switched-off check is not validated */
     expect(key(c.uid, 'patternSlots')).toBeUndefined()
     expect(key(c.uid, 'patternPercent')).toBe('alarmSettings.problem.patternPercent')
+  })
+
+  it('reads and sends back seasons and the temperature row', () => {
+    const settings = withPattern({
+      weeks: 6,
+      sensitivity: 'MEDIUM',
+      slots: 4,
+      dailyPercent: 25,
+      excludeAcknowledged: false,
+      learning: 'WEEKS',
+      temperatureRow: { id: 9200, name: 'Außentemperatur', readable: true },
+      heatingBase: 12.5,
+      coolingBase: 20,
+    })
+    const r = rowForm(settings, 'de').rules[1]
+    expect([r.patternLearning, r.patternTemperature, r.patternHeating, r.patternCooling]).toEqual([
+      'WEEKS',
+      { id: 9200, name: 'Außentemperatur', readable: true },
+      '12,5',
+      '20',
+    ])
+    const initial = rowForm(settings, 'de')
+    const form = rowForm(settings, 'de')
+    expect(rowChanges(initial, form)).toEqual({ limits: false, alarms: false })
+    const check = checkRow(form, { limits: false, alarms: true }, 'de')
+    expect(check.problems).toEqual({})
+    expect(check.body!.alarms!.rules[1].pattern).toMatchObject({ learning: 'WEEKS', temperatureRow: { id: 9200 }, heatingBase: 12.5, coolingBase: 20 })
+    /* only the id of the temperature row is sent */
+    expect(check.body!.alarms!.rules[1].pattern!.temperatureRow).toEqual({ id: 9200 })
+    /* removing the row sends null; the stored bases stay */
+    form.rules[1] = { ...form.rules[1], patternTemperature: null }
+    expect(rowChanges(initial, form).alarms).toBe(true)
+    const removed = checkRow(form, rowChanges(initial, form), 'de')
+    expect(removed.body!.alarms!.rules[1].pattern).toMatchObject({ temperatureRow: null, heatingBase: 12.5, coolingBase: 20 })
+  })
+
+  it('falls back to the defaults for unknown or missing season settings', () => {
+    const r = rowForm(
+      withPattern({ weeks: 4, sensitivity: 'MEDIUM', slots: 4, dailyPercent: 25, excludeAcknowledged: false, learning: 'YEARS', heatingBase: 55, coolingBase: null }),
+      'en',
+    ).rules[1]
+    expect([r.patternLearning, r.patternTemperature, r.patternHeating, r.patternCooling]).toEqual(['SEASON', null, '15', '18'])
+    const neg = rowForm(withPattern({ weeks: 4, sensitivity: 'MEDIUM', slots: 4, dailyPercent: 25, excludeAcknowledged: false, heatingBase: -2.5 }), 'de').rules[1]
+    expect(neg.patternHeating).toBe('-2,5')
+  })
+
+  it('checks heating and cooling base like the server, only with a temperature row', () => {
+    const initial = rowForm(rowSettings(), 'de')
+    const form = rowForm(rowSettings(), 'de')
+    const temp = { id: 9200, name: 'Außentemperatur', readable: true }
+    const a = { ...newPatternRule(), patternTemperature: temp, patternHeating: '41', patternCooling: '-31' }
+    const b = { ...newPatternRule(), patternTemperature: temp, patternHeating: '20', patternCooling: '18' }
+    const c = { ...newPatternRule(), patternTemperature: temp, patternHeating: 'x', patternCooling: '' }
+    form.rules.push(a, b, c)
+    const check = checkRow(form, rowChanges(initial, form), 'de')
+    expect(check.body).toBeNull()
+    const problem = (uid: string, field: string) => check.problems[`${uid}.${field}`]
+    expect(problem(a.uid, 'patternHeating')).toEqual({ key: 'alarmSettings.problem.patternBase', params: { min: -30, max: 40 } })
+    expect(problem(a.uid, 'patternCooling')?.key).toBe('alarmSettings.problem.patternBase')
+    expect(problem(b.uid, 'patternHeating')).toBeUndefined()
+    expect(problem(b.uid, 'patternCooling')?.key).toBe('alarmSettings.problem.patternBaseOrder')
+    expect(problem(c.uid, 'patternHeating')?.key).toBe('alarmSettings.problem.patternBase')
+    expect(problem(c.uid, 'patternCooling')?.key).toBe('alarmSettings.problem.patternBase')
+    expect(i18n.global.t('alarmSettings.problem.patternBase', { min: -30, max: 40 })).toBe('Bitte eine Temperatur von -30 bis 40 °C eingeben.')
+
+    /* equal bases are fine; without a temperature row the hidden bases are not checked (defaults are sent) */
+    const ok = rowForm(rowSettings(), 'de')
+    const d = { ...newPatternRule(), patternTemperature: temp, patternHeating: '16,5', patternCooling: '16,5' }
+    const e = { ...newPatternRule(), patternHeating: '99', patternCooling: '18' }
+    ok.rules.push(d, e)
+    const okCheck = checkRow(ok, rowChanges(initial, ok), 'de')
+    expect(okCheck.problems).toEqual({})
+    expect(okCheck.body!.alarms!.rules[1].pattern).toMatchObject({ temperatureRow: { id: 9200 }, heatingBase: 16.5, coolingBase: 16.5 })
+    expect(okCheck.body!.alarms!.rules[2].pattern).toMatchObject({ temperatureRow: null, heatingBase: 15, coolingBase: 18 })
   })
 
   it('switching a rule to another kind drops the pattern', () => {
@@ -219,9 +314,51 @@ describe('pattern rule in the row alarm settings', () => {
       kind: 'PATTERN',
       limit: null,
       limitData: null,
-      pattern: { weeks: 10, sensitivity: 'MEDIUM', slots: 4, dailyPercent: 25, excludeAcknowledged: true },
+      pattern: { weeks: 10, sensitivity: 'MEDIUM', slots: 4, dailyPercent: 25, excludeAcknowledged: true, learning: 'SEASON', temperatureRow: null },
     })
     expect('operator' in body.alarms.rules[0]).toBe(false)
+  })
+
+  it('offers seasons or weeks and the temperature row with heating and cooling base', async () => {
+    const put = vi.fn(async () => rowSettings({ version: V2 }))
+    const settings = withPattern({
+      weeks: 4,
+      sensitivity: 'MEDIUM',
+      slots: 4,
+      dailyPercent: 25,
+      excludeAcknowledged: false,
+      learning: 'SEASON',
+      temperatureRow: { id: 9200, name: 'Außentemperatur', readable: true },
+      heatingBase: 15,
+      coolingBase: 18,
+    })
+    const { panel } = await mountRow(settings, put)
+    const rule = () => panel.querySelectorAll<HTMLElement>('.alm-rule')[1]
+    const learning = fieldIn(rule(), 'Lernen aus') as unknown as HTMLSelectElement
+    expect(Array.from(learning.options).map((o) => o.textContent)).toEqual(['Gleiche Jahreszeit (bis 3 Jahre)', 'Letzte Wochen'])
+    expect(learning.value).toBe('SEASON')
+    expect(rule().textContent).toContain('Winter (Dez–Feb), Übergangszeit (Mär–Mai, Sep–Nov), Sommer (Jun–Aug)')
+    expect(rule().textContent).toContain('solange die Jahreszeit noch zu wenig Verlauf hat')
+    expect(rule().querySelector('.alm-pattern-temp')!.textContent).toContain('Außentemperatur')
+    expect(fieldIn(rule(), 'Heizgrenze (°C)').value).toBe('15')
+    await type(fieldIn(rule(), 'Heizgrenze (°C)'), '20')
+    await submit(panel)
+    expect(put).not.toHaveBeenCalled()
+    expect(panel.textContent).toContain('Die Kühlgrenze darf nicht unter der Heizgrenze liegen.')
+
+    learning.value = 'WEEKS'
+    learning.dispatchEvent(new Event('change'))
+    await flushPromises()
+    expect(rule().textContent).not.toContain('Übergangszeit')
+    /* removing the temperature row hides the bases and sends null */
+    rule().querySelector<HTMLButtonElement>('.alm-remove-temperature')!.click()
+    await flushPromises()
+    expect(rule().querySelector('input[id$="-pheat"]')).toBeNull()
+    expect(rule().querySelector('.alm-pattern-temp')!.textContent).toContain('Keine gewählt')
+    await submit(panel)
+    expect(put).toHaveBeenCalledTimes(1)
+    const [, body] = put.mock.calls[0] as unknown as [string, { alarms: { rules: Record<string, unknown>[] } }]
+    expect(body.alarms.rules[1].pattern).toMatchObject({ learning: 'WEEKS', temperatureRow: null, heatingBase: 15, coolingBase: 18 })
   })
 
   it('does not send with both checks off', async () => {

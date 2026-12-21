@@ -78,6 +78,11 @@ public final class ExpectedProfile {
             this.upper = upper;
             this.count = count;
         }
+
+        /** @return the band multiplied by a positive factor (temperature adjustment) */
+        public Band scaled(double factor) {
+            return new Band(expected * factor, lower * factor, upper * factor, count);
+        }
     }
 
     private final DateTimeZone zone;

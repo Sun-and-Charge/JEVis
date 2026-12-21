@@ -289,8 +289,27 @@ export interface ExpectedBand {
   learning: boolean
   /** the settings come from an "Erwartungswert" alarm rule of the row (else defaults) */
   fromRule: boolean
-  settings?: { weeks: number; sensitivity: string } | null
+  settings?: { weeks: number; sensitivity: string; learning?: string; temperatureRow?: number | null } | null
   points: ExpectedPoint[]
+  /** temperature model of the newest shown time stamp; missing when the band is not temperature-adjusted */
+  temperature?: ExpectedTemperature | null
+  /** shown days with a daily mean temperature or a factor ≠ 1 */
+  days?: ExpectedDay[] | null
+}
+
+/** Temperature model of an expected band (docs/ALARMS-OUTAGE.md "Seasons and outside temperature"). */
+export interface ExpectedTemperature {
+  mode: 'HEATING' | 'COOLING' | 'BOTH' | string
+  /** coefficient of determination of the fit, 0–1 */
+  r2: number
+}
+
+/** One day of a temperature-adjusted band: the band is multiplied by `factor`; `temperature` is the daily mean (°C). */
+export interface ExpectedDay {
+  /** local date "yyyy-MM-dd" (time zone of the request) */
+  date: string
+  factor: number
+  temperature: number | null
 }
 
 /** Expected band of a row of a saved analysis: body as for `/data` plus the row key (not for the unsaved preview). */

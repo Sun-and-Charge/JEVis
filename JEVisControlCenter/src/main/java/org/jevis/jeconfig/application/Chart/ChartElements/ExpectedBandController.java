@@ -55,6 +55,8 @@ public class ExpectedBandController {
     private final XYChart chart;
     private final Map<XYChartSerie, Shown> shown = new IdentityHashMap<>();
     private final Map<XYChartSerie, Task<?>> running = new IdentityHashMap<>();
+    /** per shown row: note of the band at a time stamp (temperature adjustment), read by the chart table at the cursor */
+    private final Map<XYChartSerie, Map<Long, String>> notes = java.util.Collections.synchronizedMap(new IdentityHashMap<>());
 
     private static final class Shown {
         final ExpectedBandRenderer renderer;
@@ -97,6 +99,7 @@ public class ExpectedBandController {
     public void hide(XYChartSerie serie) {
         Task<?> task = running.remove(serie);
         if (task != null) task.cancel();
+        notes.remove(serie);
         Shown s = shown.remove(serie);
         if (s == null) return;
         serie.shownInRendererProperty().removeListener(s.visibility);
@@ -161,7 +164,10 @@ public class ExpectedBandController {
         if (chart.getChart() == null) return;
 
         List<DataSet> dataSets = new ArrayList<>();
-        String setName = name + " – " + text("plugin.graph.expected.name", "Erwartungsbereich", "Expected band");
+        String bandName = text("plugin.graph.expected.name", "Erwartungsbereich", "Expected band");
+        String modelNote = ExpectedBandSupport.modelNote(result.model, german());
+        String setName = name + " – " + bandName + (modelNote != null ? " " + modelNote : "");
+        if (modelNote != null) Notify.info(name + ": " + bandName + " " + modelNote);
         for (ExpectedBandSupport.Segment segment : segments) dataSets.add(ExpectedBandSupport.dataSet(segment, setName));
 
         Axis yAxis = verticalAxis(serie);
@@ -184,9 +190,33 @@ public class ExpectedBandController {
         };
         serie.shownInRendererProperty().addListener(visibility);
         shown.put(serie, new Shown(renderer, markers, dataSets, visibility));
+        notes.put(serie, pointNotes(result, bandName, modelNote));
         /* first renderer: drawn behind the values */
         chart.getChart().getRenderers().add(0, renderer);
         chart.getChart().getRenderers().add(markers);
+    }
+
+    /** "Erwartungsbereich temperaturbereinigt (…)" and "Tagesmittel … · erwartet …" by time stamp, empty without temperatures */
+    private static Map<Long, String> pointNotes(ExpectedBand.Result result, String bandName, String modelNote) {
+        Map<Long, String> byTime = new java.util.HashMap<>();
+        for (org.jevis.commons.alarm.PatternCheck.BandPoint p : result.points) {
+            String point = ExpectedBandSupport.pointNote(p.temperature, p.factor, german());
+            if (p.ts == null || (point == null && modelNote == null)) continue;
+            byTime.put(p.ts.getMillis(), org.jevis.jeconfig.application.Chart.data.MarkStyle.join("\n",
+                    modelNote != null ? bandName + " " + modelNote : null, point));
+        }
+        return byTime;
+    }
+
+    /** note of the shown band at the time stamp (tooltip of the value in the chart table), null without one */
+    public String noteAt(XYChartSerie serie, org.joda.time.DateTime ts) {
+        if (serie == null || ts == null) return null;
+        Map<Long, String> byTime = notes.get(serie);
+        return byTime == null ? null : byTime.get(ts.getMillis());
+    }
+
+    private static boolean german() {
+        return "de".equals(org.jevis.commons.i18n.I18n.getInstance().getLocale().getLanguage());
     }
 
     /** the y axis of the row's renderer (left or right), the chart's first y axis otherwise */

@@ -888,8 +888,8 @@ public class AlarmEditor implements AttributeEditor {
         row++;
 
         Label hint = new Label(text("plugin.alarmeditor.pattern.hint",
-                "JEAlarm lernt aus dem Verlauf der letzten Wochen, welche Werte zu Wochentag (Werktag, Samstag, Sonn- und Feiertag) und Uhrzeit üblich sind, und meldet Werte außerhalb dieses Erwartungsbereichs. Solange weniger als 4 Wochen Verlauf vorliegen, wird nichts geprüft.",
-                "JEAlarm learns from the last weeks which values are usual for the type of day (working day, Saturday, Sunday and holiday) and the time of day, and reports values outside this expected band. Nothing is checked while there are less than 4 weeks of history."));
+                "JEAlarm lernt aus dem Verlauf, welche Werte zu Wochentag (Werktag, Samstag, Sonn- und Feiertag) und Uhrzeit üblich sind, und meldet Werte außerhalb dieses Erwartungsbereichs. Solange weniger als 4 Wochen Verlauf vorliegen, wird nichts geprüft.",
+                "JEAlarm learns from the history which values are usual for the type of day (working day, Saturday, Sunday and holiday) and the time of day, and reports values outside this expected band. Nothing is checked while there are less than 4 weeks of history."));
         hint.setWrapText(true);
         hint.setMaxWidth(560);
         gridPane.add(hint, 0, row, 3, 1);
@@ -926,6 +926,91 @@ public class AlarmEditor implements AttributeEditor {
         });
         gridPane.add(sensitivityLabel, 0, row);
         gridPane.add(sensitivity, 1, row);
+        row++;
+
+        /* seasons and outside temperature (docs/ALARMS-OUTAGE.md "Seasons and outside temperature") */
+        Label learningLabel = new Label(text("plugin.alarmeditor.pattern.learning", "Lernen aus", "Learn from"));
+        ComboBox<org.jevis.commons.alarm.PatternCheck.Learning> learning = new ComboBox<>(FXCollections.observableArrayList(org.jevis.commons.alarm.PatternCheck.Learning.values()));
+        Callback<ListView<org.jevis.commons.alarm.PatternCheck.Learning>, ListCell<org.jevis.commons.alarm.PatternCheck.Learning>> learningCells = list -> new ListCell<org.jevis.commons.alarm.PatternCheck.Learning>() {
+            @Override
+            protected void updateItem(org.jevis.commons.alarm.PatternCheck.Learning item, boolean empty) {
+                super.updateItem(item, empty);
+                setText(empty || item == null ? "" : learningName(item));
+            }
+        };
+        learning.setCellFactory(learningCells);
+        learning.setButtonCell(learningCells.call(null));
+        learning.getSelectionModel().select(model.learning);
+        learning.valueProperty().addListener((o, a, b) -> {
+            if (b == null) return;
+            model.learning = b;
+            store.run();
+        });
+        gridPane.add(learningLabel, 0, row);
+        gridPane.add(learning, 1, row, 2, 1);
+        row++;
+        Label learningHint = new Label(text("plugin.alarmeditor.pattern.learning.hint",
+                "Jahreszeiten: Winter (Dez.–Feb.), Übergang (März–Mai, Sept.–Nov.), Sommer (Juni–Aug.). Hat eine Jahreszeit weniger als 4 Wochen Verlauf, gilt der Lernzeitraum.",
+                "Seasons: winter (Dec–Feb), transition (Mar–May, Sep–Nov), summer (Jun–Aug). If a season has less than 4 weeks of history, the learning period is used."));
+        learningHint.setWrapText(true);
+        learningHint.setMaxWidth(560);
+        learningHint.getStyleClass().add("suc-hint");
+        gridPane.add(learningHint, 0, row, 3, 1);
+        row++;
+
+        Label temperatureLabel = new Label(text("plugin.alarmeditor.pattern.temperature", "Außentemperatur", "Outside temperature"));
+        BooleanProperty hasTemperature = new SimpleBooleanProperty(model.temperatureRow != null);
+        Button temperatureButton = new Button(temperatureRowText(model.temperatureRow), JEConfig.getSVGImage(Icon.FOLDER_OPEN, 18, 18));
+        Button temperatureClear = new Button("", JEConfig.getSVGImage(Icon.DELETE, 14, 14));
+        temperatureClear.setTooltip(new Tooltip(text("plugin.alarmeditor.pattern.temperature.clear", "Keine Temperaturbereinigung", "No temperature adjustment")));
+        temperatureClear.disableProperty().bind(hasTemperature.not());
+        temperatureClear.setOnAction(event -> {
+            model.temperatureRow = null;
+            hasTemperature.set(false);
+            temperatureButton.setText(temperatureRowText(null));
+            store.run();
+        });
+        temperatureButton.setOnAction(event -> selectTemperatureRow(model.temperatureRow, id -> {
+            model.temperatureRow = id;
+            hasTemperature.set(true);
+            temperatureButton.setText(temperatureRowText(id));
+            store.run();
+        }));
+        HBox temperatureBox = new HBox(6, temperatureButton, temperatureClear);
+        gridPane.add(temperatureLabel, 0, row);
+        gridPane.add(temperatureBox, 1, row, 2, 1);
+        row++;
+
+        Label heatingLabel = new Label(text("plugin.alarmeditor.pattern.heatingBase", "Heizgrenze", "Heating base"));
+        Spinner<Double> heating = baseSpinner(model.heatingBase);
+        heating.valueProperty().addListener((o, a, b) -> {
+            if (b == null) return;
+            model.heatingBase = b;
+            store.run();
+        });
+        Label coolingLabel = new Label(text("plugin.alarmeditor.pattern.coolingBase", "Kühlgrenze", "Cooling base"));
+        Spinner<Double> cooling = baseSpinner(model.coolingBase);
+        cooling.valueProperty().addListener((o, a, b) -> {
+            if (b == null) return;
+            model.coolingBase = b;
+            store.run();
+        });
+        for (Node node : new Node[]{heatingLabel, heating, coolingLabel, cooling}) node.disableProperty().bind(hasTemperature.not());
+        gridPane.add(heatingLabel, 0, row);
+        gridPane.add(heating, 1, row);
+        gridPane.add(new Label("°C"), 2, row);
+        row++;
+        gridPane.add(coolingLabel, 0, row);
+        gridPane.add(cooling, 1, row);
+        gridPane.add(new Label("°C"), 2, row);
+        row++;
+        Label temperatureHint = new Label(text("plugin.alarmeditor.pattern.temperature.hint",
+                "Mit einer Temperaturreihe wird je Jahreszeit gelernt, wie stark die Datenreihe auf die Tagesmitteltemperatur reagiert (Heizen unter der Heizgrenze, Kühlen über der Kühlgrenze); der Erwartungsbereich eines Tages folgt dann seiner Temperatur.",
+                "With a temperature row, the rule learns per season how strongly the row reacts to the daily mean temperature (heating below the heating base, cooling above the cooling base); the expected band of a day then follows its temperature."));
+        temperatureHint.setWrapText(true);
+        temperatureHint.setMaxWidth(560);
+        temperatureHint.getStyleClass().add("suc-hint");
+        gridPane.add(temperatureHint, 0, row, 3, 1);
         row++;
 
         Separator separator1 = new Separator();
@@ -1026,6 +1111,69 @@ public class AlarmEditor implements AttributeEditor {
         gridPane.add(validTime.getEditor(), 1, row);
 
         tab.setContent(fitted(gridPane));
+    }
+
+    static String learningName(org.jevis.commons.alarm.PatternCheck.Learning learning) {
+        if (learning == org.jevis.commons.alarm.PatternCheck.Learning.WEEKS) {
+            return text("plugin.alarmeditor.pattern.learning.weeks", "Letzte Wochen", "Last weeks");
+        }
+        return text("plugin.alarmeditor.pattern.learning.season", "Gleiche Jahreszeit (bis 3 Jahre)", "Same season (up to 3 years)");
+    }
+
+    /** "[id] name" of the temperature row, "Auswählen…" without one, the id alone if it cannot be read */
+    private String temperatureRowText(Long id) {
+        if (id == null) return text("plugin.alarmeditor.pattern.temperature.select", "Auswählen…", "Select…");
+        try {
+            JEVisObject object = _attribute.getDataSource().getObject(id);
+            if (object != null) return "[" + id + "] " + object.getName();
+        } catch (Exception e) {
+            logger.warn("Could not read the temperature row {}", id, e);
+        }
+        return "[" + id + "]";
+    }
+
+    /** the same tree selection as the comparison row of a DYNAMIC rule, data and clean data objects only */
+    private void selectTemperatureRow(Long current, java.util.function.Consumer<Long> selected) {
+        List<JEVisTreeFilter> allFilter = new ArrayList<>();
+        JEVisTreeFilter allDataFilter = SelectTargetDialog.buildAllDataAndCleanDataFilter();
+        allFilter.add(allDataFilter);
+        List<UserSelection> openList = new ArrayList<>();
+        if (current != null) {
+            try {
+                JEVisObject object = _attribute.getDataSource().getObject(current);
+                if (object != null) openList.add(new UserSelection(UserSelection.SelectionType.Object, object));
+            } catch (Exception e) {
+                logger.warn("Could not read the temperature row {}", current, e);
+            }
+        }
+        try {
+            SelectTargetDialog dialog = new SelectTargetDialog(allFilter, allDataFilter, null, SelectionMode.SINGLE, _attribute.getDataSource(), openList);
+            dialog.setOnCloseRequest(event -> {
+                if (dialog.getResponse() != SelectTargetDialog.Response.OK) return;
+                for (UserSelection us : dialog.getUserSelection()) {
+                    if (us.getSelectedObject() != null) {
+                        selected.accept(us.getSelectedObject().getID());
+                        return;
+                    }
+                }
+            });
+            dialog.show();
+        } catch (Exception e) {
+            logger.error(e);
+        }
+    }
+
+    private static Spinner<Double> baseSpinner(double value) {
+        double clamped = Math.max(PatternRuleSettings.MIN_BASE, Math.min(PatternRuleSettings.MAX_BASE, value));
+        Spinner<Double> spinner = new Spinner<>(new SpinnerValueFactory.DoubleSpinnerValueFactory(PatternRuleSettings.MIN_BASE,
+                PatternRuleSettings.MAX_BASE, clamped, 0.5));
+        spinner.setEditable(true);
+        spinner.setPrefWidth(90);
+        commitTyped(spinner, typed -> {
+            double parsed = Double.parseDouble(typed.trim().replace(',', '.'));
+            return parsed >= PatternRuleSettings.MIN_BASE && parsed <= PatternRuleSettings.MAX_BASE ? parsed : null;
+        });
+        return spinner;
     }
 
     static String sensitivityName(org.jevis.commons.alarm.ExpectedProfile.Sensitivity sensitivity) {

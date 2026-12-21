@@ -147,6 +147,100 @@ public class PatternRuleSettingsTest {
     }
 
     @Test
+    public void seasonAndTemperatureDefaultsAreNotWritten() throws Exception {
+        PatternRuleSettings s = PatternRuleSettings.of(new JsonAlarmPattern());
+        assertEquals(PatternCheck.Learning.SEASON, s.learning);
+        assertNull(s.temperatureRow);
+        assertEquals(15, s.heatingBase, 0);
+        assertEquals(18, s.coolingBase, 0);
+
+        JsonAlarmConfig rule = new JsonAlarmConfig();
+        PatternRuleSettings.applyTo(rule, s.toJson());
+        JsonNode pattern = JsonTools.objectMapper().readTree(store(Arrays.asList(rule))).get(0).get("pattern");
+        for (String key : new String[]{"learning", "temperatureRow", "heatingBase", "coolingBase"}) {
+            assertFalse(key + " not written with the default", pattern.has(key));
+        }
+        PatternCheck.Settings engine = AlarmRule.parse(read(store(Arrays.asList(rule))), "test").get(0).getPattern();
+        assertEquals(PatternCheck.Learning.SEASON, engine.learning);
+        assertNull(engine.temperatureRow);
+    }
+
+    @Test
+    public void seasonAndTemperatureRoundTrip() throws Exception {
+        PatternRuleSettings s = new PatternRuleSettings();
+        s.learning = PatternCheck.Learning.WEEKS;
+        s.temperatureRow = 4242L;
+        s.heatingBase = 12.5;
+        s.coolingBase = 22;
+        JsonAlarmConfig rule = new JsonAlarmConfig();
+        PatternRuleSettings.applyTo(rule, s.toJson());
+        String stored = store(Arrays.asList(rule));
+        JsonNode pattern = JsonTools.objectMapper().readTree(stored).get(0).get("pattern");
+        assertEquals("WEEKS", pattern.get("learning").asText());
+        assertEquals(4242L, pattern.get("temperatureRow").asLong());
+        assertEquals(12.5, pattern.get("heatingBase").asDouble(), 0);
+        assertEquals(22, pattern.get("coolingBase").asDouble(), 0);
+
+        PatternRuleSettings back = PatternRuleSettings.of(read(stored).get(0).getPattern());
+        assertEquals(PatternCheck.Learning.WEEKS, back.learning);
+        assertEquals(Long.valueOf(4242L), back.temperatureRow);
+        assertEquals(12.5, back.heatingBase, 0);
+        assertEquals(22, back.coolingBase, 0);
+
+        PatternCheck.Settings engine = AlarmRule.parse(read(stored), "test").get(0).getPattern();
+        assertEquals(PatternCheck.Learning.WEEKS, engine.learning);
+        assertEquals(Long.valueOf(4242L), engine.temperatureRow);
+        assertEquals(12.5, engine.heatingBase, 0);
+        assertEquals(22, engine.coolingBase, 0);
+
+        /* removing the row removes the key; the season back to the default removes "learning" */
+        back.temperatureRow = null;
+        back.learning = PatternCheck.Learning.SEASON;
+        JsonAlarmPattern json = back.toJson();
+        assertNull(json.getTemperatureRow());
+        assertNull(json.getLearning());
+    }
+
+    @Test
+    public void storedSeasonKeysAreRead() throws Exception {
+        List<JsonAlarmConfig> rules = read("[{\"id\":\"3\",\"pattern\":{\"learning\":\"weeks\",\"temperatureRow\":77,\"heatingBase\":14}}]");
+        PatternRuleSettings s = PatternRuleSettings.of(rules.get(0).getPattern());
+        assertEquals(PatternCheck.Learning.WEEKS, s.learning);
+        assertEquals(Long.valueOf(77L), s.temperatureRow);
+        assertEquals(14, s.heatingBase, 0);
+        assertEquals(18, s.coolingBase, 0);
+        assertNull(s.problem());
+    }
+
+    @Test
+    public void temperatureBaseProblems() {
+        PatternRuleSettings s = new PatternRuleSettings();
+        s.heatingBase = 20;
+        s.coolingBase = 18;
+        String[] problem = s.problem();
+        assertNotNull(problem);
+        assertTrue(problem[0], problem[0].contains("Heizgrenze"));
+        assertTrue(problem[1], problem[1].contains("heating base"));
+
+        s = new PatternRuleSettings();
+        s.heatingBase = -31;
+        assertTrue(s.problem()[0].contains("−30 bis 40 °C"));
+        s = new PatternRuleSettings();
+        s.coolingBase = 41;
+        assertTrue(s.problem()[1].contains("−30 to 40 °C"));
+        s.coolingBase = Double.NaN;
+        assertNotNull(s.problem());
+
+        s = new PatternRuleSettings();
+        s.heatingBase = 18;
+        s.coolingBase = 18;
+        assertNull("equal bases are allowed", s.problem());
+        s.heatingBase = -30;
+        s.coolingBase = 40;
+        assertNull(s.problem());
+    }
+
+    @Test
     public void makingARulePatternRemovesTheOtherKeys() {
         JsonAlarmConfig rule = new JsonAlarmConfig();
         rule.setId("0");

@@ -1,6 +1,6 @@
 /* SPDX-License-Identifier: GPL-3.0-only
  * Copyright (C) 2026 Sun and Charge Germany GmbH */
-import type { ExpectedBand } from '../api/analysis'
+import type { ExpectedBand, ExpectedDay } from '../api/analysis'
 import type { ChartView, RowView, XyType } from './model'
 
 /*
@@ -137,4 +137,67 @@ export function expectedSeries(row: Pick<RowView, 'key' | 'name' | 'color' | 'ax
       lineStyle: { color: row.color, width: 1.5, type: 'dashed', opacity: 0.85 },
     },
   ]
+}
+
+/* ---- temperature-adjusted band (docs/ALARMS-OUTAGE.md "Seasons and outside temperature") ---- */
+
+/** The translation function of vue-i18n (only what the texts below need). */
+export type Translate = (key: string, params?: Record<string, unknown>) => string
+
+const MODES = ['HEATING', 'COOLING', 'BOTH']
+
+/**
+ * Note on a drawn band whose answer is temperature-adjusted, e.g. "Erwartungsbereich „Strom“: temperaturbereinigt
+ * (Heizung, R² 0,87)"; null without a model (or while loading, on errors, without points).
+ */
+export function bandTemperatureNote(s: ExpectedBandState | null | undefined, name: string, locale: string, t: Translate): string | null {
+  if (s?.state !== 'ready' || bandHint(s)) return null
+  const m = s.band.temperature
+  if (!m || !MODES.includes(m.mode) || !finite(m.r2)) return null
+  const r2 = new Intl.NumberFormat(locale, { minimumFractionDigits: 2, maximumFractionDigits: 2 }).format(m.r2)
+  return t('analysis.band.temperature', { name, mode: t('analysis.band.mode.' + m.mode), r2 })
+}
+
+/** Local date "yyyy-MM-dd" of an instant in a time zone (default: the browser's), as the band answer's `days`. */
+export function localDate(ms: number, timeZone?: string): string {
+  const parts = new Intl.DateTimeFormat('en-CA', { timeZone, year: 'numeric', month: '2-digit', day: '2-digit' }).formatToParts(ms)
+  const part = (type: string) => parts.find((p) => p.type === type)?.value ?? ''
+  return `${part('year')}-${part('month')}-${part('day')}`
+}
+
+/**
+ * Tooltip text of one day of the band: daily mean temperature and the factor as change of the expected values,
+ * e.g. "Tagesmittel 2,4 °C · erwartet +18 %"; null when the day has neither.
+ */
+export function bandDayText(day: ExpectedDay | null | undefined, locale: string, t: Translate): string | null {
+  if (!day) return null
+  const parts: string[] = []
+  if (finite(day.temperature)) {
+    const v = new Intl.NumberFormat(locale, { minimumFractionDigits: 1, maximumFractionDigits: 1 }).format(day.temperature)
+    parts.push(t('analysis.band.dayTemperature', { value: `${v} °C` }))
+  }
+  if (finite(day.factor) && day.factor > 0 && Math.round((day.factor - 1) * 100) !== 0) {
+    const v = new Intl.NumberFormat(locale, { style: 'percent', signDisplay: 'exceptZero', maximumFractionDigits: 0 }).format(day.factor - 1)
+    parts.push(t('analysis.band.dayFactor', { value: v }))
+  }
+  return parts.length ? parts.join(' · ') : null
+}
+
+/** Tooltip text per time stamp of a band answer's days (null when the answer has none). */
+export function bandDayLookup(band: ExpectedBand | null | undefined, locale: string, t: Translate, timeZone?: string): ((ms: number) => string | null) | null {
+  const days = new Map<string, ExpectedDay>()
+  for (const d of band?.days ?? []) if (d && typeof d.date === 'string') days.set(d.date, d)
+  if (!days.size) return null
+  return (ms: number) => bandDayText(days.get(localDate(ms, timeZone)), locale, t)
+}
+
+/** The day lookups of the drawn bands per row key (see {@link bandsByRow}). */
+export function bandDaysByRow(bands: Record<string, ExpectedBandState>, locale: string, t: Translate, timeZone?: string): Record<string, (ms: number) => string | null> {
+  const out: Record<string, (ms: number) => string | null> = {}
+  for (const [key, s] of Object.entries(bands)) {
+    if (s.state !== 'ready') continue
+    const lookup = bandDayLookup(s.band, locale, t, timeZone)
+    if (lookup) out[key] = lookup
+  }
+  return out
 }

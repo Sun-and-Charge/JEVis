@@ -4,7 +4,7 @@ import { computed, onMounted, ref, shallowRef, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import VChart from 'vue-echarts'
 import { echartsLocale } from '../../analysis/echarts'
-import { bandHint, bandsByRow, chartOffersBand, type ExpectedBandState } from '../../analysis/expected'
+import { bandDaysByRow, bandHint, bandTemperatureNote, bandsByRow, chartOffersBand, type ExpectedBandState } from '../../analysis/expected'
 import { drawnRows, type ChartView, type RowView } from '../../analysis/model'
 import { editableRowNote, notePointFromClick, type ChartClick, type NotePoint } from '../../analysis/notes'
 import { chartOption, type OptionContext } from '../../analysis/options'
@@ -53,6 +53,15 @@ const bandHints = computed(() =>
       })
     : [],
 )
+/* temperature-adjusted bands: "Erwartungsbereich „…“: temperaturbereinigt (Heizung, R² 0,87)" */
+const bandNotes = computed(() =>
+  bandable.value
+    ? props.chart.rows.flatMap((r) => {
+        const text = bandTemperatureNote(props.bands![r.key], r.name, locale.value, t)
+        return text ? [{ key: r.key, text }] : []
+      })
+    : [],
+)
 
 /* item 04 A: model panels of charts with a time axis (a regression chart offers "Als Modell speichern" instead) */
 const modelEntries = computed(() => (props.models && props.chart.kind === 'xy' ? modelsInChart(props.chart.rows, props.models) : []))
@@ -87,7 +96,8 @@ const isTable = computed(() => props.chart.kind === 'table')
 function optionCtx(): OptionContext {
   const bands = bandable.value ? bandsByRow(props.bands!) : null
   if (!noteClicks.value && !bands) return props.ctx
-  return { ...props.ctx, ...(noteClicks.value ? { noteClicks: true } : {}), ...(bands ? { bands } : {}) }
+  const bandDays = bands ? bandDaysByRow(props.bands!, locale.value, t, zone.value) : null
+  return { ...props.ctx, ...(noteClicks.value ? { noteClicks: true } : {}), ...(bands ? { bands, bandDays: bandDays! } : {}) }
 }
 const option = shallowRef(chartOption(props.chart, optionCtx(), props.from, props.to))
 function update() {
@@ -239,6 +249,7 @@ function resetZoom() {
       <p v-for="h in bandHints" :key="h.key" class="note-hint band-hint" role="status">
         {{ t(h.hint === 'learning' ? 'analysis.band.learning' : 'analysis.band.error', { name: h.name }) }}
       </p>
+      <p v-for="n in bandNotes" :key="'temp-' + n.key" class="note-hint band-temperature">{{ n.text }}</p>
       <RegressionSummary
         v-if="chart.kind === 'regression'"
         :chart="chart"

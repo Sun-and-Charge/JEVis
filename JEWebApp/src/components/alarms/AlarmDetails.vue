@@ -5,7 +5,7 @@ import { useI18n } from 'vue-i18n'
 import VChart from 'vue-echarts'
 import { alarmDomId, alarmOperator, alarmTime, canConfirmLine, configurationText, formatAlarmNumber, isLineChecked, ownChecked, parseTime, valueWithUnit } from '../../alarms/alarms'
 import { echartsLocale } from '../../analysis/echarts'
-import { bandHint, bandPoints, type ExpectedBandState } from '../../analysis/expected'
+import { bandDayLookup, bandHint, bandPoints, bandTemperatureNote, type ExpectedBandState } from '../../analysis/expected'
 import { browserTimeZone } from '../../analysis/settings'
 import { loadRowExpectedBand } from '../../api/analysis'
 import { formatDateTime } from '../../analysis/format'
@@ -93,13 +93,21 @@ const option = computed(() =>
         locale: locale.value,
         noteLabel: t('alarms.alarm'),
         limit: props.alarm.shouldBeValue != null ? { value: props.alarm.shouldBeValue, label: t('alarms.detail.limit') } : null,
-        band: band.value?.state === 'ready' ? { points: bandPoints(band.value.band), label: t('analysis.band.expected') } : null,
+        band:
+          band.value?.state === 'ready'
+            ? {
+                points: bandPoints(band.value.band),
+                label: t('analysis.band.expected'),
+                day: bandDayLookup(band.value.band, locale.value, t, browserTimeZone()),
+              }
+            : null,
       })
     : null,
 )
 const bandText = computed(() => {
   const hint = bandHint(band.value ?? undefined)
-  return hint ? t(hint === 'learning' ? 'analysis.band.learning' : 'analysis.band.error', { name: rowLabel.value }) : null
+  if (hint) return t(hint === 'learning' ? 'analysis.band.learning' : 'analysis.band.error', { name: rowLabel.value })
+  return bandTemperatureNote(band.value, rowLabel.value, locale.value, t)
 })
 const initOptions = computed(() => ({ locale: echartsLocale(locale.value) }))
 

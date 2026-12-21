@@ -22,7 +22,7 @@ import {
   type ScheduleForm,
   type StepForm,
 } from '../../alarms/settings'
-import { OPERATORS, PATTERN_SENSITIVITIES, SUBSTITUTES, loadRowAlarmSettings, saveRowAlarmSettings, type RowAlarmSettings } from '../../api/alarmSettings'
+import { OPERATORS, PATTERN_LEARNING, PATTERN_SENSITIVITIES, SUBSTITUTES, loadRowAlarmSettings, saveRowAlarmSettings, type RowAlarmSettings } from '../../api/alarmSettings'
 import type { PickedRow } from '../../analysis/editor'
 import { useBusy, writeErrorKind, writeErrorText } from '../../edit/edit'
 import { useLeaveGuard } from '../../edit/useLeaveGuard'
@@ -161,9 +161,12 @@ function updateRule(r: RuleForm, patch: Partial<RuleForm>) {
   form.value.rules = form.value.rules.map((x) => (x.uid === r.uid ? { ...x, ...patch } : x))
   for (const k of Object.keys(patch)) clearProblem(`${r.uid}.${k}`)
   if ('kind' in patch) {
-    for (const k of ['limit', 'limitData', 'noData', 'patternWeeks', 'patternSlots', 'patternPercent', 'patternChecks']) clearProblem(`${r.uid}.${k}`)
+    for (const k of ['limit', 'limitData', 'noData', 'patternWeeks', 'patternSlots', 'patternPercent', 'patternChecks', 'patternHeating', 'patternCooling']) clearProblem(`${r.uid}.${k}`)
   }
   if ('patternCurve' in patch || 'patternDaily' in patch) clearProblem(`${r.uid}.patternChecks`)
+  /* heating above cooling is reported at the cooling base; without a temperature row the bases are not checked */
+  if ('patternHeating' in patch) clearProblem(`${r.uid}.patternCooling`)
+  if ('patternTemperature' in patch) for (const k of ['patternHeating', 'patternCooling']) clearProblem(`${r.uid}.${k}`)
 }
 
 async function addRule() {
@@ -195,6 +198,23 @@ function picked(rows: PickedRow[]) {
   picking.value = null
   if (!p || !r) return
   updateRule(r, { limitData: { id: p.node.id, attribute: p.attribute || 'Value', name: p.node.name, readable: true } })
+}
+
+/** pattern rule whose outside temperature row is being chosen */
+const pickingTemperature = ref<RuleForm | null>(null)
+
+function pickedTemperature(rows: PickedRow[]) {
+  const p = rows[0]
+  const r = pickingTemperature.value
+  pickingTemperature.value = null
+  if (!p || !r) return
+  updateRule(r, { patternTemperature: { id: p.node.id, name: p.node.name, readable: true } })
+}
+
+const temperatureText = (r: RuleForm) => {
+  const d = r.patternTemperature
+  if (!d) return t('alarmSettings.rules.noLimitData')
+  return d.readable ? d.name || '#' + d.id : t('alarms.noAccess')
 }
 
 const limitDataText = (r: RuleForm) => {
@@ -523,6 +543,19 @@ const lastValue = computed(() => {
               <p class="edit-hint alm-pattern-hint">{{ t('alarmSettings.rules.patternHint') }}</p>
               <div class="iso-edit-grid">
                 <div class="edit-field">
+                  <label :for="id(r.uid + '-plearn')">{{ t('alarmSettings.rules.patternLearning') }}</label>
+                  <select
+                    :id="id(r.uid + '-plearn')"
+                    :value="r.patternLearning"
+                    :disabled="disabled"
+                    :aria-describedby="r.patternLearning === 'SEASON' ? id(r.uid + '-plearn-hint') : undefined"
+                    @change="updateRule(r, { patternLearning: ($event.target as HTMLSelectElement).value })"
+                  >
+                    <option v-for="l in PATTERN_LEARNING" :key="l" :value="l">{{ t('alarmSettings.learning.' + l) }}</option>
+                  </select>
+                  <p v-if="r.patternLearning === 'SEASON'" :id="id(r.uid + '-plearn-hint')" class="edit-hint alm-pattern-seasons">{{ t('alarmSettings.rules.patternSeasonHint') }}</p>
+                </div>
+                <div class="edit-field">
                   <label :for="id(r.uid + '-pweeks')">{{ t('alarmSettings.rules.patternWeeks') }}<span class="iso-req" aria-hidden="true"> *</span></label>
                   <input
                     :id="id(r.uid + '-pweeks')"
@@ -533,9 +566,10 @@ const lastValue = computed(() => {
                     aria-required="true"
                     :disabled="disabled"
                     :aria-invalid="problemText(r.uid + '.patternWeeks') ? 'true' : undefined"
-                    :aria-describedby="describedBy(r.uid + '.patternWeeks')"
+                    :aria-describedby="describedBy(r.uid + '.patternWeeks', r.patternLearning === 'SEASON' ? id(r.uid + '-pweeks-hint') : undefined)"
                     @input="updateRule(r, { patternWeeks: ($event.target as HTMLInputElement).value })"
                   />
+                  <p v-if="r.patternLearning === 'SEASON'" :id="id(r.uid + '-pweeks-hint')" class="edit-hint">{{ t('alarmSettings.rules.patternWeeksFallback') }}</p>
                   <p v-if="problemText(r.uid + '.patternWeeks')" :id="id(r.uid + '.patternWeeks-err')" class="iso-field-error">{{ problemText(r.uid + '.patternWeeks') }}</p>
                 </div>
                 <div class="edit-field">
@@ -616,6 +650,68 @@ const lastValue = computed(() => {
                   />
                   <span>{{ t('alarmSettings.rules.patternExcludeAck') }}</span>
                 </label>
+              </div>
+              <div class="edit-field alm-pattern-temp">
+                <span class="reg-edit-label" :id="id(r.uid + '-ptemp-label')">{{ t('alarmSettings.rules.patternTemperature') }}</span>
+                <div class="alm-picked">
+                  <span :class="{ muted: !r.patternTemperature }">{{ temperatureText(r) }}</span>
+                  <button
+                    v-if="writable"
+                    type="button"
+                    class="edit-btn is-small alm-pick-temperature"
+                    :disabled="busy"
+                    :aria-describedby="[id(r.uid + '-ptemp-label'), id(r.uid + '-ptemp-hint')].join(' ')"
+                    @click="pickingTemperature = r"
+                  >
+                    {{ r.patternTemperature ? t('alarmSettings.rules.changeRow') : t('alarmSettings.rules.chooseRow') }}
+                  </button>
+                  <button
+                    v-if="writable && r.patternTemperature"
+                    type="button"
+                    class="edit-btn is-small is-danger alm-remove-temperature"
+                    :disabled="busy"
+                    :aria-label="t('alarmSettings.rules.removeTemperature')"
+                    @click="updateRule(r, { patternTemperature: null })"
+                  >
+                    {{ t('alarmSettings.rules.remove') }}
+                  </button>
+                </div>
+                <p :id="id(r.uid + '-ptemp-hint')" class="edit-hint">{{ t('alarmSettings.rules.patternTemperatureHint') }}</p>
+              </div>
+              <div v-if="r.patternTemperature" class="iso-edit-grid">
+                <div class="edit-field">
+                  <label :for="id(r.uid + '-pheat')">{{ t('alarmSettings.rules.patternHeating') }}</label>
+                  <input
+                    :id="id(r.uid + '-pheat')"
+                    :value="r.patternHeating"
+                    type="text"
+                    inputmode="decimal"
+                    autocomplete="off"
+                    :disabled="disabled"
+                    :aria-invalid="problemText(r.uid + '.patternHeating') ? 'true' : undefined"
+                    :aria-describedby="describedBy(r.uid + '.patternHeating', id(r.uid + '-pbase-hint'))"
+                    @input="updateRule(r, { patternHeating: ($event.target as HTMLInputElement).value })"
+                  />
+                  <p v-if="problemText(r.uid + '.patternHeating')" :id="id(r.uid + '.patternHeating-err')" class="iso-field-error">{{ problemText(r.uid + '.patternHeating') }}</p>
+                </div>
+                <div class="edit-field">
+                  <label :for="id(r.uid + '-pcool')">{{ t('alarmSettings.rules.patternCooling') }}</label>
+                  <input
+                    :id="id(r.uid + '-pcool')"
+                    :value="r.patternCooling"
+                    type="text"
+                    inputmode="decimal"
+                    autocomplete="off"
+                    :disabled="disabled"
+                    :aria-invalid="problemText(r.uid + '.patternCooling') ? 'true' : undefined"
+                    :aria-describedby="describedBy(r.uid + '.patternCooling', id(r.uid + '-pbase-hint'))"
+                    @input="updateRule(r, { patternCooling: ($event.target as HTMLInputElement).value })"
+                  />
+                  <p v-if="problemText(r.uid + '.patternCooling')" :id="id(r.uid + '.patternCooling-err')" class="iso-field-error">{{ problemText(r.uid + '.patternCooling') }}</p>
+                </div>
+              </div>
+              <div v-if="r.patternTemperature" class="edit-field">
+                <p :id="id(r.uid + '-pbase-hint')" class="edit-hint">{{ t('alarmSettings.rules.patternBasesHint') }}</p>
               </div>
             </div>
             <div v-else class="iso-edit-grid">
@@ -776,6 +872,14 @@ const lastValue = computed(() => {
 
   <AlarmRulesCopyDialog v-if="copying && model" :row-id="model.row.id" :row-name="model.row.rawName || model.row.name" :rule-count="storedRuleCount" @close="copying = false" />
   <RowPickerDialog v-if="picking" single :present="[]" :title="t('alarmSettings.rules.pickTitle')" @close="picking = null" @add="picked" />
+  <RowPickerDialog
+    v-if="pickingTemperature"
+    single
+    :present="[]"
+    :title="t('alarmSettings.rules.pickTemperatureTitle')"
+    @close="pickingTemperature = null"
+    @add="pickedTemperature"
+  />
   <ConfirmDialog
     v-if="leaveAsk"
     :title="t('registerEdit.leave.title')"
