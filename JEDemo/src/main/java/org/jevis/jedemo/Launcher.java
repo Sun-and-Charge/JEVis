@@ -31,12 +31,15 @@ import org.jevis.jedemo.costs.SetupReport;
 import java.nio.file.Path;
 import java.nio.file.Paths;
 import java.time.Clock;
+import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.YearMonth;
 import java.time.format.DateTimeFormatter;
 import java.time.format.DateTimeParseException;
 import java.util.List;
 import java.util.Locale;
+import java.util.Map;
+import java.util.TreeMap;
 
 /**
  * Service "JEDemo": keeps the public demo organisation current (see docs/DEMO.md).
@@ -48,7 +51,8 @@ import java.util.Locale;
  * </ul>
  * {@code -o dryrun=true} only logs what would be written. {@code -o invoicesFrom=2025-01} also bills the invoice cases of
  * the months from then on (backfill, existing invoices are skipped), {@code -o invoicesOnly=true} skips the replay and
- * the date rolling.
+ * the date rolling. {@code -o realign=23682@2026-11-06} copies the row again from that day with its current offset
+ * (overwrites the copies there; repair after rows of one calculation got one offset, see {@link ReplayGroups}).
  * <p>
  * {@code -sm single -jid <organisation id> -o costSetup=dryrun|apply} carries out the setup plan of the demo cost cases
  * once instead of a cycle ({@link CostSetup}, docs/DEMO-COSTS.md): {@code dryrun} only reports, {@code apply} backs up
@@ -62,6 +66,7 @@ public class Launcher extends AbstractCliApp {
     static final String OPTION_DRY_RUN = "dryrun";
     static final String OPTION_INVOICES_FROM = "invoicesFrom";
     static final String OPTION_INVOICES_ONLY = "invoicesOnly";
+    static final String OPTION_REALIGN = "realign";
     static final String OPTION_COST_SETUP = "costSetup";
     static final String OPTION_COST_SETUP_REPORT = "costSetupReport";
     static final String OPTION_COST_SETUP_BACKUP = "costSetupBackup";
@@ -111,8 +116,34 @@ public class Launcher extends AbstractCliApp {
         }
         boolean invoicesOnly = Boolean.parseBoolean(settings.options.getOrDefault(OPTION_INVOICES_ONLY, "false").trim());
         job = new DemoJob(ds, dryRun, Clock.systemUTC(), invoicesFrom, invoicesOnly);
+        String realign = settings.options.get(OPTION_REALIGN);
+        if (realign != null && !realign.trim().isEmpty()) {
+            Map<Long, LocalDate> rows = parseRealign(realign);
+            if (rows == null) logger.error("Invalid option {}={} (expected <row id>@yyyy-MM-dd[;...]), ignored", OPTION_REALIGN, realign);
+            else {
+                logger.info("Rows copied again from a date with their aligned offset: {}", rows);
+                job.setRealign(rows);
+            }
+        }
         String setup = settings.options.get(OPTION_COST_SETUP);
         if (setup != null && !setup.trim().isEmpty()) costSetup = setup.trim().toLowerCase(Locale.ROOT);
+    }
+
+    /** @return row id -> day of "23682@2026-11-06;23674@2026-11-06", null if a part is invalid */
+    static Map<Long, LocalDate> parseRealign(String text) {
+        Map<Long, LocalDate> rows = new TreeMap<>();
+        for (String part : text.split(";")) {
+            String p = part.trim();
+            if (p.isEmpty()) continue;
+            int at = p.indexOf('@');
+            if (at < 1) return null;
+            try {
+                rows.put(Long.parseLong(p.substring(0, at).trim()), LocalDate.parse(p.substring(at + 1).trim()));
+            } catch (RuntimeException e) {
+                return null;
+            }
+        }
+        return rows.isEmpty() ? null : rows;
     }
 
     /**

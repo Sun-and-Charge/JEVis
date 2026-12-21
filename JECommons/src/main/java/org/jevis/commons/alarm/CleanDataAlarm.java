@@ -84,14 +84,17 @@ public class CleanDataAlarm {
         if (!jsonList.isEmpty()) {
             for (JsonAlarmConfig jac : jsonList) {
                 try {
-                    if (jac.getLimitData() != null) {
+                    /* an empty comparison row ("") is no comparison row, as in AlarmRule */
+                    if (jac.getLimitData() != null && !jac.getLimitData().trim().isEmpty()) {
                         TargetHelper th = new TargetHelper(cleanDataObject.getDataSource(), jac.getLimitData());
 
-                        limitDataObject = th.getObject().get(0);
-                        limitDataAttribute = th.getAttribute().get(0);
-                        alarmType = AlarmType.DYNAMIC;
+                        if (!th.getObject().isEmpty() && !th.getAttribute().isEmpty()) {
+                            limitDataObject = th.getObject().get(0);
+                            limitDataAttribute = th.getAttribute().get(0);
+                            alarmType = AlarmType.DYNAMIC;
 
-                        createAlarmSettings(jac);
+                            createAlarmSettings(jac);
+                        }
                     }
 
                     if (jac.getLimit() != null) {
