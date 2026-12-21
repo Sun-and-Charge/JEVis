@@ -259,6 +259,9 @@ public final class InvoiceImport {
         values.put(JC.EnergyInvoice.a_GrossAmount, new Object[]{DOUBLE, invoice.gross});
         values.put(JC.EnergyInvoice.a_Currency, new Object[]{STRING, invoice.currency});
         values.put(JC.EnergyInvoice.a_LineItems, new Object[]{STRING, MAPPER.writeValueAsString(InvoiceAnalysis.itemsJson(invoice))});
+        if (!analysis.gasFactors.isEmpty()) {
+            values.put(JC.EnergyInvoice.a_GasFactors, new Object[]{STRING, GasFactors.toJson(analysis.gasFactors)});
+        }
         for (Map.Entry<String, Object[]> entry : values.entrySet()) {
             Object value = entry.getValue()[1];
             if (value == null) continue;

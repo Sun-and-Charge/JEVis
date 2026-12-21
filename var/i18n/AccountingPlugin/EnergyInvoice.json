@@ -206,6 +206,17 @@
         "de": "Prüfergebnis",
         "en": "Check result"
       }
+    },
+    {
+      "type": "Gas Factors",
+      "descriptions": {
+        "de": "Brennwert und Zustandszahl aus der Gasrechnung (JSON: Art, Wert, gültig ab); vom Web-Service beim Import geschrieben, nicht ändern",
+        "en": "Calorific value and state number read from the gas invoice (JSON: kind, value, valid from); written by the web service on import, do not change"
+      },
+      "names": {
+        "de": "Gas-Kennwerte",
+        "en": "Gas factors"
+      }
     }
   ]
 }

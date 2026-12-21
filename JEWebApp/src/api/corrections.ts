@@ -25,7 +25,7 @@ export interface Correction {
   changedAt: string
   user: string | null
   reason: string | null
-  /** web:entry, web:review, web:import, web:admin, web:delete, cc, app, api */
+  /** web:entry, web:review, web:import, web:admin, web:delete, web:invoice, cc, app, api */
   source: string
   oldRaw?: string | null
   newRaw?: string | null

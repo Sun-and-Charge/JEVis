@@ -456,6 +456,8 @@ public class ResourceWebCorrections {
                 return de ? "Web: Objektbaum" : "Web: object tree";
             case SampleHistory.SOURCE_DELETE:
                 return de ? "Web: Wert gelöscht" : "Web: value deleted";
+            case SampleHistory.SOURCE_INVOICE:
+                return de ? "Web: Rechnungsimport" : "Web: invoice import";
             case SampleHistory.SOURCE_CC:
                 return "Control Center";
             case SampleHistory.SOURCE_APP:

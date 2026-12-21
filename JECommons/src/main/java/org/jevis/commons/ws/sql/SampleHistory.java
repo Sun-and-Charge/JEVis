@@ -53,12 +53,14 @@ public final class SampleHistory {
     public static final String SOURCE_IMPORT = "web:import";
     public static final String SOURCE_ADMIN = "web:admin";
     public static final String SOURCE_DELETE = "web:delete";
+    /** values taken over from an imported invoice (calorific value, state number) */
+    public static final String SOURCE_INVOICE = "web:invoice";
     public static final String SOURCE_CC = "cc";
     public static final String SOURCE_APP = "app";
     public static final String SOURCE_API = "api";
     /** all source values */
     public static final List<String> SOURCES = Collections.unmodifiableList(Arrays.asList(SOURCE_ENTRY, SOURCE_REVIEW,
-            SOURCE_IMPORT, SOURCE_ADMIN, SOURCE_DELETE, SOURCE_CC, SOURCE_APP, SOURCE_API));
+            SOURCE_IMPORT, SOURCE_ADMIN, SOURCE_DELETE, SOURCE_INVOICE, SOURCE_CC, SOURCE_APP, SOURCE_API));
     /** the sources a REST v1 client may name */
     public static final List<String> V1_SOURCES = Collections.unmodifiableList(Arrays.asList(SOURCE_CC, SOURCE_APP, SOURCE_API));
 

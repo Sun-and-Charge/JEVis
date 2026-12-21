@@ -75,6 +75,8 @@ public final class InvoiceCheck {
         public Double net;
         /** status of the previous check, null if none */
         public String previousStatus;
+        /** calorific value and state number read from a gas invoice (attribute "Gas Factors"), empty if none */
+        public List<org.jevis.rest.invoice.GasFactors.Factor> gasFactors = new ArrayList<>();
     }
 
     /** an accounting configuration with its market location */
@@ -122,6 +124,15 @@ public final class InvoiceCheck {
         Settings settings(long invoiceId) throws Exception;
 
         void store(long invoiceId, String json, DateTime now) throws Exception;
+
+        /**
+         * Takes the gas factors of the invoice over into the rows of the contract (see {@link InvoiceFactorUpdate}).
+         *
+         * @return one entry per factor and target, empty if there is nothing to do
+         */
+        default List<Map<String, Object>> applyFactors(Invoice invoice, Contract contract) throws Exception {
+            return Collections.emptyList();
+        }
 
         /** mails the deviation; false if there is no mail server or no recipient */
         boolean mail(Settings settings, Invoice invoice, Map<String, Object> result) throws Exception;
@@ -225,6 +236,18 @@ public final class InvoiceCheck {
         contractJson.put("name", contract.name);
         result.put("contract", contractJson);
         if (matches > 1) result.put("ambiguous", matches);
+        /* before the calculation, so that it uses the calorific value and state number of this invoice */
+        if (!invoice.gasFactors.isEmpty()) {
+            try {
+                List<Map<String, Object>> factors = env.applyFactors(invoice, contract);
+                if (factors != null && !factors.isEmpty()) result.put("factors", factors);
+            } catch (Exception e) {
+                Map<String, Object> failed = new LinkedHashMap<>();
+                failed.put("status", InvoiceFactorUpdate.ERROR);
+                failed.put("message", e.getMessage());
+                result.put("factors", Collections.singletonList(failed));
+            }
+        }
         if (invoice.periodStart == null || invoice.periodEnd == null) {
             notCheckable(result, "noPeriod");
             return;

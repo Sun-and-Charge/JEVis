@@ -64,6 +64,29 @@ describe('invoice check in the register', () => {
     expect(w.emitted('checked')).toHaveLength(1)
   })
 
+  it('panel lists the gas factors taken over from the invoice', () => {
+    const check: InvoiceCheckResult = {
+      ...deviation,
+      factors: [
+        { kind: 'CALORIFIC_VALUE', value: 11.234, from: '2026-11-01', object: 100, objectName: 'Gas - Brennwert', attribute: 'Value', status: 'written', previous: 11.1 },
+        { kind: 'STATE_NUMBER', value: 0.9612, from: '2026-11-01', object: 200, objectName: 'Versorger Gas', attribute: 'State Number', status: 'kept', previous: 0.95 },
+        { kind: 'CALORIFIC_VALUE', value: 3.5, from: '2026-11-01', status: 'implausible', min: 8, max: 13 },
+      ],
+    }
+    const w = mount(InvoiceCheckPanel, { props: { invoice: invoice(1, { check }) }, global: { plugins: [i18n] } })
+    const rows = w.findAll('.inv-check-factors tbody tr')
+    expect(rows).toHaveLength(3)
+    expect(rows[0].text()).toContain('Brennwert (kWh/m³)')
+    expect(rows[0].text()).toContain('11,234')
+    expect(rows[0].text()).toContain('01.11.2026')
+    expect(rows[0].text()).toContain('Gas - Brennwert')
+    expect(rows[0].text()).toContain('Übernommen')
+    expect(rows[0].text()).toContain('bisher 11,1')
+    expect(rows[1].text()).toContain('Abweichender Wert bleibt stehen')
+    expect(rows[1].find('.mod-badge').classes()).toContain('is-overdue')
+    expect(rows[2].text()).toContain('Nicht plausibel (erwartet 8–13)')
+  })
+
   it('panel lists the price periods of the billing period (R06)', () => {
     const check: InvoiceCheckResult = {
       ...deviation,

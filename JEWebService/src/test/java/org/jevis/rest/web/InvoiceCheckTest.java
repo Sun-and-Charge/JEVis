@@ -76,6 +76,7 @@ public class InvoiceCheckTest {
 
         @Override
         public Map<String, Double> calculate(long configuration, DateTime from, DateTime to) {
+            calls.add("calculate");
             if (failCalculation) throw new IllegalStateException("template broken");
             this.from = from;
             this.to = to;
@@ -97,6 +98,17 @@ public class InvoiceCheckTest {
         @Override
         public void store(long invoiceId, String json, DateTime now) {
             stored = json;
+        }
+
+        final List<String> calls = new ArrayList<>();
+
+        @Override
+        public List<Map<String, Object>> applyFactors(InvoiceCheck.Invoice invoice, InvoiceCheck.Contract contract) {
+            calls.add("factors " + contract.id);
+            Map<String, Object> entry = new LinkedHashMap<>();
+            entry.put("kind", "CALORIFIC_VALUE");
+            entry.put("status", InvoiceFactorUpdate.WRITTEN);
+            return Collections.singletonList(entry);
         }
 
         @Override
@@ -263,5 +275,24 @@ public class InvoiceCheckTest {
         assertEquals(new DateTime(2025, 4, 1, 0, 0, Z).getMillis(), fake.from.getMillis());
         assertEquals(new DateTime(2025, 5, 1, 0, 0, Z).minusMillis(1).getMillis(), fake.to.getMillis());
         assertEquals("2025-04-01T00:00:00.000+02:00", stored(fake).get("from").asText());
+    }
+
+    @Test
+    public void gasFactorsAreTakenOverBeforeTheCalculation() throws Exception {
+        Fake fake = new Fake();
+        fake.invoice.gasFactors.add(new org.jevis.rest.invoice.GasFactors.Factor(
+                org.jevis.rest.invoice.GasFactors.Kind.CALORIFIC_VALUE, new java.math.BigDecimal("11.2"),
+                java.time.LocalDate.of(2026, 9, 1), java.time.LocalDate.of(2026, 9, 30)));
+        InvoiceCheck.check(fake, 7, NOW);
+        assertEquals(Arrays.asList("factors 30", "calculate"), fake.calls);
+        assertEquals("written", stored(fake).get("factors").get(0).get("status").asText());
+    }
+
+    @Test
+    public void invoicesWithoutGasFactorsChangeNothing() throws Exception {
+        Fake fake = new Fake();
+        InvoiceCheck.check(fake, 7, NOW);
+        assertEquals(Collections.singletonList("calculate"), fake.calls);
+        assertNull(stored(fake).get("factors"));
     }
 }

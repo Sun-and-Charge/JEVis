@@ -2278,6 +2278,7 @@ public interface JC {
         String a_GrossAmount = "Gross Amount";
         String a_Currency = "Currency";
         String a_LineItems = "Line Items";
+        String a_GasFactors = "Gas Factors";
     }
 
     interface EnergySupplier {
