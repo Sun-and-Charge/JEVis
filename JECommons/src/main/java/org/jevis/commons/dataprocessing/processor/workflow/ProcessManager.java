@@ -59,6 +59,12 @@ public class ProcessManager {
 
     private static final Logger logger = LogManager.getLogger(ProcessManager.class);
     private static final int MAX_REPROCESS_ITERATIONS = 100_000;
+    /**
+     * A forecast that is far behind catches up one cycle per run; after this time the job ends and continues in the
+     * next service cycle, so it never reaches the service's thread time limit (30 min), where it would be cancelled.
+     */
+    static final long DEFAULT_FORECAST_TIME_BUDGET = 10 * 60 * 1000L;
+    private long forecastTimeBudgetMillis = DEFAULT_FORECAST_TIME_BUDGET;
     private final ResourceManager resourceManager;
     private final ObjectHandler objectHandler;
     private final int processingSize;
@@ -225,10 +231,18 @@ public class ProcessManager {
                         fObj.getName(), fObj.getID(), cycleTime);
             } else {
                 int safety = 0;
+                long loopStart = System.currentTimeMillis();
                 while (fdo.isReady(fObj)) {
                     if (++safety > MAX_REPROCESS_ITERATIONS) {
                         logger.error("[{}:{}] Forecast loop hit safety cap of {} iterations; aborting",
                                 fObj.getName(), fObj.getID(), MAX_REPROCESS_ITERATIONS);
+                        break;
+                    }
+                    String stop = forecastStopReason(Thread.currentThread().isInterrupted(), loopStart,
+                            System.currentTimeMillis(), forecastTimeBudgetMillis);
+                    if (stop != null) {
+                        logger.warn("[{}:{}] Forecast stopped after {} runs ({}); it continues from 'Last Run' {} in the next cycle",
+                                fObj.getName(), fObj.getID(), safety - 1, stop, fdo.getLastRun(fObj));
                         break;
                     }
                     DateTime before = fdo.getLastRun(fObj);
@@ -260,10 +274,18 @@ public class ProcessManager {
                         mObj.getName(), mObj.getID(), initialNextRun, initialLastRun);
             } else {
                 int safety = 0;
+                long loopStart = System.currentTimeMillis();
                 while (mdo.isReady()) {
                     if (++safety > MAX_REPROCESS_ITERATIONS) {
                         logger.error("[{}:{}] Math loop hit safety cap of {} iterations; aborting",
                                 mObj.getName(), mObj.getID(), MAX_REPROCESS_ITERATIONS);
+                        break;
+                    }
+                    String stop = forecastStopReason(Thread.currentThread().isInterrupted(), loopStart,
+                            System.currentTimeMillis(), forecastTimeBudgetMillis);
+                    if (stop != null) {
+                        logger.warn("[{}:{}] Math data stopped after {} runs ({}); it continues in the next cycle",
+                                mObj.getName(), mObj.getID(), safety - 1, stop);
                         break;
                     }
                     DateTime before = mdo.getLastRun(mObj);
@@ -311,6 +333,19 @@ public class ProcessManager {
         resourceManager.getCleanDataObject().setProcessingSize(processingSize);
 
         addDefaultSteps();
+    }
+
+    /**
+     * @return why the forecast catch-up should stop before its next run, null to go on
+     */
+    static String forecastStopReason(boolean interrupted, long loopStart, long now, long budgetMillis) {
+        if (interrupted) return "cancelled";
+        if (budgetMillis > 0 && now - loopStart >= budgetMillis) return "time budget of " + (budgetMillis / 1000) + " s used";
+        return null;
+    }
+
+    public void setForecastTimeBudgetMillis(long forecastTimeBudgetMillis) {
+        this.forecastTimeBudgetMillis = forecastTimeBudgetMillis;
     }
 
     private void reinitializeForecastData() {

@@ -59,9 +59,8 @@ import java.util.concurrent.FutureTask;
  *       sequence (no thread pool) and exits.</li>
  * </ul>
  *
- * <p>Running jobs are tracked in the inherited {@code runningJobs} map.  The
- * duplicate-job guard uses {@link java.util.concurrent.ConcurrentHashMap#putIfAbsent}
- * to prevent two threads from submitting the same object concurrently.</p>
+ * <p>Submitted jobs are tracked in the inherited {@code runnables} map ({@code putIfAbsent} keeps one task per
+ * object); {@code runningJobs} holds the jobs that have started, with their start time for the time limit.</p>
  */
 public class Launcher extends AbstractCliApp {
 
@@ -89,9 +88,11 @@ public class Launcher extends AbstractCliApp {
         setServiceStatus(APP_SERVICE_CLASS_NAME, 2L);
 
         processes.forEach(currentCleanDataObject -> {
-            // putIfAbsent is atomic: only one thread can win the race to start a job.
-            if (runningJobs.putIfAbsent(currentCleanDataObject.getID(), new DateTime()) == null) {
+            // one task per object; the time limit (checkForTimeout) counts from the actual start in the worker,
+            // not from submission, so jobs waiting in the queue are not cancelled before they ran
+            if (!runnables.containsKey(currentCleanDataObject.getID())) {
                 Runnable runnable = () -> {
+                    runningJobs.put(currentCleanDataObject.getID(), new DateTime());
                     try {
                         Thread.currentThread().setName(currentCleanDataObject.getName() + ":" + currentCleanDataObject.getID().toString());
 
@@ -135,8 +136,9 @@ public class Launcher extends AbstractCliApp {
 
                 FutureTask<?> ft = new FutureTask<Void>(runnable, null);
 
-                runnables.put(currentCleanDataObject.getID(), ft);
-                executor.submit(ft);
+                if (runnables.putIfAbsent(currentCleanDataObject.getID(), ft) == null) {
+                    executor.submit(ft);
+                }
             } else {
                 logger.info("Still processing Job {}:{}", currentCleanDataObject.getName(), currentCleanDataObject.getID());
             }
