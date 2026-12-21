@@ -8,10 +8,13 @@ import {
   type AlarmConfigSettings,
   type AlarmNotificationBody,
   type AlarmObjectRef,
+  PATTERN_LEARNING,
   PATTERN_SENSITIVITIES,
   type AlarmRule,
   type AlarmRuleLimitData,
   type AlarmRulePattern,
+  type AlarmRulePatternBody,
+  type AlarmRuleTemperatureRow,
   type AlarmSchedule,
   type LimitStep,
   type PersonRef,
@@ -366,14 +369,37 @@ export interface RuleForm {
   patternPercent: string
   /** confirmed alarms are not learned */
   patternExcludeAck: boolean
+  /** SEASON (same season of the last 3 years, the weeks are the fallback) or WEEKS (only the last weeks) */
+  patternLearning: string
+  /** outside temperature row the band follows ("Außentemperatur berücksichtigen"), null = none */
+  patternTemperature: AlarmRuleTemperatureRow | null
+  /** heating / cooling base in °C ("Heizgrenze", "Kühlgrenze"), checked only with a temperature row */
+  patternHeating: string
+  patternCooling: string
 }
 
 export const RULE_KINDS = ['STATIC', 'DYNAMIC', 'NO_DATA', 'PATTERN'] as const
 
 /** Defaults of a learned pattern rule (`PatternCheck`). */
-export const PATTERN_DEFAULTS = { weeks: 4, sensitivity: 'MEDIUM', slots: 4, dailyPercent: 25 } as const
+export const PATTERN_DEFAULTS = { weeks: 4, sensitivity: 'MEDIUM', slots: 4, dailyPercent: 25, learning: 'SEASON', heatingBase: 15, coolingBase: 18 } as const
 
-type PatternFields = Pick<RuleForm, 'patternWeeks' | 'patternSensitivity' | 'patternCurve' | 'patternSlots' | 'patternDaily' | 'patternPercent' | 'patternExcludeAck'>
+/** Range of the heating and cooling base (°C) the server accepts. */
+export const PATTERN_BASE_RANGE = { min: -30, max: 40 } as const
+
+type PatternFields = Pick<
+  RuleForm,
+  | 'patternWeeks'
+  | 'patternSensitivity'
+  | 'patternCurve'
+  | 'patternSlots'
+  | 'patternDaily'
+  | 'patternPercent'
+  | 'patternExcludeAck'
+  | 'patternLearning'
+  | 'patternTemperature'
+  | 'patternHeating'
+  | 'patternCooling'
+>
 
 /** Form fields of the pattern settings (defaults for a rule without them). */
 export function patternFields(p: AlarmRulePattern | null | undefined, locale: string): PatternFields {
@@ -388,8 +414,15 @@ export function patternFields(p: AlarmRulePattern | null | undefined, locale: st
     patternDaily: daily > 0,
     patternPercent: numberText(daily > 0 ? daily : PATTERN_DEFAULTS.dailyPercent, locale),
     patternExcludeAck: p?.excludeAcknowledged === true,
+    patternLearning: (PATTERN_LEARNING as readonly string[]).includes(p?.learning ?? '') ? p!.learning! : PATTERN_DEFAULTS.learning,
+    patternTemperature: p?.temperatureRow && typeof p.temperatureRow.id === 'number' ? { ...p.temperatureRow } : null,
+    patternHeating: numberText(storedBase(p?.heatingBase) ?? PATTERN_DEFAULTS.heatingBase, locale),
+    patternCooling: numberText(storedBase(p?.coolingBase) ?? PATTERN_DEFAULTS.coolingBase, locale),
   }
 }
+
+/** A stored heating / cooling base inside the accepted range, else null (the default applies). */
+const storedBase = (n: unknown) => (typeof n === 'number' && Number.isFinite(n) && n >= PATTERN_BASE_RANGE.min && n <= PATTERN_BASE_RANGE.max ? n : null)
 
 export interface RowForm {
   limitsEnabled: boolean
@@ -508,6 +541,7 @@ export function cloneRowForm(f: RowForm): RowForm {
     rules: f.rules.map((r) => ({
       ...r,
       limitData: r.limitData ? { ...r.limitData } : null,
+      patternTemperature: r.patternTemperature ? { ...r.patternTemperature } : null,
       silent: { ...r.silent, days: [...r.silent.days] },
       standby: { ...r.standby, days: [...r.standby.days] },
       valid: { ...r.valid, days: [...r.valid.days] },
@@ -700,13 +734,30 @@ export function checkRow(form: RowForm, changes: { limits: boolean; alarms: bool
 }
 
 /** Pattern settings of a rule as the server checks them; problems under `<prefix>pattern…`. */
-export function patternBody(r: PatternFields, locale: string, prefix: string, problems: Record<string, Problem>): AlarmRulePattern {
-  const out: AlarmRulePattern = {
+export function patternBody(r: PatternFields, locale: string, prefix: string, problems: Record<string, Problem>): AlarmRulePatternBody {
+  const out: AlarmRulePatternBody = {
     weeks: PATTERN_DEFAULTS.weeks,
     sensitivity: (PATTERN_SENSITIVITIES as readonly string[]).includes(r.patternSensitivity) ? r.patternSensitivity : PATTERN_DEFAULTS.sensitivity,
     slots: 0,
     dailyPercent: 0,
     excludeAcknowledged: r.patternExcludeAck,
+    learning: (PATTERN_LEARNING as readonly string[]).includes(r.patternLearning) ? r.patternLearning : PATTERN_DEFAULTS.learning,
+    temperatureRow: r.patternTemperature ? { id: r.patternTemperature.id } : null,
+    heatingBase: PATTERN_DEFAULTS.heatingBase,
+    coolingBase: PATTERN_DEFAULTS.coolingBase,
+  }
+  /* the bases are shown and checked only with a temperature row; without one valid typed values are kept */
+  const heating = num(r.patternHeating, locale)
+  const cooling = num(r.patternCooling, locale)
+  const inRange = (n: number | null): n is number => n != null && !Number.isNaN(n) && n >= PATTERN_BASE_RANGE.min && n <= PATTERN_BASE_RANGE.max
+  if (r.patternTemperature) {
+    if (!inRange(heating)) problems[prefix + 'patternHeating'] = { key: 'alarmSettings.problem.patternBase', params: PATTERN_BASE_RANGE }
+    if (!inRange(cooling)) problems[prefix + 'patternCooling'] = { key: 'alarmSettings.problem.patternBase', params: PATTERN_BASE_RANGE }
+    else if (inRange(heating) && heating > cooling) problems[prefix + 'patternCooling'] = { key: 'alarmSettings.problem.patternBaseOrder' }
+  }
+  if (inRange(heating) && inRange(cooling) && heating <= cooling) {
+    out.heatingBase = heating
+    out.coolingBase = cooling
   }
   const weeks = num(r.patternWeeks, locale)
   if (weeks == null || Number.isNaN(weeks) || !Number.isInteger(weeks) || weeks < 1 || weeks > 52) problems[prefix + 'patternWeeks'] = { key: 'alarmSettings.problem.patternWeeks' }

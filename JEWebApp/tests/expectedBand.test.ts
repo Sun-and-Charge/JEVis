@@ -5,7 +5,21 @@ import { createPinia, setActivePinia } from 'pinia'
 import { defineComponent, h } from 'vue'
 import { createMemoryHistory, createRouter } from 'vue-router'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
-import { OUTSIDE_COLOR, bandHint, bandPoints, bandsByRow, expectedSeries, outsidePoints } from '../src/analysis/expected'
+import {
+  OUTSIDE_COLOR,
+  bandDayLookup,
+  bandDayText,
+  bandDaysByRow,
+  bandHint,
+  bandPoints,
+  bandTemperatureNote,
+  bandsByRow,
+  expectedSeries,
+  localDate,
+  outsidePoints,
+  type Translate,
+} from '../src/analysis/expected'
+import { browserTimeZone } from '../src/analysis/settings'
 import { buildChartViews } from '../src/analysis/model'
 import { xyOption, type OptionContext } from '../src/analysis/options'
 import type { AnalysisData, ExpectedBand } from '../src/api/analysis'
@@ -119,6 +133,71 @@ describe('band points and series', () => {
   })
 })
 
+describe('temperature-adjusted band', () => {
+  const tr: Translate = (key, params) => i18n.global.t(key, params ?? {})
+  /* Intl separates number and percent sign with a no-break space in German */
+  const plain = (text: string | null) => text?.replace(/\u00a0|\u202f/g, ' ') ?? null
+  beforeEach(() => {
+    i18n.global.locale.value = 'de'
+  })
+
+  it('notes the model with mode and R² in the locale format, only on a drawn band', () => {
+    const adjusted = band({ temperature: { mode: 'HEATING', r2: 0.8712 } })
+    expect(bandTemperatureNote({ state: 'ready', band: adjusted }, 'Meter a', 'de', tr)).toBe('Erwartungsbereich „Meter a“: temperaturbereinigt (Heizung, R² 0,87)')
+    expect(bandTemperatureNote({ state: 'ready', band: band({ temperature: { mode: 'BOTH', r2: 0.5 } }) }, 'Meter a', 'de', tr)).toContain('(Heizung und Kühlung, R² 0,50)')
+    i18n.global.locale.value = 'en'
+    expect(bandTemperatureNote({ state: 'ready', band: band({ temperature: { mode: 'COOLING', r2: 0.4 } }) }, 'Meter a', 'en', tr)).toBe(
+      'Expected range “Meter a”: temperature-adjusted (cooling, R² 0.40)',
+    )
+    /* no model, an unknown mode, learning, loading or errors: no note */
+    expect(bandTemperatureNote({ state: 'ready', band: band() }, 'Meter a', 'de', tr)).toBeNull()
+    expect(bandTemperatureNote({ state: 'ready', band: band({ temperature: { mode: 'NONE', r2: 0 } }) }, 'Meter a', 'de', tr)).toBeNull()
+    expect(bandTemperatureNote({ state: 'ready', band: band({ learning: true, points: [], temperature: { mode: 'HEATING', r2: 0.9 } }) }, 'Meter a', 'de', tr)).toBeNull()
+    expect(bandTemperatureNote({ state: 'loading' }, 'Meter a', 'de', tr)).toBeNull()
+    expect(bandTemperatureNote(undefined, 'Meter a', 'de', tr)).toBeNull()
+  })
+
+  it('formats a day as daily mean and change of the expected values', () => {
+    expect(plain(bandDayText({ date: '2026-01-12', factor: 1.18, temperature: 2.43 }, 'de', tr))).toBe('Tagesmittel 2,4 °C · erwartet +18 %')
+    expect(plain(bandDayText({ date: '2026-07-02', factor: 0.9, temperature: 24 }, 'de', tr))).toBe('Tagesmittel 24,0 °C · erwartet -10 %')
+    /* factor 1 (or rounded to 0 %): only the temperature; no temperature: only the factor */
+    expect(plain(bandDayText({ date: '2026-04-02', factor: 1.002, temperature: -3.25 }, 'de', tr))).toBe('Tagesmittel -3,3 °C')
+    expect(plain(bandDayText({ date: '2026-04-02', factor: 1.05, temperature: null }, 'de', tr))).toBe('erwartet +5 %')
+    expect(bandDayText({ date: '2026-04-02', factor: 1, temperature: null }, 'de', tr)).toBeNull()
+    expect(bandDayText(undefined, 'de', tr)).toBeNull()
+    i18n.global.locale.value = 'en'
+    expect(bandDayText({ date: '2026-01-12', factor: 1.18, temperature: 2.43 }, 'en', tr)).toBe('Daily mean 2.4 °C · expected +18%')
+  })
+
+  it('finds the day of a time stamp in the time zone of the request', () => {
+    const ts = Date.parse('2026-01-12T23:30:00Z')
+    expect(localDate(ts, 'UTC')).toBe('2026-01-12')
+    expect(localDate(ts, 'Europe/Berlin')).toBe('2026-01-13')
+    const adjusted = band({ days: [{ date: '2026-01-13', factor: 1.2, temperature: -1 }], temperature: { mode: 'HEATING', r2: 0.8 } })
+    const lookup = bandDayLookup(adjusted, 'de', tr, 'Europe/Berlin')!
+    expect(plain(lookup(ts))).toBe('Tagesmittel -1,0 °C · erwartet +20 %')
+    expect(lookup(ts - 86_400_000)).toBeNull()
+    expect(bandDayLookup(band(), 'de', tr)).toBeNull()
+    expect(Object.keys(bandDaysByRow({ a: { state: 'ready', band: adjusted }, b: { state: 'ready', band: band() }, c: { state: 'loading' } }, 'de', tr))).toEqual(['a'])
+  })
+
+  it('shows the day in the band tooltip of the chart', () => {
+    const cfg = config([chart(0, 'LINE', [row('a')])])
+    const answer: AnalysisData = data([{ id: 0, rows: [{ key: 'a', status: 'OK', unit: 'kWh', samples: [[at(1), 11, null], [at(3), 20, null]] }] }])
+    const view = buildChartViews(cfg, answer, '(kein Zugriff)')[0]
+    const adjusted = band({ days: [{ date: localDate(at(1), 'UTC'), factor: 1.18, temperature: 2.4 }], temperature: { mode: 'HEATING', r2: 0.87 } })
+    const states = { a: { state: 'ready' as const, band: adjusted } }
+    const option = xyOption(view, { ...ctx, bands: bandsByRow(states), bandDays: bandDaysByRow(states, 'de', tr, 'UTC') })
+    const series = option.series as Record<string, unknown>[]
+    const formatter = (option.tooltip as { formatter: (p: unknown) => string }).formatter
+    const html = plain(formatter([{ seriesIndex: series.length - 1, value: [at(1), 10, 8, 12], marker: '' }]))!
+    expect(html).toContain('Erwartet: <b>10,00</b> kWh (8,00 – 12,00)</div><div style="color:#5b6576;margin-left:14px">Tagesmittel 2,4 °C · erwartet +18 %</div>')
+    /* a day without an entry shows only the band */
+    const other = formatter([{ seriesIndex: series.length - 1, value: [at(3), 9, 7, 10], marker: '' }])
+    expect(other).not.toContain('Tagesmittel')
+  })
+})
+
 describe('band in the analysis view (mocked API)', () => {
   beforeEach(() => {
     setActivePinia(createPinia())
@@ -189,6 +268,15 @@ describe('band in the analysis view (mocked API)', () => {
     await wrapper.find('button.row-band').trigger('click')
     await flushPromises()
     expect(wrapper.find('.band-hint').text()).toBe('Erwartungsbereich „Meter a“: lernt noch (zu wenig Verlauf)')
+    expect(wrapper.find('.band-temperature').exists()).toBe(false)
+  })
+
+  it('notes a temperature-adjusted band under the chart', async () => {
+    const { wrapper } = await mountView(async () => band({ temperature: { mode: 'HEATING', r2: 0.87 }, days: [] }))
+    expect(wrapper.find('.band-temperature').exists()).toBe(false)
+    await wrapper.find('button.row-band').trigger('click')
+    await flushPromises()
+    expect(wrapper.find('.band-temperature').text()).toBe('Erwartungsbereich „Meter a“: temperaturbereinigt (Heizung, R² 0,87)')
   })
 })
 
@@ -234,6 +322,25 @@ describe('band in the alarm detail', () => {
     ])
     expect(html).toContain('Strom - Gesamt: <b>9</b> kWh')
     expect(html).toContain('Erwartet: <b>5</b> kWh (4 – 6)')
+  })
+
+  it('notes the temperature model and shows the day in the tooltip', async () => {
+    const day = localDate(ts, browserTimeZone())
+    const { wrapper } = await mountDetail('PATTERN_DAY', async () =>
+      band({
+        row: '8100',
+        points: [[ts - H, 5, 4, 6], [ts, 5, 4, 6], [ts + H, 5, 4, 6]],
+        temperature: { mode: 'COOLING', r2: 0.62 },
+        days: [{ date: day, factor: 1.25, temperature: 27.5 }],
+      }),
+    )
+    expect(wrapper.find('.alarm-band-hint').text()).toBe('Erwartungsbereich „Strom - Gesamt“: temperaturbereinigt (Kühlung, R² 0,62)')
+    const formatter = (options[options.length - 1].option.tooltip as { formatter: (p: unknown) => string }).formatter
+    const html = formatter([
+      { seriesIndex: 0, value: [ts, 9] },
+      { seriesIndex: 3, value: [ts, 5, 4, 6] },
+    ]).replace(/\u00a0|\u202f/g, ' ')
+    expect(html).toContain('Tagesmittel 27,5 °C · erwartet +25 %')
   })
 
   it('shows the hint while the rule learns (also for daily total alarms)', async () => {

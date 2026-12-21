@@ -190,4 +190,26 @@ public class ExpectedBandSupportTest {
         assertArrayEquals(new double[]{13, 7}, outside[1], 1e-9);
         assertEquals(0, ExpectedBandSupport.outside(null)[0].length);
     }
+
+    @Test
+    public void modelNote() {
+        assertEquals("temperaturbereinigt (Heizung, R² 0,87)",
+                ExpectedBandSupport.modelNote(org.jevis.commons.alarm.TemperatureModel.Mode.HEATING, 0.8712, true));
+        assertEquals("temperature-adjusted (cooling, R² 0.50)",
+                ExpectedBandSupport.modelNote(org.jevis.commons.alarm.TemperatureModel.Mode.COOLING, 0.5, false));
+        assertEquals("temperaturbereinigt (Heizung und Kühlung)",
+                ExpectedBandSupport.modelNote(org.jevis.commons.alarm.TemperatureModel.Mode.BOTH, Double.NaN, true));
+        assertNull(ExpectedBandSupport.modelNote(org.jevis.commons.alarm.TemperatureModel.Mode.NONE, 0.9, true));
+        assertNull(ExpectedBandSupport.modelNote(org.jevis.commons.alarm.TemperatureModel.NONE, true));
+        assertNull(ExpectedBandSupport.modelNote((org.jevis.commons.alarm.TemperatureModel) null, true));
+    }
+
+    @Test
+    public void pointNote() {
+        assertEquals("Tagesmittel 2,4 °C · erwartet +18 %", ExpectedBandSupport.pointNote(2.4, 1.18, true));
+        assertEquals("Daily mean -3.0 °C · expected +42 %", ExpectedBandSupport.pointNote(-3.0, 1.4204, false));
+        assertEquals("Tagesmittel 24,0 °C · erwartet −10 %", ExpectedBandSupport.pointNote(24.0, 0.9, true));
+        assertEquals("Tagesmittel 16,0 °C · erwartet ±0 %", ExpectedBandSupport.pointNote(16.0, 1.0, true));
+        assertNull("no temperature of the day", ExpectedBandSupport.pointNote(null, 1.2, true));
+    }
 }

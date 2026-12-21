@@ -47,6 +47,8 @@ public class TableEntry {
     private final SimpleStringProperty correction = new SimpleStringProperty(this, "correction", "");
     /** R12: readable text of the marks of the shown value ("" when unmarked) */
     private final SimpleStringProperty mark = new SimpleStringProperty(this, "mark", "");
+    /** expected band at the shown value: temperature adjustment ("" without one) */
+    private final SimpleStringProperty expected = new SimpleStringProperty(this, "expected", "");
     /** R12: whether the shown value is (partly) estimated */
     private final SimpleBooleanProperty estimated = new SimpleBooleanProperty(this, "estimated", false);
     /** R12: "davon geschätzt 12 %" of the whole series ("" when nothing is estimated) */
@@ -123,6 +125,18 @@ public class TableEntry {
 
     public SimpleStringProperty markProperty() {
         return mark;
+    }
+
+    public String getExpected() {
+        return expected.get();
+    }
+
+    public void setExpected(String expected) {
+        this.expected.set(expected == null ? "" : expected);
+    }
+
+    public SimpleStringProperty expectedProperty() {
+        return expected;
     }
 
     public boolean isEstimated() {

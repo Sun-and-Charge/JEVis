@@ -20,6 +20,7 @@ package org.jevis.jeconfig.plugin.object.attribute;
 
 import org.jevis.commons.alarm.ExpectedProfile;
 import org.jevis.commons.alarm.PatternCheck;
+import org.jevis.commons.alarm.TemperatureModel;
 import org.jevis.commons.json.JsonAlarmConfig;
 import org.jevis.commons.json.JsonAlarmPattern;
 
@@ -37,6 +38,9 @@ final class PatternRuleSettings {
     static final int MAX_SLOTS = 96;
     static final double MIN_PERCENT = 1;
     static final double MAX_PERCENT = 1000;
+    /** limits of the heating and cooling base in degrees Celsius (as the web service) */
+    static final double MIN_BASE = -30;
+    static final double MAX_BASE = 40;
     /** id of a new pattern rule if free (as the web service) */
     static final String PREFERRED_ID = "3";
 
@@ -47,6 +51,12 @@ final class PatternRuleSettings {
     boolean daily = true;
     double dailyPercent = PatternCheck.DEFAULT_DAILY_PERCENT;
     boolean excludeAcknowledged = false;
+    /** SEASON: same season of the last 3 years (the weeks are the fallback); WEEKS: only the last weeks */
+    PatternCheck.Learning learning = PatternCheck.Learning.SEASON;
+    /** outside temperature row, null = no temperature adjustment */
+    Long temperatureRow;
+    double heatingBase = TemperatureModel.DEFAULT_HEATING_BASE;
+    double coolingBase = TemperatureModel.DEFAULT_COOLING_BASE;
 
     /** the stored settings with the defaults for missing values; a switched off check keeps its default value */
     static PatternRuleSettings of(JsonAlarmPattern json) {
@@ -63,10 +73,17 @@ final class PatternRuleSettings {
             else s.dailyPercent = json.getDailyPercent();
         }
         s.excludeAcknowledged = Boolean.TRUE.equals(json.getExcludeAcknowledged());
+        s.learning = PatternCheck.Learning.parse(json.getLearning());
+        if (json.getTemperatureRow() != null && json.getTemperatureRow() > 0) s.temperatureRow = json.getTemperatureRow();
+        if (json.getHeatingBase() != null && Double.isFinite(json.getHeatingBase())) s.heatingBase = json.getHeatingBase();
+        if (json.getCoolingBase() != null && Double.isFinite(json.getCoolingBase())) s.coolingBase = json.getCoolingBase();
         return s;
     }
 
-    /** all fields written; a switched off check as 0 */
+    /**
+     * the older fields all written, a switched off check as 0; of the season and temperature keys only the values
+     * that differ from the defaults (missing learning = SEASON, no temperature row, bases 15 / 18 °C)
+     */
     JsonAlarmPattern toJson() {
         JsonAlarmPattern json = new JsonAlarmPattern();
         json.setWeeks(weeks);
@@ -74,6 +91,10 @@ final class PatternRuleSettings {
         json.setSlots(curve ? slots : 0);
         json.setDailyPercent(daily ? dailyPercent : 0d);
         json.setExcludeAcknowledged(excludeAcknowledged);
+        if (learning != PatternCheck.Learning.SEASON) json.setLearning(learning.name());
+        json.setTemperatureRow(temperatureRow);
+        if (heatingBase != TemperatureModel.DEFAULT_HEATING_BASE) json.setHeatingBase(heatingBase);
+        if (coolingBase != TemperatureModel.DEFAULT_COOLING_BASE) json.setCoolingBase(coolingBase);
         return json;
     }
 
@@ -92,7 +113,18 @@ final class PatternRuleSettings {
         if (daily && (Double.isNaN(dailyPercent) || dailyPercent < MIN_PERCENT || dailyPercent > MAX_PERCENT)) {
             return new String[]{"Abweichung der Tagessumme: 1 bis 1000 %.", "Deviation of the daily total: 1 to 1000 %."};
         }
+        if (!baseInRange(heatingBase) || !baseInRange(coolingBase)) {
+            return new String[]{"Heiz- und Kühlgrenze: −30 bis 40 °C.", "Heating and cooling base: −30 to 40 °C."};
+        }
+        if (heatingBase > coolingBase) {
+            return new String[]{"Die Heizgrenze darf nicht über der Kühlgrenze liegen.",
+                    "The heating base must not be above the cooling base."};
+        }
         return null;
+    }
+
+    private static boolean baseInRange(double value) {
+        return !Double.isNaN(value) && value >= MIN_BASE && value <= MAX_BASE;
     }
 
     /** makes the rule a pattern rule: the keys of the other kinds are removed (as the web service does) */

@@ -190,7 +190,15 @@
       "actionLabel": "Show expected range: {name}",
       "learning": "Expected range “{name}”: still learning (too little history)",
       "error": "Expected range “{name}” could not be computed.",
-      "expected": "Expected"
+      "expected": "Expected",
+      "temperature": "Expected range “{name}”: temperature-adjusted ({mode}, R² {r2})",
+      "mode": {
+        "HEATING": "heating",
+        "COOLING": "cooling",
+        "BOTH": "heating and cooling"
+      },
+      "dayTemperature": "Daily mean {value}",
+      "dayFactor": "expected {value}"
     },
     "summary": {
       "caption": "Key figures of {name}",
@@ -2048,7 +2056,9 @@
       "patternWeeks": "Please enter whole weeks from 1 to 52.",
       "patternSlots": "Please enter a whole number from 1 to 96.",
       "patternPercent": "Please enter a number greater than 0 up to 1000.",
-      "patternChecks": "Please switch on “Check curve” or “Check daily total”."
+      "patternChecks": "Please switch on “Check curve” or “Check daily total”.",
+      "patternBase": "Please enter a temperature from {min} to {max} °C.",
+      "patternBaseOrder": "The cooling base must not be below the heating base."
     },
     "row": {
       "title": "Alarm settings: {name}",
@@ -2128,7 +2138,7 @@
       "validHint": "For day and night limits: e.g. one rule Mon–Fri 06:00–20:00 with 40 kW and a second one at night with 10 kW.",
       "addOutage": "Monitor data outage",
       "patternKind": "Expected value",
-      "patternHint": "Compares the values with the usual curve of the last weeks (working day, Saturday, Sunday/holiday). The rule only learns during the first 4 weeks.",
+      "patternHint": "Compares the values with the usual curve (working day, Saturday, Sunday/holiday). The rule only learns during the first 4 weeks.",
       "patternWeeks": "Learning period (weeks)",
       "patternSensitivity": "Sensitivity",
       "patternCurve": "Check curve",
@@ -2136,7 +2146,21 @@
       "patternSlotsHint": "Alarm when this many values in a row lie outside the expected range.",
       "patternDaily": "Check daily total",
       "patternPercent": "Deviation ± %",
-      "patternExcludeAck": "Do not learn confirmed alarms"
+      "patternExcludeAck": "Do not learn confirmed alarms",
+      "patternLearning": "Learn from",
+      "patternSeasonHint": "Seasons: winter (Dec–Feb), transition (Mar–May, Sep–Nov), summer (Jun–Aug).",
+      "patternWeeksFallback": "Used while the season still has too little history.",
+      "patternTemperature": "Consider outside temperature",
+      "patternTemperatureHint": "Daily totals are compared with the daily mean temperature. Whether the row uses more when heating or when cooling is detected automatically. If the row does not depend on the temperature, nothing is adjusted.",
+      "pickTemperatureTitle": "Choose temperature row",
+      "removeTemperature": "Remove temperature row",
+      "patternHeating": "Heating base (°C)",
+      "patternCooling": "Cooling base (°C)",
+      "patternBasesHint": "Below the heating base the building heats, above the cooling base it cools (daily mean)."
+    },
+    "learning": {
+      "SEASON": "Same season (up to 3 years)",
+      "WEEKS": "Last weeks"
     },
     "sensitivity": {
       "LOW": "low",

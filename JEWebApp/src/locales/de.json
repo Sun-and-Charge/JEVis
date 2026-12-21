@@ -190,7 +190,15 @@
       "actionLabel": "Erwartungsbereich anzeigen: {name}",
       "learning": "Erwartungsbereich „{name}“: lernt noch (zu wenig Verlauf)",
       "error": "Erwartungsbereich „{name}“ konnte nicht berechnet werden.",
-      "expected": "Erwartet"
+      "expected": "Erwartet",
+      "temperature": "Erwartungsbereich „{name}“: temperaturbereinigt ({mode}, R² {r2})",
+      "mode": {
+        "HEATING": "Heizung",
+        "COOLING": "Kühlung",
+        "BOTH": "Heizung und Kühlung"
+      },
+      "dayTemperature": "Tagesmittel {value}",
+      "dayFactor": "erwartet {value}"
     },
     "summary": {
       "caption": "Kennzahlen von {name}",
@@ -2048,7 +2056,9 @@
       "patternWeeks": "Bitte ganze Wochen von 1 bis 52 eingeben.",
       "patternSlots": "Bitte eine ganze Zahl von 1 bis 96 eingeben.",
       "patternPercent": "Bitte eine Zahl größer 0 bis 1000 eingeben.",
-      "patternChecks": "Bitte „Verlauf prüfen“ oder „Tagessumme prüfen“ einschalten."
+      "patternChecks": "Bitte „Verlauf prüfen“ oder „Tagessumme prüfen“ einschalten.",
+      "patternBase": "Bitte eine Temperatur von {min} bis {max} °C eingeben.",
+      "patternBaseOrder": "Die Kühlgrenze darf nicht unter der Heizgrenze liegen."
     },
     "row": {
       "title": "Alarmeinstellungen: {name}",
@@ -2128,7 +2138,7 @@
       "validHint": "Für Tag- und Nachtgrenzwerte: z. B. eine Regel Mo–Fr 06:00–20:00 mit 40 kW und eine zweite nachts mit 10 kW.",
       "addOutage": "Datenausfall überwachen",
       "patternKind": "Erwartungswert",
-      "patternHint": "Vergleicht die Werte mit dem üblichen Verlauf der letzten Wochen (Werktag, Samstag, Sonn-/Feiertag). Die ersten 4 Wochen lernt die Regel nur.",
+      "patternHint": "Vergleicht die Werte mit dem üblichen Verlauf (Werktag, Samstag, Sonn-/Feiertag). Die ersten 4 Wochen lernt die Regel nur.",
       "patternWeeks": "Lernzeitraum (Wochen)",
       "patternSensitivity": "Empfindlichkeit",
       "patternCurve": "Verlauf prüfen",
@@ -2136,7 +2146,21 @@
       "patternSlotsHint": "Alarm, wenn so viele Werte nacheinander außerhalb des Erwartungsbereichs liegen.",
       "patternDaily": "Tagessumme prüfen",
       "patternPercent": "Abweichung ± %",
-      "patternExcludeAck": "Bestätigte Alarme nicht lernen"
+      "patternExcludeAck": "Bestätigte Alarme nicht lernen",
+      "patternLearning": "Lernen aus",
+      "patternSeasonHint": "Jahreszeiten: Winter (Dez–Feb), Übergangszeit (Mär–Mai, Sep–Nov), Sommer (Jun–Aug).",
+      "patternWeeksFallback": "Wird verwendet, solange die Jahreszeit noch zu wenig Verlauf hat.",
+      "patternTemperature": "Außentemperatur berücksichtigen",
+      "patternTemperatureHint": "Die Tagessummen werden mit dem Tagesmittel der Temperatur verglichen. Ob die Reihe beim Heizen oder Kühlen mehr verbraucht, erkennt die Regel selbst. Hängt die Reihe nicht von der Temperatur ab, wird nichts angepasst.",
+      "pickTemperatureTitle": "Temperaturreihe wählen",
+      "removeTemperature": "Temperaturreihe entfernen",
+      "patternHeating": "Heizgrenze (°C)",
+      "patternCooling": "Kühlgrenze (°C)",
+      "patternBasesHint": "Unter der Heizgrenze wird geheizt, über der Kühlgrenze gekühlt (Tagesmittel)."
+    },
+    "learning": {
+      "SEASON": "Gleiche Jahreszeit (bis 3 Jahre)",
+      "WEEKS": "Letzte Wochen"
     },
     "sensitivity": {
       "LOW": "niedrig",

@@ -273,6 +273,8 @@ public class PatternCheckTest {
         List<AlarmRuleEvaluator.Point> points = series(HISTORY, WEEK.plusWeeks(1), null, v -> v * 3, fault);
         PatternCheck.Settings settings = new PatternCheck.Settings();
         settings.dailyPercent = null;
+        /* the last 4 weeks only: with the whole season the fault would be a minority and not learned anyway */
+        settings.learning = PatternCheck.Learning.WEEKS;
         AlarmRule rule = AlarmRule.pattern(settings);
         assertTrue(PatternCheck.evaluate(rule, points, WEEK, WEEK.plusWeeks(1), BERLIN, null, null).hits.isEmpty());
         Predicate<DateTime> acknowledged = ts -> ts.isBefore(WEEK) && fault.test(ts);
@@ -290,7 +292,11 @@ public class PatternCheckTest {
         assertEquals(50, bands.get(0).expected, 0.5);
         assertTrue(bands.get(0).lower < 50 && bands.get(0).upper > 50);
         assertEquals(10, bands.get(1).expected, 0.2);
-        assertEquals(WEEK.minusWeeks(4), PatternCheck.historyStart(noon, new PatternCheck.Settings(), BERLIN));
+        /* seasonal learning loads 3 years, learning by weeks only the weeks */
+        assertEquals(WEEK.minusYears(3), PatternCheck.historyStart(noon, new PatternCheck.Settings(), BERLIN));
+        PatternCheck.Settings weeks = new PatternCheck.Settings();
+        weeks.learning = PatternCheck.Learning.WEEKS;
+        assertEquals(WEEK.minusWeeks(4), PatternCheck.historyStart(noon, weeks, BERLIN));
     }
 
     @Test

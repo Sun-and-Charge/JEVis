@@ -304,13 +304,18 @@ public class ResourceWebEditRowAlarms {
         json.put("valid", AlarmFormats.scheduleJson(rule.get(RULE_VALID)));
         json.put("noData", AlarmFormats.number(AlarmFormats.text(rule, RULE_NO_DATA)));
         json.put("average", AlarmFormats.number(AlarmFormats.text(rule, RULE_AVERAGE)));
-        json.put("pattern", patternJson(rule.get(RULE_PATTERN)));
+        json.put("pattern", patternJson(rule.get(RULE_PATTERN), lookup));
         json.put("complete", complete(rule));
         return json;
     }
 
     /** @return the settings of a pattern rule with the defaults for missing values, null for other rules */
     static Map<String, Object> patternJson(JsonNode stored) throws Exception {
+        return patternJson(stored, null);
+    }
+
+    /** as {@link #patternJson(JsonNode)}, with the name of the temperature row when a lookup is given */
+    static Map<String, Object> patternJson(JsonNode stored, ResourceWebModules.Lookup lookup) throws Exception {
         if (stored == null || !stored.isObject()) return null;
         org.jevis.commons.alarm.PatternCheck.Settings s = org.jevis.commons.alarm.AlarmRule.settings(
                 org.jevis.commons.json.JsonTools.objectMapper().treeToValue(stored, org.jevis.commons.json.JsonAlarmPattern.class));
@@ -320,11 +325,32 @@ public class ResourceWebEditRowAlarms {
         json.put("slots", s.slots);
         json.put("dailyPercent", s.dailyPercent != null ? s.dailyPercent : 0d);
         json.put("excludeAcknowledged", s.excludeAcknowledged);
+        json.put("learning", s.learning.name());
+        Map<String, Object> temperature = null;
+        if (s.temperatureRow != null) {
+            temperature = new LinkedHashMap<>();
+            JsonObject object = lookup != null ? lookup.readable(s.temperatureRow) : null;
+            if (object != null && ResourceWebIso.isDeleted(object)) object = null;
+            temperature.put("id", s.temperatureRow);
+            String name = object != null ? object.getName() : null;
+            /* "Bereinigte Daten" alone says nothing: name the raw row too */
+            if (object != null && "Clean Data".equals(object.getJevisClass())) {
+                Long parent = lookup.parent(object.getId());
+                JsonObject raw = parent != null ? lookup.readable(parent) : null;
+                if (raw != null) name = raw.getName() + " – " + name;
+            }
+            temperature.put("name", name);
+            temperature.put("readable", object != null);
+        }
+        json.put("temperatureRow", temperature);
+        json.put("heatingBase", s.heatingBase);
+        json.put("coolingBase", s.coolingBase);
         return json;
     }
 
     /** writes the sent pattern settings into the stored object (only the sent fields change) */
-    private static void pattern(JsonNode sent, ObjectNode rule, String label, List<String> messages) {
+    private static void pattern(WebEdit.Store store, Set<String> rowClasses, JsonNode sent, ObjectNode rule, String label,
+                                List<String> messages) throws Exception {
         JsonNode current = rule.get(RULE_PATTERN);
         ObjectNode pattern = current != null && current.isObject() ? ((ObjectNode) current).deepCopy()
                 : org.jevis.commons.json.JsonTools.objectMapper().createObjectNode();
@@ -375,6 +401,47 @@ public class ResourceWebEditRowAlarms {
                 } else {
                     pattern.remove("excludeAcknowledged");
                 }
+            }
+            if (sent.has("learning")) {
+                JsonNode value = sent.get("learning");
+                String text = value != null && value.isTextual() ? value.asText() : null;
+                if (!"SEASON".equals(text) && !"WEEKS".equals(text)) {
+                    messages.add(label + ".pattern.learning: SEASON or WEEKS expected");
+                } else {
+                    pattern.put("learning", text);
+                }
+            }
+            if (sent.has("temperatureRow")) {
+                JsonNode value = sent.get("temperatureRow");
+                JsonNode idNode = value != null && value.isObject() ? value.get("id") : value;
+                if (idNode == null || idNode.isNull()) {
+                    pattern.remove("temperatureRow");
+                } else if (!idNode.isIntegralNumber() || !idNode.canConvertToLong()) {
+                    messages.add(label + ".pattern.temperatureRow: id expected");
+                } else if (!pattern.has("temperatureRow") || pattern.get("temperatureRow").asLong() != idNode.asLong()) {
+                    JsonObject object = WebEdit.readable(store, idNode.asLong());
+                    if (object == null || !rowClasses.contains(object.getJevisClass())) {
+                        messages.add(label + ".pattern.temperatureRow: a readable data row expected");
+                    } else {
+                        pattern.put("temperatureRow", idNode.asLong());
+                    }
+                }
+            }
+            for (String key : new String[]{"heatingBase", "coolingBase"}) {
+                Num base = num(sent, key, label + ".pattern." + key, messages);
+                if (!base.sent) continue;
+                if (base.value == null) {
+                    pattern.remove(key);
+                } else if (base.value < -30 || base.value > 40) {
+                    messages.add(label + ".pattern." + key + ": -30 to 40 °C expected");
+                } else {
+                    pattern.put(key, base.value);
+                }
+            }
+            double heatingValue = pattern.has("heatingBase") ? pattern.get("heatingBase").asDouble() : org.jevis.commons.alarm.TemperatureModel.DEFAULT_HEATING_BASE;
+            double coolingValue = pattern.has("coolingBase") ? pattern.get("coolingBase").asDouble() : org.jevis.commons.alarm.TemperatureModel.DEFAULT_COOLING_BASE;
+            if (heatingValue > coolingValue) {
+                messages.add(label + ".pattern: the heating base must not be above the cooling base");
             }
             int slotsValue = pattern.has("slots") ? pattern.get("slots").asInt() : org.jevis.commons.alarm.PatternCheck.DEFAULT_SLOTS;
             double dailyValue = pattern.has("dailyPercent") ? pattern.get("dailyPercent").asDouble() : org.jevis.commons.alarm.PatternCheck.DEFAULT_DAILY_PERCENT;
@@ -685,7 +752,7 @@ public class ResourceWebEditRowAlarms {
             if (AlarmFormats.text(rule, RULE_NAME) == null) rule.put(RULE_NAME, defaultRuleName(kind, language));
 
             if (KIND_PATTERN.equals(kind)) {
-                pattern(sent.get("pattern"), rule, label, messages);
+                pattern(store, rowClasses, sent.get("pattern"), rule, label, messages);
                 /* a pattern rule has no limit, row, operator, outage minutes or mean */
                 for (String key : new String[]{RULE_LIMIT, RULE_LIMIT_DATA, RULE_OPERATOR}) {
                     if (AlarmFormats.text(rule, key) != null) rule.set(key, NullNode.getInstance());

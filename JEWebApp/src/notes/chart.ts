@@ -48,7 +48,7 @@ export interface NoteChartContext {
   /** optional horizontal limit line (alarms: the "Soll-Wert"); the y axis is widened to show it */
   limit?: { value: number; label: string } | null
   /** optional expected band of the row (alarms of a learned pattern rule), drawn behind the values */
-  band?: { points: BandPoint[]; label: string } | null
+  band?: { points: BandPoint[]; label: string; day?: ((ms: number) => string | null) | null } | null
 }
 
 /** ECharts option of the detail chart; `samples` numeric and sorted (see {@link numericRowSamples}). */
@@ -103,7 +103,9 @@ export function noteChartOption(samples: readonly [number, number][], ts: number
         const t = p.value[0]
         const f = (x: number) => escapeHtml(formatNumber(x, ctx.locale, decimals))
         const e = bandValue.get(t)
-        const expected = e && band ? `<div style="color:${MUTED}">${escapeHtml(band.label)}: <b>${f(e[1])}</b>${escapeHtml(suffix)} (${f(e[2])} – ${f(e[3])})</div>` : ''
+        const dayText = e && band?.day ? band.day(t) : null
+        const day = dayText ? `<div style="color:${MUTED}">${escapeHtml(dayText)}</div>` : ''
+        const expected = e && band ? `<div style="color:${MUTED}">${escapeHtml(band.label)}: <b>${f(e[1])}</b>${escapeHtml(suffix)} (${f(e[2])} – ${f(e[3])})</div>${day}` : ''
         const value = (p.seriesIndex ?? 0) === 0 ? `<div>${escapeHtml(name)}: <b>${f(p.value[1])}</b>${escapeHtml(suffix)}</div>` : ''
         return value || expected ? `<div style="font-weight:600">${escapeHtml(formatDateTime(t, ctx.locale))}</div>${value}${expected}` : ''
       },

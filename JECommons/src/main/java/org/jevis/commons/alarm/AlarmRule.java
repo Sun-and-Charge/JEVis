@@ -170,6 +170,10 @@ public final class AlarmRule {
         if (json.getSlots() != null && json.getSlots() >= 0) s.slots = json.getSlots();
         if (json.getDailyPercent() != null) s.dailyPercent = json.getDailyPercent() > 0 ? json.getDailyPercent() : null;
         s.excludeAcknowledged = Boolean.TRUE.equals(json.getExcludeAcknowledged());
+        s.learning = PatternCheck.Learning.parse(json.getLearning());
+        if (json.getTemperatureRow() != null && json.getTemperatureRow() > 0) s.temperatureRow = json.getTemperatureRow();
+        if (json.getHeatingBase() != null && Double.isFinite(json.getHeatingBase())) s.heatingBase = json.getHeatingBase();
+        if (json.getCoolingBase() != null && Double.isFinite(json.getCoolingBase())) s.coolingBase = json.getCoolingBase();
         /* with fewer learning weeks than the minimum the rule would never leave "learning" */
         s.minHistoryWeeks = Math.min(PatternCheck.MIN_HISTORY_WEEKS, s.weeks);
         return s;

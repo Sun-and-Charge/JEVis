@@ -100,6 +100,7 @@ public class TableHeader extends TableView<TableEntry> {
         entry.markProperty().addListener(refresh);
         entry.estimatedProperty().addListener(refresh);
         entry.estimatedShareProperty().addListener(refresh);
+        entry.expectedProperty().addListener(refresh);
     }
 
     private XYChartSerie serieOf(TableEntry entry) {
@@ -250,6 +251,7 @@ public class TableHeader extends TableView<TableEntry> {
                         TableEntry entry = empty || getTableRow() == null ? null : getTableRow().getItem();
                         String correction = entry == null ? "" : entry.getCorrection();
                         String mark = entry == null ? "" : entry.getMark();
+                        String expected = entry == null ? "" : entry.getExpected();
                         setStyle(entry != null && entry.isEstimated() ? MarkStyle.ESTIMATED_CELL_STYLE : null);
                         if (empty || item == null) {
                             setText(null);
@@ -258,7 +260,7 @@ public class TableHeader extends TableView<TableEntry> {
                         }
                         boolean corrected = correction != null && !correction.isEmpty();
                         setText(corrected ? "\u25CF " + item : item);
-                        String tip = MarkStyle.join("\n", mark, correction);
+                        String tip = MarkStyle.join("\n", mark, correction, expected);
                         setTooltip(tip == null ? null : new Tooltip(tip));
                     }
                 });

@@ -186,7 +186,27 @@ export interface AlarmRulePattern {
   slots: number
   dailyPercent: number
   excludeAcknowledged: boolean
+  /** SEASON: the same season of up to the last 3 years (default); WEEKS: only the last `weeks` (2026-12-21) */
+  learning?: 'SEASON' | 'WEEKS' | string
+  /** outside temperature row (°C) the band is adjusted with; null/missing = no adjustment */
+  temperatureRow?: AlarmRuleTemperatureRow | null
+  /** heating degree days below this daily mean (°C, default 15) */
+  heatingBase?: number | null
+  /** cooling degree days above this daily mean (°C, default 18) */
+  coolingBase?: number | null
 }
+
+/** Ways a learned pattern rule learns (docs/ALARMS-OUTAGE.md "Seasons and outside temperature"). */
+export const PATTERN_LEARNING = ['SEASON', 'WEEKS'] as const
+
+export interface AlarmRuleTemperatureRow {
+  id: number
+  name: string | null
+  readable: boolean
+}
+
+/** Pattern settings of a save: the temperature row only by id (null removes it). */
+export type AlarmRulePatternBody = Omit<Partial<AlarmRulePattern>, 'temperatureRow'> & { temperatureRow?: { id: number } | null }
 
 export interface AlarmRuleLimitData {
   id: number
@@ -243,7 +263,7 @@ export interface RowAlarmRuleBody {
   valid?: AlarmSchedule | null
   noData?: number
   average?: number | null
-  pattern?: Partial<AlarmRulePattern>
+  pattern?: AlarmRulePatternBody
 }
 
 export interface RowAlarmSettingsBody {

@@ -79,10 +79,45 @@ public class ResourceWebAlarmPatternTest {
     }
 
     @Test
+    public void seasonsAndTemperatureRowAreStoredAndRead() throws Exception {
+        FakeEditStore store = ResourceWebEditAlarmsTest.store();
+        String put = "{\"version\":\"" + version() + "\",\"alarms\":{\"rules\":[{\"kind\":\"PATTERN\",\"pattern\":"
+                + "{\"learning\":\"WEEKS\",\"temperatureRow\":{\"id\":43},\"heatingBase\":14.5}}]}}";
+        WebEdit.Reply reply = WebEdit.call(store, s -> ResourceWebEditRowAlarms.update(s, 41, put, "de", NOW));
+        assertEquals(reply.status + " " + reply.body, 200, reply.status);
+        ObjectNode rule = AlarmFormats.parseList(store.latest(41, "Alarm Config").getValue()).get(0);
+        assertEquals("WEEKS", rule.get("pattern").get("learning").asText());
+        assertEquals(43, rule.get("pattern").get("temperatureRow").asLong());
+        assertEquals(14.5, rule.get("pattern").get("heatingBase").asDouble(), 0);
+        assertFalse(rule.get("pattern").has("coolingBase"));
+
+        JsonNode read = FakeEditStore.json(ResourceWebEditRowAlarms.settings(store, 41, "de")).get("alarms").get("rules").get(0).get("pattern");
+        assertEquals("WEEKS", read.get("learning").asText());
+        assertEquals(43, read.get("temperatureRow").get("id").asLong());
+        assertEquals("Zähler Einspeisung – Einspeisung bereinigt", read.get("temperatureRow").get("name").asText());
+        assertTrue(read.get("temperatureRow").get("readable").asBoolean());
+        assertEquals(14.5, read.get("heatingBase").asDouble(), 0);
+        assertEquals(18, read.get("coolingBase").asDouble(), 0);
+
+        /* removing the temperature row; a rule without the keys reads as SEASON without temperature */
+        String version = FakeEditStore.json(ResourceWebEditRowAlarms.settings(store, 41, "de")).get("version").asText();
+        String id = rule.get("id").asText();
+        String clear = "{\"version\":\"" + version + "\",\"alarms\":{\"rules\":[{\"id\":\"" + id
+                + "\",\"kind\":\"PATTERN\",\"pattern\":{\"temperatureRow\":null}}]}}";
+        assertEquals(200, WebEdit.call(store, s -> ResourceWebEditRowAlarms.update(s, 41, clear, "de", NOW.plusMinutes(1))).status);
+        rule = AlarmFormats.parseList(store.latest(41, "Alarm Config").getValue()).get(0);
+        assertFalse(rule.get("pattern").has("temperatureRow"));
+        assertTrue(ResourceWebEditRowAlarms.patternJson(org.jevis.commons.json.JsonTools.objectMapper().readTree("{}")).get("temperatureRow") == null);
+        assertEquals("SEASON", ResourceWebEditRowAlarms.patternJson(org.jevis.commons.json.JsonTools.objectMapper().readTree("{}")).get("learning"));
+    }
+
+    @Test
     public void invalidPatternSettingsAreRejected() throws Exception {
         String[] bad = {
                 "{\"weeks\":0}", "{\"weeks\":2.5}", "{\"sensitivity\":\"EXTREME\"}", "{\"slots\":-1}",
-                "{\"dailyPercent\":-5}", "{\"slots\":0,\"dailyPercent\":0}", "{\"excludeAcknowledged\":\"yes\"}", "5"
+                "{\"dailyPercent\":-5}", "{\"slots\":0,\"dailyPercent\":0}", "{\"excludeAcknowledged\":\"yes\"}", "5",
+                "{\"learning\":\"YEARS\"}", "{\"temperatureRow\":{\"id\":51}}", "{\"temperatureRow\":\"x\"}",
+                "{\"heatingBase\":50}", "{\"heatingBase\":20,\"coolingBase\":16}"
         };
         for (String pattern : bad) {
             FakeEditStore store = ResourceWebEditAlarmsTest.store();

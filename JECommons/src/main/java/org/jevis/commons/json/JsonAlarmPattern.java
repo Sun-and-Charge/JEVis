@@ -36,6 +36,12 @@ public class JsonAlarmPattern {
     private Integer slots;
     private Double dailyPercent;
     private Boolean excludeAcknowledged;
+    /** SEASON (default) or WEEKS */
+    private String learning;
+    /** temperature row (Data or Clean Data, attribute "Value", degrees Celsius) */
+    private Long temperatureRow;
+    private Double heatingBase;
+    private Double coolingBase;
 
     public Integer getWeeks() {
         return weeks;
@@ -75,5 +81,37 @@ public class JsonAlarmPattern {
 
     public void setExcludeAcknowledged(Boolean excludeAcknowledged) {
         this.excludeAcknowledged = excludeAcknowledged;
+    }
+
+    public String getLearning() {
+        return learning;
+    }
+
+    public void setLearning(String learning) {
+        this.learning = learning;
+    }
+
+    public Long getTemperatureRow() {
+        return temperatureRow;
+    }
+
+    public void setTemperatureRow(Long temperatureRow) {
+        this.temperatureRow = temperatureRow;
+    }
+
+    public Double getHeatingBase() {
+        return heatingBase;
+    }
+
+    public void setHeatingBase(Double heatingBase) {
+        this.heatingBase = heatingBase;
+    }
+
+    public Double getCoolingBase() {
+        return coolingBase;
+    }
+
+    public void setCoolingBase(Double coolingBase) {
+        this.coolingBase = coolingBase;
     }
 }

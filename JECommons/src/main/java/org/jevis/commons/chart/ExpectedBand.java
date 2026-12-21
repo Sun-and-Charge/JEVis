@@ -25,6 +25,8 @@ import org.jevis.api.JEVisObject;
 import org.jevis.commons.alarm.AlarmRule;
 import org.jevis.commons.alarm.AlarmRuleEvaluator;
 import org.jevis.commons.alarm.PatternCheck;
+import org.jevis.commons.alarm.PatternTemperatures;
+import org.jevis.commons.alarm.TemperatureModel;
 import org.jevis.commons.datetime.HolidayCalendar;
 import org.jevis.commons.utils.CommonMethods;
 import org.joda.time.DateTime;
@@ -35,8 +37,8 @@ import java.util.List;
 
 /**
  * The expected band ("Erwartungsbereich") of an analysis row for the web app and the Control Center: the row is
- * loaded like the chart does it (same aggregation, manipulation and unit) over the learning weeks before the shown
- * period, and {@link PatternCheck#bands} gives the expected value and band at every shown time stamp. With an alarm
+ * loaded like the chart does it (same aggregation, manipulation and unit) over the learning history before the shown
+ * period (seasons, temperature row: docs/ALARMS-OUTAGE.md), and {@link PatternCheck#bands} gives the expected value and band at every shown time stamp. With an alarm
  * rule "Erwartungswert" on the row (or its clean data), its weeks and sensitivity are used, so the band matches the
  * alarm; otherwise the defaults.
  */
@@ -54,6 +56,8 @@ public final class ExpectedBand {
         public boolean fromRule;
         public final List<PatternCheck.BandPoint> points = new ArrayList<>();
         public RowStatus status = RowStatus.OK;
+        /** the temperature model of the newest shown time stamp, {@link TemperatureModel#NONE} without one */
+        public TemperatureModel model = TemperatureModel.NONE;
     }
 
     /**
@@ -100,8 +104,19 @@ public final class ExpectedBand {
         DateTime newest = shown.isEmpty() ? range.getEnd() : shown.get(shown.size() - 1);
         result.learning = PatternCheck.learning(history.isEmpty() ? null : history.get(0).ts, newest, result.settings, zone);
         /* with the shown value, so charts can mark the values outside the band */
-        for (PatternCheck.BandPoint p : PatternCheck.bands(history, shown, result.settings, zone, HolidayCalendar.forObject(object))) {
-            result.points.add(new PatternCheck.BandPoint(p.ts, p.expected, p.lower, p.upper, shownValues.get(p.ts.getMillis())));
+        java.util.Map<org.joda.time.LocalDate, Double> temperatures = PatternTemperatures.load(ds, result.settings,
+                historyStart, range.getEnd().plusDays(1), zone);
+        java.util.function.Predicate<java.time.LocalDate> holiday = HolidayCalendar.forObject(object);
+        for (PatternCheck.BandPoint p : PatternCheck.bands(history, shown, result.settings, zone, holiday, temperatures)) {
+            result.points.add(new PatternCheck.BandPoint(p.ts, p.expected, p.lower, p.upper, shownValues.get(p.ts.getMillis()),
+                    p.factor, p.temperature));
+        }
+        if (!temperatures.isEmpty() && !result.learning) {
+            /* the model of the newest adjusted time stamp (the newest one may lie in a season without a model) */
+            DateTime adjusted = null;
+            for (PatternCheck.BandPoint p : result.points) if (p.factor != 1) adjusted = p.ts;
+            result.model = PatternCheck.model(history, adjusted != null ? adjusted : newest, result.settings, zone,
+                    holiday, temperatures);
         }
         return result;
     }
