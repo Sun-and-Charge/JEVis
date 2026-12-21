@@ -488,6 +488,70 @@ public class ForecastDataObject {
     }
 
     /**
+     * @return true if "Keep Values" is set: every run keeps its forecast (a forecast history)
+     */
+    public boolean keepsValues() {
+        try {
+            JEVisAttribute attribute = getKeepValuesAttribute();
+            if (attribute != null && attribute.hasSample()) {
+                JEVisSample latest = attribute.getLatestSample();
+                return latest != null && Boolean.TRUE.equals(latest.getValueAsBoolean());
+            }
+        } catch (Exception e) {
+            logger.warn("Could not read 'Keep Values' of {}", getName(), e);
+        }
+        return false;
+    }
+
+    /**
+     * A forecast without "Keep Values" replaces all its values on every run, so catching up cycle by cycle only
+     * writes forecasts that the next run deletes again: "Last Run" moves straight to the newest cycle that is ready.
+     *
+     * @return the new "Last Run", or null if it did not change
+     */
+    public DateTime jumpToLatestRun(JEVisObject object) {
+        try {
+            Long cycleTime = getCycleTime(object);
+            JEVisSample latestInput = getInputAttribute().getLatestSample();
+            if (cycleTime == null || cycleTime <= 0 || latestInput == null) return null;
+            DateTime lastRun = getLastRun(object);
+            DateTime latest = latestRun(lastRun, cycleTime, getTimeZone(), latestInput.getTimestamp());
+            if (!latest.isAfter(lastRun)) return null;
+            JEVisAttribute lastRunAttribute = object.getAttribute("Last Run");
+            if (lastRunAttribute == null) return null;
+            lastRunAttribute.buildSample(DateTime.now(), latest).commit();
+            logger.info("Forecast {}: 'Last Run' moved from {} to {} (no 'Keep Values', older cycles are skipped)",
+                    getName(), lastRun, latest);
+            return latest;
+        } catch (Exception e) {
+            logger.error("Could not move 'Last Run' of {} to the newest cycle", getName(), e);
+            return null;
+        }
+    }
+
+    /**
+     * The "Last Run" of the last run the catch-up loop would do: reachable from {@code lastRun} by
+     * {@link #nextRun}, still ready ({@code run + cycle <= latestInput}, as {@link #isReady}), and the run after it
+     * no longer ready. Returns {@code lastRun} if it is not ready.
+     */
+    static DateTime latestRun(DateTime lastRun, long cycleTime, DateTimeZone timeZone, DateTime latestInput) {
+        if (lastRun == null || latestInput == null || cycleTime <= 0) return lastRun;
+        if (lastRun.plus(cycleTime).isAfter(latestInput)) return lastRun;
+        DateTime current = lastRun;
+        if (cycleTime % DateTimeConstants.MILLIS_PER_DAY != 0) {
+            /* shorter cycles advance in real time: skip whole cycles at once */
+            long steps = (latestInput.getMillis() - lastRun.getMillis()) / cycleTime - 1;
+            if (steps > 0) current = lastRun.plus(steps * cycleTime);
+        }
+        while (true) {
+            DateTime next = nextRun(current, cycleTime, timeZone);
+            if (!next.isAfter(current) || next.plus(cycleTime).isAfter(latestInput)) break;
+            current = next;
+        }
+        return current;
+    }
+
+    /**
      * Last run plus cycle time. Cycles of whole days keep the local time of day across a DST change (00:00 stays
      * 00:00); shorter cycles advance in real time. Correcting a one-hour cycle by the DST offset would cancel the step
      * on the day of the change, and the forecast would never get past that day.
