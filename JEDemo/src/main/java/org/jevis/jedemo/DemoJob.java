@@ -56,6 +56,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.TreeMap;
+import java.util.TreeSet;
 
 /**
  * One cycle of the demo job against JEVis: replay raw data, roll module dates, mark the mails of the demo reading
@@ -70,6 +71,8 @@ public class DemoJob {
     static final String CONVERSION_TO_DIFFERENTIAL = "Conversion to Differential";
     static final String CALC_OUTPUT_CLASS = "Output";
     static final String CALC_OUTPUT_ATTRIBUTE = "Output";
+    static final String CALC_INPUT_CLASS = "Input";
+    static final String CALC_INPUT_ATTRIBUTE = "Input Data";
     static final List<String> CHANNEL_TARGET_ATTRIBUTES = Arrays.asList("Target", "Target ID", "Target Id");
     static final String LINK_CLASS = "Link";
     static final String INVOICE_DIRECTORY_CLASS = "Energy Invoices Directory";
@@ -99,6 +102,11 @@ public class DemoJob {
      * only invoices: no replay, no date rolling
      */
     private final boolean invoicesOnly;
+    /**
+     * rows to copy again from a date with their (aligned) offset, overwriting the copies there (repair after an
+     * offset change, option "realign")
+     */
+    private final Map<Long, LocalDate> realign = new TreeMap<>();
 
     public DemoJob(JEVisDataSource ds, boolean dryRun, Clock clock) {
         this(ds, dryRun, clock, null, false);
@@ -123,6 +131,14 @@ public class DemoJob {
      * @param service               the JEDemo service object
      * @param organisationsOverride organisation ids to use instead of the configured ones (single mode), or null
      */
+    /**
+     * @param rows row id -> first local day to copy again (option "realign", e.g. {@code 23682@2026-11-06})
+     */
+    public void setRealign(Map<Long, LocalDate> rows) {
+        realign.clear();
+        if (rows != null) realign.putAll(rows);
+    }
+
     public void runCycle(JEVisObject service, List<Long> organisationsOverride) throws JEVisException {
         DemoConfig config = DemoConfig.read(service);
         Instant now = clock.instant();
@@ -202,6 +218,7 @@ public class DemoJob {
 
     private void replay(List<JEVisObject> objects, DemoConfig config, Instant now) {
         Set<Long> written = writtenByOthers(objects);
+        alignGroups(objects, written, config);
         int rows = 0, copied = 0, skipped = 0, upToDate = 0, failed = 0;
         for (JEVisObject o : objects) {
             try {
@@ -212,6 +229,7 @@ public class DemoJob {
                     continue;
                 }
                 rows++;
+                if (realign.containsKey(o.getID())) realignRow(o, config, realign.get(o.getID()));
                 int n = replayRow(o, config, now);
                 if (n < 0) skipped++;
                 else if (n == 0) upToDate++;
@@ -254,6 +272,95 @@ public class DemoJob {
     }
 
     /**
+     * @return the stored offset of the row, else the one of its history (short histories are stored, see below),
+     * null if the history is shorter than one week / month
+     */
+    private Offset offset(JEVisObject row, JEVisAttribute value, Instant first, Instant last, DemoConfig config) throws JEVisException {
+        Offset offset = ReplayPlanner.Offset.parse(config.replayState.get(row.getID()));
+        if (offset != null) return offset;
+        boolean calendar = isCalendar(row, value, last);
+        offset = ReplayPlanner.offset(first, last, calendar);
+        if (offset == null) {
+            logger.debug("Row {} [{}] has less than one {} of history, skipped", row.getName(), row.getID(),
+                    calendar ? "month" : "week");
+            return null;
+        }
+        if (!ReplayPlanner.isFullYear(offset)) {
+            // short histories keep the offset they had when the job first saw them, otherwise the offset
+            // would grow with every copy and the beginning of the history would be copied again and again
+            config.replayState.put(row.getID(), offset.toString());
+        }
+        return offset;
+    }
+
+    /** @return the offset of a row with at least two samples, null otherwise */
+    private Offset offset(JEVisObject row, DemoConfig config) throws JEVisException {
+        JEVisAttribute value = row.getAttribute("Value");
+        if (value == null || !value.hasSample()) return null;
+        JEVisSample latest = value.getLatestSample();
+        DateTime firstTs = value.getTimestampOfFirstSample();
+        if (latest == null || firstTs == null || latest.getTimestamp() == null) return null;
+        Instant first = instant(firstTs);
+        Instant last = instant(latest.getTimestamp());
+        if (!last.isAfter(first)) return null;
+        return offset(row, value, first, last, config);
+    }
+
+    /**
+     * Rows read by the same calculation (directly or through their Clean Data) get one offset, the smallest of the
+     * group, stored in the replay state ({@link ReplayGroups}).
+     */
+    private void alignGroups(List<JEVisObject> objects, Set<Long> written, DemoConfig config) {
+        Map<Long, JEVisObject> rows = new HashMap<>();
+        Map<Long, Long> cleanToRow = new HashMap<>();
+        List<JEVisObject> inputs = new ArrayList<>();
+        for (JEVisObject o : objects) {
+            try {
+                String className = o.getJEVisClassName();
+                if (ROW_CLASSES.contains(className) && !written.contains(o.getID())) {
+                    rows.put(o.getID(), o);
+                    for (JEVisObject child : o.getChildren()) {
+                        if (CLEAN_DATA.equals(child.getJEVisClassName())) cleanToRow.put(child.getID(), o.getID());
+                    }
+                } else if (CALC_INPUT_CLASS.equals(className)) {
+                    inputs.add(o);
+                }
+            } catch (Exception e) {
+                logger.warn("Could not read {} [{}]", o.getName(), o.getID(), e);
+            }
+        }
+        Map<Long, Set<Long>> perCalculation = new HashMap<>();
+        for (JEVisObject input : inputs) {
+            try {
+                List<JEVisObject> parents = input.getParents();
+                if (parents == null || parents.isEmpty()) continue;
+                for (Long target : DemoConfig.parseIds(latestString(input, CALC_INPUT_ATTRIBUTE))) {
+                    Long row = rows.containsKey(target) ? target : cleanToRow.get(target);
+                    if (row != null) perCalculation.computeIfAbsent(parents.get(0).getID(), k -> new TreeSet<>()).add(row);
+                }
+            } catch (Exception e) {
+                logger.warn("Could not read the input {} [{}]", input.getName(), input.getID(), e);
+            }
+        }
+        for (Set<Long> group : ReplayGroups.groups(perCalculation.values())) {
+            try {
+                Map<Long, Offset> offsets = new TreeMap<>();
+                for (Long id : group) offsets.put(id, offset(rows.get(id), config));
+                Offset common = ReplayGroups.common(offsets.values());
+                if (common == null) continue;
+                for (Map.Entry<Long, Offset> e : offsets.entrySet()) {
+                    if (e.getValue() == null || e.getValue().equals(common)) continue;
+                    logger.info("Row {} [{}]: offset {} -> {}, in step with the rows of the same calculation {}",
+                            rows.get(e.getKey()).getName(), e.getKey(), e.getValue(), common, group);
+                    config.replayState.put(e.getKey(), common.toString());
+                }
+            } catch (Exception e) {
+                logger.warn("Could not align the offsets of the rows {}", group, e);
+            }
+        }
+    }
+
+    /**
      * @return number of planned samples, 0 if up to date, -1 if the row is skipped
      */
     private int replayRow(JEVisObject row, DemoConfig config, Instant now) throws JEVisException {
@@ -271,21 +378,8 @@ public class DemoJob {
             return -1;
         }
 
-        Offset offset = ReplayPlanner.Offset.parse(config.replayState.get(row.getID()));
-        if (offset == null) {
-            boolean calendar = isCalendar(row, value, last);
-            offset = ReplayPlanner.offset(first, last, calendar);
-            if (offset == null) {
-                logger.debug("Row {} [{}] has less than one {} of history, skipped", row.getName(), row.getID(),
-                        calendar ? "month" : "week");
-                return -1;
-            }
-            if (!ReplayPlanner.isFullYear(offset)) {
-                // short histories keep the offset they had when the job first saw them, otherwise the offset
-                // would grow with every copy and the beginning of the history would be copied again and again
-                config.replayState.put(row.getID(), offset.toString());
-            }
-        }
+        Offset offset = offset(row, value, first, last, config);
+        if (offset == null) return -1;
 
         Instant targetEnd = ReplayPlanner.targetEnd(last, now, offset);
         if (!targetEnd.isAfter(last)) return 0;
@@ -324,6 +418,62 @@ public class DemoJob {
         }
         logger.info("Wrote {}", what);
         return planned.size();
+    }
+
+    /**
+     * Copies the row again from the start of {@code from} up to its last sample with its current offset, overwriting
+     * the copies there (same timestamps for regular rows). Source values before {@code from} only.
+     *
+     * @return number of planned samples
+     */
+    private int realignRow(JEVisObject row, DemoConfig config, LocalDate from) throws JEVisException {
+        JEVisAttribute value = row.getAttribute("Value");
+        Offset offset = offset(row, config);
+        JEVisSample latest = value != null ? value.getLatestSample() : null;
+        if (offset == null || latest == null) {
+            logger.warn("Realign of {} [{}]: no replayable history, nothing done", row.getName(), row.getID());
+            return 0;
+        }
+        Instant start = from.atStartOfDay(ReplayPlanner.ZONE).toInstant();
+        Instant last = instant(latest.getTimestamp());
+        if (!start.isBefore(last)) return 0;
+        Object lastValue = null;
+        List<JEVisSample> before = value.getSamples(new DateTime(start.minus(Duration.ofDays(40)).toEpochMilli()),
+                new DateTime(start.toEpochMilli()));
+        if (!before.isEmpty()) lastValue = before.get(before.size() - 1).getValue();
+        List<Anomalies.Anomaly> anomalies = new ArrayList<>();
+        for (Anomalies.Anomaly a : config.anomalies) {
+            if (a.row == row.getID()) anomalies.add(a);
+        }
+        int total = 0;
+        Instant cursor = start;
+        while (cursor.isBefore(last)) {
+            Instant end = ReplayPlanner.targetEnd(cursor, last, offset);
+            boolean[] counter = {isCounter(row)};
+            List<Sample> planned = plan(value, cursor, lastValue, offset, end, counter);
+            planned = Anomalies.apply(planned, lastValue, counter[0], anomalies);
+            if (!planned.isEmpty()) {
+                String what = String.format("%s [%d]: %d samples %s .. %s again with offset %s%s", row.getName(),
+                        row.getID(), planned.size(), planned.get(0).getTimestamp(),
+                        planned.get(planned.size() - 1).getTimestamp(), offset, counter[0] ? ", counter" : "");
+                if (dryRun) {
+                    logger.info("[dry run] realign would overwrite {}", what);
+                } else {
+                    for (int i = 0; i < planned.size(); i += WRITE_CHUNK) {
+                        List<JEVisSample> chunk = new ArrayList<>();
+                        for (Sample s : planned.subList(i, Math.min(planned.size(), i + WRITE_CHUNK))) {
+                            chunk.add(value.buildSample(new DateTime(s.getTimestamp().toEpochMilli()), s.getValue()));
+                        }
+                        value.addSamples(chunk);
+                    }
+                    logger.info("Realign overwrote {}", what);
+                }
+                total += planned.size();
+                lastValue = planned.get(planned.size() - 1).getValue();
+            }
+            cursor = end;
+        }
+        return total;
     }
 
     /**

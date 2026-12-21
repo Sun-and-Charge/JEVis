@@ -477,11 +477,14 @@
   justify-content: flex-end;
   align-items: stretch;
   padding: 0;
+  overflow: hidden;
 }
 
+/* the panel is as high as the window; its body scrolls, so long histories stay on the panel background */
 .obj-panel-backdrop .edit-dialog {
   width: min(36rem, 100%);
-  min-height: 100%;
+  height: 100%;
+  max-height: 100%;
   border-radius: 0;
   border-left: 3px solid var(--sun);
   display: flex;
@@ -490,6 +493,8 @@
 
 .obj-panel-backdrop .edit-body {
   flex: 1;
+  min-height: 0;
+  overflow-y: auto;
 }
 
 .obj-panel-backdrop .edit-foot {
