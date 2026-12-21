@@ -27,6 +27,7 @@ import jakarta.ws.rs.core.Response;
 import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
 import org.jevis.api.JEVisConstants;
+import org.jevis.commons.ws.json.JsonObject;
 import org.jevis.commons.ws.sql.Config;
 import org.jevis.commons.ws.sql.SQLDataSource;
 import org.joda.time.DateTime;
@@ -38,7 +39,7 @@ import java.util.*;
 
 /**
  * Push messages to the Sun and Charge app (R10, docs/PUSH.md): device registration for every user, sending and the
- * daily reading summary for the services (Sys Admin).
+ * daily reading summary for the services (Sys Admin or the users of the JENotifier/JEAlarm service objects).
  */
 @Path("/JEWebService/v1/web/push")
 public class ResourceWebPush {
@@ -91,7 +92,7 @@ public class ResourceWebPush {
     @Produces(MediaType.APPLICATION_JSON)
     public Response send(@Context HttpHeaders httpHeaders, String body) {
         return WebEdit.runSql(httpHeaders, "send a push message", (ds, store) -> {
-            requireSysAdmin(ds);
+            requireSender(ds);
             WebPush push = push(ds);
             JsonNode json = WebEdit.body(body);
             WebPush.Kind kind;
@@ -118,7 +119,7 @@ public class ResourceWebPush {
     @Produces(MediaType.APPLICATION_JSON)
     public Response readingSummary(@Context HttpHeaders httpHeaders) {
         return WebEdit.runSql(httpHeaders, "send the daily reading summary", (ds, store) -> {
-            requireSysAdmin(ds);
+            requireSender(ds);
             WebPush push = push(ds);
             DateTime now = DateTime.now();
             if (!push.configured()) return WebEdit.Reply.ok(new WebPush.Result().toJson(true));
@@ -137,11 +138,32 @@ public class ResourceWebPush {
         return Collections.emptyList();
     }
 
-    private static void requireSysAdmin(SQLDataSource ds) throws WebEdit.Stop {
-        if (!ds.getCurrentUser().isSysAdmin()) {
+    /** service classes whose users may send push messages: a service writes its status to its own object */
+    static final List<String> SENDER_CLASSES = Collections.unmodifiableList(Arrays.asList("JENotifier", "JEAlarm"));
+
+    /**
+     * Sending is for the services: Sys Admins and users with the write right on a JENotifier or JEAlarm service object
+     * (the API key users of the services, which write their status there).
+     */
+    private static void requireSender(SQLDataSource ds) throws Exception {
+        if (!maySend(ds.getCurrentUser().isSysAdmin(), ds.getObjects(), ds.getUserManager()::canWriteWOE)) {
             throw new WebEdit.Stop(new WebEdit.Reply(403, Collections.singletonMap("messages",
-                    Collections.singletonList("Only for services (Sys Admin)"))));
+                    Collections.singletonList("Only for services (Sys Admin or write right on a JENotifier/JEAlarm service object)"))));
         }
+    }
+
+    /**
+     * @return true for a Sys Admin or if one of the objects is a JENotifier/JEAlarm service object outside the recycle
+     * bin that the user may write
+     */
+    static boolean maySend(boolean sysAdmin, Collection<JsonObject> objects, java.util.function.Predicate<JsonObject> canWrite) {
+        if (sysAdmin) return true;
+        for (JsonObject object : objects) {
+            if (SENDER_CLASSES.contains(object.getJevisClass()) && !WebAdmin.deleted(object) && canWrite.test(object)) {
+                return true;
+            }
+        }
+        return false;
     }
 
     private static WebPush push(SQLDataSource ds) throws Exception {
