@@ -135,6 +135,14 @@ final class WebAdmin {
         void resetMfa(long userId) throws Exception;
 
         void log(SQLDataSource.LOG_EVENT event, String details);
+
+        /**
+         * Whether the site uses areas, independent of what the caller may read (the area groups are below the site's
+         * administration, which only managers read); null if unknown (then the caller's view decides).
+         */
+        default Boolean usesAreas(long siteId) {
+            return null;
+        }
     }
 
     // ---------------------------------------------------------------- answers
@@ -1015,7 +1023,9 @@ final class WebAdmin {
         result.put("groups", groups);
         result.put("users", users);
         result.put("canManage", env.canWrite(site));
-        result.put("usesAreas", siteAreas.usesAreas());
+        /* users who do not manage the site cannot read its area groups: ask the server's full view */
+        Boolean usesAreas = siteAreas.usesAreas() ? Boolean.TRUE : env.usesAreas(id);
+        result.put("usesAreas", Boolean.TRUE.equals(usesAreas));
         result.put("areas", areas);
         result.put("access", nodeRef(siteAreas.getAccessGroup()));
         return result;

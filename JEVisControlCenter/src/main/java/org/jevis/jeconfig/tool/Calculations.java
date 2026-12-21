@@ -103,6 +103,8 @@ public class Calculations {
                     }
                     calcObject.getAttribute("Enabled").buildSample(new DateTime(), false).commit();
 
+                    /* the web service deletes the outputs and their dependents with the write right */
+                    boolean serverReset = ServerRecalculation.reset(calcObject, null);
                     JEVisClass output = calcObject.getDataSource().getJEVisClass("Output");
                     List<JEVisObject> outputs = calcObject.getChildren(output, true);
                     List<JEVisObject> targets = new ArrayList<>();
@@ -113,7 +115,7 @@ public class Calculations {
                                 TargetHelper th = new TargetHelper(calcObject.getDataSource(), attribute);
                                 targets.addAll(th.getObject());
                                 for (JEVisObject dataObject : th.getObject()) {
-                                    org.jevis.commons.utils.CommonMethods.deleteAllSamples(dataObject, true, true);
+                                    if (!serverReset) org.jevis.commons.utils.CommonMethods.deleteAllSamples(dataObject, true, true);
                                 }
                             }
                         } catch (Exception e) {
@@ -137,7 +139,8 @@ public class Calculations {
 
                     for (JEVisObject jeVisObject : targets) {
                         for (JEVisObject jeVisObject1 : jeVisObject.getChildren()) {
-                            org.jevis.commons.utils.CommonMethods.processAllCleanData(jeVisObject1, null, null);
+                            if (serverReset) org.jevis.commons.utils.CommonMethods.processAllCleanDataNoDelete(jeVisObject1);
+                            else org.jevis.commons.utils.CommonMethods.processAllCleanData(jeVisObject1, null, null);
                         }
                     }
 
