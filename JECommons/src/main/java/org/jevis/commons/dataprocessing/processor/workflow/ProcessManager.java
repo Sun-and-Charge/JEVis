@@ -230,6 +230,11 @@ public class ProcessManager {
                 logger.warn("[{}:{}] Forecast cycle time invalid ({}); skipping run to prevent infinite loop",
                         fObj.getName(), fObj.getID(), cycleTime);
             } else {
+                if (!fdo.keepsValues() && fdo.jumpToLatestRun(fObj) != null) {
+                    reinitializeForecastData();
+                    fdo = resourceManager.getForecastDataObject();
+                    fObj = fdo.getForecastDataObject();
+                }
                 int safety = 0;
                 long loopStart = System.currentTimeMillis();
                 while (fdo.isReady(fObj)) {
