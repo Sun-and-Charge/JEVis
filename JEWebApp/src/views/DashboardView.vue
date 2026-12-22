@@ -648,6 +648,8 @@ h1 {
 .stage {
   width: 100%;
   overflow: auto;
+  /* own stacking context: widget z-indexes (1..n by layer) must not rise above the sticky time frame bar */
+  isolation: isolate;
 }
 
 .canvas {
