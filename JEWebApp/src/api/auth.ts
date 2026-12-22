@@ -93,3 +93,54 @@ export async function changePassword(accessToken: string, oldPassword: string, n
   if (json && typeof json.status === 'string') return json as LoginResult
   throw new AuthError(status, text || `HTTP ${status}`)
 }
+
+/** Answer of GET /auth/mfa and POST /auth/mfa/totp/setup (JsonMfaStatus on the server). */
+export interface MfaStatus {
+  enabled?: boolean
+  /** 2FA is required for this account: it cannot be switched off */
+  required?: boolean
+  recoveryCodesLeft?: number
+  /** setup only: the secret for manual entry (Base32) */
+  secret?: string
+  otpAuthUri?: string
+  /** setup only: the otpauth URI as QR code, drawn by the server */
+  qrSvg?: string
+}
+
+/** Answer of the confirmation: new tokens (all other sessions were signed out) and the recovery codes. */
+export interface MfaConfirmResult extends LoginResult {
+  recoveryCodes?: string[]
+}
+
+/**
+ * Starts the setup: in the account with the access token and the password, during the login with the mfaToken of
+ * the first login step. A wrong password gives status FAILURE.
+ */
+export async function setupTotp(auth: { accessToken?: string | null; mfaToken?: string | null; password?: string }): Promise<MfaStatus & { status?: string }> {
+  const body = auth.mfaToken ? { mfaToken: auth.mfaToken } : { password: auth.password ?? '' }
+  const { status, json, text } = await postJson('/auth/mfa/totp/setup', body, auth.mfaToken ? null : auth.accessToken)
+  if (status === 200 && json) return json
+  if (json && typeof json.status === 'string') return json
+  throw new AuthError(status, text || `HTTP ${status}`)
+}
+
+/** Confirms the setup with a code of the authenticator app; a wrong code gives status FAILURE. */
+export async function confirmTotp(
+  auth: { accessToken?: string | null; mfaToken?: string | null },
+  code: string,
+  remember: boolean,
+): Promise<MfaConfirmResult> {
+  const body: Record<string, unknown> = { code, remember }
+  if (auth.mfaToken) body.mfaToken = auth.mfaToken
+  const { status, json, text } = await postJson('/auth/mfa/totp/confirm', body, auth.mfaToken ? null : auth.accessToken)
+  if (json && typeof json.status === 'string') return json as MfaConfirmResult
+  throw new AuthError(status, text || `HTTP ${status}`)
+}
+
+/** Switches 2FA off; false for a wrong password or code. */
+export async function disableMfa(accessToken: string, password: string, code: string): Promise<boolean> {
+  const { status, json, text } = await postJson('/auth/mfa/disable', { password, code }, accessToken)
+  if (status === 204) return true
+  if (json && typeof json.status === 'string') return false
+  throw new AuthError(status, text || `HTTP ${status}`)
+}

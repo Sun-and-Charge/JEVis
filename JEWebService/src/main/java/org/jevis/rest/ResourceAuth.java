@@ -481,7 +481,12 @@ public class ResourceAuth {
                 }
             }
             JsonMfaStatus status = AuthService.setupTotp(ds, user);
-            return json(status);
+            /* the QR code is drawn here, so the browser does not need a library or a third party for the secret */
+            com.fasterxml.jackson.databind.node.ObjectNode answer = MAPPER.valueToTree(status);
+            if (status.getOtpAuthUri() != null) {
+                answer.put("qrSvg", org.jevis.rest.web.ResourceWebRegisters.qrSvg(status.getOtpAuthUri()));
+            }
+            return json(answer);
         } catch (AuthenticationException ex) {
             return Response.status(Response.Status.UNAUTHORIZED).entity(ex.getMessage()).build();
         } catch (BadRequestException ex) {

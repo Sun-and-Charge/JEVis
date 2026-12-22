@@ -1211,6 +1211,13 @@ public class ResourceWebRegisters {
         return values != null && !values.isEmpty() ? values.get(0) : null;
     }
 
+    /**
+     * @return the text as QR code SVG (also used for the 2FA setup of the web app, so the secret stays on the server)
+     */
+    public static String qrSvg(String payload) throws WriterException {
+        return svg(encode(payload));
+    }
+
     static BitMatrix encode(String payload) throws WriterException {
         Map<EncodeHintType, Object> hints = new EnumMap<>(EncodeHintType.class);
         hints.put(EncodeHintType.ERROR_CORRECTION, ErrorCorrectionLevel.M);
