@@ -3,7 +3,7 @@
 import { defineStore } from 'pinia'
 import { computed, ref } from 'vue'
 import * as authApi from '../api/auth'
-import type { LoginResult } from '../api/auth'
+import type { LoginResult, MfaStatus } from '../api/auth'
 import { HttpClient } from '../api/http'
 import { TokenStorage } from '../auth/tokenStorage'
 
@@ -52,6 +52,7 @@ export const useAuthStore = defineStore('auth', () => {
         mfaToken = result.mfaToken ?? null
         return { kind: 'mfa' }
       case 'MFA_ENROLLMENT_REQUIRED':
+        mfaToken = result.mfaToken ?? null
         return { kind: 'mfaEnrollment' }
       default:
         return { kind: 'failed', message: result.message ?? '' }
@@ -107,6 +108,45 @@ export const useAuthStore = defineStore('auth', () => {
     return outcome(result)
   }
 
+  /** 2FA state of the own account */
+  function mfaStatus(): Promise<MfaStatus> {
+    return http.get<MfaStatus>('/auth/mfa')
+  }
+
+  /** whether the 2FA setup runs during the login (with the token of the first step) */
+  function enrolling(): boolean {
+    return !user.value && !!mfaToken
+  }
+
+  /** Starts the 2FA setup: in the account with the password, during the login without. Null for a wrong password. */
+  async function mfaSetup(password?: string): Promise<MfaStatus | null> {
+    const answer = enrolling()
+      ? await authApi.setupTotp({ mfaToken })
+      : await authApi.setupTotp({ accessToken: tokens.getAccessToken(), password })
+    return answer.status === 'FAILURE' || !answer.otpAuthUri ? null : answer
+  }
+
+  /**
+   * Confirms the setup; the server signs out all other sessions and issues new tokens for this one (during the login
+   * this completes the login). Null for a wrong code, else the recovery codes.
+   */
+  async function mfaConfirm(code: string): Promise<string[] | null> {
+    const result = enrolling()
+      ? await authApi.confirmTotp({ mfaToken }, code, remember.value)
+      : await authApi.confirmTotp({ accessToken: tokens.getAccessToken() }, code, remember.value)
+    if (result.status !== 'SUCCESS' || !result.accessToken) return null
+    mfaToken = null
+    apply(result)
+    return result.recoveryCodes ?? []
+  }
+
+  /** Switches 2FA off; false for a wrong password or code. */
+  async function mfaDisable(password: string, code: string): Promise<boolean> {
+    const token = tokens.getAccessToken()
+    if (!token) return false
+    return authApi.disableMfa(token, password, code)
+  }
+
   function endSession(expired: boolean): void {
     tokens.clear()
     user.value = null
@@ -130,6 +170,10 @@ export const useAuthStore = defineStore('auth', () => {
     completeMfa,
     restore,
     changePassword,
+    mfaStatus,
+    mfaSetup,
+    mfaConfirm,
+    mfaDisable,
     logout,
   }
 })

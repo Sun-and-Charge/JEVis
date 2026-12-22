@@ -603,9 +603,23 @@ public class ResourceWebRegistersTest {
         assertFalse(svg.contains("<script"));
 
         /* the dark modules of the path, scaled up, decode to the payload */
+        assertEquals(payload, decodeSvg(svg, matrix.getWidth(), matrix.getHeight()));
+    }
+
+    /** the 2FA setup of the web app: the otpauth URI as QR code drawn by the server */
+    @Test
+    public void qrSvgOfAnOtpAuthUri() throws Exception {
+        String uri = "otpauth://totp/JEVis:muster?secret=ABCDEFGHIJKLMNOP&issuer=JEVis&digits=6&period=30";
+        String svg = ResourceWebRegisters.qrSvg(uri);
+        java.util.regex.Matcher box = java.util.regex.Pattern.compile("viewBox=\"0 0 (\\d+) (\\d+)\"").matcher(svg);
+        assertTrue(box.find());
+        assertEquals(uri, decodeSvg(svg, Integer.parseInt(box.group(1)), Integer.parseInt(box.group(2))));
+    }
+
+    private static String decodeSvg(String svg, int modulesX, int modulesY) throws Exception {
         int scale = 4;
-        int width = matrix.getWidth() * scale;
-        int height = matrix.getHeight() * scale;
+        int width = modulesX * scale;
+        int height = modulesY * scale;
         int[] pixels = new int[width * height];
         Arrays.fill(pixels, 0xFFFFFFFF);
         java.util.regex.Matcher m = java.util.regex.Pattern.compile("M(\\d+) (\\d+)h(\\d+)").matcher(svg);
@@ -618,7 +632,7 @@ public class ResourceWebRegistersTest {
             }
         }
         BinaryBitmap bitmap = new BinaryBitmap(new HybridBinarizer(new RGBLuminanceSource(width, height, pixels)));
-        assertEquals(payload, new QRCodeReader().decode(bitmap).getText());
+        return new QRCodeReader().decode(bitmap).getText();
     }
 
     @Test

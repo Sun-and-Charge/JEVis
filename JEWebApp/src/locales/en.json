@@ -17,7 +17,6 @@
     "mfaCode": "Code",
     "mfaSubmit": "Verify",
     "mfaFailed": "The code is not valid.",
-    "mfaEnrollment": "Two-factor sign-in is required for your account. Please set it up in the Control Center first.",
     "back": "Back"
   },
   "forgot": {
@@ -42,6 +41,40 @@
     "tooShort": "The password must have at least 8 characters.",
     "mismatch": "The passwords do not match.",
     "changed": "The password was changed."
+  },
+  "mfa": {
+    "title": "Two-factor login",
+    "intro": "With two-factor login you also enter a code from an authenticator app when you log in (for example Microsoft Authenticator, Google Authenticator or FreeOTP). A stolen password alone is then no longer enough.",
+    "stateOn": "On",
+    "stateOff": "Off",
+    "required": "required for your account",
+    "requiredText": "Two-factor login is required for your account and cannot be switched off.",
+    "codesLeft": "{n} unused recovery codes left.",
+    "setup": "Set up",
+    "disable": "Switch off",
+    "disableText": "Confirm with your password and a code from the authenticator app (or a recovery code).",
+    "disableFailed": "Password or code is not correct.",
+    "disabledNotice": "Two-factor login is switched off.",
+    "activatedNotice": "Two-factor login is on. Your other sessions were signed out.",
+    "loadFailed": "The two-factor login status could not be loaded.",
+    "passwordText": "First confirm your password.",
+    "next": "Next",
+    "cancel": "Cancel",
+    "scanApp": "Open your authenticator app on your phone.",
+    "scanQr": "Scan the QR code or enter the key by hand.",
+    "scanCode": "Enter the 6-digit code the app shows.",
+    "qrAlt": "QR code for the authenticator app",
+    "secretText": "Key for entering by hand:",
+    "activate": "Switch on",
+    "activated": "Two-factor login is on.",
+    "codesText": "Keep these recovery codes in a safe place. Each code works once and replaces the app's code when you do not have your phone at hand. They are shown only now.",
+    "download": "Download as file",
+    "copy": "Copy",
+    "saved": "I have stored the recovery codes safely.",
+    "finish": "Done",
+    "codesFileHeader": "Recovery codes for two-factor login ({user}). Each code works once.",
+    "loginTitle": "Set up two-factor login",
+    "loginText": "Two-factor login is required for your account. Set it up now to log in."
   },
   "nav": {
     "readoutsOpen": "no overdue readouts | 1 overdue readout | {n} overdue readouts",
@@ -98,7 +131,7 @@
     "noAnalyses": "No analyses shared with you.",
     "kind": { "dashboard": "Dashboard", "analysis": "Analysis" }
   },
-  "header": { "logout": "Sign out", "changePassword": "Change password", "language": "Language", "menu": "Menu" },
+  "header": { "logout": "Sign out", "changePassword": "Change password", "language": "Language", "mfa": "Two-factor login", "menu": "Menu" },
   "home": {
     "title": "Welcome",
     "text": "Your favourite and recently opened dashboards and analyses.",

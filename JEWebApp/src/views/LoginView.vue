@@ -5,6 +5,7 @@ import { useI18n } from 'vue-i18n'
 import { useRoute, useRouter } from 'vue-router'
 import { AuthError } from '../api/auth'
 import AuthCard from '../components/AuthCard.vue'
+import MfaSetup from '../components/MfaSetup.vue'
 import { useAuthStore, type LoginOutcome } from '../stores/auth'
 
 const { t } = useI18n()
@@ -40,6 +41,7 @@ async function handle(outcome: LoginOutcome, failedText: string) {
     await nextTick()
     codeInput.value?.focus()
   } else if (outcome.kind === 'mfaEnrollment') {
+    error.value = ''
     step.value = 'enrollment'
   } else {
     error.value = failedText
@@ -72,6 +74,12 @@ async function submitCode() {
   }
 }
 
+/** 2FA set up during the login: the confirmation completed the login */
+async function enrolled() {
+  password.value = ''
+  await handle({ kind: 'done', mustChangePassword: auth.mustChangePassword }, '')
+}
+
 function back() {
   step.value = 'credentials'
   code.value = ''
@@ -80,7 +88,7 @@ function back() {
 </script>
 
 <template>
-  <AuthCard :title="step === 'mfa' ? t('login.mfaTitle') : t('login.title')">
+  <AuthCard :title="step === 'mfa' ? t('login.mfaTitle') : step === 'enrollment' ? t('mfa.loginTitle') : t('login.title')">
     <p v-if="error" class="alert alert-error" role="alert">{{ error }}</p>
 
     <form v-if="step === 'credentials'" novalidate @submit.prevent="submitCredentials">
@@ -110,8 +118,8 @@ function back() {
     </form>
 
     <div v-else>
-      <p class="alert alert-error" role="alert">{{ t('login.mfaEnrollment') }}</p>
-      <button type="button" class="btn-link" @click="back">{{ t('login.back') }}</button>
+      <p class="muted">{{ t('mfa.loginText') }}</p>
+      <MfaSetup during-login @done="enrolled" @cancel="back" />
     </div>
   </AuthCard>
 </template>

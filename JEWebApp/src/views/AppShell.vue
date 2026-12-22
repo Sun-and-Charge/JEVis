@@ -112,6 +112,9 @@ async function logout() {
             <RouterLink role="menuitem" :to="{ name: 'password' }">{{ t('header.changePassword') }}</RouterLink>
           </li>
           <li role="none">
+            <RouterLink role="menuitem" :to="{ name: 'mfa' }">{{ t('header.mfa') }}</RouterLink>
+          </li>
+          <li role="none">
             <button role="menuitem" type="button" class="btn-link" @click="logout">{{ t('header.logout') }}</button>
           </li>
         </ul>
