@@ -697,7 +697,10 @@ public class ResourceWebEditDashboard {
         }
         Map<String, Object> answer = new LinkedHashMap<>();
         answer.put("dashboard", config);
-        answer.put("data", ResourceWebDashboard.dataJson(result, language));
+        Map<String, Object> data = ResourceWebDashboard.dataJson(result, language);
+        /* the Tasks widgets as in POST /web/dashboards/{id}/data, so the editor shows their list while editing */
+        ResourceWebDashboard.addTasks(store, definition, result, data, DateTime.now());
+        answer.put("data", data);
         return WebEdit.Reply.ok(answer);
     }
 
