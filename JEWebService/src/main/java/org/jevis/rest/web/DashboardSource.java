@@ -61,7 +61,8 @@ final class DashboardSource {
             WidgetDefinition.TYPE_NET_GRAPH, WidgetDefinition.TYPE_SANKEY, WidgetDefinition.TYPE_TIME_FRAME,
             WidgetDefinition.TYPE_TITLE, WidgetDefinition.TYPE_ARROW, WidgetDefinition.TYPE_IMAGE,
             WidgetDefinition.TYPE_ANALYSIS_LINK, WidgetDefinition.TYPE_DASHBOARD_LINK, WidgetDefinition.TYPE_REPORT_LINK,
-            WidgetDefinition.TYPE_ALARM_COUNT));
+            WidgetDefinition.TYPE_ALARM_COUNT, WidgetDefinition.TYPE_VIDEO, WidgetDefinition.TYPE_TASKS,
+            WidgetDefinition.TYPE_RANKING));
     static final List<String> BACKGROUND_MODES = Collections.unmodifiableList(Arrays.asList("default", "repeat", "stretch"));
     static final List<String> FONT_WEIGHTS = Collections.unmodifiableList(Arrays.asList("THIN", "EXTRA_LIGHT", "LIGHT",
             "NORMAL", "MEDIUM", "SEMI_BOLD", "BOLD", "EXTRA_BOLD", "BLACK"));
@@ -302,6 +303,9 @@ final class DashboardSource {
         target(widget, storedWidget, prefix, ResourceWebEditDashboard.CLASS_DASHBOARD, "image", "dashboardLinker", "dashboardObject");
         target(widget, storedWidget, prefix, ResourceWebEditAnalysis.CLASS_ANALYSIS, "image", "analysisLinker", "graphAnalysisObject");
         target(widget, storedWidget, prefix, null, "alarmCount", "alarmObject");
+        target(widget, storedWidget, prefix, ResourceWebIso.CLASS_FILE, "video", "objectID");
+        target(widget, storedWidget, prefix, null, "tasks", "objectID");
+        divisors(widget, storedWidget, prefix);
 
         dataHandler(widget, storedWidget, prefix);
     }
@@ -502,6 +506,56 @@ final class DashboardSource {
             messages.add("Object " + id + " of " + key + " not found or not readable");
         } else if (jevisClass != null && !store.classes().withHeirs(jevisClass).contains(object.getJevisClass())) {
             messages.add("Object " + id + " of " + key + " is no " + jevisClass);
+        }
+    }
+
+    /**
+     * Ranking widgets (tender point 05): the divisor objects must be readable unless the stored divisor of the same
+     * row already has them
+     */
+    private void divisors(ObjectNode widget, ObjectNode storedWidget, String prefix) {
+        JsonNode list = at(widget, "ranking", "divisors");
+        if (list == null || list.isNull()) return;
+        String key = prefix + ".ranking.divisors";
+        if (!list.isArray()) {
+            messages.add("Invalid " + key);
+            return;
+        }
+        JsonNode storedList = storedWidget != null ? at(storedWidget, "ranking", "divisors") : null;
+        int i = 0;
+        for (JsonNode divisor : list) {
+            String itemKey = key + "[" + i++ + "]";
+            if (!divisor.isObject()) {
+                messages.add("Invalid " + itemKey);
+                continue;
+            }
+            JsonNode node = divisor.get("objectID");
+            if (node == null || node.isNull()) continue;
+            Long id = objectId(node);
+            if (id == null) {
+                messages.add("Invalid " + itemKey + ".objectID");
+                continue;
+            }
+            if (id <= 0) continue;
+            boolean unchanged = false;
+            if (storedList != null && storedList.isArray()) {
+                for (JsonNode stored : storedList) {
+                    JsonNode storedId = stored.get("objectID");
+                    if (storedId != null && id.equals(objectId(storedId))
+                            && stored.path("row").asText("").equals(divisor.path("row").asText(""))) {
+                        unchanged = true;
+                        break;
+                    }
+                }
+            }
+            if (unchanged) continue;
+            JsonObject object;
+            try {
+                object = WebEdit.readable(store, id);
+            } catch (Exception e) {
+                object = null;
+            }
+            if (object == null) messages.add("Object " + id + " of " + itemKey + " not found or not readable");
         }
     }
 

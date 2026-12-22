@@ -2,6 +2,7 @@
 <script setup lang="ts">
 import SiteFilterSelect from '../components/nav/SiteFilterSelect.vue'
 import { useLinkedSiteFilter } from '../nav/useLinkedSite'
+import { filterShowing, revealEntry, useDeepLink } from '../nav/deepLink'
 import { computed, onMounted, reactive, ref, shallowRef } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { loadMaintenance, setMaintenanceStatus, type MaintenanceEntry, type MaintenanceList, type MaintenanceStatus } from '../api/modules'
@@ -45,6 +46,23 @@ onMounted(fetchList)
 const all = computed(() => list.value?.entries ?? [])
 const hasEntriesWithoutSite = computed(() => all.value.some((e) => !e.site))
 const rows = computed(() => sortMaintenance(filterMaintenance(all.value, filter, locale.value)))
+
+/* deep link ?id= (Tasks widget): show the entry with its details */
+useDeepLink(
+  () => !!list.value,
+  async ({ id }) => {
+    const entry = all.value.find((x) => x.id === id)
+    if (!entry) return
+    const shown = filterShowing(
+      { ...filter },
+      [{ text: '', type: 'all' }, { site: entry.site ? entry.site.id : 'all' }, { status: 'all' }],
+      (f) => filterMaintenance([entry], f, locale.value).length > 0,
+    )
+    Object.assign(filter, shown)
+    if (!expanded.value.has(id)) expanded.value = new Set([...expanded.value, id])
+    await revealEntry('mt', id)
+  },
+)
 
 function toggle(id: number) {
   const next = new Set(expanded.value)

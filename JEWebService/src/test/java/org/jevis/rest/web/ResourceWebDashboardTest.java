@@ -245,4 +245,106 @@ public class ResourceWebDashboardTest {
         assertEquals(3, seriesRow.get("samples").get(1).size());
         assertEquals(0.5, seriesRow.get("stats").get("est").asDouble(), 0);
     }
+
+    // ---------------------------------------------------------------- tender point 05
+
+    @Test
+    public void videoTypeByContent() {
+        assertEquals("video/mp4", ResourceWebDashboard.videoType(new byte[]{0, 0, 0, 0x18, 'f', 't', 'y', 'p', 'i', 's', 'o', 'm', 0, 0}));
+        assertEquals("video/mp4", ResourceWebDashboard.videoType(new byte[]{0, 0, 0, 0x20, 'f', 't', 'y', 'p', 'm', 'p', '4', '2', 0, 0}));
+        assertNull(ResourceWebDashboard.videoType(new byte[]{0, 0, 0, 0x14, 'f', 't', 'y', 'p', 'q', 't', ' ', ' ', 0, 0}));
+        byte[] webm = new byte[40];
+        webm[0] = 0x1a;
+        webm[1] = 0x45;
+        webm[2] = (byte) 0xdf;
+        webm[3] = (byte) 0xa3;
+        System.arraycopy("webm".getBytes(StandardCharsets.US_ASCII), 0, webm, 20, 4);
+        assertEquals("video/webm", ResourceWebDashboard.videoType(webm));
+        System.arraycopy("mkv ".getBytes(StandardCharsets.US_ASCII), 0, webm, 20, 4);
+        assertNull(ResourceWebDashboard.videoType(webm));
+        assertNull(ResourceWebDashboard.videoType(new byte[]{(byte) 0x89, 'P', 'N', 'G', 13, 10, 26, 10, 0, 0, 0, 13}));
+        assertNull(ResourceWebDashboard.videoType(null));
+        assertNull(ResourceWebDashboard.videoType(new byte[3]));
+    }
+
+    @Test
+    public void rangeHeader() {
+        assertNull(ResourceWebDashboard.range(null, 100));
+        assertArrayEquals(new long[]{0, 99}, ResourceWebDashboard.range("bytes=0-", 100));
+        assertArrayEquals(new long[]{10, 19}, ResourceWebDashboard.range("bytes=10-19", 100));
+        assertArrayEquals(new long[]{90, 99}, ResourceWebDashboard.range("bytes=90-500", 100));
+        assertArrayEquals(new long[]{80, 99}, ResourceWebDashboard.range("bytes=-20", 100));
+        assertArrayEquals(new long[]{0, 99}, ResourceWebDashboard.range("bytes=-500", 100));
+        assertSame(ResourceWebDashboard.UNSATISFIABLE, ResourceWebDashboard.range("bytes=100-", 100));
+        assertSame(ResourceWebDashboard.UNSATISFIABLE, ResourceWebDashboard.range("bytes=-0", 100));
+        assertNull(ResourceWebDashboard.range("bytes=0-1,5-6", 100));
+        assertNull(ResourceWebDashboard.range("bytes=20-10", 100));
+        assertNull(ResourceWebDashboard.range("items=0-1", 100));
+        assertNull(ResourceWebDashboard.range("bytes=a-b", 100));
+    }
+
+    @Test
+    public void videoAnswersWithRanges() throws Exception {
+        java.io.File file = java.io.File.createTempFile("video", ".mp4");
+        file.deleteOnExit();
+        byte[] bytes = new byte[100];
+        System.arraycopy(new byte[]{0, 0, 0, 0x18, 'f', 't', 'y', 'p', 'i', 's', 'o', 'm'}, 0, bytes, 0, 12);
+        for (int i = 12; i < bytes.length; i++) bytes[i] = (byte) i;
+        java.nio.file.Files.write(file.toPath(), bytes);
+
+        jakarta.ws.rs.core.Response full = ResourceWebDashboard.video(file, null);
+        assertEquals(200, full.getStatus());
+        assertEquals("video/mp4", full.getMediaType().toString());
+        assertEquals("bytes", full.getHeaderString("Accept-Ranges"));
+        assertEquals("100", full.getHeaderString("Content-Length"));
+        assertArrayEquals(bytes, body(full));
+
+        jakarta.ws.rs.core.Response part = ResourceWebDashboard.video(file, "bytes=20-29");
+        assertEquals(206, part.getStatus());
+        assertEquals("bytes 20-29/100", part.getHeaderString("Content-Range"));
+        assertArrayEquals(java.util.Arrays.copyOfRange(bytes, 20, 30), body(part));
+
+        jakarta.ws.rs.core.Response outside = ResourceWebDashboard.video(file, "bytes=200-");
+        assertEquals(416, outside.getStatus());
+        assertEquals("bytes */100", outside.getHeaderString("Content-Range"));
+
+        assertEquals(404, ResourceWebDashboard.video(null, null).getStatus());
+        java.nio.file.Files.write(file.toPath(), "not a video at all".getBytes(StandardCharsets.UTF_8));
+        assertEquals(404, ResourceWebDashboard.video(file, null).getStatus());
+    }
+
+    private static byte[] body(jakarta.ws.rs.core.Response response) throws Exception {
+        java.io.ByteArrayOutputStream out = new java.io.ByteArrayOutputStream();
+        ((jakarta.ws.rs.core.StreamingOutput) response.getEntity()).write(out);
+        return out.toByteArray();
+    }
+
+    @Test
+    public void rankingDivisorsInTheDataAnswer() throws Exception {
+        DashboardResult result = new DashboardResult();
+        result.setTimeFrame("P1Y");
+        DashboardResult.WidgetResult widget = new DashboardResult.WidgetResult(DashboardResult.WidgetResult.Kind.VALUE);
+        RowResult row = new RowResult("0-21-Value", RowStatus.OK, null);
+        row.setValue(1200d);
+        widget.getRows().add(row);
+        DashboardResult.Divisor area = new DashboardResult.Divisor();
+        area.setStatus(RowStatus.OK);
+        area.setValue(400d);
+        area.setTimestamp(new DateTime(2026, 1, 1, 0, 0, DateTimeZone.UTC));
+        widget.getDivisors().put("0-21-Value", area);
+        DashboardResult.Divisor hidden = new DashboardResult.Divisor();
+        hidden.setStatus(RowStatus.NO_PERMISSION);
+        widget.getDivisors().put("0-22-Value", hidden);
+        result.getWidgets().put("5", widget);
+        result.getWidgets().put("6", new DashboardResult.WidgetResult(DashboardResult.WidgetResult.Kind.VALUE));
+
+        JsonNode json = MAPPER.readTree(MAPPER.writeValueAsString(ResourceWebDashboard.dataJson(result)));
+        JsonNode divisors = json.get("widgets").get("5").get("divisors");
+        assertEquals(400d, divisors.get("0-21-Value").get("value").asDouble(), 0);
+        assertEquals("OK", divisors.get("0-21-Value").get("status").asText());
+        assertTrue(divisors.get("0-21-Value").get("timestamp").asText().startsWith("2026-01-01"));
+        assertTrue(divisors.get("0-22-Value").get("value").isNull());
+        assertEquals("NO_PERMISSION", divisors.get("0-22-Value").get("status").asText());
+        assertFalse(json.get("widgets").get("6").has("divisors"));
+    }
 }

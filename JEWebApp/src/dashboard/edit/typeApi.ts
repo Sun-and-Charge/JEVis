@@ -45,3 +45,21 @@ export async function searchAlarmObjects(http: Pick<HttpClient, 'get'>, q: strin
   const hits = await http.get<TreeHit[]>(`/web/rows/tree?${p.toString()}`)
   return (Array.isArray(hits) ? hits : []).filter((h) => h && typeof h.id === 'number' && ALARM_CLASSES.includes(h.class))
 }
+
+export function videosPath(dashboardId: number): string {
+  return `/web/dashboards/${dashboardId}/videos`
+}
+
+/** Uploads an MP4/WebM video for a Video widget (multipart field `file`, at most 50 MB). */
+export function uploadVideo(http: Pick<HttpClient, 'postForm'>, dashboardId: number, file: File): Promise<UploadedImage> {
+  const form = new FormData()
+  form.append('file', file, file.name)
+  return http.postForm<UploadedImage>(videosPath(dashboardId), form)
+}
+
+/** Searches any readable object by name (scope of a Tasks widget: site, building or folder; at least 2 characters). */
+export async function searchObjects(http: Pick<HttpClient, 'get'>, q: string, lang: string): Promise<TreeHit[]> {
+  const p = new URLSearchParams({ q: q.trim(), lang })
+  const hits = await http.get<TreeHit[]>(`/web/rows/tree?${p.toString()}`)
+  return (Array.isArray(hits) ? hits : []).filter((h) => h && typeof h.id === 'number')
+}

@@ -206,6 +206,14 @@ public class ResourceWebAlarms {
      * @return the content, null if the name is not safe or the file does not exist
      */
     static byte[] sampleFile(File fileDir, long id, String attribute, JsonSample sample) throws Exception {
+        File file = sampleFilePath(fileDir, id, attribute, sample);
+        return file != null ? Files.readAllBytes(file.toPath()) : null;
+    }
+
+    /**
+     * @return the readable file of a file sample in the file directory, null if the names are unsafe or it is missing
+     */
+    static File sampleFilePath(File fileDir, long id, String attribute, JsonSample sample) {
         String name = sample.getValue();
         if (!isSafeStoredName(name) || !isSafeStoredName(attribute)) return null;
         DateTime ts = JsonFactory.sampleDTF.parseDateTime(sample.getTs());
@@ -213,7 +221,7 @@ public class ResourceWebAlarms {
         File file = new File(dir, DateTimeFormat.forPattern("yyyyMMddHHmmss").withZoneUTC().print(ts) + "_" + name);
         java.nio.file.Path dirPath = dir.toPath().toAbsolutePath().normalize();
         if (!dirPath.equals(file.toPath().toAbsolutePath().normalize().getParent())) return null;
-        return file.isFile() && file.canRead() ? Files.readAllBytes(file.toPath()) : null;
+        return file.isFile() && file.canRead() ? file : null;
     }
 
     /**

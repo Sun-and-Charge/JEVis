@@ -387,6 +387,38 @@
       "value": "Value",
       "unit": "Unit"
     },
+    "video": {
+      "label": "Video",
+      "none": "No video selected.",
+      "loading": "Loading video …",
+      "error": "The video cannot be shown."
+    },
+    "tasks": {
+      "label": "Tasks",
+      "empty": "No open tasks",
+      "more": "+ {n} more",
+      "overdueSince": "overdue since {date}",
+      "dueOn": "due {date}",
+      "noDue": "no due date",
+      "responsible": "Responsible: {name}",
+      "kinds": {
+        "ACTION": "Action",
+        "NONCONFORMITY": "Nonconformity",
+        "MAINTENANCE": "Maintenance",
+        "APPOINTMENT": "Appointment",
+        "READING": "Meter reading"
+      }
+    },
+    "ranking": {
+      "label": "Ranking",
+      "average": "Average {value}",
+      "more": "+ {n} more",
+      "noValue": "–",
+      "noDivisor": "Reference value missing",
+      "noData": "No data",
+      "noAccess": "No access",
+      "empty": "No data rows"
+    },
     "timeFrames": {
       "P1D": "Day",
       "P1W": "Week",

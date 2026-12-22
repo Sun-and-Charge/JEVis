@@ -387,6 +387,38 @@
       "value": "Wert",
       "unit": "Einheit"
     },
+    "video": {
+      "label": "Video",
+      "none": "Kein Video ausgewählt.",
+      "loading": "Video wird geladen …",
+      "error": "Das Video kann nicht angezeigt werden."
+    },
+    "tasks": {
+      "label": "Aufgaben",
+      "empty": "Keine offenen Aufgaben",
+      "more": "+ {n} weitere",
+      "overdueSince": "überfällig seit {date}",
+      "dueOn": "fällig {date}",
+      "noDue": "ohne Termin",
+      "responsible": "Verantwortlich: {name}",
+      "kinds": {
+        "ACTION": "Maßnahme",
+        "NONCONFORMITY": "Abweichung",
+        "MAINTENANCE": "Wartung",
+        "APPOINTMENT": "Termin",
+        "READING": "Ablesung"
+      }
+    },
+    "ranking": {
+      "label": "Rangliste",
+      "average": "Mittelwert {value}",
+      "more": "+ {n} weitere",
+      "noValue": "–",
+      "noDivisor": "Bezugsgröße fehlt",
+      "noData": "Keine Daten",
+      "noAccess": "Kein Zugriff",
+      "empty": "Keine Datenreihen"
+    },
     "timeFrames": {
       "P1D": "Tag",
       "P1W": "Woche",

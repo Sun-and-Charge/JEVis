@@ -68,12 +68,17 @@ public class ResourceWebEditDashboard {
     static final String ATTRIBUTE_VALUE = ResourceWebEditAnalysis.ATTRIBUTE_VALUE;
     static final String VERSION_NONE = ResourceWebEditAnalysis.VERSION_NONE;
     static final int MAX_IMAGE_SIZE = 10 * 1024 * 1024;
+    /**
+     * Tender point 05: videos of Video widgets
+     */
+    static final int MAX_VIDEO_SIZE = 50 * 1024 * 1024;
     static final String ACTION_CREATE = "dashboard-create";
     static final String ACTION_SAVE = "dashboard-save";
     static final String ACTION_COPY = "dashboard-copy";
     static final String ACTION_DELETE = "dashboard-delete";
     static final String ACTION_BACKGROUND = "dashboard-background";
     static final String ACTION_IMAGE = "dashboard-image";
+    static final String ACTION_VIDEO = "dashboard-video";
     static final String ACTION_VALUE = "dashboard-value";
     /**
      * {@code IncrementPojo}: increment of a PlusMinus widget without setting
@@ -181,6 +186,19 @@ public class ResourceWebEditDashboard {
         return WebEdit.run(httpHeaders, "add an image to dashboard " + id, store -> {
             try (InputStream in = file != null ? file.getValueAs(InputStream.class) : null) {
                 return image(store, id, fileName(file), in, MAX_IMAGE_SIZE, DateTime.now());
+            }
+        });
+    }
+
+    @POST
+    @Path("dashboards/{id}/videos")
+    @Consumes(MediaType.MULTIPART_FORM_DATA)
+    @Produces(MediaType.APPLICATION_JSON)
+    public Response video(@Context HttpHeaders httpHeaders, @PathParam("id") long id,
+                          @FormDataParam("file") FormDataBodyPart file) {
+        return WebEdit.run(httpHeaders, "add a video to dashboard " + id, store -> {
+            try (InputStream in = file != null ? file.getValueAs(InputStream.class) : null) {
+                return video(store, id, fileName(file), in, MAX_VIDEO_SIZE, DateTime.now());
             }
         });
     }
@@ -356,6 +374,7 @@ public class ResourceWebEditDashboard {
     static Map<String, Object> answer(WebEdit.Store store, Engine engine, JsonObject object, ObjectNode source,
                                       JsonSample version) throws Exception {
         DashboardDefinition definition = definition(store, engine, source, object.getId());
+        addDivisorsReadable(store, definition);
         Map<String, Object> json = ResourceWebDashboard.configJson(object.getId(), object.getName(),
                 ResourceWebEditAnalysis.names(object), definition, engine.timeFrames());
         json.put("version", version(version));
@@ -367,6 +386,26 @@ public class ResourceWebEditDashboard {
         json.put("directoryId", directory != null && CLASS_DIRECTORY.equals(directory.getJevisClass()) ? directory.getId() : null);
         addCanEnter(store, json, definition);
         return json;
+    }
+
+    /**
+     * Ranking widgets (tender point 05): {@code readable} of the divisor objects (fixed values are always readable)
+     */
+    @SuppressWarnings("unchecked")
+    private static void addDivisorsReadable(WebEdit.Store store, DashboardDefinition definition) throws Exception {
+        for (WidgetDefinition widget : definition.getWidgets()) {
+            if (!WidgetDefinition.TYPE_RANKING.equals(widget.getType())) continue;
+            Object list = widget.getConfig().get("divisors");
+            if (!(list instanceof List)) continue;
+            for (Object item : (List<Object>) list) {
+                if (!(item instanceof Map)) continue;
+                Map<String, Object> divisor = (Map<String, Object>) item;
+                Object objectId = divisor.get("objectId");
+                JsonObject object = objectId instanceof Long ? WebEdit.readable(store, (Long) objectId) : null;
+                divisor.put("readable", objectId instanceof Long ? object != null : divisor.get("value") != null);
+                divisor.put("name", object != null ? object.getName() : null);
+            }
+        }
     }
 
     /**
@@ -642,6 +681,7 @@ public class ResourceWebEditDashboard {
         if (!messages.isEmpty()) throw ResourceWebEditIso.invalid(messages);
         Long id = dashboard != null ? Long.valueOf(dashboard.getId()) : null;
         DashboardDefinition definition = definition(store, engine, source, id);
+        addDivisorsReadable(store, definition);
         Map<String, Object> config = ResourceWebDashboard.configJson(id != null ? id : 0L,
                 dashboard != null ? dashboard.getName() : null,
                 dashboard != null ? ResourceWebEditAnalysis.names(dashboard) : null, definition, engine.timeFrames());
@@ -701,6 +741,42 @@ public class ResourceWebEditDashboard {
             store.log(SQLDataSource.LOG_EVENT.CREATE_SAMPLE, WebEdit.sampleLog(file.getId(), ResourceWebIso.ATTRIBUTE_FILE, count, ACTION_IMAGE));
         } catch (Exception e) {
             rollback(store, file, ACTION_IMAGE);
+            throw e;
+        }
+        Map<String, Object> json = new LinkedHashMap<>();
+        json.put("objectId", file.getId());
+        json.put("name", file.getName());
+        return WebEdit.Reply.created(json);
+    }
+
+    /**
+     * Tender point 05: a video (MP4 or WebM by content) as "File" child of the dashboard, like the images
+     */
+    static WebEdit.Reply video(WebEdit.Store store, long id, String fileName, InputStream in, int max, DateTime now)
+            throws Exception {
+        JsonObject dashboard = dashboardObject(store, id);
+        if (dashboard == null) return WebEdit.Reply.notFound("Dashboard not found");
+        if (!store.rights().canCreate(dashboard, ResourceWebIso.CLASS_FILE)) {
+            return WebEdit.Reply.forbidden("Not allowed to add videos to this dashboard");
+        }
+        if (in == null) throw WebEdit.Stop.badRequest("Missing file");
+        byte[] bytes = ResourceWebEditIso.read(in, max);
+        if (bytes == null) {
+            throw new WebEdit.Stop(new WebEdit.Reply(413, "The file is larger than " + (max / (1024 * 1024)) + " MB"));
+        }
+        if (ResourceWebDashboard.videoType(bytes) == null) {
+            throw WebEdit.Stop.badRequest("The file is no video (MP4, WebM)");
+        }
+        String name = ResourceWebEditIso.uploadName(fileName);
+        int dot = name.lastIndexOf('.');
+        JsonObject file = store.createObject(ResourceWebEdit.objectName(dot > 0 ? name.substring(0, dot) : name),
+                ResourceWebIso.CLASS_FILE, dashboard.getId());
+        store.log(SQLDataSource.LOG_EVENT.CREATE_OBJECT, WebEdit.objectLog(file.getId(), file.getName(), ACTION_VIDEO));
+        try {
+            int count = store.writeFile(file.getId(), ResourceWebIso.ATTRIBUTE_FILE, now.withMillisOfSecond(0), name, bytes);
+            store.log(SQLDataSource.LOG_EVENT.CREATE_SAMPLE, WebEdit.sampleLog(file.getId(), ResourceWebIso.ATTRIBUTE_FILE, count, ACTION_VIDEO));
+        } catch (Exception e) {
+            rollback(store, file, ACTION_VIDEO);
             throw e;
         }
         Map<String, Object> json = new LinkedHashMap<>();

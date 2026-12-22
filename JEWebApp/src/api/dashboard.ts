@@ -127,11 +127,49 @@ export interface WidgetRowData {
   stats?: RowStats | null
 }
 
+/** Tender point 05: sources of a Tasks widget. */
+export type TaskKind = 'ACTION' | 'NONCONFORMITY' | 'MAINTENANCE' | 'APPOINTMENT' | 'READING'
+
+/** One open entry of a Tasks widget (POST …/data, `tasks.items`). */
+export interface TaskItem {
+  kind: TaskKind | string
+  id: number
+  planId?: number | null
+  number?: string | null
+  title: string
+  detail?: string | null
+  /** yyyy-MM-dd */
+  due?: string | null
+  overdue: boolean
+  status?: string | null
+  responsible?: string | null
+  site?: { id: number; name: string } | null
+  /** route of the web app opening the entry */
+  link?: { name: string; query?: Record<string, string | number> } | null
+}
+
+export interface TaskList {
+  items: TaskItem[]
+  /** all matching entries (items are at most `limit`) */
+  total: number
+}
+
+/** Divisor of a Ranking entry (POST …/data, `divisors` by row key). */
+export interface DivisorData {
+  value: number | null
+  status: 'OK' | 'NO_DATA' | 'NO_PERMISSION' | string
+  timestamp?: string | null
+}
+
 export interface WidgetData {
   from?: string | null
   to?: string | null
   rows?: WidgetRowData[]
   alarmCount?: number | null
+  /** Tasks widgets */
+  tasks?: TaskList | null
+  /** Ranking widgets: divisors read from rows, by row key */
+  divisors?: Record<string, DivisorData> | null
 }
 
 /** Answer of POST /web/dashboards/{id}/data. */
@@ -157,3 +195,4 @@ export function loadDashboardData(http: Pick<HttpClient, 'post'>, id: number, re
 
 export const backgroundPath = (dashboardId: number) => `/web/dashboards/${dashboardId}/background`
 export const objectImagePath = (objectId: number) => `/web/objects/${objectId}/image`
+export const objectVideoPath = (objectId: number) => `/web/objects/${objectId}/video`

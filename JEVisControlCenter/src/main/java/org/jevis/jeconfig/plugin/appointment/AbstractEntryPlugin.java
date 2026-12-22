@@ -139,7 +139,25 @@ public abstract class AbstractEntryPlugin implements Plugin {
     public void lostFocus() {
     }
 
+    /** entry to open after the next load (tasks widget of a dashboard), null if none */
+    private Long pendingEntry;
+
+    /**
+     * Opens an entry given as {@link org.jevis.jeconfig.application.navigation.OpenEntry} (tasks widget, tender point
+     * 05): reloads the list and opens the entry once it is loaded.
+     */
     @Override
     public void openObject(Object object) {
+        if (!(object instanceof org.jevis.jeconfig.application.navigation.OpenEntry)) return;
+        pendingEntry = ((org.jevis.jeconfig.application.navigation.OpenEntry) object).getId();
+        loaded = true;
+        reload();
+    }
+
+    /** @return the entry to open after this load (once), null if none */
+    protected Long takePendingEntry() {
+        Long id = pendingEntry;
+        pendingEntry = null;
+        return id;
     }
 }

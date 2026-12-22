@@ -330,6 +330,7 @@ public class AppointmentPlugin extends AbstractEntryPlugin implements Sites.Site
             names.clear();
             rows.setAll(task.getValue());
             updateFilter();
+            openPending();
         });
         task.setOnFailed(event -> logger.error("Could not load appointments", task.getException()));
         Thread thread = new Thread(task, "Load appointments");
@@ -360,6 +361,23 @@ public class AppointmentPlugin extends AbstractEntryPlugin implements Sites.Site
                 return false;
             }
         });
+    }
+
+    /** opens the entry asked for by {@link #openObject}: shows all entries if the filters hide it */
+    private void openPending() {
+        Long id = takePendingEntry();
+        if (id == null) return;
+        Row target = rows.stream().filter(row -> row.object.getID() == id.longValue()).findFirst().orElse(null);
+        if (target == null) return;
+        if (!table.getItems().contains(target)) {
+            searchField.setText("");
+            statusFilter.getSelectionModel().selectLast();
+            updateFilter();
+        }
+        if (!table.getItems().contains(target)) return;
+        table.getSelectionModel().select(target);
+        table.scrollTo(target);
+        editSelected();
     }
 
     private void editSelected() {

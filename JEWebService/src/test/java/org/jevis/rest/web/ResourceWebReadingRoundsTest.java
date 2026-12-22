@@ -55,7 +55,7 @@ public class ResourceWebReadingRoundsTest {
        automatic), 104 "Zähler D" (hidden, row 204 read 2026-10-30); round directory 7000 > round 7001 with the meters
        101, 103, 102, 104; building 5 "Zweitwerk" > directory 6 > meter 111; users 41 (Max Muster, e-mail), 42 (no
        name, no e-mail), 43 (hidden), group 44 */
-    private static FakeEditStore store() {
+    static FakeEditStore store() {
         FakeEditStore store = new FakeEditStore();
         store.add(obj(1, "Musterfirma", ResourceWebNavigation.CLASS_ORGANIZATION, 0),
                 obj(2, "Musterwerk", ResourceWebNavigation.CLASS_BUILDING, 1),

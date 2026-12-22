@@ -11,10 +11,13 @@ import LinearGaugeSettings from './types/LinearGaugeSettings.vue'
 import LinkSettings from './types/LinkSettings.vue'
 import MinMaxSettings from './types/MinMaxSettings.vue'
 import NetGraphSettings from './types/NetGraphSettings.vue'
+import RankingSettings from './types/RankingSettings.vue'
 import SankeySettings from './types/SankeySettings.vue'
 import ShapeSettings from './types/ShapeSettings.vue'
+import TasksSettings from './types/TasksSettings.vue'
 import TimeFrameSettings from './types/TimeFrameSettings.vue'
 import ValueSettings from './types/ValueSettings.vue'
+import VideoSettings from './types/VideoSettings.vue'
 import { typeLabelKey } from './types/shared'
 import { TYPE_IDS, typeHasRows } from './widgetDefaults'
 
@@ -24,7 +27,8 @@ import { TYPE_IDS, typeHasRows } from './widgetDefaults'
  */
 
 /**
- * The 23 widget types of the Control Center (widget/Widgets.java, registration order), exact ids. `labelKey`: i18n key
+ * The 23 widget types of the Control Center (widget/Widgets.java, registration order) plus Video, Tasks and Ranking
+ * (tender point 05), exact ids. `labelKey`: i18n key
  * of the name (the CC's `dashboard.widget.*` / `plugin.dashboard.*`), `hasRows`: the type uses data rows (the CC's
  * DataModelDataHandler, `toNode` writes `dataHandler`).
  */
@@ -52,6 +56,9 @@ const EDITORS: Record<string, Component> = {
   'Dashboard-Link': LinkSettings,
   'Report-Link': LinkSettings,
   'Alarm Count': AlarmCountSettings,
+  Video: VideoSettings,
+  Tasks: TasksSettings,
+  Ranking: RankingSettings,
 }
 
 /** Settings component of a widget type; null for types without own settings. */

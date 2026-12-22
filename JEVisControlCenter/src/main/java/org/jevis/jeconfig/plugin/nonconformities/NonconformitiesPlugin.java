@@ -19,7 +19,9 @@
  */
 package org.jevis.jeconfig.plugin.nonconformities;
 
+import javafx.application.Platform;
 import javafx.beans.property.SimpleStringProperty;
+import org.jevis.jeconfig.application.navigation.OpenEntry;
 import javafx.beans.property.StringProperty;
 import javafx.scene.Node;
 import javafx.scene.layout.BorderPane;
@@ -168,7 +170,10 @@ public class NonconformitiesPlugin implements Plugin, Sites.SiteAware {
 
     @Override
     public void openObject(Object object) {
-
+        if (!(object instanceof OpenEntry)) return;
+        OpenEntry entry = (OpenEntry) object;
+        initGUI();
+        Platform.runLater(() -> Platform.runLater(() -> nonconformitiesController.openEntry(entry.getPlanId(), entry.getId())));
     }
 
     @Override

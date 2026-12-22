@@ -355,7 +355,37 @@ public class ActionController {
 
     public void openDataForm() {
         logger.debug("openDataForm()");
-        ActionData data = getSelectedData();
+        openDataForm(getSelectedData());
+    }
+
+    /**
+     * Opens an entry given by the dashboard's tasks widget (tender point 05): selects the tab of its plan and the
+     * action in the table, then opens the action in the side panel. Nothing happens if the plan is not shown (other
+     * site in the top bar) or the action is not loaded.
+     */
+    public void openEntry(Long planId, long id) {
+        for (Tab tab : tabPane.getTabs()) {
+            if (!(tab instanceof ActionTab)) continue;
+            ActionPlanData plan = ((ActionTab) tab).getActionPlan();
+            if (plan instanceof ActionPlanOverviewData || plan.getObject() == null) continue;
+            if (planId != null && !planId.equals(plan.getObject().getID())) continue;
+            for (ActionData data : plan.getActionData()) {
+                if (data.getObject() != null && data.getObject().getID() == id) {
+                    tabPane.getSelectionModel().select(tab);
+                    ActionTable table = ((ActionTab) tab).getActionTable();
+                    if (table.getItems().contains(data)) {
+                        table.getSelectionModel().select(data);
+                        table.scrollTo(data);
+                    }
+                    openDataForm(data);
+                    return;
+                }
+            }
+        }
+        logger.info("Action {} of plan {} is not shown in the action plan module", id, planId);
+    }
+
+    private void openDataForm(ActionData data) {
         if (data == null) return;
         ActionForm actionForm = new ActionForm(getActiveActionPlan(), data);
         TabPane tabs = actionForm.getTabPane();

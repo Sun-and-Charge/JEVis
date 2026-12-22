@@ -36,6 +36,9 @@ const TITLES: Record<'de' | 'en', Record<string, string>> = {
     alarm: 'Alarme',
     pie: 'Neues Tortendiagramm',
     table: 'Neue Tabelle',
+    video: 'Neues Video',
+    tasks: 'Aufgaben',
+    ranking: 'Rangliste',
   },
   en: {
     value: 'new value widget',
@@ -47,6 +50,9 @@ const TITLES: Record<'de' | 'en', Record<string, string>> = {
     alarm: 'Alarms',
     pie: 'new Piechart',
     table: 'new table',
+    video: 'New video',
+    tasks: 'Tasks',
+    ranking: 'Ranking',
   },
 }
 
@@ -259,9 +265,56 @@ const DEFAULTS: Record<string, TypeDefaults> = {
   },
   // AlarmCountWidget.java:80-86, AlarmCountNode (alarmObject 0L)
   'Alarm Count': { title: 'alarm', rows: 1, cols: 4, data: false, block: () => ({ alarmCount: { alarmObject: 0 } }) },
+  /*
+   * Tender point 05 (docs/WEB-API.md "Dashboard widgets Video, Tasks, Ranking"): new types of the web app and the CC,
+   * blocks as the CC's VideoWidget / TasksWidget / RankingWidget write them (objectID as a string like ImageConfig).
+   */
+  Video: {
+    title: 'video',
+    rows: 8,
+    cols: 12,
+    common: { borderSize: 0 },
+    data: false,
+    block: () => ({ video: { objectID: '-1', autoplay: true, loop: true, muted: true, controls: false } }),
+  },
+  Tasks: {
+    title: 'tasks',
+    rows: 10,
+    cols: 12,
+    data: false,
+    block: () => ({
+      tasks: {
+        sources: ['ACTION', 'NONCONFORMITY', 'MAINTENANCE', 'APPOINTMENT', 'READING'],
+        objectID: '-1',
+        status: 'DUE',
+        days: 14,
+        limit: 10,
+        showSite: true,
+        showResponsible: true,
+      },
+    }),
+  },
+  Ranking: {
+    title: 'ranking',
+    rows: 10,
+    cols: 16,
+    data: true,
+    block: () => ({
+      ranking: {
+        order: 'DESC',
+        top: 0,
+        showAverage: true,
+        colorMode: 'RANK',
+        target: null,
+        goodColor: '0x2e7d32ff',
+        badColor: '0xc62828ff',
+        divisors: [],
+      },
+    }),
+  },
 }
 
-/** The 23 type ids (Widgets.java order). */
+/** The 23 type ids (Widgets.java order) and the three of tender point 05 (Video, Tasks, Ranking). */
 export const TYPE_IDS: readonly string[] = Object.keys(DEFAULTS)
 
 /** The type uses data rows (the CC's DataModelDataHandler: toNode writes `dataHandler`). */

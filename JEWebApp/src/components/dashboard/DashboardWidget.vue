@@ -13,9 +13,12 @@ import DiagramWidget from './DiagramWidget.vue'
 import GaugeWidget from './GaugeWidget.vue'
 import ImageWidget from './ImageWidget.vue'
 import InputWidget from './InputWidget.vue'
+import RankingWidget from './RankingWidget.vue'
 import ShapeWidget from './ShapeWidget.vue'
 import TableWidget from './TableWidget.vue'
+import TasksWidget from './TasksWidget.vue'
 import TextWidget from './TextWidget.vue'
+import VideoWidget from './VideoWidget.vue'
 
 /** Frame of a widget: position, size and style of the configuration; the content by widget type. */
 const props = defineProps<{ widget: WidgetConfig; data: WidgetData | undefined; ctx: WidgetContext; z: number }>()
@@ -60,6 +63,9 @@ const GAUGES = ['gauge', 'linearGauge', 'battery']
     <ArrowWidget v-else-if="kind === 'arrow'" :widget="widget" />
     <DiagramWidget v-else-if="kind === 'netGraph' || kind === 'sankey'" :widget="widget" :data="data" :ctx="ctx" />
     <InputWidget v-else-if="kind === 'input'" :widget="widget" :data="data" :ctx="ctx" @written="emit('written', $event)" />
+    <VideoWidget v-else-if="kind === 'video'" :widget="widget" />
+    <TasksWidget v-else-if="kind === 'tasks'" :widget="widget" :data="data" :ctx="ctx" />
+    <RankingWidget v-else-if="kind === 'ranking'" :widget="widget" :data="data" :ctx="ctx" />
     <template v-else-if="kind === 'image'">
       <RouterLink v-if="link?.kind === 'route'" :to="link.to" class="image-link" :aria-label="widget.title || widget.tooltip || t('dashboard.openLink')">
         <ImageWidget :widget="widget" />
