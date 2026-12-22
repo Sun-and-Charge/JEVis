@@ -742,6 +742,10 @@ public class ResourceWebEditDashboardTest {
         }
         assertEquals(42, videoJson.get("config").get("objectId").asLong());
         assertEquals("ACTION", tasksJson.get("config").get("sources").get(0).asText());
+        /* the preview answers the task list of the Tasks widget like the data request */
+        JsonNode tasksData = json(reply).get("data").get("widgets").get("91");
+        assertNotNull(json(reply).get("data").toString(), tasksData);
+        assertTrue(tasksData.get("tasks").has("items"));
 
         /* divisors: readable for a readable row object, false for a hidden one; fixed values are readable */
         JsonNode rankingJson = null;
