@@ -93,6 +93,7 @@ public class ResourceWebDashboard {
             DashboardResult result = new DashboardEvaluator(ds).evaluate(dashboard, definition, request);
             Map<String, Object> data = dataJson(result, language);
             addCorrected(sql, definition, result, data);
+            addTasks(WebEdit.sqlStore(sql), definition, result, data, DateTime.now());
             return json(data);
         } catch (AuthenticationException ex) {
             return Response.status(Response.Status.UNAUTHORIZED).entity(ex.getMessage()).build();
@@ -163,6 +164,142 @@ public class ResourceWebDashboard {
         } finally {
             Config.CloseDS(sql);
         }
+    }
+
+    /**
+     * The video of a Video widget (tender point 05): the latest sample of the attribute "File" of a readable object,
+     * MP4 or WebM by content, streamed from the file directory with single byte ranges.
+     */
+    @GET
+    @Path("objects/{id}/video")
+    public Response objectVideo(@Context HttpHeaders httpHeaders, @PathParam("id") long id,
+                                @HeaderParam("Range") String rangeHeader) {
+        SQLDataSource sql = null;
+        java.io.File file;
+        try {
+            sql = new SQLDataSource(httpHeaders::getRequestHeader);
+            WebEdit.Store store = WebEdit.sqlStore(sql);
+            if (WebEdit.readable(store, id) == null) return notFound("Video not found");
+            org.jevis.commons.ws.json.JsonSample sample = store.latest(id, FILE_ATTRIBUTE);
+            file = sample != null ? ResourceWebAlarms.sampleFilePath(org.jevis.commons.ws.sql.Config.getFileDir(), id,
+                    FILE_ATTRIBUTE, sample) : null;
+        } catch (AuthenticationException ex) {
+            return Response.status(Response.Status.UNAUTHORIZED).entity(ex.getMessage()).build();
+        } catch (Exception ex) {
+            logger.error("Could not read the video of object {}", id, ex);
+            return Response.serverError().build();
+        } finally {
+            Config.CloseDS(sql);
+        }
+        try {
+            return video(file, rangeHeader);
+        } catch (Exception ex) {
+            logger.error("Could not send the video of object {}", id, ex);
+            return Response.serverError().build();
+        }
+    }
+
+    /**
+     * @return the video file (200 or 206 for a single range, 416 if the range cannot be satisfied), 404 if it is
+     * missing or no MP4/WebM
+     */
+    static Response video(java.io.File file, String rangeHeader) throws Exception {
+        if (file == null) return notFound("Video not found");
+        byte[] head = new byte[64];
+        int read;
+        try (java.io.InputStream in = new java.io.FileInputStream(file)) {
+            read = in.readNBytes(head, 0, head.length);
+        }
+        String type = videoType(java.util.Arrays.copyOf(head, read));
+        if (type == null) return notFound("Video not found");
+        long length = file.length();
+        long[] range = range(rangeHeader, length);
+        if (range == UNSATISFIABLE) {
+            return Response.status(416).header("Content-Range", "bytes */" + length)
+                    .header("Accept-Ranges", "bytes").build();
+        }
+        long start = range != null ? range[0] : 0L;
+        long end = range != null ? range[1] : length - 1;
+        long count = Math.max(0L, end - start + 1);
+        jakarta.ws.rs.core.StreamingOutput body = output -> {
+            try (java.io.RandomAccessFile raf = new java.io.RandomAccessFile(file, "r")) {
+                raf.seek(start);
+                byte[] buffer = new byte[64 * 1024];
+                long left = count;
+                while (left > 0) {
+                    int n = raf.read(buffer, 0, (int) Math.min(buffer.length, left));
+                    if (n < 0) break;
+                    output.write(buffer, 0, n);
+                    left -= n;
+                }
+            }
+        };
+        Response.ResponseBuilder builder = Response.status(range != null ? 206 : 200).entity(body).type(type)
+                .header("Accept-Ranges", "bytes")
+                .header("Content-Length", count)
+                /* video is compressed already; "identity" keeps Jersey's EncodingFilter from gzipping the body while
+                   Content-Length gives the uncompressed size (the client would wait for missing bytes) */
+                .header("Content-Encoding", "identity")
+                .header("Cache-Control", "private, max-age=300")
+                .header("X-Content-Type-Options", "nosniff");
+        if (range != null) builder.header("Content-Range", "bytes " + start + "-" + end + "/" + length);
+        return builder.build();
+    }
+
+    static final long[] UNSATISFIABLE = new long[]{-1L, -1L};
+
+    /**
+     * A single byte range of a {@code Range} header ({@code bytes=a-b}, {@code a-}, {@code -n}).
+     *
+     * @return {@code {start, end}} (inclusive), null to send the whole file (no, invalid or several ranges),
+     * {@link #UNSATISFIABLE} if the range starts after the end of the file
+     */
+    static long[] range(String header, long length) {
+        if (header == null) return null;
+        String value = header.trim();
+        if (!value.toLowerCase(Locale.ROOT).startsWith("bytes=")) return null;
+        value = value.substring(6).trim();
+        if (value.isEmpty() || value.contains(",")) return null;
+        int dash = value.indexOf('-');
+        if (dash < 0) return null;
+        String first = value.substring(0, dash).trim();
+        String last = value.substring(dash + 1).trim();
+        try {
+            if (first.isEmpty()) {
+                if (last.isEmpty()) return null;
+                long suffix = Long.parseLong(last);
+                if (suffix <= 0 || length == 0) return UNSATISFIABLE;
+                return new long[]{Math.max(0L, length - suffix), length - 1};
+            }
+            long start = Long.parseLong(first);
+            long end = last.isEmpty() ? Long.MAX_VALUE : Long.parseLong(last);
+            if (start < 0 || end < start) return null;
+            if (start >= length) return UNSATISFIABLE;
+            return new long[]{start, Math.min(end, length - 1)};
+        } catch (NumberFormatException e) {
+            return null;
+        }
+    }
+
+    /**
+     * @return {@code video/mp4} (ISO BMFF with an MP4 brand) or {@code video/webm} (EBML with DocType webm) by the
+     * first bytes, null otherwise
+     */
+    static String videoType(byte[] b) {
+        if (b == null || b.length < 12) return null;
+        if (b[4] == 'f' && b[5] == 't' && b[6] == 'y' && b[7] == 'p') {
+            String brand = new String(b, 8, 4, StandardCharsets.ISO_8859_1);
+            if (brand.startsWith("mp4") || brand.startsWith("iso") || brand.equals("avc1") || brand.startsWith("M4V")
+                    || brand.equals("dash") || brand.equals("mmp4")) {
+                return "video/mp4";
+            }
+            return null;
+        }
+        if ((b[0] & 0xff) == 0x1a && (b[1] & 0xff) == 0x45 && (b[2] & 0xff) == 0xdf && (b[3] & 0xff) == 0xa3) {
+            String head = new String(b, 0, Math.min(b.length, 64), StandardCharsets.ISO_8859_1);
+            return head.contains("webm") ? "video/webm" : null;
+        }
+        return null;
     }
 
     private static JEVisObject findDashboard(LocalDataSource ds, long id) throws Exception {
@@ -445,6 +582,28 @@ public class ResourceWebDashboard {
         }
     }
 
+    /**
+     * Tender point 05: {@code tasks: {items, total}} of the Tasks widgets (independent of the time frame)
+     */
+    @SuppressWarnings("unchecked")
+    static void addTasks(WebEdit.Store store, DashboardDefinition definition, DashboardResult result,
+                         Map<String, Object> data, DateTime now) {
+        Map<String, Object> widgets = (Map<String, Object>) data.get("widgets");
+        if (widgets == null || definition.getWidgets() == null) return;
+        for (WidgetDefinition widget : definition.getWidgets()) {
+            if (!WidgetDefinition.TYPE_TASKS.equals(widget.getType())) continue;
+            try {
+                Map<String, Object> w = new LinkedHashMap<>();
+                w.put("from", string(result.getFrom()));
+                w.put("to", string(result.getTo()));
+                w.put("tasks", WebTasks.list(store, WebTasks.Query.of(widget.getConfig()), now));
+                widgets.put(String.valueOf(widget.getUuid()), w);
+            } catch (Exception e) {
+                logger.error("Could not list the tasks of widget {}", widget.getUuid(), e);
+            }
+        }
+    }
+
     private static Map<String, Object> widgetDataJson(DashboardResult.WidgetResult widget, String language) {
         Map<String, Object> w = new LinkedHashMap<>();
         w.put("from", string(widget.getFrom()));
@@ -490,6 +649,17 @@ public class ResourceWebDashboard {
             rows.add(r);
         }
         w.put("rows", rows);
+        if (!widget.getDivisors().isEmpty()) {
+            Map<String, Object> divisors = new LinkedHashMap<>();
+            widget.getDivisors().forEach((key, divisor) -> {
+                Map<String, Object> d = new LinkedHashMap<>();
+                d.put("value", finite(divisor.getValue()));
+                d.put("status", divisor.getStatus().name());
+                d.put("timestamp", string(divisor.getTimestamp()));
+                divisors.put(key, d);
+            });
+            w.put("divisors", divisors);
+        }
         return w;
     }
 

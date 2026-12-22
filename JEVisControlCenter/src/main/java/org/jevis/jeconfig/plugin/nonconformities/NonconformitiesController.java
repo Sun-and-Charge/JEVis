@@ -298,7 +298,38 @@ public class NonconformitiesController {
     }
 
     public void openDataForm(boolean isNew) {
-        NonconformityData data = getSelectedData();
+        openDataForm(getSelectedData(), isNew);
+    }
+
+    /**
+     * Opens an entry given by the dashboard's tasks widget (tender point 05): selects the tab of its plan (loading its
+     * list if needed) and the nonconformity in the table, then opens it in the side panel. Nothing happens if the plan
+     * is not shown (other site in the top bar).
+     */
+    public void openEntry(Long planId, long id) {
+        for (Tab tab : tabPane.getTabs()) {
+            if (!(tab instanceof NonconformityPlanTab)) continue;
+            NonconformityPlan plan = ((NonconformityPlanTab) tab).getNonconformityPlan();
+            if (plan == null || plan instanceof NonconformtiesOverviewData || plan.getObject() == null) continue;
+            if (planId != null && !planId.equals(plan.getObject().getID())) continue;
+            plan.loadNonconformityList();
+            for (NonconformityData data : plan.getNonconformityList()) {
+                if (data.getObject() != null && data.getObject().getID() == id) {
+                    tabPane.getSelectionModel().select(tab);
+                    NonconformityPlanTable table = ((NonconformityPlanTab) tab).getActionTable();
+                    if (table.getItems().contains(data)) {
+                        table.getSelectionModel().select(data);
+                        table.scrollTo(data);
+                    }
+                    openDataForm(data, false);
+                    return;
+                }
+            }
+        }
+        logger.info("Nonconformity {} of plan {} is not shown in the nonconformities module", id, planId);
+    }
+
+    private void openDataForm(NonconformityData data, boolean isNew) {
         if (data == null) return;
         NonconformityForm nonconformityForm = new NonconformityForm(getActiveNonconformityPlan());
         nonconformityForm.setData(data);

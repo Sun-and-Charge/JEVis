@@ -2,6 +2,7 @@
 <script setup lang="ts">
 import SiteFilterSelect from '../components/nav/SiteFilterSelect.vue'
 import { useLinkedSiteFilter } from '../nav/useLinkedSite'
+import { filterShowing, revealEntry, useDeepLink } from '../nav/deepLink'
 import { computed, onMounted, reactive, ref, shallowRef } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { completeAppointment, loadAppointments, type Appointment, type AppointmentList } from '../api/modules'
@@ -46,6 +47,23 @@ onMounted(fetchList)
 const all = computed(() => list.value?.appointments ?? [])
 const hasEntriesWithoutSite = computed(() => all.value.some((a) => !a.site))
 const rows = computed(() => sortAppointments(filterAppointments(all.value, filter, locale.value)))
+
+/* deep link ?id= (Tasks widget): show the entry with its details */
+useDeepLink(
+  () => !!list.value,
+  async ({ id }) => {
+    const entry = all.value.find((x) => x.id === id)
+    if (!entry) return
+    const shown = filterShowing(
+      { ...filter },
+      [{ text: '' }, { site: entry.site ? entry.site.id : 'all' }, { status: 'all' }],
+      (f) => filterAppointments([entry], f, locale.value).length > 0,
+    )
+    Object.assign(filter, shown)
+    if (!expanded.value.has(id)) expanded.value = new Set([...expanded.value, id])
+    await revealEntry('ap', id)
+  },
+)
 
 function toggle(id: number) {
   const next = new Set(expanded.value)

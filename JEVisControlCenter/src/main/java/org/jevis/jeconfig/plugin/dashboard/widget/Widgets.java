@@ -65,6 +65,10 @@ public class Widgets {
         FACTORIES.put(PlusMinusWidget.WIDGET_ID, PlusMinusWidget::new);
         FACTORIES.put(ReportLinkWidget.WIDGET_ID, ReportLinkWidget::new);
         FACTORIES.put(AlarmCountWidget.WIDGET_ID, AlarmCountWidget::new);
+        /* tender point 05 */
+        FACTORIES.put(VideoWidget.WIDGET_ID, VideoWidget::new);
+        FACTORIES.put(TasksWidget.WIDGET_ID, TasksWidget::new);
+        FACTORIES.put(RankingWidget.WIDGET_ID, RankingWidget::new);
     }
 
     public static Map<String, WidgetSelection> availableWidgets = new HashMap<String, WidgetSelection>() {
@@ -94,6 +98,9 @@ public class Widgets {
             put(PlusMinusWidget.WIDGET_ID, new WidgetSelection(PlusMinusWidget.class.getName(), PlusMinusWidget.WIDGET_ID, I18n.getInstance().getString("plugin.dashboard.plusminus"), TitleWidget.ICON));
             put(ReportLinkWidget.WIDGET_ID, new WidgetSelection(ReportLinkWidget.class.getName(), ReportLinkWidget.WIDGET_ID, I18n.getInstance().getString("dashboard.widget.reportlinker"), TitleWidget.ICON));
             put(AlarmCountWidget.WIDGET_ID, new WidgetSelection(AlarmCountWidget.class.getName(), AlarmCountWidget.WIDGET_ID, I18n.getInstance().getString("dashboard.widget.alarmcount"), TitleWidget.ICON));
+            put(VideoWidget.WIDGET_ID, new WidgetSelection(VideoWidget.class.getName(), VideoWidget.WIDGET_ID, I18n.getInstance().getString("dashboard.widget.video"), TitleWidget.ICON));
+            put(TasksWidget.WIDGET_ID, new WidgetSelection(TasksWidget.class.getName(), TasksWidget.WIDGET_ID, I18n.getInstance().getString("dashboard.widget.tasks"), TitleWidget.ICON));
+            put(RankingWidget.WIDGET_ID, new WidgetSelection(RankingWidget.class.getName(), RankingWidget.WIDGET_ID, I18n.getInstance().getString("dashboard.widget.ranking"), TitleWidget.ICON));
         }
     };
 

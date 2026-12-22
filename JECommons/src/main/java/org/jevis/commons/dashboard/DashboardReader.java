@@ -535,6 +535,22 @@ public class DashboardReader {
                 config.put("link", link);
                 break;
             }
+            case WidgetDefinition.TYPE_VIDEO: {
+                JsonNode video = object(node, "video");
+                long id = longValue(video, -1L, "objectID");
+                config.put("objectId", id > 0 ? id : null);
+                config.put("autoplay", bool(video, true, "autoplay"));
+                config.put("loop", bool(video, true, "loop"));
+                config.put("muted", bool(video, true, "muted"));
+                config.put("controls", bool(video, false, "controls"));
+                break;
+            }
+            case WidgetDefinition.TYPE_TASKS:
+                config.putAll(tasks(object(node, "tasks")));
+                break;
+            case WidgetDefinition.TYPE_RANKING:
+                config.putAll(ranking(widget, object(node, "ranking")));
+                break;
             case WidgetDefinition.TYPE_ANALYSIS_LINK: {
                 JsonNode linker = object(node, "analysisLinker");
                 config.put("link", link("ANALYSIS", longValue(linker, 0L, "graphAnalysisObject"),
@@ -565,6 +581,82 @@ public class DashboardReader {
             default:
                 break;
         }
+        return config;
+    }
+
+    /**
+     * The task sources in their default order (tender point 05).
+     */
+    public static final List<String> TASK_SOURCES = Collections.unmodifiableList(Arrays.asList("ACTION", "NONCONFORMITY",
+            "MAINTENANCE", "APPOINTMENT", "READING"));
+    public static final List<String> TASK_STATUS = Collections.unmodifiableList(Arrays.asList("DUE", "OVERDUE", "OPEN"));
+    public static final int TASK_DEFAULT_DAYS = 14;
+    public static final int TASK_DEFAULT_LIMIT = 10;
+    public static final int TASK_MAX_LIMIT = 100;
+    public static final int TASK_MAX_DAYS = 3660;
+
+    /**
+     * {@code tasks}: sources (known ones in the given order, all if none), scope object, status, days, limit
+     */
+    public static Map<String, Object> tasks(JsonNode node) {
+        Map<String, Object> config = new LinkedHashMap<>();
+        List<String> sources = new ArrayList<>();
+        JsonNode list = field(node, "sources");
+        if (list != null && list.isArray()) {
+            for (JsonNode source : list) {
+                String name = source.asText("").trim().toUpperCase(Locale.ROOT);
+                if (TASK_SOURCES.contains(name) && !sources.contains(name)) sources.add(name);
+            }
+        }
+        if (list == null || !list.isArray()) sources.addAll(TASK_SOURCES);
+        config.put("sources", sources);
+        long id = longValue(node, -1L, "objectID");
+        config.put("objectId", id > 0 ? id : null);
+        String status = text(node, "DUE", "status").trim().toUpperCase(Locale.ROOT);
+        config.put("status", TASK_STATUS.contains(status) ? status : "DUE");
+        config.put("days", Math.max(0, Math.min(TASK_MAX_DAYS, integer(node, TASK_DEFAULT_DAYS, "days"))));
+        config.put("limit", Math.max(1, Math.min(TASK_MAX_LIMIT, integer(node, TASK_DEFAULT_LIMIT, "limit"))));
+        config.put("showSite", bool(node, true, "showSite"));
+        config.put("showResponsible", bool(node, true, "showResponsible"));
+        return config;
+    }
+
+    /**
+     * {@code ranking}: order, top n, average line, colours, divisors per row (only for rows of the widget)
+     */
+    static Map<String, Object> ranking(WidgetDefinition widget, JsonNode node) {
+        Map<String, Object> config = new LinkedHashMap<>();
+        config.put("order", "ASC".equalsIgnoreCase(text(node, "DESC", "order")) ? "ASC" : "DESC");
+        config.put("top", Math.max(0, integer(node, 0, "top")));
+        config.put("showAverage", bool(node, true, "showAverage"));
+        String mode = text(node, "RANK", "colorMode").trim().toUpperCase(Locale.ROOT);
+        config.put("colorMode", Arrays.asList("RANK", "TARGET", "SINGLE").contains(mode) ? mode : "RANK");
+        JsonNode target = field(node, "target");
+        config.put("target", target != null && target.isNumber() ? finite(target.asDouble()) : null);
+        config.put("goodColor", color(field(node, "goodColor"), "#2e7d32"));
+        config.put("badColor", color(field(node, "badColor"), "#c62828"));
+        List<Map<String, Object>> divisors = new ArrayList<>();
+        Set<String> keys = new HashSet<>();
+        for (RowDefinition row : widget.getRows()) keys.add(row.getKey());
+        JsonNode list = field(node, "divisors");
+        if (list != null && list.isArray()) {
+            for (JsonNode d : list) {
+                String row = text(d, null, "row");
+                if (row == null || !keys.contains(row)) continue;
+                long id = longValue(d, -1L, "objectID");
+                JsonNode value = field(d, "value");
+                Map<String, Object> divisor = new LinkedHashMap<>();
+                divisor.put("row", row);
+                divisor.put("objectId", id > 0 ? id : null);
+                divisor.put("attribute", id > 0 ? text(d, "Value", "attribute") : null);
+                divisor.put("value", id <= 0 && value != null && value.isNumber() ? finite(value.asDouble()) : null);
+                divisor.put("unit", text(d, "", "unit"));
+                divisor.put("readable", false);
+                if (divisor.get("objectId") == null && divisor.get("value") == null) continue;
+                divisors.add(divisor);
+            }
+        }
+        config.put("divisors", divisors);
         return config;
     }
 

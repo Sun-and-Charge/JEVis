@@ -38,6 +38,10 @@ const CC_IDS = [
   'PlusMinus',
   'Report-Link',
   'Alarm Count',
+  /* tender point 05 */
+  'Video',
+  'Tasks',
+  'Ranking',
 ]
 
 /* createDefaultConfig: new Size(yGridInterval * rows, xGridInterval * cols) → [height, width] with grid 25 */
@@ -65,6 +69,9 @@ const SIZES: Record<string, [number, number]> = {
   PlusMinus: [2, 4], // PlusMinusWidget.java:101
   'Report-Link': [1, 1], // ReportLinkWidget.java:86
   'Alarm Count': [1, 4], // AlarmCountWidget.java:84
+  Video: [8, 12],
+  Tasks: [10, 12],
+  Ranking: [10, 16],
 }
 
 /* types whose toNode writes `dataHandler` (DataModelDataHandler) */
@@ -85,6 +92,7 @@ const ROW_TYPES = [
   'Toggle Switch',
   'Slider',
   'PlusMinus',
+  'Ranking',
 ]
 
 /* Widget.createDefaultNode (widget/Widget.java:624-654) with the WidgetPojo defaults (config2/WidgetPojo.java) */
@@ -109,7 +117,7 @@ const COMMON = {
 }
 
 describe('WIDGET_TYPES', () => {
-  it('lists the 23 registered types with their exact ids', () => {
+  it('lists the 23 registered types and the three of tender point 05 with their exact ids', () => {
     expect(WIDGET_TYPES.map((t) => t.id)).toEqual(CC_IDS)
   })
 
@@ -225,6 +233,38 @@ describe('createWidget', () => {
     /* ChartWidget.java:95 / SankeyWidget.java:96 use a literal title */
     expect(createWidget('Chart', 1, 0, 0).title).toBe('new Chart Widget')
     expect(createWidget('Sankey', 1, 0, 0, { locale: 'en' }).title).toBe('new Chart Widget')
+  })
+
+  it('creates the widgets of tender point 05 with the stored blocks of the contract', () => {
+    const video = createWidget('Video', 1, 0, 0)
+    expect(video.title).toBe('Neues Video')
+    expect(video.video).toEqual({ objectID: '-1', autoplay: true, loop: true, muted: true, controls: false })
+    const tasks = createWidget('Tasks', 1, 0, 0, { locale: 'en' })
+    expect(tasks.title).toBe('Tasks')
+    expect(tasks.tasks).toEqual({
+      sources: ['ACTION', 'NONCONFORMITY', 'MAINTENANCE', 'APPOINTMENT', 'READING'],
+      objectID: '-1',
+      status: 'DUE',
+      days: 14,
+      limit: 10,
+      showSite: true,
+      showResponsible: true,
+    })
+    const ranking = createWidget('Ranking', 1, 0, 0)
+    expect(ranking.title).toBe('Rangliste')
+    expect(ranking.ranking).toEqual({
+      order: 'DESC',
+      top: 0,
+      showAverage: true,
+      colorMode: 'RANK',
+      target: null,
+      goodColor: '0x2e7d32ff',
+      badColor: '0xc62828ff',
+      divisors: [],
+    })
+    expect(ranking.dataHandler).toEqual(emptyDataHandler())
+    /* every widget gets its own block */
+    expect(createWidget('Tasks', 2, 0, 0).tasks).not.toBe(tasks.tasks)
   })
 
   it('sizes by the dashboard grid', () => {

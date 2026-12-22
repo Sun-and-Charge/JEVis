@@ -226,4 +226,49 @@ public class DashboardEvaluatorTest {
         assertTrue(DashboardEvaluator.isDailyOrCoarser(AggregationPeriod.DAILY));
         assertFalse(DashboardEvaluator.isDailyOrCoarser(AggregationPeriod.HOURLY));
     }
+
+    @Test
+    public void rankingWidgetsGetTheirValuesAndDivisors() throws Exception {
+        JEVisObject area = mock(JEVisObject.class);
+        JEVisAttribute size = mock(JEVisAttribute.class);
+        when(area.getAttribute("Value")).thenReturn(size);
+        DateTime set = new DateTime(2026, 1, 1, 0, 0, BERLIN);
+        DateTime later = new DateTime(2026, 12, 1, 0, 0, BERLIN);
+        when(size.getLatestSample()).thenReturn(new VirtualSample(later, 999d));
+        when(size.getTimestampOfFirstSample()).thenReturn(set);
+        when(size.getSamples(any(DateTime.class), any(DateTime.class)))
+                .thenReturn(Collections.singletonList(new VirtualSample(set, 500d)));
+        when(ds.getObject(5001L)).thenReturn(area);
+
+        WidgetDefinition widget = widget(20, WidgetDefinition.TYPE_RANKING);
+        List<java.util.Map<String, Object>> divisors = new ArrayList<>();
+        java.util.Map<String, Object> byRow = new java.util.LinkedHashMap<>();
+        byRow.put("row", "0-2001-Value");
+        byRow.put("objectId", 5001L);
+        byRow.put("attribute", "Value");
+        divisors.add(byRow);
+        java.util.Map<String, Object> hidden = new java.util.LinkedHashMap<>();
+        hidden.put("row", "other");
+        hidden.put("objectId", 6001L);
+        hidden.put("attribute", "Value");
+        divisors.add(hidden);
+        java.util.Map<String, Object> fixed = new java.util.LinkedHashMap<>();
+        fixed.put("row", "fixed");
+        fixed.put("value", 4d);
+        divisors.add(fixed);
+        widget.getConfig().put("divisors", divisors);
+        DashboardDefinition definition = new DashboardDefinition();
+        definition.getWidgets().add(widget);
+
+        DashboardResult result = evaluate(definition, new DashboardRequest().setTimeFrame("P1D").setDate(NOW));
+        DashboardResult.WidgetResult w = result.getWidgets().get("20");
+        assertEquals(DashboardResult.WidgetResult.Kind.VALUE, w.getKind());
+        assertEquals(1, w.getRows().size());
+        /* the sample before the end of the interval, not the newer one */
+        assertEquals(RowStatus.OK, w.getDivisors().get("0-2001-Value").getStatus());
+        assertEquals(500d, w.getDivisors().get("0-2001-Value").getValue(), DELTA);
+        assertEquals(RowStatus.NO_PERMISSION, w.getDivisors().get("other").getStatus());
+        assertNull(w.getDivisors().get("other").getValue());
+        assertEquals(4d, w.getDivisors().get("fixed").getValue(), DELTA);
+    }
 }

@@ -20,6 +20,7 @@
 package org.jevis.commons.dashboard;
 
 import org.jevis.commons.chart.RowResult;
+import org.jevis.commons.chart.RowStatus;
 import org.joda.time.DateTime;
 
 import java.util.ArrayList;
@@ -121,6 +122,7 @@ public class DashboardResult {
         private DateTime to;
         private final List<RowResult> rows = new ArrayList<>();
         private Integer alarmCount;
+        private final Map<String, Divisor> divisors = new LinkedHashMap<>();
 
         public WidgetResult(Kind kind) {
             this.kind = kind;
@@ -156,6 +158,46 @@ public class DashboardResult {
 
         public void setAlarmCount(Integer alarmCount) {
             this.alarmCount = alarmCount;
+        }
+
+        /**
+         * @return the divisors of a Ranking widget by row key (empty for other widgets)
+         */
+        public Map<String, Divisor> getDivisors() {
+            return divisors;
+        }
+    }
+
+    /**
+     * The divisor of a row of a Ranking widget.
+     */
+    public static class Divisor {
+        private Double value;
+        private RowStatus status = RowStatus.NO_DATA;
+        private DateTime timestamp;
+
+        public Double getValue() {
+            return value;
+        }
+
+        public void setValue(Double value) {
+            this.value = value;
+        }
+
+        public RowStatus getStatus() {
+            return status;
+        }
+
+        public void setStatus(RowStatus status) {
+            this.status = status;
+        }
+
+        public DateTime getTimestamp() {
+            return timestamp;
+        }
+
+        public void setTimestamp(DateTime timestamp) {
+            this.timestamp = timestamp;
         }
     }
 }

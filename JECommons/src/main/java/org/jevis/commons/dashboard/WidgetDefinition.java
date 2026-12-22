@@ -57,6 +57,18 @@ public class WidgetDefinition {
     public static final String TYPE_TOGGLE_SWITCH = "Toggle Switch";
     public static final String TYPE_SLIDER = "Slider";
     public static final String TYPE_PLUS_MINUS = "PlusMinus";
+    /**
+     * Tender point 05: a video uploaded as "File" child of the dashboard
+     */
+    public static final String TYPE_VIDEO = "Video";
+    /**
+     * Tender point 05: open entries of the modules (actions, nonconformities, maintenance, appointments, readings)
+     */
+    public static final String TYPE_TASKS = "Tasks";
+    /**
+     * Tender point 05: rows ranked by their value (optionally per divisor)
+     */
+    public static final String TYPE_RANKING = "Ranking";
 
     private int uuid;
     private String type = "";
@@ -92,7 +104,8 @@ public class WidgetDefinition {
     public static boolean isValueType(String type) {
         return TYPE_VALUE.equals(type) || TYPE_TABLE.equals(type) || TYPE_PIE.equals(type) || TYPE_GAUGE.equals(type)
                 || TYPE_LINEAR_GAUGE.equals(type) || TYPE_BATTERY.equals(type) || TYPE_SHAPE.equals(type)
-                || TYPE_NET_GRAPH.equals(type) || TYPE_SANKEY.equals(type) || TYPE_TIME_FRAME.equals(type);
+                || TYPE_NET_GRAPH.equals(type) || TYPE_SANKEY.equals(type) || TYPE_TIME_FRAME.equals(type)
+                || TYPE_RANKING.equals(type);
     }
 
     /**

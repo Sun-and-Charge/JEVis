@@ -27,6 +27,9 @@ export type WidgetKind =
   | 'image'
   | 'link'
   | 'input'
+  | 'video'
+  | 'tasks'
+  | 'ranking'
   | 'empty'
 
 const KINDS: Record<string, WidgetKind> = {
@@ -53,6 +56,9 @@ const KINDS: Record<string, WidgetKind> = {
   'Toggle Switch': 'input',
   Slider: 'input',
   PlusMinus: 'input',
+  Video: 'video',
+  Tasks: 'tasks',
+  Ranking: 'ranking',
 }
 
 export function widgetKind(type: string | null | undefined): WidgetKind {

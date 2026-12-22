@@ -258,7 +258,62 @@ public class DashboardEvaluator {
             }
             result.getRows().add(rowResult);
         }
+        if (WidgetDefinition.TYPE_RANKING.equals(type)) addDivisors(widget, result, interval);
         return result;
+    }
+
+    /**
+     * Ranking widgets (tender point 05): the divisor of each row, a row's latest sample at or before the end of the
+     * widget interval or a fixed value. Unreadable or missing objects answer {@code NO_PERMISSION}, no sample
+     * {@code NO_DATA}.
+     */
+    @SuppressWarnings("unchecked")
+    void addDivisors(WidgetDefinition widget, DashboardResult.WidgetResult result, TimeRange interval) {
+        Object list = widget.getConfig().get("divisors");
+        if (!(list instanceof List)) return;
+        for (Object item : (List<Object>) list) {
+            if (!(item instanceof java.util.Map)) continue;
+            java.util.Map<String, Object> divisor = (java.util.Map<String, Object>) item;
+            String row = (String) divisor.get("row");
+            DashboardResult.Divisor value = new DashboardResult.Divisor();
+            Object objectId = divisor.get("objectId");
+            if (objectId instanceof Long) {
+                value.setStatus(RowStatus.NO_PERMISSION);
+                try {
+                    JEVisObject object = ds.getObject((Long) objectId);
+                    if (object != null) {
+                        value.setStatus(RowStatus.NO_DATA);
+                        String name = divisor.get("attribute") instanceof String ? (String) divisor.get("attribute") : "Value";
+                        JEVisAttribute attribute = object.getAttribute(name);
+                        JEVisSample sample = attribute != null ? latestAtOrBefore(attribute, interval.getEnd()) : null;
+                        Double number = sample != null ? sample.getValueAsDouble() : null;
+                        if (number != null && !number.isNaN() && !number.isInfinite()) {
+                            value.setStatus(RowStatus.OK);
+                            value.setValue(number);
+                            value.setTimestamp(sample.getTimestamp());
+                        }
+                    }
+                } catch (Exception e) {
+                    logger.debug("Could not read the divisor {} of widget {}", objectId, widget.getUuid(), e);
+                    value.setStatus(RowStatus.NO_DATA);
+                }
+            } else if (divisor.get("value") instanceof Double) {
+                value.setStatus(RowStatus.OK);
+                value.setValue((Double) divisor.get("value"));
+            } else {
+                continue;
+            }
+            result.getDivisors().put(row, value);
+        }
+    }
+
+    private static JEVisSample latestAtOrBefore(JEVisAttribute attribute, DateTime end) throws JEVisException {
+        JEVisSample latest = attribute.getLatestSample();
+        if (latest == null || end == null || !latest.getTimestamp().isAfter(end)) return latest;
+        DateTime first = attribute.getTimestampOfFirstSample();
+        if (first == null || first.isAfter(end)) return null;
+        List<JEVisSample> samples = attribute.getSamples(first, end);
+        return samples == null || samples.isEmpty() ? null : samples.get(samples.size() - 1);
     }
 
     /**

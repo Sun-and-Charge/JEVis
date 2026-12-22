@@ -1,6 +1,6 @@
 <!-- SPDX-License-Identifier: GPL-3.0-only · Copyright (C) 2026 Sun and Charge Germany GmbH -->
 <script setup lang="ts">
-import { computed, reactive, useTemplateRef, watch } from 'vue'
+import { computed, nextTick, reactive, useTemplateRef, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { loadActionPlans } from '../api/iso'
 import ActionDetails from '../components/iso/ActionDetails.vue'
@@ -14,6 +14,8 @@ import { useIsoEditing, type ListHandle } from '../iso/useIsoEditing'
 import { useLoader } from '../iso/useLoader'
 import { formatLocalDate } from '../modules/dates'
 import { useSitePlans } from '../nav/useLinkedSite'
+import { useDeepLink } from '../nav/deepLink'
+import { useNavPrefsStore } from '../stores/navPrefs'
 import { useAuthStore } from '../stores/auth'
 import '../styles/modules.css'
 import '../styles/iso.css'
@@ -62,6 +64,25 @@ const {
   cancelDelete,
   setAttachments,
 } = useIsoEditing('actions', data, reload, () => filter.plan, () => listRef.value)
+
+/* deep link ?plan=&id= (Tasks widget): switch to the plan's site, select the plan, open the item */
+const navPrefs = useNavPrefsStore()
+useDeepLink(
+  () => !!data.value,
+  async ({ id, plan }) => {
+    const row = all.value.find((r) => r.item.id === id && (plan == null || r.plan.id === plan))
+    const target = row?.plan ?? plans.value.find((x) => x.id === plan)
+    if (!target) return
+    if (!scope.contains(target.site)) {
+      navPrefs.setSite(target.site ? target.site.id : 'all')
+      await nextTick()
+    }
+    Object.assign(filter, { ...DEFAULT_ACTION_FILTER, plan: target.id })
+    if (!row) return
+    await nextTick()
+    await listRef.value?.expand(id)
+  },
+)
 
 const rowTitle = (r: ActionRow) => [r.item.number, r.item.title].filter(Boolean).join(' – ')
 </script>

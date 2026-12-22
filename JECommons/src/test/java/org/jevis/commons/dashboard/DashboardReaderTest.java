@@ -239,4 +239,93 @@ public class DashboardReaderTest {
         assertEquals("P1D", d.getTimeFrame());
         assertEquals(1d, (Double) d.getZoomValue(), 0);
     }
+
+    // ---------------------------------------------------------------- tender point 05
+
+    @Test
+    public void videoConfigurationWithDefaults() throws Exception {
+        DashboardReader reader = new DashboardReader();
+        WidgetDefinition video = reader.readWidget(json("{'uuid':8,'WidgetType':'Video','video':{'objectID':'4711',"
+                + "'autoplay':false,'loop':false,'muted':false,'controls':true}}"), null);
+        assertEquals(4711L, video.getConfig().get("objectId"));
+        assertEquals(false, video.getConfig().get("autoplay"));
+        assertEquals(false, video.getConfig().get("loop"));
+        assertEquals(false, video.getConfig().get("muted"));
+        assertEquals(true, video.getConfig().get("controls"));
+
+        WidgetDefinition empty = reader.readWidget(json("{'uuid':9,'WidgetType':'Video','video':{'objectID':'-1'}}"), null);
+        assertNull(empty.getConfig().get("objectId"));
+        assertEquals(true, empty.getConfig().get("autoplay"));
+        assertEquals(true, empty.getConfig().get("loop"));
+        assertEquals(true, empty.getConfig().get("muted"));
+        assertEquals(false, empty.getConfig().get("controls"));
+    }
+
+    @Test
+    public void tasksConfigurationWithDefaultsAndLimits() throws Exception {
+        DashboardReader reader = new DashboardReader();
+        WidgetDefinition none = reader.readWidget(json("{'uuid':10,'WidgetType':'Tasks'}"), null);
+        assertEquals(DashboardReader.TASK_SOURCES, none.getConfig().get("sources"));
+        assertNull(none.getConfig().get("objectId"));
+        assertEquals("DUE", none.getConfig().get("status"));
+        assertEquals(14, none.getConfig().get("days"));
+        assertEquals(10, none.getConfig().get("limit"));
+        assertEquals(true, none.getConfig().get("showSite"));
+        assertEquals(true, none.getConfig().get("showResponsible"));
+
+        WidgetDefinition set = reader.readWidget(json("{'uuid':11,'WidgetType':'Tasks','tasks':{'sources':['reading','ACTION',"
+                + "'UNKNOWN','ACTION'],'objectID':'300','status':'overdue','days':-5,'limit':500,'showSite':false}}"), null);
+        assertEquals(java.util.Arrays.asList("READING", "ACTION"), set.getConfig().get("sources"));
+        assertEquals(300L, set.getConfig().get("objectId"));
+        assertEquals("OVERDUE", set.getConfig().get("status"));
+        assertEquals(0, set.getConfig().get("days"));
+        assertEquals(100, set.getConfig().get("limit"));
+        assertEquals(false, set.getConfig().get("showSite"));
+
+        WidgetDefinition noSource = reader.readWidget(json("{'uuid':12,'WidgetType':'Tasks','tasks':{'sources':[],'status':'x'}}"), null);
+        assertTrue(((java.util.List<?>) noSource.getConfig().get("sources")).isEmpty());
+        assertEquals("DUE", noSource.getConfig().get("status"));
+    }
+
+    @Test
+    @SuppressWarnings("unchecked")
+    public void rankingConfigurationAndDivisors() throws Exception {
+        String widget = VALUE_WIDGET.replace("'WidgetType':'Value'", "'WidgetType':'Ranking'")
+                .replace("'dimIncompletePeriod':true}", "'ranking':{'order':'asc','top':3,'showAverage':false,'colorMode':'TARGET',"
+                        + "'target':120.5,'goodColor':'0x00ff00ff','badColor':'0xff0000ff','divisors':["
+                        + "{'row':'ROW_A','objectID':'5001','attribute':'Fläche','unit':'m²'},"
+                        + "{'row':'ROW_B','value':250.0,'unit':'MA'},"
+                        + "{'row':'0-9999-Value','value':1.0},"
+                        + "{'row':'ROW_A'}]}}");
+        DashboardReader reader = new DashboardReader();
+        String rowA = reader.readWidget(json(VALUE_WIDGET), null).getRows().get(0).getKey();
+        String rowB = reader.readWidget(json(VALUE_WIDGET), null).getRows().get(1).getKey();
+        WidgetDefinition w = reader.readWidget(json(widget.replace("ROW_A", rowA).replace("ROW_B", rowB)), null);
+        assertTrue(WidgetDefinition.isValueType(w.getType()));
+        assertEquals("ASC", w.getConfig().get("order"));
+        assertEquals(3, w.getConfig().get("top"));
+        assertEquals(false, w.getConfig().get("showAverage"));
+        assertEquals("TARGET", w.getConfig().get("colorMode"));
+        assertEquals(120.5, (Double) w.getConfig().get("target"), 0);
+        assertEquals("#00ff00", w.getConfig().get("goodColor"));
+        assertEquals("#ff0000", w.getConfig().get("badColor"));
+        java.util.List<java.util.Map<String, Object>> divisors = (java.util.List<java.util.Map<String, Object>>) w.getConfig().get("divisors");
+        assertEquals(2, divisors.size());
+        assertEquals(rowA, divisors.get(0).get("row"));
+        assertEquals(5001L, divisors.get(0).get("objectId"));
+        assertEquals("Fläche", divisors.get(0).get("attribute"));
+        assertNull(divisors.get(0).get("value"));
+        assertEquals("m²", divisors.get(0).get("unit"));
+        assertEquals(false, divisors.get(0).get("readable"));
+        assertNull(divisors.get(1).get("objectId"));
+        assertEquals(250.0, (Double) divisors.get(1).get("value"), 0);
+
+        WidgetDefinition defaults = reader.readWidget(json("{'uuid':13,'WidgetType':'Ranking'}"), null);
+        assertEquals("DESC", defaults.getConfig().get("order"));
+        assertEquals(0, defaults.getConfig().get("top"));
+        assertEquals(true, defaults.getConfig().get("showAverage"));
+        assertEquals("RANK", defaults.getConfig().get("colorMode"));
+        assertNull(defaults.getConfig().get("target"));
+        assertTrue(((java.util.List<?>) defaults.getConfig().get("divisors")).isEmpty());
+    }
 }

@@ -692,6 +692,86 @@ public class ResourceWebEditDashboardTest {
         assertEquals(objects, store.objects.size());
     }
 
+    // ---------------------------------------------------------------- tender point 05
+
+    private static final byte[] MP4 = new byte[]{0, 0, 0, 0x18, 'f', 't', 'y', 'p', 'i', 's', 'o', 'm', 0, 0, 2, 0};
+
+    @Test
+    public void videoUploadCreatesAFileChild() throws Exception {
+        FakeEditStore store = store();
+        WebEdit.Reply reply = ResourceWebEditDashboard.video(store, 10, "Rundgang.mp4", in(MP4), 1000, NOW);
+        assertEquals(201, reply.status);
+        long id = json(reply).get("objectId").asLong();
+        assertEquals("Rundgang", json(reply).get("name").asText());
+        assertEquals(ResourceWebIso.CLASS_FILE, store.object(id).getJevisClass());
+        assertEquals(10, store.object(id).getParent());
+        assertEquals("Rundgang.mp4", store.latest(id, ResourceWebIso.ATTRIBUTE_FILE).getValue());
+        assertTrue(store.logs.contains("CREATE_OBJECT " + id + ":Rundgang|web:dashboard-video"));
+        assertEquals(403, ResourceWebEditDashboard.video(store, 12, "a.mp4", in(MP4), 1000, NOW).status);
+        assertEquals(404, ResourceWebEditDashboard.video(store, 13, "a.mp4", in(MP4), 1000, NOW).status);
+        assertEquals(400, call(s -> ResourceWebEditDashboard.video(store, 10, "a.png", in(PNG), 1000, NOW)).status);
+        assertEquals(413, call(s -> ResourceWebEditDashboard.video(store, 10, "a.mp4", in(MP4), 8, NOW)).status);
+        assertEquals(400, call(s -> ResourceWebEditDashboard.video(store, 10, "a.mp4", null, 1000, NOW)).status);
+        assertEquals(50 * 1024 * 1024, ResourceWebEditDashboard.MAX_VIDEO_SIZE);
+    }
+
+    @Test
+    public void newWidgetTypesAreAcceptedWithTheirTargets() throws Exception {
+        FakeEditStore store = store();
+        FakeEngine engine = new FakeEngine(store);
+        ObjectNode source = (ObjectNode) source(store, 10);
+        com.fasterxml.jackson.databind.node.ArrayNode widgets = (com.fasterxml.jackson.databind.node.ArrayNode) source.get("Widget");
+        ObjectNode video = widgets.addObject();
+        video.put("uuid", 90).put("WidgetType", "Video").putObject("video").put("objectID", "42").put("autoplay", true);
+        ObjectNode tasks = widgets.addObject();
+        tasks.put("uuid", 91).put("WidgetType", "Tasks").putObject("tasks").put("objectID", "1").putArray("sources").add("ACTION");
+        ObjectNode ranking = (ObjectNode) FakeEditStore.MAPPER.readTree("{\"uuid\":92,\"WidgetType\":\"Ranking\","
+                + "\"dataHandler\":{\"type\":\"AnalysisHandler\",\"chartModels\":[{\"chartId\":0,\"chartType\":\"LINE\","
+                + "\"chartData\":[{\"id\":21,\"attributeString\":\"Value\",\"name\":\"Meter A\"}]}]}}");
+        widgets.add(ranking);
+        ObjectNode body = FakeEditStore.MAPPER.createObjectNode();
+        body.put("id", 10).set("source", source);
+        WebEdit.Reply reply = preview(store, engine, body.toString());
+        assertEquals(200, reply.status);
+        JsonNode dashboard = json(reply).get("dashboard");
+        JsonNode videoJson = null;
+        JsonNode tasksJson = null;
+        for (JsonNode w : dashboard.get("widgets")) {
+            if ("90".equals(w.get("uuid").asText())) videoJson = w;
+            if ("91".equals(w.get("uuid").asText())) tasksJson = w;
+        }
+        assertEquals(42, videoJson.get("config").get("objectId").asLong());
+        assertEquals("ACTION", tasksJson.get("config").get("sources").get(0).asText());
+
+        /* divisors: readable for a readable row object, false for a hidden one; fixed values are readable */
+        JsonNode rankingJson = null;
+        for (JsonNode w : dashboard.get("widgets")) if ("92".equals(w.get("uuid").asText())) rankingJson = w;
+        String key = rankingJson.get("rows").get(0).get("key").asText();
+        com.fasterxml.jackson.databind.node.ArrayNode list = ranking.putObject("ranking").putArray("divisors");
+        list.addObject().put("row", key).put("objectID", "21").put("attribute", "Value").put("unit", "m²");
+        WebEdit.Reply withDivisor = preview(store, engine, body.toString());
+        assertEquals(200, withDivisor.status);
+        for (JsonNode w : json(withDivisor).get("dashboard").get("widgets")) if ("92".equals(w.get("uuid").asText())) rankingJson = w;
+        assertEquals(rankingJson.toString(), 1, rankingJson.get("config").get("divisors").size());
+        JsonNode divisorJson = rankingJson.get("config").get("divisors").get(0);
+        assertEquals(21, divisorJson.get("objectId").asLong());
+        assertTrue(divisorJson.get("readable").asBoolean());
+        assertEquals("Meter A", divisorJson.get("name").asText());
+        list.removeAll();
+        list.addObject().put("row", key).put("value", 120.0);
+        for (JsonNode w : json(preview(store, engine, body.toString())).get("dashboard").get("widgets")) {
+            if ("92".equals(w.get("uuid").asText())) assertTrue(w.get("config").get("divisors").get(0).get("readable").asBoolean());
+        }
+
+        /* a video file the user may not read, an unreadable divisor */
+        video.with("video").put("objectID", "13");
+        ObjectNode divisor = ranking.putObject("ranking").putArray("divisors").addObject();
+        divisor.put("row", "x").put("objectID", "23");
+        List<String> messages = messages(WebEdit.call(store, s -> ResourceWebEditDashboard.preview(s, engine, body.toString())));
+        assertTrue(messages.toString(), contains(messages, "Object 13 of Widget[") );
+        assertTrue(messages.toString(), contains(messages, "Object 23 of Widget["));
+    }
+
     private static InputStream in(byte[] bytes) {
         return new ByteArrayInputStream(bytes);
     }

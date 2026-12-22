@@ -148,10 +148,12 @@ public class PluginManager {
             if (plugin.getClassName().equals(plugInName)) {
                 plugin.openObject(object);
                 this.tabPane.getTabs().forEach(tab -> {
-                    if (tab.getText().equals(plugin.getName())) {
+                    if (tab.getText() != null && tab.getText().equals(plugin.getName())) {
                         this.tabPane.getSelectionModel().select(tab);
                     }
                 });
+                /* the module tabs of the sidebar navigation carry no text */
+                selectPlugin(plugin);
             }
         });
     }
