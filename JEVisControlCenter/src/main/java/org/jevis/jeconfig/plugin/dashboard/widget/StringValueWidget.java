@@ -306,4 +306,9 @@ public class StringValueWidget extends Widget implements DataModelWidget {
     }
 
 
+
+    @Override
+    protected boolean reservesBadgeSpace() {
+        return true;
+    }
 }
