@@ -1285,8 +1285,11 @@ final class WebObjects {
         if (!canWriteSettings(env, object, name)) throw WebAdmin.stop(403, CODE_RIGHTS, "No write right on this object");
         String version = WebEdit.text(json, "version");
         if (version != null && !version.trim().isEmpty()) {
-            List<JsonSample> latest = env.latestSamples(object.getId(), name, 1);
-            if (!version.trim().equals(sampleVersion(latest.isEmpty() ? null : latest.get(0)))) {
+            /* the same source as the version the form got (field): the latest value of the attribute list. The sample
+               table gives booleans as "0"/"1", the attribute list as "false"/"true", so a check against the samples
+               refused every change of a checkbox that had a value */
+            JsonAttribute current = attribute(env, object.getId(), name);
+            if (!version.trim().equals(sampleVersion(current != null ? current.getLatestValue() : null))) {
                 return WebEdit.Reply.conflict(currentField(ctx, object, type));
             }
         }

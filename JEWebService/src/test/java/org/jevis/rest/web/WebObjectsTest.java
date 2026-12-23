@@ -24,6 +24,7 @@ import org.jevis.api.JEVisConstants.PrimitiveType;
 import org.jevis.commons.ws.json.*;
 import org.jevis.commons.ws.sql.SQLDataSource;
 import org.joda.time.DateTime;
+import org.joda.time.DateTimeZone;
 import org.junit.Before;
 import org.junit.Test;
 
@@ -207,7 +208,16 @@ public class WebObjectsTest {
                 a.setPrimitiveType(type.getPrimitiveType());
                 TreeMap<Long, JsonSample> map = samples.get(id + ":" + type.getName());
                 a.setSampleCount(map == null ? 0 : map.size());
-                a.setLatestValue(map == null || map.isEmpty() ? null : map.lastEntry().getValue());
+                JsonSample last = map == null || map.isEmpty() ? null : map.lastEntry().getValue();
+                if (last != null && type.getPrimitiveType() == PrimitiveType.BOOLEAN) {
+                    /* as SQLtoJsonFactory: the attribute list gives booleans as "true"/"false", the sample table as stored */
+                    JsonSample b = new JsonSample();
+                    b.setTs(last.getTs());
+                    b.setNote(last.getNote());
+                    b.setValue(String.valueOf("1".equals(last.getValue()) || "true".equalsIgnoreCase(last.getValue())));
+                    last = b;
+                }
+                a.setLatestValue(last);
                 JsonAttribute s = settings.get(id + ":" + type.getName());
                 if (s != null) {
                     a.setInputSampleRate(s.getInputSampleRate());
@@ -791,6 +801,15 @@ public class WebObjectsTest {
         assertEquals(200, status(env, () -> WebObjects.setValue(ctx, THING, "Text", json("value", "x", "version", version))));
         env.interactive = false;
         assertEquals(403, status(env, () -> WebObjects.setValue(ctx, THING, "Text", json("value", "y"))));
+    }
+
+    @Test
+    public void checkboxWithAValueCanBeChangedWithItsVersion() throws Exception {
+        /* stored as "0" in the sample table, "false" in the attribute list (live: every change of "Enabled" got 409) */
+        env.sample(CLEAN, "Enabled", new DateTime(2026, 12, 1, 0, 0, DateTimeZone.UTC), "0");
+        String version = (String) field(WebObjects.object(ctx, CLEAN), "Enabled").get("version");
+        assertEquals(200, status(env, () -> WebObjects.setValue(ctx, CLEAN, "Enabled", json("value", true, "version", version))));
+        assertEquals(409, status(env, () -> WebObjects.setValue(ctx, CLEAN, "Enabled", json("value", false, "version", version))));
     }
 
     @Test
