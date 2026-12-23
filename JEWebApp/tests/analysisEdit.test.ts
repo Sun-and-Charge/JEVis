@@ -139,6 +139,14 @@ describe('analysis editor: definition <-> form', () => {
     expect(rowKey(4, { objectId: 1, attribute: 'Value' })).toBe('4-1-Value')
   })
 
+  it('the preview follows the "Schätzanteile anzeigen" box', () => {
+    const base = editConfig()
+    const draft = toDraft(base, 'A')
+    expect(draftConfig(draft, base).charts[0].rows[0].showEstimated).toBe(false)
+    draft.charts[0].rows[0].showEstimated = true
+    expect(draftConfig(draft, base).charts[0].rows[0].showEstimated).toBe(true)
+  })
+
   it('an empty analysis has one line chart with id 0', () => {
     const def = emptyDefinition('Diagramm 1')
     expect(def.charts).toHaveLength(1)
