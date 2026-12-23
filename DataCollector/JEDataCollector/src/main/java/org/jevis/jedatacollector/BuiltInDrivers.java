@@ -32,6 +32,8 @@ import org.jevis.jevisserver.JEVisServer;
 import org.jevis.jsonparser.JEVisJSONParser;
 import org.jevis.loytecxmldl.LoytecXmlDlDataSource;
 import org.jevis.modbusdatasource.ModbusDataSource;
+import org.jevis.mqtt.MqttDataSource;
+import org.jevis.mqtt.MqttTypes;
 import org.jevis.einvoiceparser.EInvoiceParser;
 import org.jevis.folderdatasource.FolderDataSource;
 import org.jevis.mscons.MSCONSJEVisParser;
@@ -69,6 +71,7 @@ public final class BuiltInDrivers {
         drivers.put(FolderDataSource.SERVER_CLASS, FolderDataSource.class);
         drivers.put("Loytec XML-DL Server", LoytecXmlDlDataSource.class);
         drivers.put("Modbus Master", ModbusDataSource.class);
+        drivers.put(MqttTypes.BROKER_CLASS, MqttDataSource.class);
         drivers.put("OPC UA Server", OPCUADataSource.class);
         drivers.put("Revolution PI Server", RevolutionPiServer.class);
         drivers.put("SOAP Server", JEVisSOAPDataSource.class);

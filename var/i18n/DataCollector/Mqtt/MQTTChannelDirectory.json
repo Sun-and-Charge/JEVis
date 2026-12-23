@@ -1,0 +1,12 @@
+{
+  "jevisclass": "MQTT Channel Directory",
+  "names": {
+    "de": "MQTT-Kanäle",
+    "en": "MQTT Channels"
+  },
+  "descriptions": {
+    "de": "Verzeichnis für MQTT-Kanäle.",
+    "en": "Directory for MQTT channels."
+  },
+  "types": []
+}

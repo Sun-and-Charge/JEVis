@@ -1,0 +1,96 @@
+{
+  "name": "MQTT Channel",
+  "description": "An MQTT topic and how its payload is read (PLAIN, JSON or SPARKPLUG_B) into the target data row.",
+  "unique": false,
+  "relationships": [
+    {
+      "start": "MQTT Channel",
+      "end": "Channel",
+      "type": 0
+    },
+    {
+      "start": "MQTT Channel",
+      "end": "MQTT Channel Directory",
+      "type": 3
+    },
+    {
+      "start": "MQTT Channel",
+      "end": "MQTT Broker",
+      "type": 3
+    }
+  ],
+  "types": [
+    {
+      "name": "Target ID",
+      "primitiveType": 0,
+      "guiType": "Attribute Target",
+      "guiposition": 0,
+      "validity": 0,
+      "inherited": false,
+      "jevisClass": "MQTT Channel"
+    },
+    {
+      "name": "Topic",
+      "primitiveType": 0,
+      "guiType": "Text",
+      "guiposition": 0,
+      "validity": 0,
+      "inherited": false,
+      "jevisClass": "MQTT Channel"
+    },
+    {
+      "name": "Format",
+      "primitiveType": 0,
+      "guiType": "Dynamic Enum",
+      "guiposition": 0,
+      "validity": 0,
+      "inherited": false,
+      "jevisClass": "MQTT Channel"
+    },
+    {
+      "name": "Value Path",
+      "primitiveType": 0,
+      "guiType": "Text",
+      "guiposition": 0,
+      "validity": 0,
+      "inherited": false,
+      "jevisClass": "MQTT Channel"
+    },
+    {
+      "name": "Timestamp Path",
+      "primitiveType": 0,
+      "guiType": "Text",
+      "guiposition": 0,
+      "validity": 0,
+      "inherited": false,
+      "jevisClass": "MQTT Channel"
+    },
+    {
+      "name": "Text Mapping",
+      "primitiveType": 0,
+      "guiType": "Text",
+      "guiposition": 0,
+      "validity": 0,
+      "inherited": false,
+      "jevisClass": "MQTT Channel"
+    },
+    {
+      "name": "Minimum Interval",
+      "primitiveType": 2,
+      "guiType": "Number",
+      "guiposition": 0,
+      "validity": 0,
+      "inherited": false,
+      "jevisClass": "MQTT Channel"
+    },
+    {
+      "name": "Sparkplug Metric",
+      "primitiveType": 0,
+      "guiType": "Text",
+      "guiposition": 0,
+      "validity": 0,
+      "inherited": false,
+      "jevisClass": "MQTT Channel"
+    }
+  ]
+}

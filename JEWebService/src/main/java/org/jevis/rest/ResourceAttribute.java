@@ -89,6 +89,7 @@ public class ResourceAttribute {
 
             if (ds.getUserManager().canRead(obj)) {
                 attributes = ds.getAttributes(id);
+                SecretFiles.maskLatest(obj, attributes, ds.getUserManager().canWriteWOE(obj));
                 return Response.ok(attributes).build();
             } else {
                 return Response.status(Response.Status.NOT_FOUND).build();
@@ -137,6 +138,7 @@ public class ResourceAttribute {
 
             if (ds.getUserManager().canRead(obj)) {
                 attributes = ds.getAttributes(id);
+                SecretFiles.maskLatest(obj, attributes, ds.getUserManager().canWriteWOE(obj));
                 for (JsonAttribute att : attributes) {
                     if (att.getType().equals(attribute)) {
                         return Response.ok(att).build();

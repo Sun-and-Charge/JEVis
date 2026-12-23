@@ -62,6 +62,15 @@ public class ResourceWebDataSources {
         return ResourceWebObjects.run(headers, lang, "trigger data source " + id, (ctx, ds) -> WebDataSources.trigger(ctx, id));
     }
 
+    /** MQTT topic browser, logic in {@link WebMqtt} */
+    @POST
+    @Path("datasources/{id}/mqtt/browse")
+    @Consumes(MediaType.APPLICATION_JSON)
+    @Produces(MediaType.APPLICATION_JSON)
+    public Response browseMqtt(@Context HttpHeaders headers, @PathParam("id") long id, @QueryParam("lang") String lang, String body) {
+        return ResourceWebObjects.run(headers, lang, "browse the MQTT topics of data source " + id, (ctx, ds) -> WebMqtt.browse(ctx, id, body));
+    }
+
     @GET
     @Path("objects/{id}/target-classes")
     @Produces(MediaType.APPLICATION_JSON)

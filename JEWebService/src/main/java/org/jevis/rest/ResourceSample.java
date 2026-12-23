@@ -226,6 +226,9 @@ public class ResourceSample {
             } else {
                 ds.getUserManager().canRead(obj);
             }
+            if (SecretFiles.isSecret(obj.getJevisClass(), attribute) && !ds.getUserManager().canWriteWOE(obj)) {
+                return Response.status(Status.FORBIDDEN).entity(SecretFiles.MESSAGE).build();
+            }
 
             JsonSample sample = null;
             if (timestamp.equals("latest")) {
@@ -595,7 +598,8 @@ public class ResourceSample {
                 }
             }
 
-            boolean isPasswordHash = isPasswordAttribute(obj, att);
+            boolean isPasswordHash = isPasswordAttribute(obj, att)
+                    || (SecretFiles.isSecretText(obj.getJevisClass(), attribute) && !ds.getUserManager().canWriteWOE(obj));
 
             if (onlyLatest) {
                 logger.trace("Last sample mode");

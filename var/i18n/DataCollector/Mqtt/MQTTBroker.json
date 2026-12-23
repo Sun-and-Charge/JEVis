@@ -1,0 +1,147 @@
+{
+  "jevisclass": "MQTT Broker",
+  "names": {
+    "de": "MQTT-Broker",
+    "en": "MQTT Broker"
+  },
+  "descriptions": {
+    "de": "Datenquelle für einen MQTT-Broker. Der DataCollector hält eine dauerhafte Verbindung mit persistenter Sitzung und empfängt die Topics der MQTT-Kanäle darunter.",
+    "en": "Data source for an MQTT broker. The DataCollector keeps a standing connection with a persistent session and receives the topics of the MQTT channels below it."
+  },
+  "types": [
+    {
+      "type": "TLS",
+      "descriptions": {
+        "de": "Verschlüsselte Verbindung (Standard-Port 8883).",
+        "en": "Encrypted connection (default port 8883)."
+      },
+      "names": {
+        "de": "SSL/TLS",
+        "en": "SSL/TLS"
+      }
+    },
+    {
+      "type": "CA Certificate",
+      "descriptions": {
+        "de": "Optional: CA-Zertifikat(e) des Brokers als PEM-Datei. Leer = Vertrauensspeicher des Systems.",
+        "en": "Optional: CA certificate(s) of the broker as PEM file. Empty = system trust store."
+      },
+      "names": {
+        "de": "CA-Zertifikat",
+        "en": "CA certificate"
+      }
+    },
+    {
+      "type": "Client Certificate",
+      "descriptions": {
+        "de": "Optional für gegenseitiges TLS: Zertifikat des Clients als PEM-Datei.",
+        "en": "Optional for mutual TLS: certificate of the client as PEM file."
+      },
+      "names": {
+        "de": "Client-Zertifikat",
+        "en": "Client certificate"
+      }
+    },
+    {
+      "type": "Client Key",
+      "descriptions": {
+        "de": "Optional für gegenseitiges TLS: unverschlüsselter privater Schlüssel als PEM-Datei im PKCS#8-Format (BEGIN PRIVATE KEY).",
+        "en": "Optional for mutual TLS: unencrypted private key as PEM file in PKCS#8 format (BEGIN PRIVATE KEY)."
+      },
+      "names": {
+        "de": "Client-Schlüssel",
+        "en": "Client key"
+      }
+    },
+    {
+      "type": "User",
+      "descriptions": {
+        "de": "Benutzername für die Anmeldung am Broker.",
+        "en": "Username for the broker."
+      },
+      "names": {
+        "de": "Benutzername",
+        "en": "Username"
+      }
+    },
+    {
+      "type": "Password",
+      "descriptions": {
+        "de": "Passwort für die Anmeldung am Broker.",
+        "en": "Password for the broker."
+      },
+      "names": {
+        "de": "Passwort",
+        "en": "Password"
+      }
+    },
+    {
+      "type": "Client ID",
+      "descriptions": {
+        "de": "Feste Client-ID der persistenten Sitzung. Leer = jevis-<Objekt-ID>. Muss je Broker eindeutig sein.",
+        "en": "Fixed client ID of the persistent session. Empty = jevis-<object id>. Must be unique per broker."
+      },
+      "names": {
+        "de": "Client-ID",
+        "en": "Client ID"
+      }
+    },
+    {
+      "type": "Keep Alive",
+      "descriptions": {
+        "de": "Keep-Alive-Intervall in Sekunden (Standard 60).",
+        "en": "Keep alive interval in seconds (default 60)."
+      },
+      "names": {
+        "de": "Keep Alive (s)",
+        "en": "Keep alive (s)"
+      }
+    },
+    {
+      "type": "MQTT Version",
+      "descriptions": {
+        "de": "Protokollversion (Standard 5).",
+        "en": "Protocol version (default 5)."
+      },
+      "names": {
+        "de": "MQTT-Version",
+        "en": "MQTT version"
+      },
+      "enums": {
+        "5": {
+          "descriptions": null,
+          "names": {
+            "de": "MQTT 5",
+            "en": "MQTT 5"
+          },
+          "positions": {
+            "de": 0,
+            "en": 0
+          }
+        },
+        "3.1.1": {
+          "descriptions": null,
+          "names": {
+            "de": "MQTT 3.1.1",
+            "en": "MQTT 3.1.1"
+          },
+          "positions": {
+            "de": 1,
+            "en": 1
+          }
+        }
+      }
+    },
+    {
+      "type": "Connection Status",
+      "descriptions": {
+        "de": "Vom DataCollector geschrieben: verbunden oder getrennt seit, mit letztem Fehler.",
+        "en": "Written by the DataCollector: connected or disconnected since, with the last error."
+      },
+      "names": {
+        "de": "Verbindungsstatus",
+        "en": "Connection status"
+      }
+    }
+  ]
+}

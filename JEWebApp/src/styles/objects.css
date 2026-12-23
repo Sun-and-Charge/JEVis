@@ -913,3 +913,26 @@ fieldset.obj-section > legend {
   margin-top: 1rem;
   justify-content: flex-start;
 }
+
+/* MQTT topic browser of the data source page */
+.mqtt-topics {
+  max-height: 55vh;
+  overflow: auto;
+}
+
+.mqtt-payload {
+  display: block;
+  max-width: 28rem;
+  white-space: pre-wrap;
+  word-break: break-all;
+}
+
+.mqtt-picks {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.mqtt-picks .btn-link {
+  text-align: left;
+}

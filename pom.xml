@@ -284,6 +284,29 @@
             </dependency>
             <dependency>
                 <groupId>org.jevis</groupId>
+                <artifactId>MQTT-Driver</artifactId>
+                <version>1.0</version>
+            </dependency>
+            <!-- MQTT client of the MQTT driver and the topic browser of the web service (Apache 2.0) -->
+            <dependency>
+                <groupId>com.hivemq</groupId>
+                <artifactId>hivemq-mqtt-client</artifactId>
+                <version>1.4.2</version>
+            </dependency>
+            <!-- converges rxjava's 1.0.3 with the 1.0.4 of the HiveMQ client (MIT-0) -->
+            <dependency>
+                <groupId>org.reactivestreams</groupId>
+                <artifactId>reactive-streams</artifactId>
+                <version>1.0.4</version>
+            </dependency>
+            <!-- Sparkplug B payloads, decoded by hand with CodedInputStream (BSD 3-clause) -->
+            <dependency>
+                <groupId>com.google.protobuf</groupId>
+                <artifactId>protobuf-java</artifactId>
+                <version>4.36.2</version>
+            </dependency>
+            <dependency>
+                <groupId>org.jevis</groupId>
                 <artifactId>RevolutionPiServer</artifactId>
                 <version>1.0.0</version>
             </dependency>
@@ -545,6 +568,13 @@
                 <groupId>org.mockito</groupId>
                 <artifactId>mockito-core</artifactId>
                 <version>5.25.0</version>
+                <scope>test</scope>
+            </dependency>
+            <!-- embedded MQTT broker for the tests of the MQTT driver (Apache 2.0) -->
+            <dependency>
+                <groupId>io.moquette</groupId>
+                <artifactId>moquette-broker</artifactId>
+                <version>0.17</version>
                 <scope>test</scope>
             </dependency>
         </dependencies>

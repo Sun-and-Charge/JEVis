@@ -12,12 +12,15 @@ import { useBusy, writeErrorKind } from '../../edit/edit'
 import { useAuthStore } from '../../stores/auth'
 import ObjectPickerDialog from '../objects/ObjectPickerDialog.vue'
 import NewChannelDialog from './NewChannelDialog.vue'
+import MqttTopicsDialog from './MqttTopicsDialog.vue'
+import { isMqttSource, type ChannelPrefill } from '../../admin/mqtt'
 
 /*
  * Detail of a data source (E10.4): its state and the channel ↔ data row mapping — every target object below it
  * (channels and data points) with its path, its target row(s) (links to the object form), the last readout and
  * whether it is overdue. "Ziel ändern" picks a new target ("<id>:<attribute>") and writes it with the generic
- * attribute write; "Neuer Kanal mit Datenreihe …" creates a target object with its data row.
+ * attribute write; "Neuer Kanal mit Datenreihe …" creates a target object with its data row. MQTT Broker sources
+ * have "Topics anzeigen": a click on a topic there opens "Neuer Kanal mit Datenreihe" filled in.
  */
 
 /* readOnly: readouts seen through the areas (no administration): no links into the object tree */
@@ -33,6 +36,9 @@ const message = ref<string | null>(null)
 const error = ref<string | null>(null)
 const picking = shallowRef<TargetObject | null>(null)
 const creating = ref(false)
+/* MQTT: the topic browser and what it fills into the new channel */
+const browsing = ref(false)
+const prefill = shallowRef<ChannelPrefill | null>(null)
 
 async function load() {
   if (!detail.value) state.value = 'loading'
@@ -64,6 +70,17 @@ async function downloadFailed(f: FailedFile) {
 }
 const parents = computed(() => (detail.value ? channelParents(detail.value) : []))
 const canCreate = computed(() => detail.value?.canWrite === true)
+const canBrowse = computed(() => canCreate.value && isMqttSource(detail.value?.className))
+
+function newChannel(p: ChannelPrefill | null) {
+  browsing.value = false
+  prefill.value = p
+  creating.value = true
+}
+function closeNew() {
+  creating.value = false
+  prefill.value = null
+}
 
 async function trigger() {
   message.value = null
@@ -101,7 +118,7 @@ async function setTarget(x: TargetObject, pick: { id: number; attribute: string 
 }
 
 function onCreated(result: NewTargetObjectResult) {
-  creating.value = false
+  closeNew()
   error.value = null
   message.value = t('datasources.channelCreated', { name: result.object?.name ?? '', row: result.row?.name ?? '' })
   void load()
@@ -123,7 +140,8 @@ const firstTarget = (x: TargetObject) => x.targets?.find((r) => !r.missing)?.id 
         <h1 id="ds-title">{{ detail.name }}</h1>
         <span class="adm-actions">
           <button v-if="detail.canWrite && detail.hasManualTrigger" type="button" class="edit-btn" data-action="trigger" :disabled="busy" @click="trigger">{{ t('datasources.trigger') }}</button>
-          <button v-if="canCreate" type="button" class="btn btn-primary" data-action="new-channel" :disabled="busy" @click="creating = true">{{ t('datasources.newChannel') }}</button>
+          <button v-if="canBrowse" type="button" class="edit-btn" data-action="mqtt-topics" :disabled="busy" @click="browsing = true">{{ t('datasources.mqtt.open') }}</button>
+          <button v-if="canCreate" type="button" class="btn btn-primary" data-action="new-channel" :disabled="busy" @click="newChannel(null)">{{ t('datasources.newChannel') }}</button>
           <RouterLink v-if="!readOnly" :to="{ name: 'adminObjects', params: { id: detail.id } }" class="edit-btn" data-action="open">{{ t('datasources.open') }}</RouterLink>
         </span>
       </div>
@@ -264,6 +282,7 @@ const firstTarget = (x: TargetObject) => x.targets?.find((r) => !r.missing)?.id 
       @pick="setTarget(picking!, $event)"
       @close="picking = null"
     />
-    <NewChannelDialog v-if="creating && detail" :source="{ id: detail.id, name: detail.name }" :parents="parents" @close="creating = false" @created="onCreated" />
+    <NewChannelDialog v-if="creating && detail" :source="{ id: detail.id, name: detail.name }" :parents="parents" :prefill="prefill" @close="closeNew" @created="onCreated" />
+    <MqttTopicsDialog v-if="browsing && detail" :source="{ id: detail.id, name: detail.name }" @close="browsing = false" @pick="newChannel" />
   </div>
 </template>

@@ -462,6 +462,10 @@ public class WebObjectsTest {
         classRel(env, "Input", "Calculation", ClassRelationship.OK_PARENT);
         classRel(env, "Link", "Data Directory", ClassRelationship.OK_PARENT);
         classRel(env, "Thing", "Organization", ClassRelationship.OK_PARENT);
+        cls(env, "MQTT Broker", false,
+                type("MQTT Broker", "Client Certificate", PrimitiveType.FILE, "File Selector", 0),
+                type("MQTT Broker", "Client Key", PrimitiveType.FILE, "File Selector", 1));
+        classRel(env, "MQTT Broker", "Organization", ClassRelationship.OK_PARENT);
         classRel(env, "Constants", "Enum", ClassRelationship.OK_PARENT);
         classRel(env, "Organization", "System", ClassRelationship.OK_PARENT);
         classRel(env, "Organization", "Organization", ClassRelationship.OK_PARENT);
@@ -989,6 +993,45 @@ public class WebObjectsTest {
         assertNotNull(field(form, "Value"));
         WebObjects.setValue(ctx, id, "Period", json("value", "PT1H"));
         assertEquals("PT1H", env.latest(METER, "Period"));
+    }
+
+    @Test
+    public void secretKeyFilesNeedWriteRight() throws Exception {
+        long broker = 62, copies = 16;
+        env.add(broker, "Broker", "MQTT Broker", ORG);
+        env.rights(broker, true, true, true, true);
+        WebObjects.uploadFile(ctx, broker, "Client Key", "2026-05-01T10:00:00", "client.key", new byte[]{1, 2});
+        WebObjects.uploadFile(ctx, broker, "Client Certificate", "2026-05-01T10:00:00", "client.crt", new byte[]{3});
+        assertEquals(2, WebObjects.file(ctx, broker, "Client Key", null).content.length);
+        @SuppressWarnings("unchecked") Map<String, Object> key = (Map<String, Object>) field(WebObjects.object(ctx, broker), "Client Key").get("value");
+        assertNotNull(key.get("url"));
+        assertNull(key.get("locked"));
+
+        /* read right only: the key is listed but not handed out, the certificate still is */
+        env.writable.remove(broker);
+        try {
+            WebObjects.file(ctx, broker, "Client Key", null);
+            fail("a secret key file needs write right");
+        } catch (WebEdit.Stop stop) {
+            assertEquals(403, stop.reply.status);
+        }
+        assertEquals(1, WebObjects.file(ctx, broker, "Client Certificate", null).content.length);
+        @SuppressWarnings("unchecked") Map<String, Object> locked = (Map<String, Object>) field(WebObjects.object(ctx, broker), "Client Key").get("value");
+        assertEquals("client.key", locked.get("fileName"));
+        assertNull(locked.get("url"));
+        assertEquals(Boolean.TRUE, locked.get("locked"));
+        @SuppressWarnings("unchecked") List<Map<String, Object>> history = (List<Map<String, Object>>) WebObjects.samples(ctx, broker, "Client Key", null, null, 5).get("samples");
+        assertNull(((Map<?, ?>) history.get(0).get("value")).get("url"));
+
+        /* copy with values: the key stays behind, the certificate is copied */
+        env.add(copies, "Kopien", "Organization", ORG);
+        env.rights(copies, true, true, true, true);
+        WebObjects.Job job = copy(broker, json("parent", copies, "name", "Broker 2", "recursive", true, "withValues", true));
+        assertEquals("done", job.state);
+        JsonObject copy = env.child(copies, "Broker 2");
+        assertEquals(0, env.count(copy.getId(), "Client Key"));
+        assertEquals(1, env.count(copy.getId(), "Client Certificate"));
+        assertTrue(job.errors.stream().anyMatch(e -> e.contains("Client Key")));
     }
 
     // ---------------------------------------------------------------- copy

@@ -362,7 +362,8 @@ function removeInput(index: number) {
       <p class="obj-inline">
         <span v-if="fileValue">{{ fileValue.fileName }} <span class="muted">{{ fileSizeText(fileValue.size, locale) }}</span></span>
         <span v-else class="muted">{{ t('objects.noFile') }}</span>
-        <button v-if="fileValue" type="button" class="edit-btn is-small" :disabled="downloading" @click="download">{{ t('objects.download') }}</button>
+        <button v-if="fileValue && !fileValue.locked" type="button" class="edit-btn is-small" :disabled="downloading" @click="download">{{ t('objects.download') }}</button>
+        <span v-else-if="fileValue" class="muted">{{ t('objects.secretFile') }}</span>
       </p>
       <input
         v-if="!ro"

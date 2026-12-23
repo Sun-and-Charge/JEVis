@@ -1,0 +1,109 @@
+{
+  "name": "MQTT Broker",
+  "description": "MQTT broker data source: a standing connection with persistent session receives the topics of the MQTT channels below it.",
+  "unique": false,
+  "relationships": [
+    {
+      "start": "MQTT Broker",
+      "end": "Data Server",
+      "type": 0
+    },
+    {
+      "start": "MQTT Broker",
+      "end": "Data Source Directory",
+      "type": 3
+    }
+  ],
+  "types": [
+    {
+      "name": "TLS",
+      "primitiveType": 4,
+      "guiType": "Check Box",
+      "guiposition": 0,
+      "validity": 0,
+      "inherited": false,
+      "jevisClass": "MQTT Broker"
+    },
+    {
+      "name": "CA Certificate",
+      "primitiveType": 3,
+      "guiType": "File Selector",
+      "guiposition": 0,
+      "validity": 0,
+      "inherited": false,
+      "jevisClass": "MQTT Broker"
+    },
+    {
+      "name": "Client Certificate",
+      "primitiveType": 3,
+      "guiType": "File Selector",
+      "guiposition": 0,
+      "validity": 0,
+      "inherited": false,
+      "jevisClass": "MQTT Broker"
+    },
+    {
+      "name": "Client Key",
+      "primitiveType": 3,
+      "guiType": "File Selector",
+      "guiposition": 0,
+      "validity": 0,
+      "inherited": false,
+      "jevisClass": "MQTT Broker"
+    },
+    {
+      "name": "User",
+      "primitiveType": 0,
+      "guiType": "Text",
+      "guiposition": 0,
+      "validity": 0,
+      "inherited": false,
+      "jevisClass": "MQTT Broker"
+    },
+    {
+      "name": "Password",
+      "primitiveType": 0,
+      "guiType": "Password",
+      "guiposition": 0,
+      "validity": 0,
+      "inherited": false,
+      "jevisClass": "MQTT Broker"
+    },
+    {
+      "name": "Client ID",
+      "primitiveType": 0,
+      "guiType": "Text",
+      "guiposition": 0,
+      "validity": 0,
+      "inherited": false,
+      "jevisClass": "MQTT Broker"
+    },
+    {
+      "name": "Keep Alive",
+      "primitiveType": 2,
+      "guiType": "Number",
+      "guiposition": 0,
+      "validity": 0,
+      "inherited": false,
+      "jevisClass": "MQTT Broker"
+    },
+    {
+      "name": "MQTT Version",
+      "primitiveType": 0,
+      "guiType": "Dynamic Enum",
+      "guiposition": 0,
+      "validity": 0,
+      "inherited": false,
+      "jevisClass": "MQTT Broker"
+    },
+    {
+      "name": "Connection Status",
+      "primitiveType": 0,
+      "guiType": "Text",
+      "guiposition": 0,
+      "validity": 0,
+      "inherited": false,
+      "jevisClass": "MQTT Broker"
+    }
+  ]
+}

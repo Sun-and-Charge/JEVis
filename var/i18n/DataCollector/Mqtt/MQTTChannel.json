@@ -1,0 +1,136 @@
+{
+  "jevisclass": "MQTT Channel",
+  "names": {
+    "de": "MQTT-Kanal",
+    "en": "MQTT Channel"
+  },
+  "descriptions": {
+    "de": "Ein MQTT-Topic und wie sein Inhalt in die Zieldatenreihe gelesen wird.",
+    "en": "An MQTT topic and how its payload is read into the target data row."
+  },
+  "types": [
+    {
+      "type": "Target ID",
+      "descriptions": {
+        "de": "Datenreihe für die Werte (Zahlen: Data, Text: String Data).",
+        "en": "Data row for the values (numbers: Data, text: String Data)."
+      },
+      "names": {
+        "de": "Ziel ID",
+        "en": "Target ID"
+      }
+    },
+    {
+      "type": "Topic",
+      "descriptions": {
+        "de": "Topic oder Filter mit Platzhaltern + (eine Ebene) und # (Rest), z. B. werk/halle1/strom.",
+        "en": "Topic or filter with wildcards + (one level) and # (rest), e.g. werk/halle1/strom."
+      },
+      "names": {
+        "de": "Topic",
+        "en": "Topic"
+      }
+    },
+    {
+      "type": "Format",
+      "descriptions": {
+        "de": "Inhalt der Nachricht: einfacher Wert, JSON oder Sparkplug B.",
+        "en": "Payload of the message: plain value, JSON or Sparkplug B."
+      },
+      "names": {
+        "de": "Format",
+        "en": "Format"
+      },
+      "enums": {
+        "PLAIN": {
+          "descriptions": null,
+          "names": {
+            "de": "Einfacher Wert",
+            "en": "Plain value"
+          },
+          "positions": {
+            "de": 0,
+            "en": 0
+          }
+        },
+        "JSON": {
+          "descriptions": null,
+          "names": {
+            "de": "JSON",
+            "en": "JSON"
+          },
+          "positions": {
+            "de": 1,
+            "en": 1
+          }
+        },
+        "SPARKPLUG_B": {
+          "descriptions": null,
+          "names": {
+            "de": "Sparkplug B",
+            "en": "Sparkplug B"
+          },
+          "positions": {
+            "de": 2,
+            "en": 2
+          }
+        }
+      }
+    },
+    {
+      "type": "Value Path",
+      "descriptions": {
+        "de": "JSON: Punktpfad zum Wert, z. B. ENERGY.Total, Listenelement values.0.",
+        "en": "JSON: dot path to the value, e.g. ENERGY.Total, list element values.0."
+      },
+      "names": {
+        "de": "Wertpfad",
+        "en": "Value path"
+      }
+    },
+    {
+      "type": "Timestamp Path",
+      "descriptions": {
+        "de": "JSON, optional: Pfad zum Zeitstempel (ISO 8601, Epoch-Sekunden oder -Millisekunden). Leer = Empfangszeit.",
+        "en": "JSON, optional: path to the time stamp (ISO 8601, epoch seconds or milliseconds). Empty = receive time."
+      },
+      "names": {
+        "de": "Zeitstempelpfad",
+        "en": "Timestamp path"
+      }
+    },
+    {
+      "type": "Text Mapping",
+      "descriptions": {
+        "de": "Texte zu Zahlen, z. B. ON=1;OFF=0;true=1;false=0.",
+        "en": "Texts to numbers, e.g. ON=1;OFF=0;true=1;false=0."
+      },
+      "names": {
+        "de": "Textzuordnung",
+        "en": "Text mapping"
+      }
+    },
+    {
+      "type": "Minimum Interval",
+      "descriptions": {
+        "de": "Optional: höchstens ein Wert je Intervall (der letzte des Intervalls).",
+        "en": "Optional: at most one value per interval (the last one of the interval)."
+      },
+      "names": {
+        "de": "Mindestabstand (s)",
+        "en": "Minimum interval (s)"
+      }
+    },
+    {
+      "type": "Sparkplug Metric",
+      "descriptions": {
+        "de": "Sparkplug B: Name der Metrik, z. B. Halle1/Strom.",
+        "en": "Sparkplug B: name of the metric, e.g. Halle1/Strom."
+      },
+      "names": {
+        "de": "Sparkplug-Metrik",
+        "en": "Sparkplug metric"
+      }
+    }
+  ]
+}

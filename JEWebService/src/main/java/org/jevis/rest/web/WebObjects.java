@@ -43,6 +43,7 @@ import org.jevis.commons.ws.sql.SQLDataSource;
 import org.jevis.commons.ws.sql.SampleHistory;
 import org.jevis.commons.ws.sql.auth.PasswordResetPolicy;
 import org.jevis.commons.ws.sql.tables.SampleTable;
+import org.jevis.rest.SecretFiles;
 import org.joda.time.DateTime;
 import org.joda.time.DateTimeZone;
 import org.joda.time.Period;
@@ -965,6 +966,12 @@ final class WebObjects {
         json.put("fileName", latest.getValue());
         Long size = ctx.env.fileSize(object.getId(), type.getName(), latest);
         json.put("size", size);
+        if (SecretFiles.isSecret(object.getJevisClass(), type.getName()) && !ctx.env.canWrite(object)) {
+            /* secret key file: name and size only, no download without write right */
+            json.put("url", null);
+            json.put("locked", true);
+            return json;
+        }
         json.put("url", "objects/" + object.getId() + "/attributes/" + type.getName() + "/file?ts=" + isoTs(latest.getTs(), DateTimeZone.UTC));
         if ("html".equals(editor) && size != null && size <= 1024 * 1024) {
             byte[] content = ctx.env.file(object.getId(), type.getName(), latest);
@@ -1800,6 +1807,8 @@ final class WebObjects {
         JsonObject object = formObject(env, id);
         JsonType type = requireType(ctx, object, name);
         if (type.getPrimitiveType() != JEVisConstants.PrimitiveType.FILE) throw invalid("Not a file attribute");
+        if (SecretFiles.isSecret(object.getJevisClass(), name) && !env.canWrite(object))
+            throw WebAdmin.stop(403, CODE_RIGHTS, SecretFiles.MESSAGE);
         JsonSample sample;
         if (ts != null && !ts.trim().isEmpty()) {
             DateTime time = WebEdit.timestamp(ts, ctx.zone, "ts");
@@ -2065,7 +2074,12 @@ final class WebObjects {
             } else if (file) {
                 Map<String, Object> f = new LinkedHashMap<>();
                 f.put("fileName", sample.getValue());
-                f.put("url", "objects/" + object.getId() + "/attributes/" + name + "/file?ts=" + isoTs(sample.getTs(), DateTimeZone.UTC));
+                if (SecretFiles.isSecret(object.getJevisClass(), name) && !env.canWrite(object)) {
+                    f.put("url", null);
+                    f.put("locked", true);
+                } else {
+                    f.put("url", "objects/" + object.getId() + "/attributes/" + name + "/file?ts=" + isoTs(sample.getTs(), DateTimeZone.UTC));
+                }
                 s.put("value", f);
             } else {
                 s.put("value", sample.getValue());
@@ -2849,6 +2863,10 @@ final class WebObjects {
             while (!job.cancelled) {
                 List<JsonSample> chunk = env.samples(from, attribute, start, null, CHUNK);
                 if (chunk == null || chunk.isEmpty()) break;
+                if (file && SecretFiles.isSecret(node.source.getJevisClass(), attribute) && !env.canWrite(node.source)) {
+                    job.errors.add("Secret file not copied (needs write right): " + node.source.getName() + " / " + attribute);
+                    break;
+                }
                 if (file) {
                     for (JsonSample sample : chunk) {
                         byte[] content = env.file(from, attribute, sample);
