@@ -166,6 +166,33 @@
       "validity": 0,
       "inherited": false,
       "jevisClass": "JEDemo"
+    },
+    {
+      "name": "MQTT Publications",
+      "primitiveType": 0,
+      "guiType": "Text Area",
+      "guiposition": 17,
+      "validity": 0,
+      "inherited": false,
+      "jevisClass": "JEDemo"
+    },
+    {
+      "name": "MQTT Password",
+      "primitiveType": 0,
+      "guiType": "Password",
+      "guiposition": 18,
+      "validity": 0,
+      "inherited": false,
+      "jevisClass": "JEDemo"
+    },
+    {
+      "name": "MQTT State",
+      "primitiveType": 0,
+      "guiType": "Text Area",
+      "guiposition": 19,
+      "validity": 0,
+      "inherited": false,
+      "jevisClass": "JEDemo"
     }
   ]
 }

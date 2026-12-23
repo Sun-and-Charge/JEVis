@@ -211,6 +211,39 @@
         "de": "Geplante Abweichungen",
         "en": "Anomalies"
       }
+    },
+    {
+      "type": "MQTT Publications",
+      "descriptions": {
+        "de": "Demo-Werte, die JEDemo je Lauf an einen MQTT-Broker sendet, als JSON: host, port, user, version, clientId und publications (je Eintrag Datenreihe row, topic, format PLAIN, TEXT, JSON oder SPARKPLUG_B, bei TEXT threshold, bei SPARKPLUG_B metric). Leer = nichts senden.",
+        "en": "Demo values JEDemo sends to an MQTT broker each run, as JSON: host, port, user, version, clientId and publications (per entry data row, topic, format PLAIN, TEXT, JSON or SPARKPLUG_B, threshold for TEXT, metric for SPARKPLUG_B). Empty = send nothing."
+      },
+      "names": {
+        "de": "MQTT-Veröffentlichungen",
+        "en": "MQTT publications"
+      }
+    },
+    {
+      "type": "MQTT Password",
+      "descriptions": {
+        "de": "Passwort des MQTT-Benutzers für die Demo-Werte.",
+        "en": "Password of the MQTT user for the demo values."
+      },
+      "names": {
+        "de": "MQTT-Passwort",
+        "en": "MQTT password"
+      }
+    },
+    {
+      "type": "MQTT State",
+      "descriptions": {
+        "de": "Von JEDemo geschrieben: je Datenreihe der Zeitstempel des zuletzt gesendeten Werts.",
+        "en": "Written by JEDemo: per data row the time stamp of the last value sent."
+      },
+      "names": {
+        "de": "MQTT-Stand",
+        "en": "MQTT state"
+      }
     }
   ]
 }

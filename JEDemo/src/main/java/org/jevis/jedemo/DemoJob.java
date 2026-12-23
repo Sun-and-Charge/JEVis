@@ -184,6 +184,8 @@ public class DemoJob {
             rollDates(service, objects, config, today);
         }
         invoices(config, allowed, now);
+        /* demo values for the MQTT data source, after the replay so they include the values written now */
+        if (!invoicesOnly) new MqttDemoPublisher(ds, dryRun).run(service, allowed, now);
 
         if (!config.replayState.equals(stateBefore)) {
             String json = DemoConfig.formatState(config.replayState);

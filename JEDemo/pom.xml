@@ -89,6 +89,22 @@
             <groupId>jakarta.activation</groupId>
             <artifactId>jakarta.activation-api</artifactId>
         </dependency>
+        <!-- demo values for the MQTT data source: MQTT client (Apache 2.0), Sparkplug B payloads (BSD 3-clause) -->
+        <dependency>
+            <groupId>com.hivemq</groupId>
+            <artifactId>hivemq-mqtt-client</artifactId>
+        </dependency>
+        <dependency>
+            <groupId>com.google.protobuf</groupId>
+            <artifactId>protobuf-java</artifactId>
+        </dependency>
+        <!-- tests: the demo Sparkplug messages are read back with the decoder of the MQTT driver -->
+        <dependency>
+            <groupId>org.jevis</groupId>
+            <artifactId>MQTT-Driver</artifactId>
+            <version>1.0</version>
+            <scope>test</scope>
+        </dependency>
         <dependency>
             <groupId>junit</groupId>
             <artifactId>junit</artifactId>
