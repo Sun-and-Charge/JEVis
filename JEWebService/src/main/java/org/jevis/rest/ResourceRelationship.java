@@ -144,6 +144,10 @@ public class ResourceRelationship {
 
             ds.logUserAction(SQLDataSource.LOG_EVENT.CREATE_RELATIONSHIP, String.format("%s", newJSON));
             return Response.ok(newJSON).build();
+        } catch (JEVisException ex) {
+            /* a parent that would make the tree a loop (the object itself or one below it) */
+            if (ex.getCode() == 409) return Response.status(Response.Status.CONFLICT).entity(ex.getMessage()).build();
+            throw ex;
         } catch (AuthenticationException ex) {
             return Response.status(Response.Status.UNAUTHORIZED).entity(ex.getMessage()).build();
         } finally {

@@ -331,7 +331,7 @@ public class ResourceObject {
                         }
                         if (toCopyObj != null && this.ds.getUserManager().canCreate(toCopyObj) && canDeleteQuietly(toCopyObj)) {
                             /* never below itself: that would cut the subtree off the tree (E10.2) */
-                            if (isAtOrBelow(parentObj.getId(), toCopyObj.getId())) {
+                            if (this.ds.isAtOrBelow(parentObj.getId(), toCopyObj.getId())) {
                                 return Response.status(Response.Status.CONFLICT).entity("An object can not be moved into its own subtree").build();
                             }
                             Long oldParent = toCopyObj.getParent();
@@ -674,21 +674,6 @@ public class ResourceObject {
 //
 //    }
 
-
-    /** whether the object is the ancestor or lies below it (parent relationships from the table) */
-    private boolean isAtOrBelow(long id, long ancestor) {
-        java.util.Set<Long> seen = new java.util.HashSet<>();
-        Long current = id;
-        while (current != null && seen.add(current)) {
-            if (current == ancestor) return true;
-            Long next = null;
-            for (JsonRelationship rel : this.ds.getRelationshipTable().getAllForObject(current, org.jevis.api.JEVisConstants.ObjectRelationship.PARENT)) {
-                if (rel.getFrom() == current) next = rel.getTo();
-            }
-            current = next;
-        }
-        return false;
-    }
 
     /** delete right without the exception of {@code UserRightManagerForWS.canDelete} */
     private boolean canDeleteQuietly(JsonObject object) {
