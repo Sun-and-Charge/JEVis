@@ -68,7 +68,7 @@ const GAUGES = ['gauge', 'linearGauge', 'battery']
 <template>
   <div
     class="widget"
-    :class="['w-' + kind, { empty: kind === 'empty', 'has-history': history }]"
+    :class="['w-' + kind, { empty: kind === 'empty', 'has-history': history, 'has-fault': faults.length > 0 }]"
     :style="style"
     :title="kind !== 'link' ? widget.tooltip || undefined : undefined"
     :data-uuid="widget.uuid"
@@ -140,6 +140,13 @@ const GAUGES = ['gauge', 'linearGauge', 'battery']
 
 .has-history {
   cursor: pointer;
+}
+
+/* tender point 06: keep the value text clear of the fault badge in the corner */
+.has-fault.w-value,
+.has-fault.w-string {
+  padding-right: 24px;
+  box-sizing: border-box;
 }
 
 .has-history:focus-visible {
