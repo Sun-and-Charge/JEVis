@@ -160,9 +160,13 @@ export const useAuthStore = defineStore('auth', () => {
     endSession(false)
   }
 
+  /** current access token (tender point 06: the PMTiles requests of the map send it themselves) */
+  const accessToken = (): string | null => tokens.getAccessToken()
+
   return {
     user,
     isLoggedIn,
+    accessToken,
     mustChangePassword,
     sessionExpired,
     http,

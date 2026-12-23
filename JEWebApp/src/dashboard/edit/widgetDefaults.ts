@@ -39,6 +39,7 @@ const TITLES: Record<'de' | 'en', Record<string, string>> = {
     video: 'Neues Video',
     tasks: 'Aufgaben',
     ranking: 'Rangliste',
+    map: 'Karte',
   },
   en: {
     value: 'new value widget',
@@ -53,6 +54,7 @@ const TITLES: Record<'de' | 'en', Record<string, string>> = {
     video: 'New video',
     tasks: 'Tasks',
     ranking: 'Ranking',
+    map: 'Map',
   },
 }
 
@@ -312,9 +314,17 @@ const DEFAULTS: Record<string, TypeDefaults> = {
       },
     }),
   },
+  /* tender point 06 (docs/WEB-API.md "Map page and widget"): sites/buildings with coordinates, default 10×12 cells */
+  Map: {
+    title: 'map',
+    rows: 10,
+    cols: 12,
+    data: false,
+    block: () => ({ map: { objectID: '-1', zoom: -1, lat: null, lon: null, showStatus: true } }),
+  },
 }
 
-/** The 23 type ids (Widgets.java order) and the three of tender point 05 (Video, Tasks, Ranking). */
+/** The 23 type ids (Widgets.java order), the three of tender point 05 (Video, Tasks, Ranking) and Map (tender point 06). */
 export const TYPE_IDS: readonly string[] = Object.keys(DEFAULTS)
 
 /** The type uses data rows (the CC's DataModelDataHandler: toNode writes `dataHandler`). */

@@ -597,6 +597,12 @@ public class RankingWidget extends Widget implements DataModelWidget {
         this.customWorkday = customWorkday;
     }
 
+    /** tender point 06: the faults of the ranked rows (own data handler, not the one of Widget) */
+    @Override
+    public java.util.List<org.jevis.jeconfig.application.Chart.data.ChartDataRow> faultRows() {
+        return this.sampleHandler != null ? new java.util.ArrayList<>(this.sampleHandler.getChartDataRows()) : new java.util.ArrayList<>();
+    }
+
     @Override
     public String typeID() {
         return WIDGET_ID;

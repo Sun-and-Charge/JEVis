@@ -26,8 +26,10 @@ import javafx.scene.image.Image;
 import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
 import org.jevis.commons.i18n.I18n;
+import org.jevis.jeapi.ws.JEVisDataSourceWS;
 import org.jevis.jeconfig.Icon;
 import org.jevis.jeconfig.JEConfig;
+import org.jevis.jeconfig.plugin.dashboard.widget.Faults;
 import org.jevis.jeconfig.plugin.dashboard.widget.TimeFrameWidget;
 import org.jevis.jeconfig.plugin.dashboard.widget.ValueWidget;
 import org.jevis.jeconfig.plugin.dashboard.widget.Widget;
@@ -179,6 +181,12 @@ class DashboardUpdateScheduler {
                             JEConfig.getStatusBar().addTask(DashBordPlugIn.class.getName(), updateTask, widgetTaskIcon, true);
                         }
 
+                        /* tender point 06: the faults of all widget rows in one request per update */
+                        Task<Object> faultsTask = createFaultsTask(new ArrayList<>(control.getWidgetList()));
+                        if (faultsTask != null) {
+                            JEConfig.getStatusBar().addTask(DashBordPlugIn.class.getName(), faultsTask, widgetTaskIcon, true);
+                        }
+
                     } catch (Exception ex) {
                         logger.error("Error while adding widgets", ex);
                     }
@@ -208,6 +216,53 @@ class DashboardUpdateScheduler {
      * @param interval the active time interval; must not be {@code null}
      * @return a ready-to-submit JavaFX Task
      */
+    /**
+     * @return a task that reads the faults (open alarm, overdue data, outside limits) of the rows of all fault widgets
+     * with {@code GET /web/rows/faults} and hands them to the widgets, {@code null} without such rows
+     */
+    private Task<Object> createFaultsTask(List<Widget> widgets) {
+        if (!(control.getDataSource() instanceof JEVisDataSourceWS)) return null;
+        List<Widget> faultWidgets = new ArrayList<>();
+        Set<Long> ids = new HashSet<>();
+        for (Widget widget : widgets) {
+            if (!Widget.FAULT_TYPES.contains(widget.typeID())) continue;
+            Set<Long> rowIds = widget.faultObjectIds();
+            if (rowIds.isEmpty()) continue;
+            faultWidgets.add(widget);
+            ids.addAll(rowIds);
+        }
+        if (ids.isEmpty()) return null;
+        JEVisDataSourceWS ds = (JEVisDataSourceWS) control.getDataSource();
+        String lang = I18n.getInstance().getLocale() != null ? I18n.getInstance().getLocale().getLanguage() : "de";
+        return new Task<Object>() {
+            @Override
+            protected Object call() {
+                Map<Long, List<Faults.Fault>> byId = new HashMap<>();
+                try {
+                    Platform.runLater(() -> this.updateTitle(text("plugin.dashboard.faults.loading", "Störungen der Datenreihen", "Faults of the data rows")));
+                    for (String chunk : Faults.chunks(ids)) {
+                        byId.putAll(Faults.parse(ds.getJson("web/rows/faults?ids=" + chunk + "&lang=" + lang)));
+                    }
+                    for (Widget widget : faultWidgets) {
+                        widget.setFaults(byId);
+                    }
+                    this.succeeded();
+                } catch (Exception ex) {
+                    /* an older server without /web/rows/faults: no badges */
+                    logger.debug("Could not read the faults of the dashboard rows", ex);
+                    this.failed();
+                } finally {
+                    this.done();
+                }
+                return null;
+            }
+        };
+    }
+
+    private static String text(String key, String de, String en) {
+        return org.jevis.jeconfig.application.navigation.PluginSidebar.text(key, de, en);
+    }
+
     private Task<Object> createWidgetUpdateTask(Widget widget, Interval interval) {
         return new Task<Object>() {
             @Override

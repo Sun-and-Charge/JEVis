@@ -30,6 +30,7 @@ export type WidgetKind =
   | 'video'
   | 'tasks'
   | 'ranking'
+  | 'map'
   | 'empty'
 
 const KINDS: Record<string, WidgetKind> = {
@@ -59,6 +60,7 @@ const KINDS: Record<string, WidgetKind> = {
   Video: 'video',
   Tasks: 'tasks',
   Ranking: 'ranking',
+  Map: 'map',
 }
 
 export function widgetKind(type: string | null | undefined): WidgetKind {

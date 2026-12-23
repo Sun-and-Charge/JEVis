@@ -147,6 +147,28 @@
         "en": "Weekly working time of the organization",
         "ar": "ساعات العمل الأسبوعية للمنظمة"
       }
+    },
+    {
+      "type": "Latitude",
+      "descriptions": {
+        "de": "Geografische Breite der Organisation in Grad (WGS84, −90 bis 90) für die Karte",
+        "en": "Latitude of the organization in degrees (WGS84, −90 to 90) for the map"
+      },
+      "names": {
+        "de": "Breitengrad",
+        "en": "Latitude"
+      }
+    },
+    {
+      "type": "Longitude",
+      "descriptions": {
+        "de": "Geografische Länge der Organisation in Grad (WGS84, −180 bis 180) für die Karte",
+        "en": "Longitude of the organization in degrees (WGS84, −180 to 180) for the map"
+      },
+      "names": {
+        "de": "Längengrad",
+        "en": "Longitude"
+      }
     }
   ]
 }

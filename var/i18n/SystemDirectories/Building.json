@@ -187,6 +187,28 @@
         "en": "Userdefined Calendar",
         "ar": "تقويم من اجل المستخدم"
       }
+    },
+    {
+      "type": "Latitude",
+      "descriptions": {
+        "de": "Geografische Breite des Gebäudes in Grad (WGS84, −90 bis 90) für die Karte",
+        "en": "Latitude of the building in degrees (WGS84, −90 to 90) for the map"
+      },
+      "names": {
+        "de": "Breitengrad",
+        "en": "Latitude"
+      }
+    },
+    {
+      "type": "Longitude",
+      "descriptions": {
+        "de": "Geografische Länge des Gebäudes in Grad (WGS84, −180 bis 180) für die Karte",
+        "en": "Longitude of the building in degrees (WGS84, −180 to 180) for the map"
+      },
+      "names": {
+        "de": "Längengrad",
+        "en": "Longitude"
+      }
     }
   ]
 }

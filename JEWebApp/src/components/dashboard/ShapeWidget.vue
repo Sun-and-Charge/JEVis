@@ -3,15 +3,24 @@
 import { computed } from 'vue'
 import type { WidgetConfig, WidgetData } from '../../api/dashboard'
 import type { WidgetContext } from '../../dashboard/context'
+import { faultColor, widgetFaults, worstFault } from '../../dashboard/faults'
 import { cssColor, mixColor } from '../../dashboard/style'
 import { fraction, num, widgetRows } from '../../dashboard/values'
 
-/** Shape widget: rectangle or ellipse, colored between minColor and maxColor by the value. */
+/**
+ * Shape widget: rectangle or ellipse, colored between minColor and maxColor by the value. Tender point 06: a shape
+ * without a colour rule of its own (neither minColor nor maxColor) takes the colour of its worst fault.
+ */
 const props = defineProps<{ widget: WidgetConfig; data: WidgetData | undefined; ctx: WidgetContext }>()
 
 const c = computed(() => props.widget.config ?? {})
 const ellipse = computed(() => String(c.value.shape ?? '').toUpperCase() === 'ELLIPSE')
+const ownColors = computed(() => cssColor(c.value.minColor) != null || cssColor(c.value.maxColor) != null)
 const fill = computed(() => {
+  if (!ownColors.value) {
+    const fault = faultColor(worstFault(widgetFaults(props.data)))
+    if (fault) return fault
+  }
   const value = widgetRows(props.widget, props.data)[0]?.value ?? null
   const min = cssColor(c.value.minColor) ?? '#d9dee6'
   if (value == null) return min

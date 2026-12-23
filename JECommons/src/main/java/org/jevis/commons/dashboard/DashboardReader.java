@@ -551,6 +551,9 @@ public class DashboardReader {
             case WidgetDefinition.TYPE_RANKING:
                 config.putAll(ranking(widget, object(node, "ranking")));
                 break;
+            case WidgetDefinition.TYPE_MAP:
+                config.putAll(map(object(node, "map")));
+                break;
             case WidgetDefinition.TYPE_ANALYSIS_LINK: {
                 JsonNode linker = object(node, "analysisLinker");
                 config.put("link", link("ANALYSIS", longValue(linker, 0L, "graphAnalysisObject"),
@@ -618,6 +621,29 @@ public class DashboardReader {
         config.put("limit", Math.max(1, Math.min(TASK_MAX_LIMIT, integer(node, TASK_DEFAULT_LIMIT, "limit"))));
         config.put("showSite", bool(node, true, "showSite"));
         config.put("showResponsible", bool(node, true, "showResponsible"));
+        return config;
+    }
+
+    public static final int MAP_MIN_ZOOM = 1;
+    public static final int MAP_MAX_ZOOM = 18;
+
+    /**
+     * {@code map} (tender point 06): scope object (null = all places), zoom (-1 = fit to the markers, else 1..18),
+     * centre (both or none, valid WGS84 degrees), status colours
+     */
+    public static Map<String, Object> map(JsonNode node) {
+        Map<String, Object> config = new LinkedHashMap<>();
+        long id = longValue(node, -1L, "objectID");
+        config.put("objectId", id > 0 ? id : null);
+        int zoom = integer(node, -1, "zoom");
+        config.put("zoom", zoom >= MAP_MIN_ZOOM && zoom <= MAP_MAX_ZOOM ? zoom : -1);
+        JsonNode lat = field(node, "lat");
+        JsonNode lon = field(node, "lon");
+        boolean centre = lat != null && lat.isNumber() && lon != null && lon.isNumber()
+                && Math.abs(lat.asDouble()) <= 90d && Math.abs(lon.asDouble()) <= 180d;
+        config.put("lat", centre ? finite(lat.asDouble()) : null);
+        config.put("lon", centre ? finite(lon.asDouble()) : null);
+        config.put("showStatus", bool(node, true, "showStatus"));
         return config;
     }
 

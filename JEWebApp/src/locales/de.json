@@ -1,4 +1,41 @@
 {
+  "map": {
+    "title": "Karte",
+    "label": "Karte der Standorte und Gebäude",
+    "intro": "Standorte und Gebäude mit Koordinaten. Rot: offene Alarme, orange: überfällige Daten, grün: ohne Störung.",
+    "loading": "Karte wird geladen …",
+    "loadError": "Die Karte konnte nicht geladen werden.",
+    "noPlaces": "Noch kein Standort und kein Gebäude hat Koordinaten.",
+    "noTiles": "Keine Kartendaten installiert: die Orte werden ohne Hintergrundkarte gezeigt.",
+    "attribution": "© OpenStreetMap-Mitwirkende",
+    "zoomIn": "Vergrößern",
+    "zoomOut": "Verkleinern",
+    "close": "Schließen",
+    "openDashboard": "Dashboard öffnen",
+    "overview": "Übersicht",
+    "status": {
+      "ok": "Keine Störung",
+      "alarms": "{n} offener Alarm | {n} offene Alarme",
+      "overdue": "{n} überfällig | {n} überfällig",
+      "limits": "{n} außerhalb der Grenzwerte | {n} außerhalb der Grenzwerte"
+    },
+    "kinds": { "site": "Standort", "building": "Gebäude" },
+    "missing": { "title": "Ohne Position" },
+    "position": {
+      "set": "Position setzen",
+      "title": "Position von {name}:",
+      "hint": "In die Karte klicken oder die Koordinaten eingeben (Dezimalgrad, WGS84).",
+      "lat": "Breitengrad",
+      "lon": "Längengrad",
+      "save": "Position speichern",
+      "saving": "Wird gespeichert …",
+      "saved": "Die Position von {name} wurde gespeichert.",
+      "forbidden": "Keine Schreibrechte für dieses Objekt.",
+      "conflict": "Die Koordinaten wurden inzwischen geändert. Bitte die Karte neu laden.",
+      "error": "Die Position konnte nicht gespeichert werden."
+    },
+    "embed": { "expired": "Die Anmeldung ist abgelaufen. Bitte das Widget neu laden." }
+  },
   "app": { "name": "JEVis", "skip": "Zum Inhalt springen" },
   "login": {
     "title": "Anmelden",
@@ -144,6 +181,8 @@
     "allAnalyses": "Alle Analysen"
   },
   "analysis": {
+    "unsaved": "Nicht gespeichert",
+    "unsavedRow": "Datenreihe {id}",
     "loading": "Analyse wird geladen …",
     "loadError": "Die Analyse konnte nicht geladen werden.",
     "notFound": "Diese Analyse gibt es nicht oder sie ist für Sie nicht freigegeben.",
@@ -351,6 +390,28 @@
     }
   },
   "dashboard": {
+    "faults": {
+      "badge": "Störung: {list}",
+      "kinds": { "ALARM": "Offener Alarm", "OVERDUE": "Daten überfällig", "LIMITS": "Außerhalb der Grenzwerte" }
+    },
+    "history": {
+      "title": "Verlauf",
+      "open": "Verlauf anzeigen: {name}",
+      "row": "Datenreihe {id}",
+      "chooseRow": "Welche Datenreihe soll angezeigt werden?",
+      "allRows": "Alle Datenreihen",
+      "last": "Letzter Wert",
+      "faults": "Störungen",
+      "since": "seit {time}",
+      "loading": "Verlauf wird geladen …",
+      "error": "Der Verlauf konnte nicht geladen werden.",
+      "chart": "Verlauf von {name}",
+      "openAnalysis": "In Analyse öffnen"
+    },
+    "mobile": {
+      "original": "Originalansicht",
+      "list": "Dashboard als Liste"
+    },
     "loading": "Dashboard wird geladen …",
     "loadError": "Das Dashboard konnte nicht geladen werden.",
     "notFound": "Dieses Dashboard gibt es nicht oder es ist nicht für Sie freigegeben.",
@@ -436,6 +497,7 @@
     }
   },
   "modules": {
+    "map": "Karte",
     "corrections": "Korrekturen",
     "compare": "Zielvergleich",
     "title": "Module",

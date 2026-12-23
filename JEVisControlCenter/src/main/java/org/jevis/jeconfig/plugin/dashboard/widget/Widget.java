@@ -57,8 +57,7 @@ import org.jevis.jeconfig.plugin.dashboard.datahandler.DataModelDataHandler;
 import org.joda.time.DateTime;
 import org.joda.time.Interval;
 
-import java.util.ArrayList;
-import java.util.List;
+import java.util.*;
 
 
 /**
@@ -85,6 +84,11 @@ public abstract class Widget extends Region {
     private final AnchorPane contentRoot = new AnchorPane();
     private final AnchorPane editPane = new AnchorPane();
     private final AnchorPane alertPane = new AnchorPane();
+    /* tender point 06: badge of the worst fault of the widget's rows (open alarm, overdue data, outside limits) */
+    private final AnchorPane faultPane = new AnchorPane();
+    private final Label faultBadge = new Label("!");
+    private volatile List<Faults.Fault> faults = new ArrayList<>();
+    private volatile Map<Long, List<Faults.Fault>> faultsById = new HashMap<>();
     private final StackPane loadingPane = new StackPane();
     private final BooleanProperty editable = new SimpleBooleanProperty(false);
     private final ProgressIndicator progressIndicator = new ProgressIndicator();
@@ -138,10 +142,12 @@ public abstract class Widget extends Region {
         /** disabled because the animation eats a lot of performance for bigger Dashboards**/
         //makeLoadingOverlay();
         makeAlertOverlay();
+        makeFaultOverlay();
 
         this.getChildren().addAll(
                 this.contentRoot,
                 this.alertPane,
+                this.faultPane,
                 this.editPane
                 //this.loadingPane
         );
@@ -161,6 +167,9 @@ public abstract class Widget extends Region {
                 if (event.isShiftDown()) {
                     debug();
                     event.consume();
+                } else if (!this.editable.get() && HISTORY_TYPES.contains(typeID())) {
+                    /* widgets without an own click handler (Shape); the others call openHistory() themselves */
+                    openHistory();
                 }
             }
         });
@@ -171,6 +180,89 @@ public abstract class Widget extends Region {
     }
 
     abstract public void debug();
+
+    /** widget types whose rows get fault badges (tender point 06) */
+    public static final Set<String> FAULT_TYPES = new HashSet<>(Arrays.asList("Value", "Gauge", "LinearGauge", "Battery",
+            "Shape", "String Value", "Table", "Pie", "Ranking"));
+    /** widget types that open the history popup on a click in view mode */
+    public static final Set<String> HISTORY_TYPES = new HashSet<>(Arrays.asList("Value", "Gauge", "LinearGauge", "Battery",
+            "Shape", "String Value"));
+
+    /** @return the data rows whose faults the widget shows (empty for other widget types) */
+    public List<ChartDataRow> faultRows() {
+        if (!FAULT_TYPES.contains(typeID()) || this.sampleHandler == null) return new ArrayList<>();
+        return new ArrayList<>(this.sampleHandler.getChartDataRows());
+    }
+
+    /** @return the object ids of {@link #faultRows()} */
+    public Set<Long> faultObjectIds() {
+        Set<Long> ids = new LinkedHashSet<>();
+        for (ChartDataRow row : faultRows()) {
+            try {
+                if (row.getObject() != null) ids.add(row.getObject().getID());
+            } catch (Exception ex) {
+                logger.debug("No object of a row of widget {}", config.getUuid(), ex);
+            }
+        }
+        return ids;
+    }
+
+    /** @return the current faults of the widget's rows, worst first */
+    public List<Faults.Fault> getFaults() {
+        return faults;
+    }
+
+    /** @return the faults by row object id of the last request */
+    public Map<Long, List<Faults.Fault>> getFaultsById() {
+        return faultsById;
+    }
+
+    /** Sets the faults from the answer of {@code GET /web/rows/faults} (any thread). */
+    public void setFaults(Map<Long, List<Faults.Fault>> byId) {
+        List<Faults.Fault> list = Faults.of(faultObjectIds(), byId);
+        this.faults = list;
+        this.faultsById = byId != null ? byId : new HashMap<>();
+        Platform.runLater(() -> {
+            boolean show = !list.isEmpty();
+            faultPane.setVisible(show);
+            if (show) {
+                faultBadge.setStyle("-fx-background-color: " + Faults.color(list.get(0).kind) + "; -fx-background-radius: 9;"
+                        + " -fx-text-fill: white; -fx-font-weight: bold; -fx-font-size: 11px; -fx-alignment: center;");
+                StringBuilder text = new StringBuilder();
+                for (Faults.Fault f : list) {
+                    if (text.length() > 0) text.append('\n');
+                    text.append(f.text);
+                }
+                faultBadge.setTooltip(new Tooltip(text.toString()));
+                faultBadge.setAccessibleText(text.toString());
+            }
+            onFaults(list);
+        });
+    }
+
+    /** Called on the FX thread after the faults changed (Shape: fault colour). */
+    protected void onFaults(List<Faults.Fault> faults) {
+    }
+
+    /** Opens the history popup of the widget's rows (view mode only). */
+    public void openHistory() {
+        if (this.editable.get() || control.editableProperty.get()) return;
+        HistoryDialog.open(this);
+    }
+
+    private void makeFaultOverlay() {
+        this.faultPane.setVisible(false);
+        this.faultPane.setPickOnBounds(false);
+        faultBadge.setMinSize(18, 18);
+        faultBadge.setPrefSize(18, 18);
+        faultBadge.setMaxSize(18, 18);
+        /* the widget (a Region) lays its children out at their preferred size: as wide as the content, badge right */
+        this.faultPane.prefWidthProperty().bind(this.contentRoot.widthProperty());
+        this.faultPane.setPrefHeight(26);
+        this.faultPane.getChildren().add(faultBadge);
+        AnchorPane.setRightAnchor(faultBadge, 4d);
+        AnchorPane.setTopAnchor(faultBadge, 4d);
+    }
 
     abstract public WidgetPojo createDefaultConfig();
 

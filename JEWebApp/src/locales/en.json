@@ -1,4 +1,41 @@
 {
+  "map": {
+    "title": "Map",
+    "label": "Map of the sites and buildings",
+    "intro": "Sites and buildings with coordinates. Red: open alarms, orange: overdue data, green: no fault.",
+    "loading": "Loading map …",
+    "loadError": "The map could not be loaded.",
+    "noPlaces": "No site or building has coordinates yet.",
+    "noTiles": "No map data installed: the places are shown without a base map.",
+    "attribution": "© OpenStreetMap contributors",
+    "zoomIn": "Zoom in",
+    "zoomOut": "Zoom out",
+    "close": "Close",
+    "openDashboard": "Open dashboard",
+    "overview": "Overview",
+    "status": {
+      "ok": "No fault",
+      "alarms": "{n} open alarm | {n} open alarms",
+      "overdue": "{n} overdue | {n} overdue",
+      "limits": "{n} outside limits | {n} outside limits"
+    },
+    "kinds": { "site": "Site", "building": "Building" },
+    "missing": { "title": "Without position" },
+    "position": {
+      "set": "Set position",
+      "title": "Position of {name}:",
+      "hint": "Click on the map or enter the coordinates (decimal degrees, WGS84).",
+      "lat": "Latitude",
+      "lon": "Longitude",
+      "save": "Save position",
+      "saving": "Saving …",
+      "saved": "The position of {name} was saved.",
+      "forbidden": "No write permission for this object.",
+      "conflict": "The coordinates were changed meanwhile. Please reload the map.",
+      "error": "The position could not be saved."
+    },
+    "embed": { "expired": "The login expired. Please reload the widget." }
+  },
   "app": { "name": "JEVis", "skip": "Skip to content" },
   "login": {
     "title": "Sign in",
@@ -144,6 +181,8 @@
     "allAnalyses": "All analyses"
   },
   "analysis": {
+    "unsaved": "Not saved",
+    "unsavedRow": "Data row {id}",
     "loading": "Loading analysis …",
     "loadError": "The analysis could not be loaded.",
     "notFound": "This analysis does not exist or is not shared with you.",
@@ -351,6 +390,28 @@
     }
   },
   "dashboard": {
+    "faults": {
+      "badge": "Fault: {list}",
+      "kinds": { "ALARM": "Open alarm", "OVERDUE": "Data overdue", "LIMITS": "Outside limits" }
+    },
+    "history": {
+      "title": "History",
+      "open": "Show history: {name}",
+      "row": "Data row {id}",
+      "chooseRow": "Which data row should be shown?",
+      "allRows": "All data rows",
+      "last": "Last value",
+      "faults": "Faults",
+      "since": "since {time}",
+      "loading": "Loading history …",
+      "error": "The history could not be loaded.",
+      "chart": "History of {name}",
+      "openAnalysis": "Open in analysis"
+    },
+    "mobile": {
+      "original": "Original view",
+      "list": "Dashboard as a list"
+    },
     "loading": "Loading dashboard …",
     "loadError": "The dashboard could not be loaded.",
     "notFound": "This dashboard does not exist or is not shared with you.",
@@ -436,6 +497,7 @@
     }
   },
   "modules": {
+    "map": "Map",
     "corrections": "Corrections",
     "compare": "Target comparison",
     "title": "Modules",

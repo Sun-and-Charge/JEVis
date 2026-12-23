@@ -1,5 +1,19 @@
 {
+  "map": {
+    "tab": "Map",
+    "autoZoom": "Automatic zoom (all places visible)",
+    "zoom": "Zoom level (1–18)",
+    "fixedCentre": "Fixed map centre",
+    "lat": "Latitude",
+    "lon": "Longitude",
+    "showStatus": "Show state colours (alarms, overdue data)",
+    "scoped": "Only places below an object",
+    "noScope": "All places",
+    "search": "Search object",
+    "noHits": "No object found."
+  },
   "names": {
+    "map": "Map",
     "title": "Text",
     "chart": "Chart",
     "pie": "Pie",

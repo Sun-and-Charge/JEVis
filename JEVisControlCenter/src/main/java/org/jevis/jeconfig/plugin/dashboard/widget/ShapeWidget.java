@@ -72,6 +72,8 @@ public class ShapeWidget extends Widget implements DataModelWidget {
     private final AnchorPane anchorPane = new AnchorPane();
     private final double borderWidth = 0;
     private ShapePojo shapeConfig;
+    /** colour of the worst fault, used only without own min/max colours (tender point 06) */
+    private Color faultColor;
     private double blue = 1;
     private double green = 1;
     private double red = 1;
@@ -367,13 +369,13 @@ public class ShapeWidget extends Widget implements DataModelWidget {
 
 
         Rectangle rectangle = new Rectangle(xStart, yStart, xWidth, yHeight);
-        rectangle.setFill(new Color(red, green, blue, 1));
+        rectangle.setFill(faultColor != null ? faultColor : new Color(red, green, blue, 1));
         //rectangle.setStroke(Color.BLACK);
         //rectangle.setStrokeWidth(this.config.getBorderSize().getBottom());
         rectangle.setOpacity(this.config.getBackgroundColor().getOpacity());
 
         Ellipse ellipse = new Ellipse(parentWidth / 2, parentHeight / 2, parentWidth / 2, parentHeight / 2);
-        ellipse.setFill(new Color(red, green, blue, 1));
+        ellipse.setFill(faultColor != null ? faultColor : new Color(red, green, blue, 1));
         //ellipse.setStroke(Color.BLACK);
         //ellipse.setStrokeWidth(this.config.getBorderSize().getBottom());
         ellipse.setOpacity(this.config.getBackgroundColor().getOpacity());
@@ -392,6 +394,14 @@ public class ShapeWidget extends Widget implements DataModelWidget {
 
 
         return arrow;
+    }
+
+    @Override
+    protected void onFaults(java.util.List<Faults.Fault> faults) {
+        Color color = faults.isEmpty() || (shapeConfig != null && shapeConfig.hasOwnColors()) ? null : Color.web(Faults.color(faults.get(0).kind));
+        if (java.util.Objects.equals(color, faultColor)) return;
+        faultColor = color;
+        updateShape();
     }
 
     private void updateShape() {

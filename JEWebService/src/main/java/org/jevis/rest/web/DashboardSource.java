@@ -62,7 +62,7 @@ final class DashboardSource {
             WidgetDefinition.TYPE_TITLE, WidgetDefinition.TYPE_ARROW, WidgetDefinition.TYPE_IMAGE,
             WidgetDefinition.TYPE_ANALYSIS_LINK, WidgetDefinition.TYPE_DASHBOARD_LINK, WidgetDefinition.TYPE_REPORT_LINK,
             WidgetDefinition.TYPE_ALARM_COUNT, WidgetDefinition.TYPE_VIDEO, WidgetDefinition.TYPE_TASKS,
-            WidgetDefinition.TYPE_RANKING));
+            WidgetDefinition.TYPE_RANKING, WidgetDefinition.TYPE_MAP));
     static final List<String> BACKGROUND_MODES = Collections.unmodifiableList(Arrays.asList("default", "repeat", "stretch"));
     static final List<String> FONT_WEIGHTS = Collections.unmodifiableList(Arrays.asList("THIN", "EXTRA_LIGHT", "LIGHT",
             "NORMAL", "MEDIUM", "SEMI_BOLD", "BOLD", "EXTRA_BOLD", "BLACK"));
@@ -305,6 +305,8 @@ final class DashboardSource {
         target(widget, storedWidget, prefix, null, "alarmCount", "alarmObject");
         target(widget, storedWidget, prefix, ResourceWebIso.CLASS_FILE, "video", "objectID");
         target(widget, storedWidget, prefix, null, "tasks", "objectID");
+        target(widget, storedWidget, prefix, null, "map", "objectID");
+        map(widget, prefix);
         divisors(widget, storedWidget, prefix);
 
         dataHandler(widget, storedWidget, prefix);
@@ -506,6 +508,34 @@ final class DashboardSource {
             messages.add("Object " + id + " of " + key + " not found or not readable");
         } else if (jevisClass != null && !store.classes().withHeirs(jevisClass).contains(object.getJevisClass())) {
             messages.add("Object " + id + " of " + key + " is no " + jevisClass);
+        }
+    }
+
+    /**
+     * Map widgets (tender point 06): zoom -1 or 1..18, centre in WGS84 degrees (or null)
+     */
+    private void map(ObjectNode widget, String prefix) {
+        JsonNode map = widget.get("map");
+        if (map == null || map.isNull()) return;
+        String key = prefix + ".map";
+        if (!map.isObject()) {
+            messages.add("Invalid " + key);
+            return;
+        }
+        JsonNode zoom = map.get("zoom");
+        if (zoom != null && !zoom.isNull() && (!zoom.canConvertToInt()
+                || (zoom.asInt() != -1 && (zoom.asInt() < DashboardReader.MAP_MIN_ZOOM || zoom.asInt() > DashboardReader.MAP_MAX_ZOOM)))) {
+            messages.add("Invalid " + key + ".zoom");
+        }
+        coordinate(map, "lat", 90d, key);
+        coordinate(map, "lon", 180d, key);
+    }
+
+    private void coordinate(JsonNode map, String field, double max, String key) {
+        JsonNode node = map.get(field);
+        if (node == null || node.isNull()) return;
+        if (!node.isNumber() || Double.isNaN(node.asDouble()) || Math.abs(node.asDouble()) > max) {
+            messages.add("Invalid " + key + "." + field);
         }
     }
 

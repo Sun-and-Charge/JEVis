@@ -132,6 +132,7 @@ export const TYPE_NAME_KEYS: Readonly<Record<string, string>> = {
   Video: 'video',
   Tasks: 'tasks',
   Ranking: 'ranking',
+  Map: 'map',
 }
 
 /** Full i18n key of a type's name; null for unknown types. */

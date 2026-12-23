@@ -234,13 +234,14 @@ describe('menu', () => {
     const none = { appointments: 0, maintenance: 0, readings: 0, readingsReview: 0, actionPlans: 0, nonconformities: 0, legal: 0, meters: 0, basedata: 0, equipment: 0, notes: 0, alarms: 0, alarmsOpen: 0, reports: 0, contracts: 0, invoices: 0, costs: 0, certificates: 0 }
     expect(menuGroups(none as never)).toEqual([])
     const groups = menuGroups(none as never, true)
-    /* R17: "Analysen und Kennzahlen → Zielvergleich" is such a page too */
-    expect(groups.map((g) => g.id)).toEqual(['operations', 'analytics'])
+    /* R17: "Analysen und Kennzahlen → Zielvergleich" is such a page too; tender point 06: "Anlagen → Karte" */
+    expect(groups.map((g) => g.id)).toEqual(['operations', 'assets', 'analytics'])
     expect(groups[0].modules).toEqual([{ key: 'corrections', route: 'corrections', count: 0, open: 0, page: true }])
     expect(menuGroups({ ...none, alarms: 2 } as never, true)[0].modules.map((m) => m.key)).toEqual(['alarms', 'corrections'])
     expect(groupOfRoute('corrections')).toBe('operations')
     expect(groupPages()).toEqual([
       { key: 'corrections', group: 'operations' },
+      { key: 'map', group: 'assets' },
       { key: 'compare', group: 'analytics' },
     ])
     expect(groupOfRoute('compare')).toBe('analytics')

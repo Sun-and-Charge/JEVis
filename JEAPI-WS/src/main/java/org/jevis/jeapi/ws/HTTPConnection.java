@@ -396,6 +396,32 @@ public class HTTPConnection {
     }
 
     /**
+     * @return the access token, refreshed first if it expires within {@code minSeconds} (e.g. for an embedded web view
+     * that sends it itself), or {@code null} without token login
+     */
+    public String freshBearerToken(long minSeconds) {
+        String token = this.bearerToken;
+        if (token == null) return null;
+        long exp = tokenExpiry(token);
+        if (exp > 0 && exp - System.currentTimeMillis() / 1000L < minSeconds) {
+            refreshAfterUnauthorized(token);
+        }
+        return this.bearerToken;
+    }
+
+    /** @return the {@code exp} claim (epoch seconds) of a JWT, 0 if unknown */
+    static long tokenExpiry(String jwt) {
+        try {
+            String[] parts = jwt.split("\\.");
+            if (parts.length < 2) return 0;
+            byte[] json = java.util.Base64.getUrlDecoder().decode(parts[1]);
+            return MAPPER.readTree(json).path("exp").asLong(0);
+        } catch (Exception ex) {
+            return 0;
+        }
+    }
+
+    /**
      * Called after a 401 answer. Gets a new access token with the refresh token, once for all threads.
      *
      * @param usedToken the access token of the failed request
