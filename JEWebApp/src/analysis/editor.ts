@@ -483,6 +483,8 @@ export function draftConfig(draft: Draft, base: AnalysisConfig, savedKeys = fals
           decimalDigits: r.decimalDigits === '' ? -1 : r.decimalDigits,
           calculation: r.calculation,
           bubbleType: r.bubbleType,
+          /* R12: the preview shows the marks as soon as the box is ticked */
+          showEstimated: r.showEstimated,
           readable: r.readable,
         }),
       ),
