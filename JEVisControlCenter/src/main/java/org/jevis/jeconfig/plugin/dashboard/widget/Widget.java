@@ -760,6 +760,10 @@ public abstract class Widget extends Region {
         if (this.config.getDecimalsAuto() != null) {
             widgetNode.put(JsonNames.Widget.DECIMALS_AUTO, this.config.getDecimalsAuto());
         }
+        /* R12: written only when on (absent = off), like the web app */
+        if (this.config.getShowEstimated()) {
+            widgetNode.put(JsonNames.Widget.SHOW_ESTIMATED, true);
+        }
 
         return widgetNode;
     }

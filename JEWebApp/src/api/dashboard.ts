@@ -66,6 +66,8 @@ export interface WidgetConfig {
   decimals: number | null
   decimalsAuto: boolean
   showValue: boolean
+  /** R12: Value and Table widgets show the marks of values with estimated shares (key "showEstimated", off by default) */
+  showEstimated?: boolean
   /** own fixed time frame (e.g. LASTVALUE, P1M), null = the dashboard's */
   timeFrame: string | null
   rows: DashboardRowConfig[]

@@ -220,7 +220,7 @@ public class XYChartSerie {
                     noteDataSet.add(timestamp, currentValue);
                     noteDataSet.addDataLabel(noteIndex, noteString);
                     /* R12: the marker of an estimated value is lighter and dashed */
-                    boolean estimated = ValueMarks.of(sample.getNote()).isEstimated();
+                    boolean estimated = MarkStyle.marks(sample.getNote(), singleRow.isShowEstimated()).isEstimated();
                     Color markerColor = !forecast ? color : brighter;
                     noteDataSet.addDataStyle(noteIndex, MarkStyle.markerStyle(markerColor.toString(),
                             markerColor.deriveColor(0, 0.6, 1.1, 0.6).toString(), estimated));
@@ -435,7 +435,9 @@ public class XYChartSerie {
             }
         }
 
-        String estimatedShare = MarkStyle.shareText(MarkStyle.estimatedShare(shareValues, shareNotes), MarkStyle.language());
+        /* R12: "davon nicht gemessen" only for rows that show the marks ("showEstimated") */
+        String estimatedShare = singleRow.isShowEstimated()
+                ? MarkStyle.shareText(MarkStyle.estimatedShare(shareValues, shareNotes), MarkStyle.language()) : "";
         if (later) {
             Platform.runLater(() -> {
                 tableEntry.setEstimatedShare(estimatedShare);
@@ -461,7 +463,7 @@ public class XYChartSerie {
     }
 
     public String generateNote(JEVisSample sample) throws JEVisException {
-        Note note = new Note(sample, singleRow.getNoteSamples().get(sample.getTimestamp()), singleRow.getAlarms(false).get(sample.getTimestamp()));
+        Note note = new Note(sample, singleRow.getNoteSamples().get(sample.getTimestamp()), singleRow.getAlarms(false).get(sample.getTimestamp()), singleRow.isShowEstimated());
 
         return note.getNoteAsString();
     }

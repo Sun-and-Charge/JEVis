@@ -88,6 +88,23 @@ public final class ValueMarks {
         return estimatedShare > 0;
     }
 
+    /**
+     * @return the estimated share comes only from values distributed from meter readings (kind split, maybe with a
+     * meter exchange), no value was filled or replaced: shown as "verteilt" / "distributed" instead of "geschätzt"
+     */
+    public boolean isDistributedOnly() {
+        return isDistributedOnly(kinds);
+    }
+
+    /** @see #isDistributedOnly() */
+    public static boolean isDistributedOnly(Collection<String> kinds) {
+        if (kinds == null || !kinds.contains(KIND_SPLIT)) return false;
+        for (String kind : kinds) {
+            if (!KIND_SPLIT.equals(kind) && !KIND_EXCHANGE.equals(kind)) return false;
+        }
+        return true;
+    }
+
     // ------------------------------------------------------------------------------------------------ tokens
 
     /** the token of a split value: {@code split(38)}, {@code split(38,w)}, {@code split(38,l)} */
@@ -243,9 +260,14 @@ public final class ValueMarks {
         boolean de = language != null && language.toLowerCase(Locale.ROOT).startsWith("de");
         List<String> texts = new ArrayList<>();
         if (aggregated != null) {
+            boolean distributed = isDistributedOnly();
             List<String> names = new ArrayList<>();
-            for (String kind : kinds) names.add(kindName(kind, de));
+            for (String kind : kinds) {
+                /* only distributed: the head says it already, only the other kinds (meter exchange) are named */
+                if (!(distributed && KIND_SPLIT.equals(kind))) names.add(kindName(kind, de));
+            }
             String head = de ? percent(estimatedShare) + " % geschätzt" : percent(estimatedShare) + " % estimated";
+            if (distributed) head = de ? percent(estimatedShare) + " % aus Ablesungen verteilt" : percent(estimatedShare) + " % distributed from meter readings";
             if (estimatedShare <= 0) head = de ? "markiert" : "marked";
             texts.add(head + (names.isEmpty() ? "" : " (" + String.join(", ", names) + ")"));
             return String.join("; ", texts);
@@ -259,7 +281,7 @@ public final class ValueMarks {
     private String partText(String kind, String detail, boolean de) {
         switch (kind) {
             case KIND_SPLIT: {
-                String base = de ? detail + " % anteilig aus Ablesungen verteilt" : detail + " % distributed from meter readings";
+                String base = de ? detail + " % aus Ablesungen verteilt" : detail + " % distributed from meter readings";
                 if (weighting != null && weighting == WEIGHTED) base += de ? " (gewichtet)" : " (weighted)";
                 if (weighting != null && weighting == LINEAR_FALLBACK) base += de ? " (linear, Referenz ohne Werte)" : " (linear, reference without values)";
                 return base;
@@ -319,7 +341,7 @@ public final class ValueMarks {
     private static String kindName(String kind, boolean de) {
         switch (kind) {
             case KIND_SPLIT:
-                return de ? "anteilig verteilt" : "distributed";
+                return de ? "aus Ablesungen verteilt" : "distributed from meter readings";
             case KIND_GAP:
                 return de ? "Lücke gefüllt" : "gap filled";
             case KIND_LIMIT:

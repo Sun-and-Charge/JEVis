@@ -192,6 +192,32 @@ public class AnalysisWriterTest {
     }
 
     @Test
+    public void showEstimatedIsOffByDefaultWrittenOnlyWhenOnAndKeepsUnknownKeys() throws Exception {
+        ObjectNode stored = stored();
+        ((ObjectNode) stored.get("chartModels").get(0).get("chartData").get(0)).put("futureKey", "kept");
+        AnalysisDefinition definition = new AnalysisReader().readAnalysisFile(stored);
+        RowDefinition row = definition.getCharts().get(0).getRows().get(0);
+        assertFalse(row.isShowEstimated());
+        ObjectNode unchanged = new AnalysisWriter().patch(stored.deepCopy(), definition, NOW);
+        assertFalse(unchanged.get("chartModels").get(0).get("chartData").get(0).has("showEstimated"));
+
+        row.setShowEstimated(true);
+        ObjectNode written = new AnalysisWriter().patch(stored, definition, NOW);
+        JsonNode writtenRow = written.get("chartModels").get(0).get("chartData").get(0);
+        assertTrue(writtenRow.get("showEstimated").asBoolean());
+        assertEquals("kept", writtenRow.get("futureKey").asText());
+        AnalysisDefinition back = new AnalysisReader().readAnalysisFile(written);
+        assertTrue(back.getCharts().get(0).getRows().get(0).isShowEstimated());
+        assertFalse(back.getCharts().get(0).getRows().get(1).isShowEstimated());
+
+        /* switched off: the key is removed, other keys stay */
+        back.getCharts().get(0).getRows().get(0).setShowEstimated(false);
+        JsonNode cleared = new AnalysisWriter().patch(written, back, NOW).get("chartModels").get(0).get("chartData").get(0);
+        assertFalse(cleared.has("showEstimated"));
+        assertEquals("kept", cleared.get("futureKey").asText());
+    }
+
+    @Test
     public void formulaColumnsAreWrittenReadBackAndKeepUnknownKeys() throws Exception {
         ObjectNode stored = stored();
         AnalysisDefinition definition = new AnalysisReader().readAnalysisFile(stored);

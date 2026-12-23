@@ -61,6 +61,7 @@ import org.jevis.jeconfig.Icon;
 import org.jevis.jeconfig.JEConfig;
 import org.jevis.jeconfig.TopMenu;
 import org.jevis.jeconfig.application.Chart.data.ChartDataRow;
+import org.jevis.jeconfig.application.Chart.data.MarkStyle;
 import org.jevis.jeconfig.application.jevistree.methods.CommonMethods;
 import org.jevis.jeconfig.application.tools.ColorHelper;
 import org.jevis.jeconfig.plugin.dashboard.DashboardControl;
@@ -97,6 +98,8 @@ public class ValueWidget extends Widget implements DataModelWidget {
     private Interval lastInterval = null;
     private ChangeListener<Number> valueChangeListener = null;
     private String percentText = "";
+    /* R12: raw note of the shown value (marks are shown only with "showEstimated") */
+    private volatile String shownNote = null;
     private Percent percent;
     private Boolean customWorkday = true;
     private Double percentValue;
@@ -162,7 +165,9 @@ public class ValueWidget extends Widget implements DataModelWidget {
                 displayedUnit.setValue(unit);
 
                 results = dataModel.getSamples();
+                shownNote = null;
                 if (!results.isEmpty()) {
+                    shownNote = results.get(0).getNote();
 
                     total.set(results.get(0).getValueAsDouble());
 
@@ -228,6 +233,10 @@ public class ValueWidget extends Widget implements DataModelWidget {
             displayedText = "- %";
         }
         valueText.setValue(displayedText);
+        /* R12: tag of the marks of the value ("verteilt 38 %") when the widget shows them */
+        if (getConfig().getShowValue() && !displayedSample.getValue().isNaN()) {
+            valueText.setValue(MarkStyle.withTag(displayedText, shownNote, getConfig().getShowEstimated(), MarkStyle.language()));
+        }
 
         //if (!percentText.isEmpty()) {
         /*

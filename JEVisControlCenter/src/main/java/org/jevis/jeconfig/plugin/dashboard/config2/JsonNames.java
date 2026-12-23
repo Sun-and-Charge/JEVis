@@ -69,6 +69,8 @@ public interface JsonNames {
         String DECIMALS = "decimals";
         String DECIMALS_AUTO = "decimalsAuto";
         String SHOW_VALUE = "showValue";
+        /* R12: Value and Table widgets show the marks of values with estimated shares; absent = off */
+        String SHOW_ESTIMATED = "showEstimated";
         String FIXED_TIMEFRAME = "fixedTimeframe";
         String FORCED_TIMEFRAME = "forcedTimeFrame";
 

@@ -295,7 +295,7 @@ public class ResourceWebAnalysisTest {
         assertEquals("split(40)", split.get(2).asText());
         assertEquals(0.4, split.get(3).get("est").asDouble(), 0);
         assertEquals("split", split.get(3).get("kinds").get(0).asText());
-        assertEquals("40 % anteilig aus Ablesungen verteilt", split.get(3).get("text").asText());
+        assertEquals("40 % aus Ablesungen verteilt", split.get(3).get("text").asText());
         assertEquals("unmarked values stay 3 long", 3, r.get("samples").get(1).size());
         JsonNode aggregated = r.get("samples").get(2).get(3);
         assertEquals(0.5, aggregated.get("est").asDouble(), 0);

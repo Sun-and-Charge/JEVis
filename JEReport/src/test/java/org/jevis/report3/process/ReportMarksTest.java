@@ -56,7 +56,7 @@ class ReportMarksTest {
     void valueMapGetsShareAndGermanText() {
         Map<String, Object> map = value(12, "diff,split(38)");
         assertEquals(0.38, (Double) map.get(ReportMarks.EST), 1e-9);
-        assertEquals("38 % anteilig aus Ablesungen verteilt", map.get(ReportMarks.MARK));
+        assertEquals("38 % aus Ablesungen verteilt", map.get(ReportMarks.MARK));
 
         Map<String, Object> exchange = value(12, "diff,mx");
         assertEquals(0d, (Double) exchange.get(ReportMarks.EST), 1e-9);
@@ -139,7 +139,7 @@ class ReportMarksTest {
             Sheet filled = result.getSheet("Werte");
             Cell split = filled.getRow(1).getCell(0);
             assertEquals(120, split.getNumericCellValue(), 1e-9);
-            assertMarked(result, split, "38 % anteilig aus Ablesungen verteilt");
+            assertMarked(result, split, "38 % aus Ablesungen verteilt");
             assertUnmarked(result, filled.getRow(1).getCell(1));
             assertUnmarked(result, filled.getRow(2).getCell(0));
             assertUnmarked(result, filled.getRow(3).getCell(0));

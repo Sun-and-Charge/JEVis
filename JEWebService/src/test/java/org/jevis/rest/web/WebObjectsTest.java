@@ -1197,7 +1197,7 @@ public class WebObjectsTest {
         @SuppressWarnings("unchecked") Map<String, Object> mark = (Map<String, Object>) history.get(0).get("mark");
         assertEquals(0.38, mark.get("est"));
         assertEquals(Collections.singletonList("split"), mark.get("kinds"));
-        assertEquals("38 % anteilig aus Ablesungen verteilt (gewichtet)", mark.get("text"));
+        assertEquals("38 % aus Ablesungen verteilt (gewichtet)", mark.get("text"));
         assertEquals("split(38,w)", history.get(0).get("note"));
         assertFalse(history.get(1).containsKey("mark"));
     }

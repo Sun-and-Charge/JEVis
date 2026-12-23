@@ -67,6 +67,7 @@ describe('analysis editor: definition <-> form', () => {
       bubbleType: 'NONE',
       interval: { enabled: false, start: null, end: null },
       timeOffset: null,
+      showEstimated: false,
       css: '',
     })
     expect(def.charts[1].filterTexts).toEqual({ 'Musterwerk Strom': '12' })
@@ -190,6 +191,17 @@ describe('analysis editor: validation', () => {
       'charts.1.id',
     ])
     expect(validateDraft(draft).map((p) => p.path)).not.toContain('name')
+  })
+
+  it('marks of estimated shares per row: off by default, switched on and sent back (R12)', () => {
+    const config = editConfig()
+    const draft = toDraft(config, 'Analyse A')
+    expect(draft.charts[0].rows[0].showEstimated).toBe(false)
+    expect(toDefinition(draft).charts[0].rows[0].showEstimated).toBe(false)
+    draft.charts[0].rows[0].showEstimated = true
+    expect(toDefinition(draft).charts[0].rows[0].showEstimated).toBe(true)
+    config.charts[0].rows[0].showEstimated = true
+    expect(toDraft(config, 'Analyse A').charts[0].rows[0].showEstimated).toBe(true)
   })
 
   it('time reference of a row: as chart, shifted, fixed (tender point 03)', () => {

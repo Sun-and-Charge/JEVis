@@ -75,6 +75,9 @@ function setFrame(value: string) {
   for (const w of widgets.value) setOwnTimeFrame(w, value)
 }
 
+/* R12: marks of values with estimated shares, only Value and Table widgets show them */
+const withMarks = computed(() => widgets.value.length > 0 && widgets.value.every((w) => w.WidgetType === 'Value' || w.WidgetType === 'Table'))
+
 const checkState = (common: { value: unknown; mixed: boolean }) => ({ checked: common.value === true, indeterminate: common.mixed })
 </script>
 
@@ -193,6 +196,10 @@ const checkState = (common: { value: unknown; mixed: boolean }) => ({ checked: c
         <label class="ae-check">
           <input type="checkbox" v-bind="checkState(c((w) => w.showValue !== false))" @change="onCheck('showValue', $event)" />
           {{ t('dashboardEdit.widget.showValue') }}
+        </label>
+        <label v-if="withMarks" class="ae-check">
+          <input type="checkbox" class="dbe-show-estimated" v-bind="checkState(c((w) => w.showEstimated === true))" @change="onCheck('showEstimated', $event)" />
+          {{ t('dashboardEdit.widget.showEstimated') }}
         </label>
       </section>
 

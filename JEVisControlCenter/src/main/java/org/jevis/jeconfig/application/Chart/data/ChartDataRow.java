@@ -161,6 +161,7 @@ public class ChartDataRow extends ChartData {
             setTimeOffsetUnit(chartData.getTimeOffsetUnit());
             setDecimalDigits(chartData.getDecimalDigits());
             setCss(chartData.getCss());
+            setShowEstimated(chartData.isShowEstimated());
             setDayFilter(chartData.getDayFilter());
 
             setSelectedStart(chartData.getIntervalStartDateTime());

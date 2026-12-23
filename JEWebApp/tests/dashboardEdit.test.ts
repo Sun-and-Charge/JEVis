@@ -25,6 +25,7 @@ import {
   newRawRow,
   overlaySource,
   previewKey,
+  rawToViewWidget,
   setAlphaAll,
   setColorAll,
   setOwnTimeFrame,
@@ -231,6 +232,14 @@ describe('source → canvas', () => {
     expect(shown.background).toEqual({ color: '#102030', image: false, mode: 'STRETCH' })
     expect(shown.width).toBe(1200)
     expect(shown.zoom).toBe('FIT_WIDTH')
+  })
+
+  it('the widget switch for marks of estimated shares is off by default and shown at once (R12)', () => {
+    const base = dashboard([widget('1', 'Value'), widget('2', 'Table')])
+    const shown = overlaySource(base, rawSource([rawWidget(1, 'Value', { showEstimated: true }), rawWidget(2, 'Table')]))
+    expect(shown.widgets[0].showEstimated).toBe(true)
+    expect(shown.widgets[1].showEstimated).toBe(false)
+    expect(rawToViewWidget(rawWidget(3, 'Table')).showEstimated).toBe(false)
   })
 
   it('the preview key ignores moving, resizing and layers', () => {

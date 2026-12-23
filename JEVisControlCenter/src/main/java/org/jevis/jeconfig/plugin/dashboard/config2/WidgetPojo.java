@@ -66,6 +66,8 @@ public class WidgetPojo {
     private String type = "";
     private Integer layer = 1;
     private boolean showValue = true;
+    /* R12, key "showEstimated" (Value and Table widgets, also set by the web app): marks of estimated values, off by default */
+    private boolean showEstimated = false;
     private boolean fixedTimeframe = false;
     private String forcedTimeFrame = "PT0S";
 
@@ -197,6 +199,8 @@ public class WidgetPojo {
                 logger.debug("Could not parse {}: {}", SHOW_VALUE, ex.getMessage(), ex);
             }
 
+            this.showEstimated = jsonNode.path(SHOW_ESTIMATED).asBoolean(false);
+
             try {
                 this.borderSize = new BorderWidths(jsonNode.get(BORDER_SIZE).asDouble(0.2));
             } catch (Exception ex) {
@@ -265,6 +269,19 @@ public class WidgetPojo {
 
     public void setShowValue(boolean showValue) {
         this.showValue = showValue;
+    }
+
+    public boolean getShowEstimated() {
+        return showEstimated;
+    }
+
+    public void setShowEstimated(boolean showEstimated) {
+        this.showEstimated = showEstimated;
+    }
+
+    /** R12: only Value and Table widgets show marks of estimated values (and have the switch) */
+    public static boolean showsMarks(String widgetType) {
+        return "Value".equals(widgetType) || "Table".equals(widgetType);
     }
 
     public int getUuid() {
@@ -513,6 +530,7 @@ public class WidgetPojo {
         copy.setyPosition(this.getyPosition());
         copy.setLayer(this.getLayer());
         copy.setFixedTimeframe(this.getFixedTimeframe());
+        copy.setShowEstimated(this.getShowEstimated());
 
         return copy;
     }

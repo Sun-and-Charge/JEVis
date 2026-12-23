@@ -6,7 +6,7 @@ import type { WidgetConfig, WidgetData } from '../../api/dashboard'
 import { formatNumber } from '../../analysis/format'
 import type { WidgetContext } from '../../dashboard/context'
 import { widgetDecimals, widgetRows } from '../../dashboard/values'
-import { asMark } from '../../analysis/marks'
+import { asMark, shownMark } from '../../analysis/marks'
 import EstimatedTag from '../marks/EstimatedTag.vue'
 
 /** Table widget: name, value and unit per row (like the Control Center). */
@@ -29,8 +29,8 @@ const lines = computed(() =>
       state,
       unit: readable ? row.unit : '',
       readable,
-      /* R12: the value is (partly) estimated */
-      mark: !state && row.value != null ? asMark(row.data?.mark) : null,
+      /* R12: the value is (partly) estimated; shown only when the widget has "showEstimated" */
+      mark: !state && row.value != null ? shownMark(props.widget.showEstimated, asMark(row.data?.mark)) : null,
     }
   }),
 )

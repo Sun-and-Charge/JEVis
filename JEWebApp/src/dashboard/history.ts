@@ -53,6 +53,8 @@ export interface HistoryRowRef {
   unitPrefix?: string | null
   unitFormula?: string | null
   unitLabel?: string | null
+  /** R12: marks of values with estimated shares (the widget's "showEstimated") */
+  showEstimated?: boolean
 }
 
 /**
@@ -107,6 +109,7 @@ export function rowAnalysisConfig(row: HistoryRowRef, name: string): AnalysisCon
             unitPrefix: row.unitPrefix ?? null,
             unitFormula: row.unitFormula ?? null,
             unitLabel: row.unitLabel ?? null,
+            showEstimated: row.showEstimated === true,
           },
         ],
       },

@@ -183,6 +183,10 @@ public class AnalysisHandler {
                     offsetNode.put("amount", chartData.getTimeOffsetAmount());
                     offsetNode.put("unit", chartData.getTimeOffsetUnit());
                 }
+                /* R12: marks of estimated values, off by default; written only when on, like the web app */
+                if (chartData.isShowEstimated()) {
+                    chartDataNode.put("showEstimated", true);
+                }
 
                 chartDataList.add(chartDataNode);
             }

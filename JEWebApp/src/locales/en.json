@@ -2671,6 +2671,8 @@
       "start": "Start",
       "end": "End",
       "calculation": "Calculation",
+      "showEstimated": "Show estimated shares",
+      "showEstimatedHint": "Show values with estimated shares grey and italic with the tag “estimated x %”",
       "css": "Custom CSS",
       "forAll": "Adopt to all rows",
       "colorForAll": "Adopt colour {color} to all data rows",
@@ -2893,6 +2895,7 @@
       "decimals": "Decimal places",
       "decimalsAuto": "Use the decimal places of the data row",
       "showValue": "Show value",
+      "showEstimated": "Show estimated shares",
       "timeFrameTitle": "Time frame",
       "timeFrame": "Own time frame",
       "timeFrameNone": "As the dashboard",
@@ -4542,8 +4545,9 @@
   },
   "marks": {
     "estimated": "estimated {percent}",
+    "distributed": "distributed {percent}",
     "marked": "marked",
-    "share": "of which estimated {percent}"
+    "share": "of which not measured {percent}"
   },
   "corrections": {
     "title": "Corrections",

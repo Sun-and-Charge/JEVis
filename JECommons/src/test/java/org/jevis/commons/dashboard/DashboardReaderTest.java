@@ -90,6 +90,14 @@ public class DashboardReaderTest {
     }
 
     @Test
+    public void showEstimatedOfAWidgetIsOffByDefault() throws Exception {
+        String file = "{'Widget':[" + VALUE_WIDGET + ",{'uuid':9,'WidgetType':'Table','showEstimated':true,'layer':1}]}";
+        DashboardDefinition d = new DashboardReader().readDashboardFile(json(file));
+        assertFalse(d.findWidget(7).isShowEstimated());
+        assertTrue(d.findWidget(9).isShowEstimated());
+    }
+
+    @Test
     public void readsTheCommonWidgetSettingsAndTheDataHandler() throws Exception {
         WidgetDefinition w = new DashboardReader().readWidget(json(VALUE_WIDGET), null);
         assertEquals("Value", w.getType());

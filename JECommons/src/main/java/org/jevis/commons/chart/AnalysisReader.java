@@ -239,6 +239,7 @@ public class AnalysisReader {
         row.setIntervalEnd(text(rowNode, "intervalEnd", null));
         row.setIntervalEnabled(bool(rowNode, "intervalEnabled", false));
         row.setTimeOffset(TimeOffset.fromJson(rowNode.get("timeOffset")));
+        row.setShowEstimated(bool(rowNode, "showEstimated", false));
         /* written by older Control Center versions (ChartData is read with Jackson, so the stored values apply) */
         if (has(rowNode, "aggregationPeriod")) row.setAggregationInterval(AggregationInterval.parseOrNone(rowNode.get("aggregationPeriod").asText()));
         if (has(rowNode, "manipulationMode")) row.setManipulation(ManipulationMode.parseManipulation(rowNode.get("manipulationMode").asText()));
@@ -551,6 +552,7 @@ public class AnalysisReader {
         row.setBubbleType(source.getBubbleType());
         row.setIntervalEnabled(source.isIntervalEnabled());
         row.setTimeOffset(source.getTimeOffset());
+        row.setShowEstimated(source.isShowEstimated());
         row.setIntervalStart(source.getIntervalStart());
         row.setIntervalEnd(source.getIntervalEnd());
         row.setCss(source.getCss());

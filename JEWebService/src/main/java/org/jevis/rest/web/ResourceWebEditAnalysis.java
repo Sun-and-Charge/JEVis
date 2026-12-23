@@ -368,6 +368,7 @@ public class ResourceWebEditAnalysis {
                 interval.put("end", row.getIntervalEnd());
                 r.put("interval", interval);
                 r.put("timeOffset", ResourceWebAnalysis.timeOffsetJson(row.getTimeOffset()));
+                r.put("showEstimated", row.isShowEstimated());
                 r.put("css", row.getCss());
             }
         }
@@ -1339,6 +1340,9 @@ public class ResourceWebEditAnalysis {
                     case "timeOffset":
                         row.setTimeOffset(timeOffset(value, key, row.getTimeOffset()));
                         break;
+                    case "showEstimated":
+                        row.setShowEstimated(bool(value, key, row.isShowEstimated()));
+                        break;
                     case "css":
                         String css = text(value, key, "");
                         row.setCss(css != null ? css : "");
@@ -1683,6 +1687,7 @@ public class ResourceWebEditAnalysis {
         row.setIntervalStart(source.getIntervalStart());
         row.setIntervalEnd(source.getIntervalEnd());
         row.setTimeOffset(source.getTimeOffset());
+        row.setShowEstimated(source.isShowEstimated());
         row.setCss(source.getCss());
         if (source.getFreeInterval() != null) row.setAggregationInterval(source.getFreeInterval());
         else row.setAggregation(source.getAggregation());

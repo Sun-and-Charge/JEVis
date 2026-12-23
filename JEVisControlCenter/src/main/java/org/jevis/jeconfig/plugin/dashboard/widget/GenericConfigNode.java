@@ -40,6 +40,7 @@ import org.jevis.api.JEVisDataSource;
 import org.jevis.commons.i18n.I18n;
 import org.jevis.jeconfig.application.control.ColorPickerAdv;
 import org.jevis.jeconfig.plugin.dashboard.config2.ConfigTab;
+import org.jevis.jeconfig.plugin.dashboard.config2.WidgetPojo;
 import org.jevis.jeconfig.plugin.dashboard.controls.FontPostureBox;
 import org.jevis.jeconfig.plugin.dashboard.controls.FontWeightBox;
 import org.jevis.jeconfig.plugin.dashboard.datahandler.DataModelDataHandler;
@@ -76,6 +77,8 @@ public class GenericConfigNode extends Tab implements ConfigTab {
     private final TextField xPosField = new TextField();
     private final CheckBox showShadowField = new CheckBox();
     private final CheckBox showValueField = new CheckBox();
+    /* R12: Value and Table widgets: marks of values with estimated shares (tag, grey italic), off by default */
+    private final CheckBox showEstimatedField = new CheckBox(I18n.getInstance().getString("plugin.dashboard.edit.general.showestimated"));
     private final Spinner<Integer> fontSizeSpinner = new Spinner<Integer>(5, 50, 12);
     private final FontWeightBox fontWeightBox = new FontWeightBox();
     private final FontPostureBox fontPostureBox = new FontPostureBox();
@@ -234,6 +237,9 @@ public class GenericConfigNode extends Tab implements ConfigTab {
                 shadowLabel, showValueLabel, borderSizeLabel, borderColorLabel, cornerRadiusLabel, precisionLabel, fontSizeLabel, fontWeightLabel, fontPostureLabel, fontUnderlined, alignmentLabel, timeFrameLabel);
         gridPane.addColumn(1, idField, nameField, tooltipField, bgColorPicker, fColorPicker, yPosField, xPosField,
                 showShadowField, showValueField, borderSizeSpinner, borderColorPicker, cornerRadiusSpinner, precisionBox, fontSizeSpinner, fontWeightBox, fontPostureBox, new Region(), alignmentBox, timeFrameBox, fixedTimeFrame);
+        if (WidgetPojo.showsMarks(widget.getConfig().getType())) {
+            gridPane.add(showEstimatedField, 1, gridPane.getRowCount());
+        }
 
         /* J25.5: scrollable, the last fields were cut off in the dialog without a scroll bar */
         javafx.scene.control.ScrollPane scroll = new javafx.scene.control.ScrollPane(gridPane);
@@ -257,6 +263,7 @@ public class GenericConfigNode extends Tab implements ConfigTab {
 
         showShadowField.setSelected(widget.getConfig().getShowShadow());
         showValueField.setSelected(widget.getConfig().getShowValue());
+        showEstimatedField.setSelected(widget.getConfig().getShowEstimated());
         //showShadowField.setSelected(widget.getConfig().getShowShadow());
 
 
@@ -295,6 +302,10 @@ public class GenericConfigNode extends Tab implements ConfigTab {
             widget.getConfig().setShowValue(showValueField.isSelected());
         } catch (Exception ex) {
             logger.error("Failed to set show value", ex);
+        }
+
+        if (WidgetPojo.showsMarks(widget.getConfig().getType())) {
+            widget.getConfig().setShowEstimated(showEstimatedField.isSelected());
         }
 
         try {

@@ -237,7 +237,7 @@ public class ResourceWebDashboardTest {
         JsonNode json = MAPPER.readTree(MAPPER.writeValueAsString(ResourceWebDashboard.dataJson(result, "en")));
         JsonNode mark = json.get("widgets").get("7").get("rows").get(0).get("mark");
         assertEquals(0.25, mark.get("est").asDouble(), 0);
-        assertEquals("25 % estimated (distributed)", mark.get("text").asText());
+        assertEquals("25 % distributed from meter readings", mark.get("text").asText());
         assertFalse(json.get("widgets").get("7").get("rows").get(1).has("mark"));
         JsonNode seriesRow = json.get("widgets").get("12").get("rows").get(0);
         assertEquals(1.0, seriesRow.get("samples").get(0).get(3).get("est").asDouble(), 0);

@@ -31,10 +31,14 @@ public class MarkStyleTest {
 
     @Test
     public void tagShowsTheEstimatedShareInTheLanguage() {
-        assertEquals("geschätzt 38 %", MarkStyle.tag(ValueMarks.of("diff,split(38)"), "de"));
-        assertEquals("estimated 38 %", MarkStyle.tag(ValueMarks.of("diff,split(38)"), "en"));
+        /* only distributed from meter readings: "verteilt"; filled or replaced values: "geschätzt" */
+        assertEquals("verteilt 38 %", MarkStyle.tag(ValueMarks.of("diff,split(38)"), "de"));
+        assertEquals("distributed 38 %", MarkStyle.tag(ValueMarks.of("diff,split(38)"), "en"));
+        assertEquals("verteilt 40 %", MarkStyle.tag(ValueMarks.of("diff,split(40),mx"), "de"));
         assertEquals("geschätzt 100 %", MarkStyle.tag(ValueMarks.of("gap(Interpolation)"), "de"));
-        assertEquals("geschätzt 12 %", MarkStyle.tag(ValueMarks.of("Aggregation(SUM),est(12,split)"), "de"));
+        assertEquals("verteilt 12 %", MarkStyle.tag(ValueMarks.of("Aggregation(SUM),est(12,split)"), "de"));
+        assertEquals("geschätzt 12 %", MarkStyle.tag(ValueMarks.of("Aggregation(SUM),est(12,split,gap)"), "de"));
+        assertEquals("estimated 12 %", MarkStyle.tag(ValueMarks.of("Aggregation(SUM),est(12,split,gap)"), "en"));
     }
 
     @Test
@@ -61,6 +65,23 @@ public class MarkStyleTest {
     }
 
     @Test
+    public void marksOnlyWhenSwitchedOn() {
+        /* rows and widgets show the marks only with "showEstimated" (off by default) */
+        assertTrue(MarkStyle.marks("diff,split(38)", false).isEmpty());
+        assertFalse(MarkStyle.marks("diff,split(38)", true).isEmpty());
+        assertEquals("", MarkStyle.tag(MarkStyle.marks("gap(Interpolation)", false), "de"));
+    }
+
+    @Test
+    public void dashboardValueGetsTheTagOnlyWhenTheWidgetShowsMarks() {
+        assertEquals("10,00 kWh \u00b7 verteilt 38 %", MarkStyle.withTag("10,00 kWh", "diff,split(38)", true, "de"));
+        assertEquals("10,00 kWh \u00b7 estimated 100 %", MarkStyle.withTag("10,00 kWh", "gap(Interpolation)", true, "en"));
+        assertEquals("10,00 kWh", MarkStyle.withTag("10,00 kWh", "diff,split(38)", false, "de"));
+        assertEquals("10,00 kWh", MarkStyle.withTag("10,00 kWh", "diff", true, "de"));
+        assertEquals("", MarkStyle.withTag("", "diff,split(38)", true, "de"));
+    }
+
+    @Test
     public void percentKeepsTinySharesVisible() {
         assertEquals(0, MarkStyle.percent(0));
         assertEquals(1, MarkStyle.percent(0.003));
@@ -70,8 +91,8 @@ public class MarkStyleTest {
 
     @Test
     public void shareTextOfASeries() {
-        assertEquals("davon geschätzt 25 %", MarkStyle.shareText(0.25, "de"));
-        assertEquals("of which estimated 25 %", MarkStyle.shareText(0.25, "en"));
+        assertEquals("davon nicht gemessen 25 %", MarkStyle.shareText(0.25, "de"));
+        assertEquals("of which not measured 25 %", MarkStyle.shareText(0.25, "en"));
         assertEquals("", MarkStyle.shareText(0, "de"));
         assertEquals("", MarkStyle.shareText(Double.NaN, "de"));
     }

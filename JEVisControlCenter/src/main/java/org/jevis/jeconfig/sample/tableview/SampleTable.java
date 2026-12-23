@@ -1540,7 +1540,7 @@ public class SampleTable extends TableView<TableSample> {
     /**
      * Create the read-only column with the text of the data notes for the sample's timestamp
      */
-    /** R12: read-only column with the readable marks of the note ("38 % anteilig aus Ablesungen verteilt") */
+    /** R12: read-only column with the readable marks of the note ("38 % aus Ablesungen verteilt") */
     private TableColumn<TableSample, String> createMarkColumn(String columnName) {
         TableColumn<TableSample, String> column = new TableColumn<>(columnName);
         column.setEditable(false);

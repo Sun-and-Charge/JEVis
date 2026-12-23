@@ -56,6 +56,28 @@ public final class MarkStyle {
         return language != null && language.toLowerCase(Locale.ROOT).startsWith("de");
     }
 
+    /**
+     * The marks of a value as shown: the row (analysis key "showEstimated") or dashboard widget switches them on, off
+     * by default; switched off the value shows no tag, no grey italic style and no mark text.
+     *
+     * @param note the raw note of the value
+     * @param show the switch of the row or widget
+     * @return the marks, {@link ValueMarks#NONE} when switched off or unmarked
+     */
+    public static ValueMarks marks(String note, boolean show) {
+        return show ? ValueMarks.of(note) : ValueMarks.NONE;
+    }
+
+    /**
+     * The text of a dashboard value with the tag of its marks: "10,00 kWh · verteilt 38 %"; the text alone when the
+     * widget does not show marks ("showEstimated") or the value is unmarked.
+     */
+    public static String withTag(String text, String note, boolean show, String language) {
+        String tag = tag(marks(note, show), language);
+        if (tag.isEmpty() || text == null || text.isEmpty()) return text;
+        return text + " \u00b7 " + tag;
+    }
+
     /** a share 0..1 in whole percent; a tiny share is still at least 1 % (like ValueMarks) */
     public static long percent(double share) {
         double clamped = Math.max(0, Math.min(1, share));
@@ -64,11 +86,16 @@ public final class MarkStyle {
         return percent;
     }
 
-    /** the tag of a table: "geschätzt 38 %" / "estimated 38 %", "markiert" / "marked" without share, "" unmarked */
+    /**
+     * the tag of a table: "verteilt 38 %" / "distributed 38 %" when the value was only distributed from meter readings,
+     * "geschätzt 38 %" / "estimated 38 %" when values were filled or replaced, "markiert" / "marked" without share,
+     * "" unmarked
+     */
     public static String tag(ValueMarks marks, String language) {
         if (marks == null || marks.isEmpty()) return "";
         boolean de = de(language);
         if (!marks.isEstimated()) return de ? "markiert" : "marked";
+        if (marks.isDistributedOnly()) return (de ? "verteilt " : "distributed ") + percent(marks.getEstimatedShare()) + " %";
         return (de ? "geschätzt " : "estimated ") + percent(marks.getEstimatedShare()) + " %";
     }
 
@@ -99,10 +126,13 @@ public final class MarkStyle {
         return list.isEmpty() ? null : String.join(separator, list);
     }
 
-    /** "davon geschätzt 12 %" / "of which estimated 12 %"; "" when nothing is estimated */
+    /**
+     * "davon nicht gemessen 12 %" / "of which not measured 12 %" (distributed and filled values together); "" when
+     * nothing is estimated
+     */
     public static String shareText(double share, String language) {
         if (!(share > 0)) return "";
-        return (de(language) ? "davon geschätzt " : "of which estimated ") + percent(share) + " %";
+        return (de(language) ? "davon nicht gemessen " : "of which not measured ") + percent(share) + " %";
     }
 
     /** the value-weighted estimated share of a series (0..1), values and notes in the same order */

@@ -110,6 +110,7 @@ export function rawToViewWidget(w: RawWidget): WidgetConfig {
     decimals: typeof w.decimals === 'number' ? w.decimals : null,
     decimalsAuto: w.decimalsAuto === true,
     showValue: w.showValue !== false,
+    showEstimated: w.showEstimated === true,
     timeFrame: null,
     rows: [],
     chart: null,
@@ -149,6 +150,7 @@ export function overlaySource(base: DashboardConfig, source: RawDashboard): Dash
       style: fresh.style,
       decimalsAuto: fresh.decimalsAuto,
       showValue: fresh.showValue,
+      showEstimated: fresh.showEstimated,
     }
   })
   const mode = typeof source.backgroundMode === 'string' ? source.backgroundMode.toUpperCase() : 'DEFAULT'
