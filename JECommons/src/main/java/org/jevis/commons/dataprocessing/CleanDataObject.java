@@ -157,6 +157,18 @@ public class CleanDataObject {
         } catch (Exception e) {
             logger.error("Could not reload input data object for object {}", cleanObject, e);
         }
+        /* the site's time zone, as the other constructor: the DataProcessor uses this one, and without the zone the
+           calendar periods were added in UTC (a server in UTC dropped the last month of monthly rows, 2026-12-23) */
+        try {
+            if (cleanObject != null) dateTimeZone = new WorkDays(cleanObject).getDateTimeZone();
+        } catch (Exception e) {
+            logger.error("Could not get the time zone of object {}", cleanObject, e);
+        }
+    }
+
+    /** time zone of the site (local calendar arithmetic), null if unknown */
+    DateTimeZone getZone() {
+        return dateTimeZone;
     }
 
     public static Double getMultiplierForDate(JEVisObject cleanObject, DateTime timestamp) {
@@ -1392,7 +1404,9 @@ public class CleanDataObject {
     public DateTime getLastRawDate() {
         if (lastRawDate == null) {
             Period lastPeriod = getCleanDataPeriodAlignment().get(getCleanDataPeriodAlignment().size() - 1).getPeriod();
-            lastRawDate = sampleHandler.getTimeStampOfLastSample(rawDataObject, VALUE_ATTRIBUTE_NAME).plus(lastPeriod);
+            DateTime lastRaw = sampleHandler.getTimeStampOfLastSample(rawDataObject, VALUE_ATTRIBUTE_NAME);
+            /* in local time, as getMaxEndDate */
+            lastRawDate = (dateTimeZone != null && lastRaw != null ? lastRaw.withZone(dateTimeZone) : lastRaw).plus(lastPeriod);
         }
 
         return lastRawDate;
