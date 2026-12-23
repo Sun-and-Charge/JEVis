@@ -120,6 +120,16 @@ export function configDefinition(config: AnalysisConfig, name: string): Analysis
 }
 
 /** Request of the preview: the widget interval (CUSTOM), automatic aggregation. */
+/**
+ * Period of the history popup: the dashboard's period, but never beyond now. A period running into the future (e.g.
+ * "this week" up to Sunday) would otherwise show the hours without data as consumption 0. Without a usable period:
+ * the last 24 hours.
+ */
+export function historySpan(from: number | null, to: number | null, now: number): { from: number; to: number } {
+  if (from != null && to != null && to > from && from < now) return { from, to: Math.min(to, now) }
+  return { from: now - 86_400_000, to: now }
+}
+
 export function historyRequest(from: number, to: number, timeZone: string, lang?: string): AnalysisDataRequest {
   const request: AnalysisDataRequest = {
     timeFrame: 'CUSTOM',

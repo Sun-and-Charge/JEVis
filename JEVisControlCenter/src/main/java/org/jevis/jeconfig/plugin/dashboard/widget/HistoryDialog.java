@@ -119,15 +119,23 @@ public final class HistoryDialog {
 
     /** the widget's last interval, else the last 7 days */
     static Interval interval(Widget widget) {
+        Interval i = null;
         try {
-            if (widget.sampleHandler != null && widget.sampleHandler.getDuration() != null) {
-                Interval i = widget.sampleHandler.getDuration();
-                if (i.toDurationMillis() > 0) return i;
-            }
+            if (widget.sampleHandler != null) i = widget.sampleHandler.getDuration();
         } catch (Exception ex) {
             logger.debug("No interval of widget {}", widget.getConfig().getUuid(), ex);
         }
-        DateTime now = DateTime.now();
+        return untilNow(i, DateTime.now());
+    }
+
+    /**
+     * The widget's interval, but never beyond now: a period running into the future (e.g. "this week" up to Sunday)
+     * would show the hours without data as consumption 0. Without a usable interval: the last 7 days.
+     */
+    static Interval untilNow(Interval interval, DateTime now) {
+        if (interval != null && interval.toDurationMillis() > 0 && interval.getStart().isBefore(now)) {
+            return interval.getEnd().isAfter(now) ? new Interval(interval.getStart(), now) : interval;
+        }
         return new Interval(now.minusDays(7), now);
     }
 

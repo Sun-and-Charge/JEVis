@@ -32,7 +32,9 @@ const missing = []
 for (const { name, version } of [...packages.values()].sort((a, b) => a.name.localeCompare(b.name))) {
   const dir = join(root, 'node_modules', name)
   const pkg = JSON.parse(readFileSync(join(dir, 'package.json'), 'utf8'))
-  const text = licenseText(dir)
+  // packages that publish no license file to npm: the text from their repository, kept in licenses/<name>.txt
+  const own = join(root, 'licenses', name.replace('/', '__') + '.txt')
+  const text = licenseText(dir) ?? (existsSync(own) ? readFileSync(own, 'utf8').trim() : null)
   if (!text) missing.push(name)
   parts.push('-'.repeat(78), `${name} ${version} (${pkg.license ?? 'unknown'})`, pkg.homepage ?? '', '', text ?? `License: ${pkg.license}`, '')
 }
@@ -40,6 +42,15 @@ const ofl = join(root, 'public', 'fonts', 'Montserrat-OFL.txt')
 if (existsSync(ofl)) {
   parts.push('-'.repeat(78), 'Montserrat font (SIL Open Font License 1.1)', '', readFileSync(ofl, 'utf8').trim(), '')
 }
+parts.push(
+  '-'.repeat(78),
+  'Map data',
+  '',
+  'The map (Karte) shows tiles from a file installed on the JEVis server, not part of this bundle. Map data',
+  '© OpenStreetMap contributors, available under the Open Database License (ODbL) 1.0:',
+  'https://www.openstreetmap.org/copyright',
+  '',
+)
 writeFileSync(join(root, 'dist', 'THIRD-PARTY-LICENSES.txt'), parts.join('\n'))
 rmSync(join(root, 'dist', 'bundled-packages.json'))
 console.log(`THIRD-PARTY-LICENSES.txt: ${packages.size} packages${missing.length ? ', no license file: ' + missing.join(', ') : ''}`)

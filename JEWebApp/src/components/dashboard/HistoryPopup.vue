@@ -11,7 +11,7 @@ import { chartOption } from '../../analysis/options'
 import { browserTimeZone } from '../../analysis/settings'
 import type { WidgetContext } from '../../dashboard/context'
 import { rowFaults } from '../../dashboard/faults'
-import { historyDefinition, historyRequest, notCalculated, historyRows, rowAnalysisConfig, rowAnalysisRoute } from '../../dashboard/history'
+import { historyDefinition, historyRequest, historySpan, notCalculated, historyRows, rowAnalysisConfig, rowAnalysisRoute } from '../../dashboard/history'
 import { parseTime, widgetDecimals } from '../../dashboard/values'
 import { useAuthStore } from '../../stores/auth'
 import EditDialog from '../edit/EditDialog.vue'
@@ -37,13 +37,9 @@ let controller: AbortController | null = null
 const rowName = (r: DashboardRowConfig) => r.name || t('dashboard.history.row', { id: r.objectId })
 const title = computed(() => props.widget.title?.trim() || (chosen.value ? rowName(chosen.value) : t('dashboard.history.title')))
 
-const span = computed(() => {
-  const from = parseTime(props.data?.from ?? props.ctx.data?.from)
-  const to = parseTime(props.data?.to ?? props.ctx.data?.to)
-  if (from != null && to != null && to > from) return { from, to }
-  const now = props.ctx.now ?? Date.now()
-  return { from: now - 86_400_000, to: now }
-})
+const span = computed(() =>
+  historySpan(parseTime(props.data?.from ?? props.ctx.data?.from), parseTime(props.data?.to ?? props.ctx.data?.to), props.ctx.now ?? Date.now()),
+)
 
 const config = computed(() => (chosen.value ? rowAnalysisConfig(chosen.value, rowName(chosen.value)) : null))
 
