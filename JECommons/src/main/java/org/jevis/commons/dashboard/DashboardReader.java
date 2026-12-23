@@ -225,6 +225,7 @@ public class DashboardReader {
         }
         widget.setShadow(bool(node, true, "shadow"));
         widget.setShowValue(bool(node, true, "showValue"));
+        widget.setShowEstimated(bool(node, false, "showEstimated"));
         widget.setBorderSize(number(node, 0.2d, "borderSize"));
         widget.setBorderColor(color(field(node, "borderColor"), "#000000"));
         widget.setCornerRadius(Math.max(0d, number(node, 0d, "cornerRadius")));

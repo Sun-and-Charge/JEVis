@@ -570,6 +570,7 @@ public class ResourceWebDashboard {
         w.put("decimals", widget.getDecimals());
         w.put("decimalsAuto", widget.isDecimalsAuto());
         w.put("showValue", widget.isShowValue());
+        w.put("showEstimated", widget.isShowEstimated());
         w.put("timeFrame", widget.getTimeFrame());
         List<Map<String, Object>> rows = new ArrayList<>();
         for (RowDefinition row : widget.getRows()) rows.add(ResourceWebAnalysis.rowConfigJson(row));

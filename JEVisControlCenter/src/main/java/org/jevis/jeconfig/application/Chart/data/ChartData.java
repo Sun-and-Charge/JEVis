@@ -93,6 +93,9 @@ public class ChartData {
     private final SimpleIntegerProperty timeOffsetAmount = new SimpleIntegerProperty(this, "timeOffsetAmount", 0);
     private final SimpleStringProperty timeOffsetUnit = new SimpleStringProperty(this, "timeOffsetUnit", "YEARS");
     private final SimpleStringProperty css = new SimpleStringProperty(this, "css", "");
+    /* R12, row key "showEstimated" (also set by the web app): show the marks of values with estimated shares (tag, grey
+       italic, mark text); off by default, written only when on */
+    private final SimpleBooleanProperty showEstimated = new SimpleBooleanProperty(this, "showEstimated", false);
     /* runtime only, set from the analysis (DataModel) before the charts are created; not serialised */
     private DayFilter dayFilter = null;
 
@@ -501,6 +504,18 @@ public class ChartData {
         return decimalDigits;
     }
 
+    public boolean isShowEstimated() {
+        return showEstimated.get();
+    }
+
+    public void setShowEstimated(boolean showEstimated) {
+        this.showEstimated.set(showEstimated);
+    }
+
+    public SimpleBooleanProperty showEstimatedProperty() {
+        return showEstimated;
+    }
+
     public String getCss() {
         return css.get();
     }
@@ -559,6 +574,7 @@ public class ChartData {
         newData.setIntervalEnd(this.getIntervalEnd());
         newData.setDecimalDigits(this.getDecimalDigits());
         newData.setCss(this.getCss());
+        newData.setShowEstimated(this.isShowEstimated());
         newData.setDayFilter(this.getDayFilter());
 
         return newData;

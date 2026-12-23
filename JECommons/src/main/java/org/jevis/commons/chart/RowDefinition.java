@@ -50,6 +50,8 @@ public class RowDefinition {
     private String intervalEnd;
     /** tender point 03: where the values come from relative to the chart (e.g. -1 year, -2 hours); NONE = as the chart */
     private TimeOffset timeOffset = TimeOffset.NONE;
+    /** row key "showEstimated": show the marks of values with estimated shares (tag, grey italic); off by default */
+    private boolean showEstimated = false;
     private String css = "";
     /* stored by older Control Center versions per row; only dashboards use them (analyses take the tool bar) */
     private AggregationPeriod aggregation;
@@ -251,6 +253,14 @@ public class RowDefinition {
 
     public void setTimeOffset(TimeOffset timeOffset) {
         this.timeOffset = timeOffset != null ? timeOffset : TimeOffset.NONE;
+    }
+
+    public boolean isShowEstimated() {
+        return showEstimated;
+    }
+
+    public void setShowEstimated(boolean showEstimated) {
+        this.showEstimated = showEstimated;
     }
 
     public String getCss() {

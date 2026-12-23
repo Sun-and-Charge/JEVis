@@ -249,6 +249,12 @@ public class AnalysisWriter {
         } else if (!row.getTimeOffset().equals(TimeOffset.fromJson(node.get("timeOffset")))) {
             node.set("timeOffset", row.getTimeOffset().toJson());
         }
+        /* marks of estimated shares, off by default: written only when switched on */
+        if (row.isShowEstimated()) {
+            node.put("showEstimated", true);
+        } else {
+            node.remove("showEstimated");
+        }
         return node;
     }
 

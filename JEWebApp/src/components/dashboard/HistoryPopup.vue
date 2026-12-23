@@ -41,7 +41,8 @@ const span = computed(() =>
   historySpan(parseTime(props.data?.from ?? props.ctx.data?.from), parseTime(props.data?.to ?? props.ctx.data?.to), props.ctx.now ?? Date.now()),
 )
 
-const config = computed(() => (chosen.value ? rowAnalysisConfig(chosen.value, rowName(chosen.value)) : null))
+/* R12: the curve shows the marks of estimated values only when the widget does ("showEstimated") */
+const config = computed(() => (chosen.value ? rowAnalysisConfig({ ...chosen.value, showEstimated: props.widget.showEstimated === true }, rowName(chosen.value)) : null))
 
 async function load() {
   controller?.abort()

@@ -8,7 +8,7 @@ import type { WidgetContext } from '../../dashboard/context'
 import { alignment } from '../../dashboard/style'
 import { parseTime, valueDisplay, widgetDecimals, widgetRows } from '../../dashboard/values'
 import { timeFrameText, widgetKind } from '../../dashboard/widgets'
-import { asMark } from '../../analysis/marks'
+import { asMark, shownMark } from '../../analysis/marks'
 import EstimatedTag from '../marks/EstimatedTag.vue'
 
 /** Widgets that show one line of text: Title, Value, String Value, Time Frame, Alarm Count. */
@@ -32,8 +32,10 @@ const stateText = computed(() => {
   }
 })
 
-/** R12: mark of the value of a Value widget (total or manipulation of estimated values) */
-const mark = computed(() => (kind.value === 'value' && first.value?.state === 'OK' && first.value.value != null ? asMark(first.value.data?.mark) : null))
+/** R12: mark of the value of a Value widget (total or manipulation of estimated values), only with "showEstimated" */
+const mark = computed(() =>
+  kind.value === 'value' && first.value?.state === 'OK' && first.value.value != null ? shownMark(props.widget.showEstimated, asMark(first.value.data?.mark)) : null,
+)
 
 const display = computed(() => {
   switch (kind.value) {

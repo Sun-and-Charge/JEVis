@@ -337,7 +337,7 @@ public class DataPointTableViewPointer extends AbstractDataFormattingPlugin {
                 line.setAlignment(javafx.geometry.Pos.CENTER_LEFT);
                 lines.add(line);
                 /* R12: an estimated / marked value is lighter, its readable mark text below the row */
-                org.jevis.commons.dataprocessing.ValueMarks marks = org.jevis.commons.dataprocessing.ValueMarks.of(nearest.getValue().getNote());
+                org.jevis.commons.dataprocessing.ValueMarks marks = MarkStyle.marks(nearest.getValue().getNote(), serie.getSingleRow().isShowEstimated());
                 if (!marks.isEmpty()) {
                     if (marks.isEstimated()) val.setStyle(MarkStyle.ESTIMATED_CELL_STYLE);
                     javafx.scene.control.Label markLabel = new javafx.scene.control.Label(marks.text(MarkStyle.language()));
@@ -427,7 +427,7 @@ public class DataPointTableViewPointer extends AbstractDataFormattingPlugin {
 
                 JEVisSample sample = sampleTreeMap.get(dateTime);
 
-                Note formattedNote = new Note(sample, noteMap.get(sample.getTimestamp()), alarmMap.get(sample.getTimestamp()));
+                Note formattedNote = new Note(sample, noteMap.get(sample.getTimestamp()), alarmMap.get(sample.getTimestamp()), xyChartSerie.getSingleRow().isShowEstimated());
 
                 if (workDays != null && period != null && workDays.getWorkdayEnd().isBefore(workDays.getWorkdayStart())
                         && (period.getDays() > 0

@@ -280,6 +280,7 @@ final class DashboardSource {
         bool(widget, "fontUnderlined", prefix + ".fontUnderlined");
         bool(widget, "shadow", prefix + ".shadow");
         bool(widget, "showValue", prefix + ".showValue");
+        bool(widget, "showEstimated", prefix + ".showEstimated");
         bool(widget, "fixedTimeframe", prefix + ".fixedTimeframe");
         bool(widget, "decimalsAuto", prefix + ".decimalsAuto");
         number(widget, "borderSize", prefix + ".borderSize", 0, 100, storedWidget);

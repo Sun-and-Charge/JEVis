@@ -3,6 +3,7 @@
 import type { AnalysisChartConfig, AnalysisConfig, AnalysisData, AnalysisRowData, LimitLine, RowNote, RowStats, RowTimeOffset, Sample } from '../api/analysis'
 import { decimalsFor, type Decimals } from './format'
 import { rowNotes } from './notes'
+import { shownMarks } from './marks'
 import { correctedTimes } from '../corrections/corrections'
 import { drawsFormulas, FORMULA_COLOR, showsFormulas } from './formulas'
 
@@ -183,6 +184,8 @@ export function buildChartViews(config: AnalysisConfig, data: AnalysisData | nul
       const d = dataRows.get(row.key)
       const readable = row.readable !== false
       const state = rowState(d, readable)
+      /* R12: marks of estimated values only for rows with showEstimated (off by default) */
+      const shown = shownMarks(row.showEstimated, state === 'OK' ? rowSamples(d, data) : [], state === 'OK' ? (d?.stats ?? null) : null)
       return {
         key: row.key,
         name: uniqueName(withOffset(readable && row.name ? row.name : noAccessName, row.timeOffset, offsetName), used),
@@ -193,8 +196,8 @@ export function buildChartViews(config: AnalysisConfig, data: AnalysisData | nul
         decimals: decimalsFor(chart, row.decimalDigits),
         state,
         message: state === 'ERROR' ? (d?.message ?? null) : null,
-        samples: state === 'OK' ? rowSamples(d, data) : [],
-        stats: state === 'OK' ? (d?.stats ?? null) : null,
+        samples: shown.samples,
+        stats: shown.stats,
         readable,
         bubbleType: row.bubbleType ?? 'NONE',
         pieValue: state === 'OK' && typeof d?.pieValue === 'number' ? d.pieValue : null,
@@ -206,11 +209,14 @@ export function buildChartViews(config: AnalysisConfig, data: AnalysisData | nul
         ...correctedOf(state === 'OK' ? d?.corrected : null),
       }
     })
+    /* formula columns have no own switch: their marks are shown when a row of the chart shows marks */
+    const formulaMarks = (chart.rows ?? []).some((r) => r.showEstimated === true)
     const dataFormulas = new Map((dataCharts.get(chart.id)?.formulas ?? []).map((f) => [f.id, f]))
     const formulas = showsFormulas(type)
       ? (chart.formulaColumns ?? []).map((f): RowView => {
           const d = dataFormulas.get(f.id)
           const state = rowState(d, true)
+          const shown = shownMarks(formulaMarks, state === 'OK' ? (d?.samples ?? []) : [], state === 'OK' ? (d?.stats ?? null) : null)
           const unit = f.unit || d?.unit || ''
           return {
             key: d?.key ?? `${chart.id}-${f.id}`,
@@ -223,8 +229,8 @@ export function buildChartViews(config: AnalysisConfig, data: AnalysisData | nul
             decimals: decimalsFor(chart, f.decimalDigits),
             state,
             message: state === 'ERROR' ? (d?.message ?? null) : null,
-            samples: state === 'OK' ? (d?.samples ?? []) : [],
-            stats: state === 'OK' ? (d?.stats ?? null) : null,
+            samples: shown.samples,
+            stats: shown.stats,
             readable: true,
             bubbleType: 'NONE',
             pieValue: null,

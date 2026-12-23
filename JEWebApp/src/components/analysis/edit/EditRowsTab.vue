@@ -294,6 +294,10 @@ const showRowType = computed(() => !!chart.value && isXyType(chart.value.type))
                   <input v-model="row.calculation" type="checkbox" class="ae-calculation" />
                   {{ t('analysisEdit.rows.calculation') }}
                 </label>
+                <label class="ae-check ae-wide" :title="t('analysisEdit.rows.showEstimatedHint')">
+                  <input v-model="row.showEstimated" type="checkbox" class="ae-show-estimated" />
+                  {{ t('analysisEdit.rows.showEstimated') }}
+                </label>
                 <div class="edit-field">
                   <label :for="f.fid(path(ri, 'timeMode'))">{{ t('analysisEdit.rows.timeMode') }}</label>
                   <select

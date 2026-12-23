@@ -60,6 +60,7 @@ public class Table extends TableView<ChartData> {
     private final TableColumn<ChartData, Integer> decimalDigitsColumn;
     private final TableColumn<ChartData, Integer> timeOffsetColumn;
     private final TableColumn<ChartData, String> timeOffsetUnitColumn;
+    private final TableColumn<ChartData, Boolean> showEstimatedColumn;
     private final TableColumn<ChartData, String> cssColumn;
     private final ChartModel chartModel;
     private final JEVisDataSource ds;
@@ -89,11 +90,12 @@ public class Table extends TableView<ChartData> {
         decimalDigitsColumn = buildDecimalDigitsColumn();
         timeOffsetColumn = buildTimeOffsetColumn();
         timeOffsetUnitColumn = buildTimeOffsetUnitColumn();
+        showEstimatedColumn = buildShowEstimatedColumn();
         cssColumn = buildCssColumn();
 
         getColumns().setAll(objectNameColumn, nameColumn, processorObjectColumn, chartTypeColumn, colorColumn, unitColumn,
                 intervalEnabledColumn, intervalStartColumn, intervalEndColumn,
-                bubbleTypeColumn, axisColumn, aggregationPeriodColumn, manipulationModeColumn, mathColumn, decimalDigitsColumn, timeOffsetColumn, timeOffsetUnitColumn, cssColumn);
+                bubbleTypeColumn, axisColumn, aggregationPeriodColumn, manipulationModeColumn, mathColumn, decimalDigitsColumn, timeOffsetColumn, timeOffsetUnitColumn, showEstimatedColumn, cssColumn);
         getSortOrder().setAll(nameColumn);
     }
 
@@ -370,6 +372,18 @@ public class Table extends TableView<ChartData> {
         column.setCellFactory(javafx.scene.control.cell.ComboBoxTableCell.forTableColumn(names, org.jevis.jeconfig.application.Chart.data.RowTimeOffset.UNITS));
         column.setEditable(true);
         column.setOnEditCommit(event -> event.getTableView().getItems().get(event.getTablePosition().getRow()).setTimeOffsetUnit(event.getNewValue()));
+        return column;
+    }
+
+    /** R12: marks of values with estimated shares (tag, grey italic) for this row, off by default */
+    private TableColumn<ChartData, Boolean> buildShowEstimatedColumn() {
+        TableColumn<ChartData, Boolean> column = new TableColumn<>(I18n.getInstance().getString("graph.table.showestimated"));
+        column.setMinWidth(110);
+        column.setStyle("-fx-alignment: CENTER;");
+        column.setCellValueFactory(new PropertyValueFactory<>("showEstimated"));
+        column.setCellFactory(CheckBoxTableCell.forTableColumn());
+        column.setEditable(true);
+        column.setOnEditCommit(event -> event.getTableView().getItems().get(event.getTablePosition().getRow()).setShowEstimated(event.getNewValue()));
         return column;
     }
 

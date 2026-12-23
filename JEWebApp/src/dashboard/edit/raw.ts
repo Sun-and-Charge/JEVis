@@ -32,6 +32,8 @@ export interface RawWidget {
   decimals?: number
   decimalsAuto?: boolean
   showValue?: boolean
+  /** Value and Table widgets: marks of values with estimated shares (absent = off) */
+  showEstimated?: boolean
   fixedTimeframe?: unknown
   forcedTimeFrame?: unknown
   /** analysis JSON with row aggregation (AnalysisHandler.toJsonNode(model, true)) */

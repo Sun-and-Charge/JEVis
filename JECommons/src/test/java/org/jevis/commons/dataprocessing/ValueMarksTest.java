@@ -42,9 +42,9 @@ public class ValueMarksTest {
         ValueMarks m = ValueMarks.of("alignment(no),diff,split(38)");
         assertEquals(0.38, m.getEstimatedShare(), 1e-9);
         assertTrue(m.getKinds().contains(ValueMarks.KIND_SPLIT));
-        assertEquals("38 % anteilig aus Ablesungen verteilt", m.text("de"));
+        assertEquals("38 % aus Ablesungen verteilt", m.text("de"));
         assertEquals("38 % distributed from meter readings", m.text("en"));
-        assertEquals("38 % anteilig aus Ablesungen verteilt (gewichtet)", ValueMarks.of("split(38,w)").text("de"));
+        assertEquals("38 % aus Ablesungen verteilt (gewichtet)", ValueMarks.of("split(38,w)").text("de"));
         assertEquals("100 % distributed from meter readings (linear, reference without values)",
                 ValueMarks.of("split(100,l)").text("en"));
     }
@@ -63,7 +63,11 @@ public class ValueMarksTest {
         assertEquals(0, user.getEstimatedShare(), 0);
         assertEquals("Manuell geänderter Wert", user.text("de"));
         ValueMarks both = ValueMarks.of("split(60),mx");
-        assertEquals("60 % anteilig aus Ablesungen verteilt; Zählerwechsel im Zeitraum", both.text("de"));
+        assertEquals("60 % aus Ablesungen verteilt; Zählerwechsel im Zeitraum", both.text("de"));
+        assertTrue(both.isDistributedOnly());
+        assertTrue(ValueMarks.of("diff,split(38)").isDistributedOnly());
+        assertFalse(gap.isDistributedOnly());
+        assertFalse(user.isDistributedOnly());
     }
 
     @Test
@@ -84,11 +88,17 @@ public class ValueMarksTest {
         assertEquals("est(25,split,gap)", combined.toEstToken());
         ValueMarks parsed = ValueMarks.of("Aggregation(4/1,2)," + combined.toEstToken());
         assertEquals(0.25, parsed.getEstimatedShare(), 1e-9);
-        assertEquals("25 % geschätzt (anteilig verteilt, Lücke gefüllt)", parsed.text("de"));
+        assertEquals("25 % geschätzt (aus Ablesungen verteilt, Lücke gefüllt)", parsed.text("de"));
+        assertFalse(parsed.isDistributedOnly());
         Map<String, Object> json = parsed.toJson("en");
         assertEquals(0.25, (Double) json.get("est"), 0);
         assertEquals(Arrays.asList("split", "gap"), json.get("kinds"));
-        assertEquals("25 % estimated (distributed, gap filled)", json.get("text"));
+        assertEquals("25 % estimated (distributed from meter readings, gap filled)", json.get("text"));
+        /* only distributed values: no "geschätzt" */
+        ValueMarks distributed = ValueMarks.of("Aggregation(4/1,2),est(38,split)");
+        assertEquals("38 % aus Ablesungen verteilt", distributed.text("de"));
+        assertEquals("38 % distributed from meter readings", distributed.text("en"));
+        assertEquals("38 % aus Ablesungen verteilt (Zählerwechsel)", ValueMarks.of("Aggregation(4/1,2),est(38,split,exchange)").text("de"));
         assertSame(ValueMarks.NONE, ValueMarks.combine(Arrays.asList(1d), Arrays.asList(ValueMarks.NONE)));
     }
 }

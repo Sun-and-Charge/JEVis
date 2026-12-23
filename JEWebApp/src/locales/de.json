@@ -2671,6 +2671,8 @@
       "start": "Start",
       "end": "Ende",
       "calculation": "Berechnung",
+      "showEstimated": "Schätzanteile anzeigen",
+      "showEstimatedHint": "Werte mit geschätzten Anteilen grau und kursiv mit dem Hinweis „geschätzt x %“ zeigen",
       "css": "Ben. CSS",
       "forAll": "Für alle übernehmen",
       "colorForAll": "Farbe {color} für alle Datenreihen übernehmen",
@@ -2893,6 +2895,7 @@
       "decimals": "Nachkommastellen",
       "decimalsAuto": "Nachkommastellen der Datenreihe verwenden",
       "showValue": "Wert anzeigen",
+      "showEstimated": "Schätzanteile anzeigen",
       "timeFrameTitle": "Zeitraum",
       "timeFrame": "Eigener Zeitraum",
       "timeFrameNone": "Wie das Dashboard",
@@ -4542,8 +4545,9 @@
   },
   "marks": {
     "estimated": "geschätzt {percent}",
+    "distributed": "verteilt {percent}",
     "marked": "markiert",
-    "share": "davon geschätzt {percent}"
+    "share": "davon nicht gemessen {percent}"
   },
   "corrections": {
     "title": "Korrekturen",

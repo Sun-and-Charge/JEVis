@@ -425,6 +425,8 @@ public class ResourceWebAnalysis {
         r.put("readable", readable);
         /* tender point 03: relative time reference (legend hint in the web app) */
         if (!row.getTimeOffset().isZero()) r.put("timeOffset", timeOffsetJson(row.getTimeOffset()));
+        /* marks of values with estimated shares (tag, grey italic) only when switched on for the row */
+        if (row.isShowEstimated()) r.put("showEstimated", true);
         return r;
     }
 

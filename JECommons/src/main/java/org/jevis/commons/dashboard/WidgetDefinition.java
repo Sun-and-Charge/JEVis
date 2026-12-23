@@ -97,6 +97,8 @@ public class WidgetDefinition {
     private int decimals = 2;
     private boolean decimalsAuto = true;
     private boolean showValue = true;
+    /** key "showEstimated" (Value and Table widgets): show the marks of values with estimated shares; off by default */
+    private boolean showEstimated = false;
     private boolean fixedTimeFrame = false;
     private String timeFrame;
     private AnalysisDefinition data = new AnalysisDefinition();
@@ -340,6 +342,14 @@ public class WidgetDefinition {
 
     public void setShowValue(boolean showValue) {
         this.showValue = showValue;
+    }
+
+    public boolean isShowEstimated() {
+        return showEstimated;
+    }
+
+    public void setShowEstimated(boolean showEstimated) {
+        this.showEstimated = showEstimated;
     }
 
     /**

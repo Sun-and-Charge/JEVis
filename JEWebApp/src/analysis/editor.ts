@@ -61,7 +61,7 @@ export const isTableType = (type: string) => TABLE_TYPES.includes(type)
 export const isXyType = (type: string) => XY_CHART_TYPES.includes(type)
 
 /** Definition keys of a row; rows the user may not read are sent back with exactly the keys they came with. */
-const ROW_KEYS = ['objectId', 'attribute', 'name', 'color', 'axis', 'chartType', 'unitPrefix', 'unitFormula', 'unitLabel', 'decimalDigits', 'calculation', 'bubbleType', 'interval', 'timeOffset', 'css'] as const
+const ROW_KEYS = ['objectId', 'attribute', 'name', 'color', 'axis', 'chartType', 'unitPrefix', 'unitFormula', 'unitLabel', 'decimalDigits', 'calculation', 'bubbleType', 'interval', 'timeOffset', 'showEstimated', 'css'] as const
 
 /** time reference of a row (tender point 03) */
 export type TimeMode = 'chart' | 'offset' | 'fixed'
@@ -99,6 +99,8 @@ export interface DraftRow {
   timeMode: TimeMode
   offsetAmount: number | ''
   offsetUnit: TimeOffsetUnit
+  /** R12: tag and grey italic for values with estimated shares (key "showEstimated", off by default) */
+  showEstimated: boolean
   css: string
   readable: boolean
   /** display unit (GET / picker); the unit fields win when set */
@@ -206,6 +208,7 @@ export function rowToDraft(row: AnalysisRowConfig): DraftRow {
     timeMode: row.interval?.enabled ? 'fixed' : row.timeOffset?.amount ? 'offset' : 'chart',
     offsetAmount: row.timeOffset?.amount ?? -1,
     offsetUnit: (TIME_OFFSET_UNITS as readonly string[]).includes(row.timeOffset?.unit ?? '') ? (row.timeOffset!.unit as TimeOffsetUnit) : 'YEARS',
+    showEstimated: row.showEstimated === true,
     css: row.css ?? '',
     readable,
     unit: row.unit ?? null,
@@ -325,6 +328,7 @@ export function rowDefinition(row: DraftRow): RowDefinition {
     bubbleType: row.bubbleType,
     interval: { enabled: row.timeMode === 'fixed', start: row.interval.start || null, end: row.interval.end || null },
     timeOffset: row.timeMode === 'offset' && row.offsetAmount !== '' && row.offsetAmount !== 0 ? { amount: row.offsetAmount, unit: row.offsetUnit } : null,
+    showEstimated: row.showEstimated,
     css: row.css,
   }
 }
@@ -675,6 +679,7 @@ export function newRow(node: Pick<RowTreeNode, 'id' | 'name' | 'unit' | 'class'>
     timeMode: 'chart',
     offsetAmount: -1,
     offsetUnit: 'YEARS',
+    showEstimated: false,
     css: '',
     readable: true,
     unit: node.unit ?? null,

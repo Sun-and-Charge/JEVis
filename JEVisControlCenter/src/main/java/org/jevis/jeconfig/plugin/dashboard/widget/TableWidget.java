@@ -39,6 +39,7 @@ import org.apache.logging.log4j.Logger;
 import org.jevis.api.JEVisSample;
 import org.jevis.commons.i18n.I18n;
 import org.jevis.commons.object.ValueFormat;
+import org.jevis.jeconfig.application.Chart.data.MarkStyle;
 import org.jevis.jeconfig.Icon;
 import org.jevis.jeconfig.application.tools.ColorHelper;
 import org.jevis.jeconfig.JEConfig;
@@ -116,7 +117,9 @@ public class TableWidget extends Widget implements DataModelWidget {
                 if (!results.isEmpty()) {
                     tableData.add(new TableData(
                             chartDataModel.getName(),
-                            ValueFormat.numberFormat(getDecimals(chartDataModel)).format(results.get(0).getValueAsDouble()),
+                            /* R12: tag of the marks ("verteilt 38 %") when the widget shows them */
+                            MarkStyle.withTag(ValueFormat.numberFormat(getDecimals(chartDataModel)).format(results.get(0).getValueAsDouble()),
+                                    results.get(0).getNote(), getConfig().getShowEstimated(), MarkStyle.language()),
                             chartDataModel.getUnitLabel()));
                 } else {
                     tableData.add(new TableData(

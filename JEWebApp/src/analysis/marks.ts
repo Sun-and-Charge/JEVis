@@ -1,6 +1,6 @@
 /* SPDX-License-Identifier: GPL-3.0-only
  * Copyright (C) 2026 Sun and Charge Germany GmbH */
-import type { ValueMark } from '../api/analysis'
+import type { RowStats, Sample, ValueMark } from '../api/analysis'
 import { formatNumber } from './format'
 
 /*
@@ -35,12 +35,25 @@ export function sharePercent(est: number, locale: string): string {
 
 type Translate = (key: string, values?: Record<string, unknown>) => string
 
-/** Short tag text: "geschätzt 38 %", or "markiert" for marks without an estimated share (value changed by hand). */
-export function markTag(mark: ValueMark, locale: string, t: Translate): string {
-  return isEstimated(mark) ? t('marks.estimated', { percent: sharePercent(mark.est, locale) }) : t('marks.marked')
+/**
+ * The estimated share comes only from values distributed from meter readings (kind split, maybe with a meter exchange);
+ * no value was filled or replaced (as `ValueMarks.isDistributedOnly` on the server).
+ */
+export function isDistributedOnly(mark: ValueMark): boolean {
+  return mark.kinds.includes('split') && mark.kinds.every((k) => k === 'split' || k === 'exchange')
 }
 
-/** "davon geschätzt 23 %" of a row's statistics; null when nothing is estimated. */
+/**
+ * Short tag text: "verteilt 38 %" for values only distributed from meter readings, "geschätzt 38 %" when values were
+ * filled or replaced, or "markiert" for marks without an estimated share (value changed by hand).
+ */
+export function markTag(mark: ValueMark, locale: string, t: Translate): string {
+  if (!isEstimated(mark)) return t('marks.marked')
+  const percent = sharePercent(mark.est, locale)
+  return isDistributedOnly(mark) ? t('marks.distributed', { percent }) : t('marks.estimated', { percent })
+}
+
+/** "davon nicht gemessen 23 %" (distributed and filled values) of a row's statistics; null when nothing is estimated. */
 export function estimatedShareText(est: number | null | undefined, locale: string, t: Translate): string | null {
   return typeof est === 'number' && est > 0 ? t('marks.share', { percent: sharePercent(est, locale) }) : null
 }
@@ -59,4 +72,36 @@ export function marksByTime(samples: readonly (readonly unknown[])[]): Map<numbe
 export function valueTitle(note: string | null | undefined, mark: ValueMark | null | undefined): string | undefined {
   if (mark) return mark.text
   return note || undefined
+}
+
+/*
+ * The marks are shown only where they are switched on: analysis rows with "showEstimated", dashboard Value and Table
+ * widgets with "showEstimated" (both off by default). The value history views always show them.
+ */
+
+/**
+ * Samples without marks (showEstimated off): the 4th element is dropped, and so is the note of a marked value (its
+ * raw note tokens are no text for people; the value then looks like any other). Unmarked samples stay as they are.
+ */
+export function withoutMarks(samples: Sample[]): Sample[] {
+  if (!samples.some((s) => s[3] != null)) return samples
+  return samples.map((s): Sample => (s[3] != null ? [s[0], s[1], null] : s))
+}
+
+/** Row statistics without the estimated share ("davon geschätzt x %"), for rows with showEstimated off. */
+export function statsWithoutMarks(stats: RowStats | null): RowStats | null {
+  if (!stats || stats.est == null) return stats
+  const copy = { ...stats }
+  delete copy.est
+  return copy
+}
+
+/** The samples and statistics of a row as shown: unchanged with marks switched on, else without marks. */
+export function shownMarks(show: boolean | null | undefined, samples: Sample[], stats: RowStats | null): { samples: Sample[]; stats: RowStats | null } {
+  return show === true ? { samples, stats } : { samples: withoutMarks(samples), stats: statsWithoutMarks(stats) }
+}
+
+/** The mark of a single value (dashboard widgets) when the widget shows marks, else null. */
+export function shownMark(show: boolean | null | undefined, mark: ValueMark | null): ValueMark | null {
+  return show === true ? mark : null
 }

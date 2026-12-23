@@ -448,7 +448,8 @@ public class TableChartV extends XYChart {
                                             } else if (xyChartSerie.getSampleMap() != null && tableSample.getTimeStamp() != null) {
                                                 /* R12: estimated values lighter and italic, the mark text as tooltip */
                                                 JEVisSample shown = xyChartSerie.getSampleMap().get(tableSample.getTimeStamp());
-                                                ValueMarks marks = shown == null ? ValueMarks.NONE : ValueMarks.of(shown.getNote());
+                                                ValueMarks marks = shown == null || xyChartSerie.getSingleRow() == null ? ValueMarks.NONE
+                                                        : MarkStyle.marks(shown.getNote(), xyChartSerie.getSingleRow().isShowEstimated());
                                                 if (!marks.isEmpty()) {
                                                     if (marks.isEstimated()) setStyle(getStyle() + MarkStyle.ESTIMATED_CELL_STYLE);
                                                     setTooltip(new Tooltip(MarkStyle.tag(marks, MarkStyle.language()) + "\n" + marks.text(MarkStyle.language())));

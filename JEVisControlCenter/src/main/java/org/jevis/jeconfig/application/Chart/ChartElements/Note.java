@@ -52,7 +52,16 @@ public class Note {
     /** R12: marks of the value (split, est, gap, limit, ...) */
     private ValueMarks marks = ValueMarks.NONE;
 
+    /** a note without the R12 marks (rows and widgets show them only when switched on) */
     public Note(JEVisSample sample, JEVisSample noteSample, Alarm alarm) throws JEVisException {
+        this(sample, noteSample, alarm, false);
+    }
+
+    /**
+     * @param showMarks R12: the row shows the marks of estimated values (analysis row key "showEstimated"); without it
+     *                  the value gets no "~38%" / "MX" label and no tag, like before the marks
+     */
+    public Note(JEVisSample sample, JEVisSample noteSample, Alarm alarm, boolean showMarks) throws JEVisException {
         String note = sample.getNote();
         if (note == null) note = "";
         String rawNote = note;
@@ -262,8 +271,8 @@ public class Note {
                 this.baseLabel = sb.toString();
             }
             /* R12: split / aggregated estimated values ("~38%") and meter exchanges ("MX") get a label too */
-            this.marks = ValueMarks.of(rawNote);
-            this.noteString = MarkStyle.join(", ", baseLabel, MarkStyle.chartLabel(rawNote));
+            this.marks = MarkStyle.marks(rawNote, showMarks);
+            this.noteString = MarkStyle.join(", ", baseLabel, showMarks ? MarkStyle.chartLabel(rawNote) : null);
         }
     }
 

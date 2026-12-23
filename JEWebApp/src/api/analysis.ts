@@ -52,6 +52,8 @@ export interface AnalysisRowConfig {
   interval?: RowInterval | null
   /** tender point 03: where the values come from relative to the chart (e.g. -1 YEARS) */
   timeOffset?: RowTimeOffset | null
+  /** R12: show the marks of values with estimated shares (tag, grey italic); absent = off */
+  showEstimated?: boolean
   /** E3: custom CSS of the row (table cells in the Control Center) */
   css?: string | null
 }
@@ -346,6 +348,8 @@ export interface RowDefinition {
   interval?: RowInterval | null
   /** tender point 03: where the values come from relative to the chart; null: as the chart */
   timeOffset?: RowTimeOffset | null
+  /** R12: show the marks of values with estimated shares; absent = off */
+  showEstimated?: boolean
   css?: string | null
 }
 
