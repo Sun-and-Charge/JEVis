@@ -87,6 +87,8 @@ public abstract class Widget extends Region {
     /* tender point 06: badge of the worst fault of the widget's rows (open alarm, overdue data, outside limits) */
     private final AnchorPane faultPane = new AnchorPane();
     private final Label faultBadge = new Label("!");
+    /** room kept free on the right for the fault badge (18 px badge + 4 px margin + 2 px gap), as in the web app */
+    private static final double BADGE_SPACE = 24.0;
     private volatile List<Faults.Fault> faults = new ArrayList<>();
     private volatile Map<Long, List<Faults.Fault>> faultsById = new HashMap<>();
     private final StackPane loadingPane = new StackPane();
@@ -236,6 +238,7 @@ public abstract class Widget extends Region {
                 faultBadge.setTooltip(new Tooltip(text.toString()));
                 faultBadge.setAccessibleText(text.toString());
             }
+            placeGraphic();
             onFaults(list);
         });
     }
@@ -671,7 +674,19 @@ public abstract class Widget extends Region {
         AnchorPane.setBottomAnchor(node, 0.0);
         AnchorPane.setTopAnchor(node, 0.0);
         AnchorPane.setLeftAnchor(node, 0.0);
-        AnchorPane.setRightAnchor(node, 0.0);
+        placeGraphic();
+    }
+
+    /** Right edge of the content: widgets with a text value keep it clear of the fault badge in the corner. */
+    private void placeGraphic() {
+        if (this.graphicNode == null) return;
+        boolean reserve = reservesBadgeSpace() && this.faultPane.isVisible();
+        AnchorPane.setRightAnchor(this.graphicNode, reserve ? BADGE_SPACE : 0.0);
+    }
+
+    /** @return true if the widget shows a text value that the fault badge would cover (Value, String Value) */
+    protected boolean reservesBadgeSpace() {
+        return false;
     }
 
     /**

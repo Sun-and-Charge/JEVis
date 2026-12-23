@@ -637,4 +637,9 @@ public class ValueWidget extends Widget implements DataModelWidget {
             dimIncompletePeriod = dimIncompleteBox.isSelected();
         }
     }
+
+    @Override
+    protected boolean reservesBadgeSpace() {
+        return true;
+    }
 }
