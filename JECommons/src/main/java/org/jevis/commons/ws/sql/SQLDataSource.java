@@ -787,7 +787,49 @@ public class SQLDataSource {
      * @throws JEVisException if the insert fails
      */
     public JsonRelationship setRelationships(JsonRelationship rel) throws JEVisException {
+        if (rel.getType() == JEVisConstants.ObjectRelationship.PARENT || rel.getType() == JEVisConstants.ObjectRelationship.DELETED_PARENT) {
+            checkNewParent(rel.getFrom(), rel.getTo());
+        }
         return getRelationshipTable().insert(rel.getFrom(), rel.getTo(), rel.getType());
+    }
+
+    /**
+     * Refuses a parent that would make the tree a loop: the object itself or an object below it. A loop cuts the
+     * subtree off the tree and makes the Control Center overflow its stack when it walks up from those objects.
+     *
+     * @param child  the object that gets the new parent
+     * @param parent the new parent
+     * @throws JEVisException with code 409 if the parent is the object itself or lies below it
+     */
+    public void checkNewParent(long child, long parent) throws JEVisException {
+        if (child == parent) {
+            throw new JEVisException("An object can not be its own parent", 409);
+        }
+        if (isAtOrBelow(parent, child)) {
+            throw new JEVisException("An object can not be moved into its own subtree", 409);
+        }
+    }
+
+    /**
+     * Whether the object is the given ancestor or lies below it, following the parent relationships in the table (not
+     * the request cache). Stops at an existing loop instead of running forever.
+     *
+     * @param id       the object to start from
+     * @param ancestor the possible ancestor
+     * @return true if {@code id} is {@code ancestor} or one of its descendants
+     */
+    public boolean isAtOrBelow(long id, long ancestor) {
+        Set<Long> seen = new HashSet<>();
+        Long current = id;
+        while (current != null && seen.add(current)) {
+            if (current == ancestor) return true;
+            Long next = null;
+            for (JsonRelationship rel : getRelationshipTable().getAllForObject(current, JEVisConstants.ObjectRelationship.PARENT)) {
+                if (rel.getFrom() == current) next = rel.getTo();
+            }
+            current = next;
+        }
+        return false;
     }
 
     /**
@@ -1451,17 +1493,15 @@ public class SQLDataSource {
     /**
      * Moves an object (with its subtree) to a new parent: the parent relationship of the object is replaced and the
      * object and its subtree take over the owners of the new parent, as a newly created object would (user decision
-     * 2026-12-02). Memberships and links stay as they are. The caller checks the rights and that the new parent is
-     * not inside the moved subtree.
+     * 2026-12-02). Memberships and links stay as they are. The caller checks the rights; a new parent inside the moved
+     * subtree is refused with 409.
      *
      * @param original    the ID of the object to move
      * @param newParentID the ID of the new parent object
      * @throws JEVisException if the move operation fails
      */
     public void moveObject(long original, long newParentID) throws JEVisException {
-        if (original == newParentID) {
-            throw new JEVisException("An object can not be its own parent", 409);
-        }
+        checkNewParent(original, newParentID);
         if (getObject(newParentID) == null) {
             throw new JEVisException("New parent not found", 404);
         }
