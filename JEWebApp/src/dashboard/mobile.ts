@@ -7,18 +7,23 @@ import { widgetKind } from './widgets'
  * Tender point 06: dashboards on phones (docs/WEB-API.md "Phones: automatic list"). Below MOBILE_WIDTH the dashboard
  * view shows the widgets one below the other as cards instead of the scaled canvas:
  *  - reading order: top to bottom by the widget's top edge (rows of ROW_TOLERANCE px), then left to right;
- *  - a Title widget directly above a content widget (same column, gap <= HEADING_GAP) becomes the card heading;
+ *  - a Title widget directly left of a content widget on the same row (a "label | value" pair, gap <= LABEL_GAP)
+ *    becomes the card heading; otherwise a Title widget directly above it (same column, gap <= HEADING_GAP);
  *  - widgets lying on an Image widget (overlap > 50 % of their area) stay with the image as one scaled block (plans);
  *  - Arrow, empty widgets and Title widgets without text are left out;
  *  - a card uses the full width, its height follows the widget's aspect ratio (at least MIN_HEIGHT, charts, tables,
- *    tasks, rankings and maps at least MIN_HEIGHT_TALL).
+ *    tasks, rankings and maps at least MIN_HEIGHT_TALL, single values and texts at least COMPACT_HEIGHT).
  */
 
 export const MOBILE_WIDTH = 640
 export const ROW_TOLERANCE = 20
 export const HEADING_GAP = 20
+/** largest gap between a label (Title widget) and the widget right of it */
+export const LABEL_GAP = 30
 export const MIN_HEIGHT = 120
 export const MIN_HEIGHT_TALL = 240
+/** single values and texts (one line) */
+export const COMPACT_HEIGHT = 48
 /** link widgets (icons) as a compact row */
 export const LINK_HEIGHT = 56
 /** scale of single widgets (fonts stay readable) */
@@ -50,6 +55,7 @@ export interface MobileCard<T extends W = WidgetConfig> {
 
 const TALL = new Set(['chart', 'pie', 'table', 'tasks', 'ranking', 'map', 'netGraph', 'sankey', 'video'])
 const SKIP = new Set(['arrow', 'empty'])
+const COMPACT = new Set(['value', 'string'])
 
 const area = (r: Rect) => Math.max(0, r.width) * Math.max(0, r.height)
 
@@ -144,11 +150,34 @@ export function mobileCards<T extends W>(widgets: readonly T[]): MobileCard<T>[]
     units.push({ anchor: w, kind: 'widget', widgets: [w] })
   }
 
-  /* 3. headings: a Title widget with text right above a unit (same column) */
+  /* 3. headings: a Title widget with text left of a unit on the same row (label | value), else right above it */
   const titles = all.filter((w) => !used.has(w) && widgetKind(w.type) === 'title' && hasText(w))
   const headingOf = new Map<Unit, T>()
   const usedTitles = new Set<T>()
+  for (const unit of units) {
+    if (unit.kind !== 'widget') continue
+    const u = bounds(unit.widgets)
+    let best: T | null = null
+    let bestGap = Infinity
+    for (const title of titles) {
+      if (usedTitles.has(title)) continue
+      const t = rect(title)
+      const gap = u.x - (t.x + t.width)
+      if (gap < -ROW_TOLERANCE / 2 || gap > LABEL_GAP) continue
+      const vertical = Math.min(t.y + t.height, u.y + u.height) - Math.max(t.y, u.y)
+      if (vertical < 0.5 * Math.min(t.height, u.height)) continue
+      if (gap < bestGap) {
+        best = title
+        bestGap = gap
+      }
+    }
+    if (best) {
+      headingOf.set(unit, best)
+      usedTitles.add(best)
+    }
+  }
   for (const title of readingOrder(titles)) {
+    if (usedTitles.has(title)) continue
     const t = rect(title)
     let best: Unit | null = null
     let bestGap = Infinity
@@ -208,6 +237,7 @@ export interface CardLayout<T extends W = WidgetConfig> {
 }
 
 const clamp = (v: number, lo: number, hi: number) => Math.min(hi, Math.max(lo, v))
+const minHeight = (kind: string) => (TALL.has(kind) ? MIN_HEIGHT_TALL : COMPACT.has(kind) ? COMPACT_HEIGHT : MIN_HEIGHT)
 
 export function cardLayout<T extends W>(card: MobileCard<T>, width: number): CardLayout<T> {
   const w = Math.max(1, width)
@@ -230,7 +260,7 @@ export function cardLayout<T extends W>(card: MobileCard<T>, width: number): Car
       : /* never taller than the widget itself at MAX_SCALE: a small icon or link must not become a full-width square */
         widgetKind(only.type) === 'link'
           ? LINK_HEIGHT
-          : Math.round(Math.max(TALL.has(widgetKind(only.type)) ? MIN_HEIGHT_TALL : MIN_HEIGHT, Math.min(w * ratio, card.box.height * MAX_SCALE)))
+          : Math.round(Math.max(minHeight(widgetKind(only.type)), Math.min(w * ratio, card.box.height * MAX_SCALE)))
   return { scale, height, widgets: [{ ...only, x: 0, y: 0, width: w / scale, height: height / scale }] }
 }
 

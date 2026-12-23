@@ -171,4 +171,17 @@ public class DashboardWidgets06Test {
         for (Faults.Fault f : faults) kinds.add(f.kind);
         return kinds;
     }
+
+    @Test
+    public void historyEndsAtNow() {
+        org.joda.time.DateTime now = new org.joda.time.DateTime(2026, 12, 23, 12, 30);
+        org.joda.time.DateTime monday = new org.joda.time.DateTime(2026, 12, 21, 0, 0);
+        org.joda.time.DateTime sunday = new org.joda.time.DateTime(2026, 12, 27, 23, 59);
+        org.joda.time.Interval week = new org.joda.time.Interval(monday, sunday);
+        assertEquals(new org.joda.time.Interval(monday, now), HistoryDialog.untilNow(week, now));
+        org.joda.time.Interval past = new org.joda.time.Interval(monday.minusDays(7), monday);
+        assertEquals(past, HistoryDialog.untilNow(past, now));
+        assertEquals(new org.joda.time.Interval(now.minusDays(7), now), HistoryDialog.untilNow(null, now));
+        assertEquals(new org.joda.time.Interval(now.minusDays(7), now), HistoryDialog.untilNow(new org.joda.time.Interval(now.plusDays(1), now.plusDays(2)), now));
+    }
 }

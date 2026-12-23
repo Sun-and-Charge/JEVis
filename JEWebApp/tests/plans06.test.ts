@@ -5,13 +5,14 @@ import { createPinia, setActivePinia } from 'pinia'
 import { defineComponent, h } from 'vue'
 import { createMemoryHistory, createRouter } from 'vue-router'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
-import type { WidgetData } from '../src/api/dashboard'
+import type { WidgetConfig, WidgetData } from '../src/api/dashboard'
 import { placeState, setPosition } from '../src/api/map'
 import { faultColor, widgetFaults, worstFault } from '../src/dashboard/faults'
-import { autoAggregation, hasHistory, historyKey, historyRequest, rowAnalysisConfig, rowAnalysisRoute, configDefinition } from '../src/dashboard/history'
+import { autoAggregation, hasHistory, historyKey, historyRequest, historySpan, rowAnalysisConfig, rowAnalysisRoute, configDefinition } from '../src/dashboard/history'
 import { mapBlock, parseMapBlock } from '../src/dashboard/mapWidget'
 import {
   cardLayout,
+  COMPACT_HEIGHT,
   MIN_HEIGHT,
   MIN_HEIGHT_TALL,
   mobileCards,
@@ -165,7 +166,9 @@ describe('phone list', () => {
     expect(lb.widgets[1]).toMatchObject({ x: 100, y: 100 })
 
     const [value] = mobileCards([w('v', 'Value', 0, 0, 400, 50)])
-    expect(cardLayout(value, 360).height).toBe(MIN_HEIGHT)
+    expect(cardLayout(value, 360).height).toBe(COMPACT_HEIGHT)
+    const [shape] = mobileCards([w('s', 'Shape', 0, 0, 400, 50)])
+    expect(cardLayout(shape, 360).height).toBe(MIN_HEIGHT)
     const [chart] = mobileCards([w('c', 'Chart', 0, 0, 800, 200)])
     expect(cardLayout(chart, 360).height).toBe(MIN_HEIGHT_TALL)
     const [tall] = mobileCards([w('g', 'Gauge', 0, 0, 200, 300)])
@@ -351,5 +354,50 @@ describe('auth store', () => {
     const auth = useAuthStore()
     expect(typeof auth.accessToken).toBe('function')
     await flushPromises()
+  })
+})
+
+describe('history popup period', () => {
+  const now = Date.UTC(2026, 11, 23, 11, 30)
+  const monday = Date.UTC(2026, 11, 21)
+  const sunday = Date.UTC(2026, 11, 27, 23, 59, 59)
+
+  it('ends at now when the dashboard period runs into the future', () => {
+    expect(historySpan(monday, sunday, now)).toEqual({ from: monday, to: now })
+  })
+
+  it('keeps a period in the past', () => {
+    expect(historySpan(monday - 7 * 86_400_000, monday, now)).toEqual({ from: monday - 7 * 86_400_000, to: monday })
+  })
+
+  it('falls back to the last 24 hours without a usable period', () => {
+    expect(historySpan(null, null, now)).toEqual({ from: now - 86_400_000, to: now })
+    expect(historySpan(now + 1000, now + 2000, now)).toEqual({ from: now - 86_400_000, to: now })
+  })
+})
+
+describe('phone list: label left of a value', () => {
+  const w = (uuid: string, type: string, x: number, y: number, width: number, height: number, title = '') =>
+    ({ uuid, type, x, y, width, height, title, layer: 1 }) as unknown as WidgetConfig
+
+  it('takes the label on the same row as heading and keeps the section title on its own', () => {
+    const cards = mobileCards([
+      w('h', 'Title', 800, 75, 375, 30, 'Musterwerk'),
+      w('l1', 'Title', 800, 115, 150, 30, 'Strom'),
+      w('v1', 'Value', 950, 115, 225, 30),
+      w('l2', 'Title', 800, 150, 150, 30, 'Gas'),
+      w('v2', 'Value', 950, 150, 225, 30),
+    ])
+    expect(cards.map((c) => [c.kind, c.heading ?? c.widgets[0].title])).toEqual([
+      ['text', 'Musterwerk'],
+      ['widget', 'Strom'],
+      ['widget', 'Gas'],
+    ])
+  })
+
+  it('does not take a label from another row or far away', () => {
+    const cards = mobileCards([w('l', 'Title', 0, 0, 100, 30, 'Strom'), w('v', 'Value', 200, 0, 100, 30), w('v2', 'Value', 110, 200, 100, 30)])
+    expect(cards.find((c) => c.key === 'v')?.heading).toBeNull()
+    expect(cards.find((c) => c.key === 'v2')?.heading).toBeNull()
   })
 })
