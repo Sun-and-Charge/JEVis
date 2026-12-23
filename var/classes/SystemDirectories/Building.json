@@ -69,15 +69,6 @@
       "jevisClass": "Building"
     },
     {
-      "name": "Location",
-      "primitiveType": 0,
-      "guiType": "Text",
-      "guiposition": 0,
-      "validity": 0,
-      "inherited": false,
-      "jevisClass": "Building"
-    },
-    {
       "name": "Year of Construction",
       "primitiveType": 0,
       "guiType": "Date",

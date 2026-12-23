@@ -2683,7 +2683,6 @@ public interface JC {
 
             String a_Address = "Address";
             String a_BuildingArea = "Building Area";
-            String a_Location = "Location";
             String a_YearOfConstruction = "Year of Construction";
             String a_WorkdayBeginning = "Workday Beginning";
             String a_WorkdayEnd = "Workday End";
@@ -2722,7 +2721,6 @@ public interface JC {
         String a_Branche = "Branche";
         String a_CompanyLogo = "Company Logo";
         String a_CompanyName = "Company Name";
-        String a_Location = "Location";
         String a_Mail = "Mail";
         String a_Members = "Members";
         String a_Phone = "Phone";

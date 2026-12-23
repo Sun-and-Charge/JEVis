@@ -74,21 +74,6 @@
       }
     },
     {
-      "type": "Location",
-      "descriptions": {
-        "de": "GPS-Position der Organisation",
-        "ru": "GPS position of the organization",
-        "en": "GPS position of the organization",
-        "ar": "موقع المنظمة بنظام تحديد المواقع العالمي (GPS)"
-      },
-      "names": {
-        "de": "GPS-Position",
-        "ru": "GPS Position",
-        "en": "GPS Position",
-        "ar": "موقع GPS"
-      }
-    },
-    {
       "type": "Mail",
       "descriptions": {
         "de": "E-Mail der Organisation",
