@@ -37,8 +37,9 @@ public final class SecretFiles {
             key("Loytec XML-DL Server", "Client Certificate"))));
 
     /** text attributes holding a secret (driver passwords stored as plain text the DataCollector needs) */
-    private static final Set<String> SECRET_TEXT = Collections.unmodifiableSet(new HashSet<>(Collections.singletonList(
-            key("MQTT Broker", "Password"))));
+    private static final Set<String> SECRET_TEXT = Collections.unmodifiableSet(new HashSet<>(Arrays.asList(
+            key("MQTT Broker", "Password"),
+            key("JEDemo", "MQTT Password"))));
 
     private SecretFiles() {
     }
