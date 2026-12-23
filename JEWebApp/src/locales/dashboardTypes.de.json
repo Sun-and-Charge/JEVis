@@ -1,5 +1,19 @@
 {
+  "map": {
+    "tab": "Karte",
+    "autoZoom": "Zoom automatisch (alle Orte sichtbar)",
+    "zoom": "Zoomstufe (1–18)",
+    "fixedCentre": "Fester Kartenmittelpunkt",
+    "lat": "Breitengrad",
+    "lon": "Längengrad",
+    "showStatus": "Status-Farben zeigen (Alarme, überfällige Daten)",
+    "scoped": "Nur Orte unterhalb eines Objekts",
+    "noScope": "Alle Orte",
+    "search": "Objekt suchen",
+    "noHits": "Kein Objekt gefunden."
+  },
   "names": {
+    "map": "Karte",
     "title": "Text",
     "chart": "Diagramm",
     "pie": "Kuchen",

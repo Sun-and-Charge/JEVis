@@ -4,7 +4,7 @@ import { computed, onBeforeUnmount, onMounted, ref, shallowRef, watch } from 'vu
 import { useI18n } from 'vue-i18n'
 import { estimatedShareText } from '../analysis/marks'
 import { useRoute, useRouter } from 'vue-router'
-import { backgroundPath, loadDashboard, loadDashboardData, type DashboardConfig, type DashboardData, type WidgetData } from '../api/dashboard'
+import { backgroundPath, loadDashboard, loadDashboardData, type DashboardConfig, type DashboardData, type WidgetConfig, type WidgetData } from '../api/dashboard'
 import { HttpError } from '../api/http'
 import type { OptionContext } from '../analysis/options'
 import { browserTimeZone } from '../analysis/settings'
@@ -27,10 +27,12 @@ import {
   timeFrameOptions,
   type TimeBarState,
 } from '../dashboard/timeframe'
+import { cardLayout, MOBILE_WIDTH, mobileCards, readOriginalView, writeOriginalView } from '../dashboard/mobile'
 import { parseTime, widgetValues } from '../dashboard/values'
 import AnalysisNameDialog from '../components/analysis/edit/AnalysisNameDialog.vue'
 import DashboardTimeBar from '../components/dashboard/DashboardTimeBar.vue'
 import DashboardWidget from '../components/dashboard/DashboardWidget.vue'
+import HistoryPopup from '../components/dashboard/HistoryPopup.vue'
 import DashboardEditCanvas from '../components/dashboard/edit/DashboardEditCanvas.vue'
 import DashboardEditPanel from '../components/dashboard/edit/DashboardEditPanel.vue'
 import DashboardEditToolbar from '../components/dashboard/edit/DashboardEditToolbar.vue'
@@ -216,6 +218,10 @@ function custom(from: Date, to: Date) {
 const stage = ref<HTMLElement | null>(null)
 const viewport = ref({ width: 0, height: 0 })
 const narrow = ref(false)
+/* tender point 06: phones (below MOBILE_WIDTH) get the automatic list, "Originalansicht" shows the canvas */
+const phone = ref(typeof window !== 'undefined' && window.innerWidth < MOBILE_WIDTH)
+const listEl = ref<HTMLElement | null>(null)
+const listWidth = ref(0)
 const userZoom = ref(1)
 let observer: ResizeObserver | null = null
 
@@ -223,6 +229,8 @@ function measure() {
   const el = stage.value
   narrow.value = window.innerWidth <= NARROW
   wideEnough.value = window.innerWidth >= EDIT_MIN_WIDTH
+  phone.value = window.innerWidth < MOBILE_WIDTH
+  if (listEl.value) listWidth.value = listEl.value.clientWidth || listEl.value.getBoundingClientRect().width
   if (!el) return
   const rect = el.getBoundingClientRect()
   const width = el.clientWidth || rect.width
@@ -241,6 +249,13 @@ onMounted(() => {
   measure()
 })
 watch(stage, (el, old) => {
+  if (old) observer?.unobserve(old)
+  if (el) {
+    observer?.observe(el)
+    measure()
+  }
+})
+watch(listEl, (el, old) => {
   if (old) observer?.unobserve(old)
   if (el) {
     observer?.observe(el)
@@ -337,6 +352,33 @@ const ctx = computed<WidgetContext>(() => ({
   editing: editing.value,
 }))
 
+/* ---- tender point 06: phone list ---- */
+const storage = (): Storage | null => (typeof window !== 'undefined' ? window.localStorage : null)
+const original = ref(readOriginalView(storage(), props.id))
+watch(
+  () => props.id,
+  (id) => (original.value = readOriginalView(storage(), id)),
+)
+function toggleOriginal() {
+  original.value = !original.value
+  writeOriginalView(storage(), props.id, original.value)
+}
+const listMode = computed(() => phone.value && !editing.value && !original.value)
+const cardWidth = computed(() => Math.max(200, listWidth.value || (typeof window !== 'undefined' ? window.innerWidth - 24 : 320)))
+const cards = computed(() =>
+  listMode.value ? mobileCards(widgets.value).map((card) => ({ card, layout: cardLayout(card, cardWidth.value - 2) })) : [],
+)
+const cardCtx = (cardScale: number): WidgetContext => ({ ...ctx.value, scale: cardScale })
+
+/* ---- tender point 06: history popup of value widgets ---- */
+const historyOf = shallowRef<WidgetConfig | null>(null)
+function openHistory(w: WidgetConfig) {
+  if (!editing.value) historyOf.value = w
+}
+watch(editing, (on) => {
+  if (on) historyOf.value = null
+})
+
 /* ---- E4: "Widget hinzufügen" places the widget in the visible part of the canvas ---- */
 const editCanvas = ref<InstanceType<typeof DashboardEditCanvas> | null>(null)
 function addWidget(type: string) {
@@ -385,12 +427,21 @@ function addWidget(type: string) {
           @custom="custom"
           @step="step"
         >
-          <div class="zoom" role="group" :aria-label="t('dashboard.zoom.label')">
+          <button
+            v-if="phone && !editing"
+            type="button"
+            class="db-original"
+            :aria-pressed="original ? 'true' : 'false'"
+            @click="toggleOriginal"
+          >
+            {{ t('dashboard.mobile.original') }}
+          </button>
+          <div v-if="!listMode" class="zoom" role="group" :aria-label="t('dashboard.zoom.label')">
             <button type="button" :aria-label="t('dashboard.zoom.out')" :title="t('dashboard.zoom.out')" @click="zoom(-1)">−</button>
             <button type="button" class="pct" :aria-label="t('dashboard.zoom.reset')" :title="t('dashboard.zoom.reset')" @click="zoom(0)">{{ Math.round(userZoom * 100) }} %</button>
             <button type="button" :aria-label="t('dashboard.zoom.in')" :title="t('dashboard.zoom.in')" @click="zoom(1)">+</button>
           </div>
-          <div v-if="!editing && widgets.length" class="zoom db-export" role="group" :aria-label="t('dashboard.export.label')">
+          <div v-if="!editing && !listMode && widgets.length" class="zoom db-export" role="group" :aria-label="t('dashboard.export.label')">
             <button
               v-for="kind in (['png', 'jpeg', 'pdf'] as const)"
               :key="kind"
@@ -422,7 +473,24 @@ function addWidget(type: string) {
           <DashboardEditToolbar v-if="editing" :ed="ed" @add="addWidget" />
           <p v-if="!widgets.length" class="muted">{{ t(editing ? 'dashboardEdit.empty' : 'dashboard.noWidgets') }}</p>
 
-          <div ref="stage" class="stage" :class="{ 'is-editing': editing }">
+          <ol v-if="listMode" ref="listEl" class="cards" :aria-label="t('dashboard.mobile.list')">
+            <li v-for="{ card, layout } in cards" :key="card.key" class="card" :class="'card-' + card.kind" :data-card="card.key">
+              <h2 v-if="card.heading" class="card-heading">{{ card.heading }}</h2>
+              <div class="card-body" :style="{ height: layout.height + 'px' }">
+                <DashboardWidget
+                  v-for="(w, i) in layout.widgets"
+                  :key="w.uuid + ':' + i"
+                  :widget="w"
+                  :data="shownData?.widgets?.[String(w.uuid)]"
+                  :ctx="cardCtx(layout.scale)"
+                  :z="i + 1"
+                  @written="onWritten(String(w.uuid), $event)"
+                  @history="openHistory"
+                />
+              </div>
+            </li>
+          </ol>
+          <div v-else ref="stage" class="stage" :class="{ 'is-editing': editing }">
             <div ref="canvasEl" class="canvas" :class="{ stale: dataState === 'loading' && !data && !editing }" :style="canvasStyle">
               <DashboardWidget
                 v-for="(w, i) in widgets"
@@ -432,6 +500,7 @@ function addWidget(type: string) {
                 :ctx="ctx"
                 :z="i + 1"
                 @written="onWritten(String(w.uuid), $event)"
+                @history="openHistory"
               />
               <DashboardEditCanvas v-if="editing && ed.source.value" ref="editCanvas" :ed="ed" :scale="scale" />
             </div>
@@ -440,6 +509,14 @@ function addWidget(type: string) {
         <DashboardEditPanel v-if="editing && ed.source.value" :ed="ed" :time-frames="shown?.timeFrames ?? []" :shown="shown" :dashboard-id="id" />
       </div>
     </template>
+
+    <HistoryPopup
+      v-if="historyOf"
+      :widget="historyOf"
+      :data="shownData?.widgets?.[String(historyOf.uuid)]"
+      :ctx="ctx"
+      @close="historyOf = null"
+    />
 
     <!-- E4 dialogs -->
     <ConfirmDialog
@@ -580,6 +657,56 @@ h1 {
   background: none;
   border: none;
   cursor: pointer;
+}
+
+.db-original {
+  height: 2.25rem;
+  padding: 0 0.75rem;
+  font: inherit;
+  font-size: 0.85rem;
+  font-weight: 600;
+  color: var(--blueberry);
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  cursor: pointer;
+}
+
+.db-original[aria-pressed='true'] {
+  color: #fff;
+  background: var(--blueberry);
+  border-color: var(--blueberry);
+}
+
+/* tender point 06: phone list */
+.cards {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  isolation: isolate;
+}
+
+.card {
+  min-width: 0;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  overflow: hidden;
+}
+
+.card-heading {
+  margin: 0;
+  padding: 0.5rem 0.75rem 0.25rem;
+  font-size: 1rem;
+}
+
+.card-body {
+  position: relative;
+  width: 100%;
+  overflow: hidden;
 }
 
 .zoom .pct {

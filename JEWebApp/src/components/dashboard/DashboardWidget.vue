@@ -6,13 +6,17 @@ import type { WidgetConfig, WidgetData } from '../../api/dashboard'
 import type { WidgetContext } from '../../dashboard/context'
 import { widgetBox } from '../../dashboard/layout'
 import { frameStyle } from '../../dashboard/style'
+import { FAULT_KINDS, widgetFaults } from '../../dashboard/faults'
+import { hasHistory } from '../../dashboard/history'
 import { linkTarget, widgetKind, widgetLink } from '../../dashboard/widgets'
 import ArrowWidget from './ArrowWidget.vue'
 import ChartWidget from './ChartWidget.vue'
 import DiagramWidget from './DiagramWidget.vue'
 import GaugeWidget from './GaugeWidget.vue'
 import ImageWidget from './ImageWidget.vue'
+import FaultBadge from './FaultBadge.vue'
 import InputWidget from './InputWidget.vue'
+import MapWidget from './MapWidget.vue'
 import RankingWidget from './RankingWidget.vue'
 import ShapeWidget from './ShapeWidget.vue'
 import TableWidget from './TableWidget.vue'
@@ -22,7 +26,7 @@ import VideoWidget from './VideoWidget.vue'
 
 /** Frame of a widget: position, size and style of the configuration; the content by widget type. */
 const props = defineProps<{ widget: WidgetConfig; data: WidgetData | undefined; ctx: WidgetContext; z: number }>()
-const emit = defineEmits<{ written: [data: WidgetData] }>()
+const emit = defineEmits<{ written: [data: WidgetData]; history: [widget: WidgetConfig] }>()
 const { t } = useI18n()
 
 const kind = computed(() => widgetKind(props.widget.type))
@@ -49,12 +53,32 @@ const linkTitle = computed(() => {
   return t('dashboard.linkNoAccess')
 })
 
+/* tender point 06: fault badge and history popup (click or Enter; not while editing, not for input/link widgets) */
+const faults = computed(() => (FAULT_KINDS.includes(kind.value) ? widgetFaults(props.data) : []))
+const history = computed(() => hasHistory(props.widget, !!props.ctx.editing))
+const historyLabel = computed(() => t('dashboard.history.open', { name: props.widget.title || props.widget.rows?.[0]?.name || '' }))
+function openHistory() {
+  if (history.value) emit('history', props.widget)
+}
+
 const TEXT = ['title', 'value', 'string', 'timeFrame', 'alarmCount']
 const GAUGES = ['gauge', 'linearGauge', 'battery']
 </script>
 
 <template>
-  <div class="widget" :class="['w-' + kind, { empty: kind === 'empty' }]" :style="style" :title="kind !== 'link' ? widget.tooltip || undefined : undefined" :data-uuid="widget.uuid">
+  <div
+    class="widget"
+    :class="['w-' + kind, { empty: kind === 'empty', 'has-history': history }]"
+    :style="style"
+    :title="kind !== 'link' ? widget.tooltip || undefined : undefined"
+    :data-uuid="widget.uuid"
+    :role="history ? 'button' : undefined"
+    :tabindex="history ? 0 : undefined"
+    :aria-label="history ? historyLabel : undefined"
+    @click="openHistory"
+    @keydown.enter.self.prevent="openHistory"
+    @keydown.space.self.prevent="openHistory"
+  >
     <TextWidget v-if="TEXT.includes(kind)" :widget="widget" :data="data" :ctx="ctx" />
     <TableWidget v-else-if="kind === 'table'" :widget="widget" :data="data" :ctx="ctx" />
     <ChartWidget v-else-if="kind === 'chart' || kind === 'pie'" :widget="widget" :data="data" :ctx="ctx" />
@@ -66,6 +90,7 @@ const GAUGES = ['gauge', 'linearGauge', 'battery']
     <VideoWidget v-else-if="kind === 'video'" :widget="widget" />
     <TasksWidget v-else-if="kind === 'tasks'" :widget="widget" :data="data" :ctx="ctx" />
     <RankingWidget v-else-if="kind === 'ranking'" :widget="widget" :data="data" :ctx="ctx" />
+    <MapWidget v-else-if="kind === 'map'" :widget="widget" :data="data" />
     <template v-else-if="kind === 'image'">
       <RouterLink v-if="link?.kind === 'route'" :to="link.to" class="image-link" :aria-label="widget.title || widget.tooltip || t('dashboard.openLink')">
         <ImageWidget :widget="widget" />
@@ -94,6 +119,7 @@ const GAUGES = ['gauge', 'linearGauge', 'battery']
         </svg>
       </button>
     </template>
+    <FaultBadge v-if="faults.length" :faults="faults" />
   </div>
 </template>
 
@@ -110,6 +136,15 @@ const GAUGES = ['gauge', 'linearGauge', 'battery']
   flex: 1;
   min-width: 0;
   min-height: 0;
+}
+
+.has-history {
+  cursor: pointer;
+}
+
+.has-history:focus-visible {
+  outline: 2px solid var(--blueberry, #1a2a45);
+  outline-offset: 1px;
 }
 
 .empty {

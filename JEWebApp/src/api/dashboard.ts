@@ -2,6 +2,7 @@
  * Copyright (C) 2026 Sun and Charge Germany GmbH */
 import type { AnalysisChartConfig, AnalysisRowConfig, RowStats, RowStatus, Sample, ValueMark } from './analysis'
 import type { HttpClient } from './http'
+import type { MapData } from './map'
 
 /** `FIT_WIDTH`, `FIT_HEIGHT`, `FIT_SCREEN` or a factor (1.0 = native size). */
 export type DashboardZoom = 'FIT_WIDTH' | 'FIT_HEIGHT' | 'FIT_SCREEN' | number
@@ -125,6 +126,19 @@ export interface WidgetRowData {
   /** Chart widgets */
   samples?: Sample[]
   stats?: RowStats | null
+  /** tender point 06: open alarm, overdue data, value outside the limits (empty if none) */
+  faults?: RowFault[]
+}
+
+/** Tender point 06: kinds of a row fault, worst first. */
+export type FaultKind = 'ALARM' | 'OVERDUE' | 'LIMITS'
+
+/** Tender point 06: a fault of a row (POST …/data, `rows[].faults`). */
+export interface RowFault {
+  kind: FaultKind | string
+  /** ISO date-time */
+  since?: string | null
+  text?: string | null
 }
 
 /** Tender point 05: sources of a Tasks widget. */
@@ -170,6 +184,8 @@ export interface WidgetData {
   tasks?: TaskList | null
   /** Ranking widgets: divisors read from rows, by row key */
   divisors?: Record<string, DivisorData> | null
+  /** tender point 06: Map widgets, the GET /web/map answer for the widget's scope */
+  map?: MapData | null
 }
 
 /** Answer of POST /web/dashboards/{id}/data. */

@@ -767,6 +767,14 @@ public class JEVisDataSourceWS implements JEVisDataSource {
     }
 
     /**
+     * @return the access token, refreshed first if it is valid for less than {@code minSeconds}, or {@code null} for
+     * Basic auth and SSO sessions; for embedded web views that call the web service themselves
+     */
+    public String getFreshAccessToken(long minSeconds) {
+        return this.con != null ? this.con.freshBearerToken(minSeconds) : null;
+    }
+
+    /**
      * @return the Authorization header value of the current login, e.g. to log in an embedded web view
      */
     public String getAuthorizationHeader() {

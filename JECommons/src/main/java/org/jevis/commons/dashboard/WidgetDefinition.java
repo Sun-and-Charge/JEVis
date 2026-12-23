@@ -69,6 +69,10 @@ public class WidgetDefinition {
      * Tender point 05: rows ranked by their value (optionally per divisor)
      */
     public static final String TYPE_RANKING = "Ranking";
+    /**
+     * Tender point 06: places (sites, buildings) with coordinates on a map
+     */
+    public static final String TYPE_MAP = "Map";
 
     private int uuid;
     private String type = "";

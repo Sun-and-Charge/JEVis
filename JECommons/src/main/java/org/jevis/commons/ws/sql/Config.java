@@ -108,6 +108,7 @@ public class Config {
     private static String latestJavaVersion = "0";
     private static String webDir = "";
     private static String webAppDir = "";
+    private static File tilesFile;
     private static String installerDir = "/var/www/html/installer";
     /** API key required for self-registration requests. Set by {@link #readConfigurationFile}. */
     public static String registrationKey = "";
@@ -212,6 +213,11 @@ public class Config {
     /** @return the directory of the built web app (JEWebApp/dist), served at /app; empty if not configured. */
     public static String getWebAppDir() {
         return webAppDir;
+    }
+
+    /** @return the PMTiles file of the map ({@code webservice.tiles}), null if the configuration is not loaded */
+    public static File getTilesFile() {
+        return tilesFile;
     }
 
     /** @return the list of allowed CORS origins (may be empty). */
@@ -362,6 +368,8 @@ public class Config {
 
                     webDir = getParameter(config, "webservice.webpage", "");
                     webAppDir = getParameter(config, "webservice.webapp", "");
+                    /* tender point 06: the OpenStreetMap extract (PMTiles) of the map */
+                    tilesFile = new File(getParameter(config, "webservice.tiles", homeDir + "/jevis/tiles/basemap.pmtiles").trim());
                     installerDir = getParameter(config, "webservice.installer", "");
                     cors.addAll(Arrays.asList(getParameter(config, "webservice.cors", "").split(";")));
 

@@ -454,6 +454,19 @@ export function loadPreviewData(
   return http.post<AnalysisData>('/web/analyses/preview/data', body, signal)
 }
 
+/** Tender point 06: history of a stored dashboard row (keeps its calculation); answer like {@link loadPreviewData}. */
+export function loadDashboardHistory(
+  http: Pick<HttpClient, 'post'>,
+  dashboardId: number,
+  uuid: number | string,
+  key: string,
+  request: AnalysisDataRequest,
+  signal?: AbortSignal,
+): Promise<AnalysisData> {
+  const q = new URLSearchParams({ uuid: String(uuid), key })
+  return http.post<AnalysisData>(`/web/dashboards/${dashboardId}/history?${q}`, { ...request }, signal)
+}
+
 export function createAnalysis(http: WriteClient, locale: string, directoryId: number, name: string, definition: AnalysisDefinition): Promise<AnalysisConfig> {
   return http.post<AnalysisConfig>(`/web/analyses?${lang(locale)}`, { directoryId, name, definition })
 }

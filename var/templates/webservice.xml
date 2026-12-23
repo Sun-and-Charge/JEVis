@@ -17,6 +17,8 @@
         <!-- optional: start page (sunandcharge-app-web) served at / and /web/, and the built web app at /app/ -->
         <!-- <webpage>/home/jevis/sunandcharge-app-web</webpage> -->
         <!-- <webapp>/home/jevis/jevis/JEWebApp/dist</webapp> -->
+        <!-- optional: OpenStreetMap extract (PMTiles) of the map, default ~/jevis/tiles/basemap.pmtiles -->
+        <!-- <tiles>/home/jevis/jevis/tiles/basemap.pmtiles</tiles> -->
         <jeccversion>3.9.12</jeccversion>
         <auth>
             <!-- legacy HTTP Basic auth for old clients, switch off once all JECC/launcher/services are updated -->

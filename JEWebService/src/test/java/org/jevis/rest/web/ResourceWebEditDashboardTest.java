@@ -716,6 +716,40 @@ public class ResourceWebEditDashboardTest {
     }
 
     @Test
+    public void mapWidgetIsCheckedAndPreviewedWithItsPlaces() throws Exception {
+        FakeEditStore store = store();
+        FakeEngine engine = new FakeEngine(store);
+        ObjectNode source = (ObjectNode) source(store, 10);
+        ArrayNode widgets = (ArrayNode) source.get("Widget");
+        ObjectNode map = widgets.addObject();
+        map.put("uuid", 93).put("WidgetType", "Map").putObject("map").put("objectID", "1").put("zoom", 30).put("lat", 95.0);
+        List<String> messages = messages(update(store, engine, 10, body(version(store, 10), source), NOW));
+        assertTrue(messages.toString(), contains(messages, "map.zoom"));
+        assertTrue(messages.toString(), contains(messages, "map.lat"));
+
+        ((ObjectNode) map.get("map")).put("zoom", 12).put("lat", 52.5).put("lon", 13.4).put("objectID", "43");
+        messages = messages(update(store, engine, 10, body(version(store, 10), source), NOW));
+        assertTrue(messages.toString(), contains(messages, "map"));
+
+        ((ObjectNode) map.get("map")).put("objectID", "1");
+        ObjectNode body = FakeEditStore.MAPPER.createObjectNode();
+        body.put("id", 10).set("source", source);
+        WebEdit.Reply reply = preview(store, engine, body.toString());
+        assertEquals(200, reply.status);
+        JsonNode config = null;
+        for (JsonNode w : json(reply).get("dashboard").get("widgets")) if ("93".equals(w.get("uuid").asText())) config = w.get("config");
+        assertEquals(1, config.get("objectId").asLong());
+        assertEquals(12, config.get("zoom").asInt());
+        JsonNode mapData = json(reply).get("data").get("widgets").get("93").get("map");
+        assertEquals(0, mapData.get("places").size());
+        assertEquals(1, mapData.get("missing").get(0).get("id").asLong());
+        /* faults on the readable rows of the Value widget, none on the hidden Meter B */
+        JsonNode rows = json(reply).get("data").get("widgets").get("1").get("rows");
+        assertTrue(rows.get(0).has("faults"));
+        assertFalse(rows.get(1).has("faults"));
+    }
+
+    @Test
     public void newWidgetTypesAreAcceptedWithTheirTargets() throws Exception {
         FakeEditStore store = store();
         FakeEngine engine = new FakeEngine(store);

@@ -5,6 +5,7 @@ import { useI18n } from 'vue-i18n'
 import { onBeforeRouteLeave, onBeforeRouteUpdate, useRouter } from 'vue-router'
 import {
   copyAnalysis,
+  createAnalysis,
   deleteAnalysis,
   loadAnalysis,
   loadPreviewData,
@@ -122,7 +123,9 @@ export function useAnalysisEditing(options: AnalysisEditingOptions) {
     previewAbort = controller
     previewState.value = 'loading'
     try {
-      const answer = await loadPreviewData(auth.http, toDefinition(draft.value), { ...options.request(), lang: locale.value }, controller?.signal, options.id())
+      // an unsaved analysis (id 0, tender point 06 "In Analyse öffnen") has no stored analysis to refer to
+      const id = options.id()
+      const answer = await loadPreviewData(auth.http, toDefinition(draft.value), { ...options.request(), lang: locale.value }, controller?.signal, id > 0 ? id : undefined)
       if (seq !== previewSeq) return
       previewData.value = answer
       previewMessages.value = []
@@ -325,7 +328,11 @@ export function useAnalysisEditing(options: AnalysisEditingOptions) {
     const definition = toDefinition(draft.value)
     await run(async () => {
       try {
-        const created = await copyAnalysis(auth.http, locale.value, config.id, target.directoryId!, name, definition)
+        // an unsaved analysis (id 0, tender point 06) is created, a stored one copied
+        const created =
+          config.id > 0
+            ? await copyAnalysis(auth.http, locale.value, config.id, target.directoryId!, name, definition)
+            : await createAnalysis(auth.http, locale.value, target.directoryId!, name, definition)
         saveAs.value = null
         reloadNavigation()
         await goTo(created.id, t('analysisEdit.copied', { name }))

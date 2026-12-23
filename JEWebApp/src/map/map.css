@@ -1,0 +1,122 @@
+/* SPDX-License-Identifier: GPL-3.0-only
+ * Copyright (C) 2026 Sun and Charge Germany GmbH */
+
+/* Tender point 06: map (plain renderer; the Leaflet renderer keeps the marker and attribution classes) */
+.jm-map {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  touch-action: none;
+  cursor: grab;
+  background:
+    linear-gradient(rgba(26, 42, 69, 0.06) 1px, transparent 1px) 0 0 / 40px 40px,
+    linear-gradient(90deg, rgba(26, 42, 69, 0.06) 1px, transparent 1px) 0 0 / 40px 40px,
+    #eef2f0;
+}
+
+.jm-map:focus-visible {
+  outline: 2px solid var(--blueberry, #1a2a45);
+  outline-offset: -2px;
+}
+
+.jm-markers {
+  position: absolute;
+  inset: 0;
+}
+
+.jm-marker {
+  position: absolute;
+  width: 18px;
+  height: 18px;
+  margin: -9px 0 0 -9px;
+  padding: 0;
+  border: 2px solid #fff;
+  border-radius: 50%;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.45);
+  cursor: pointer;
+}
+
+.jm-marker:focus-visible {
+  outline: 3px solid var(--sun, #ffde00);
+  outline-offset: 1px;
+}
+
+.jm-pin {
+  position: absolute;
+  width: 14px;
+  height: 14px;
+  margin: -7px 0 0 -7px;
+  border: 3px solid var(--blueberry, #1a2a45);
+  border-radius: 50%;
+  background: var(--sun, #ffde00);
+  pointer-events: none;
+}
+
+.jm-zoom {
+  position: absolute;
+  top: 8px;
+  right: 8px;
+  display: flex;
+  flex-direction: column;
+  border: 1px solid rgba(0, 0, 0, 0.2);
+  border-radius: 4px;
+  overflow: hidden;
+  background: #fff;
+}
+
+.jm-zoom button {
+  width: 30px;
+  height: 30px;
+  font: inherit;
+  font-weight: 700;
+  color: #1a2a45;
+  background: #fff;
+  border: none;
+  cursor: pointer;
+}
+
+.jm-zoom button + button {
+  border-top: 1px solid rgba(0, 0, 0, 0.15);
+}
+
+.jm-attribution {
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  padding: 1px 6px;
+  font-size: 11px;
+  color: #333;
+  background: rgba(255, 255, 255, 0.8);
+}
+
+/* Leaflet renderer: markers as div icons (keyboard focusable, title = name and state) */
+.jm-leaflet {
+  cursor: default;
+  background: #f4f4f2;
+}
+
+.jm-lmarker {
+  border: 2px solid #fff;
+  border-radius: 50%;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.45);
+  background: #2e7d32;
+  cursor: pointer;
+}
+
+.jm-lmarker.jm-alarm {
+  background: #c62828;
+}
+
+.jm-lmarker.jm-overdue {
+  background: #ef6c00;
+}
+
+.jm-lmarker:focus-visible {
+  outline: 3px solid var(--sun, #ffde00);
+  outline-offset: 1px;
+}
+
+.jm-leaflet .leaflet-control-attribution {
+  font-size: 11px;
+}

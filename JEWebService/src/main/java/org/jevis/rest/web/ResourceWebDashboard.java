@@ -28,7 +28,10 @@ import jakarta.ws.rs.core.Response;
 import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
 import org.jevis.api.*;
+import org.jevis.commons.chart.AnalysisChartType;
+import org.jevis.commons.chart.AnalysisDefinition;
 import org.jevis.commons.chart.ChartDefinition;
+import org.jevis.commons.chart.EvaluationSettings;
 import org.jevis.commons.chart.RowDefinition;
 import org.jevis.commons.chart.RowResult;
 import org.jevis.commons.chart.RowStatus;
@@ -93,7 +96,7 @@ public class ResourceWebDashboard {
             DashboardResult result = new DashboardEvaluator(ds).evaluate(dashboard, definition, request);
             Map<String, Object> data = dataJson(result, language);
             addCorrected(sql, definition, result, data);
-            addTasks(WebEdit.sqlStore(sql), definition, result, data, DateTime.now());
+            addWidgetExtras(WebEdit.sqlStore(sql), definition, result, data, DateTime.now(), language);
             return json(data);
         } catch (AuthenticationException ex) {
             return Response.status(Response.Status.UNAUTHORIZED).entity(ex.getMessage()).build();
@@ -105,6 +108,81 @@ public class ResourceWebDashboard {
         } finally {
             Config.CloseDS(sql);
         }
+    }
+
+    /**
+     * {@code POST /web/dashboards/{id}/history?uuid=&key=} with a W2 data request (tender point 06, history popup):
+     * the analysis data answer of one row of a widget over the requested period, read from the <b>stored</b> dashboard,
+     * so a calculation row keeps its calculation (the client cannot send a calculation id). Same rights as the
+     * dashboard data: the dashboard must be readable, rows the user may not read come back as "noPermission".
+     */
+    @POST
+    @Path("dashboards/{id}/history")
+    @Consumes(MediaType.APPLICATION_JSON)
+    @Produces(MediaType.APPLICATION_JSON)
+    public Response history(@Context HttpHeaders httpHeaders, @PathParam("id") long id, @QueryParam("uuid") Integer uuid,
+                            @QueryParam("key") String key, @QueryParam("lang") String lang, String body) {
+        if (uuid == null || key == null || key.isEmpty()) {
+            return Response.status(Response.Status.BAD_REQUEST).entity("uuid and key are required").type(MediaType.TEXT_PLAIN).build();
+        }
+        String language = ResourceWebAnalysis.dataLanguage(lang, body, httpHeaders);
+        EvaluationSettings settings;
+        try {
+            settings = ResourceWebAnalysis.parseSettings(body);
+        } catch (IllegalArgumentException ex) {
+            return Response.status(Response.Status.BAD_REQUEST).entity(ex.getMessage()).type(MediaType.TEXT_PLAIN).build();
+        }
+        SQLDataSource sql = null;
+        try {
+            sql = new SQLDataSource(httpHeaders::getRequestHeader);
+            LocalDataSource ds = new LocalDataSource(sql);
+            JEVisObject dashboard = findDashboard(ds, id);
+            if (dashboard == null) return notFound("Dashboard not found");
+            AnalysisDefinition definition = historyDefinition(new DashboardReader().read(dashboard), uuid, key);
+            if (definition == null) return notFound("Row not found");
+            return json(ResourceWebEditAnalysis.sqlEngine(sql).data(definition, null, settings, language));
+        } catch (AuthenticationException ex) {
+            return Response.status(Response.Status.UNAUTHORIZED).entity(ex.getMessage()).build();
+        } catch (IllegalArgumentException ex) {
+            return Response.status(Response.Status.BAD_REQUEST).entity(ex.getMessage()).type(MediaType.TEXT_PLAIN).build();
+        } catch (Exception ex) {
+            logger.error("Could not load the history of dashboard {} widget {}", id, uuid, ex);
+            return Response.serverError().build();
+        } finally {
+            Config.CloseDS(sql);
+        }
+    }
+
+    /**
+     * @return a one-chart line analysis with the stored row {@code key} of widget {@code uuid} (its calculation, unit
+     * and time offset kept; the widget's own aggregation, manipulation, fixed interval and forced period dropped,
+     * the request decides), null if there is no such row
+     */
+    static AnalysisDefinition historyDefinition(DashboardDefinition dashboard, int uuid, String key) {
+        WidgetDefinition widget = dashboard != null ? dashboard.findWidget(uuid) : null;
+        if (widget == null) return null;
+        RowDefinition row = null;
+        for (RowDefinition r : widget.getRows()) {
+            if (key.equals(r.getKey())) {
+                row = r;
+                break;
+            }
+        }
+        if (row == null) return null;
+        row.setAggregation(null);
+        row.setManipulation(null);
+        row.setIntervalEnabled(false);
+        row.setChartType(AnalysisChartType.LINE);
+        /* the key of the popup's own one-chart config (web history.ts historyKey) */
+        row.setKey("0-" + row.getObjectId() + "-" + row.getAttribute());
+        ChartDefinition chart = new ChartDefinition();
+        chart.setId(0);
+        chart.setName(row.getName() != null ? row.getName() : "");
+        chart.setType(AnalysisChartType.LINE);
+        chart.setRows(new ArrayList<>(Collections.singletonList(row)));
+        AnalysisDefinition definition = new AnalysisDefinition();
+        definition.setCharts(new ArrayList<>(Collections.singletonList(chart)));
+        return definition;
     }
 
     @GET
@@ -583,6 +661,19 @@ public class ResourceWebDashboard {
     }
 
     /**
+     * What the dashboard evaluator does not answer: the task lists of Tasks widgets (tender point 05), the
+     * {@code faults} of the value rows and the places of Map widgets (tender point 06). Used by the data request and
+     * the editor preview.
+     */
+    static void addWidgetExtras(WebEdit.Store store, DashboardDefinition definition, DashboardResult result,
+                                Map<String, Object> data, DateTime now, String language) {
+        addTasks(store, definition, result, data, now);
+        WebFaults.States states = new WebFaults.States(store, now);
+        WebFaults.addFaults(store, definition, result, data, states, language);
+        WebMap.addMap(store, definition, result, data, states, org.jevis.commons.ws.sql.Config.getTilesFile());
+    }
+
+    /**
      * Tender point 05: {@code tasks: {items, total}} of the Tasks widgets (independent of the time frame)
      */
     @SuppressWarnings("unchecked")
@@ -663,7 +754,7 @@ public class ResourceWebDashboard {
         return w;
     }
 
-    private static String string(DateTime dateTime) {
+    static String string(DateTime dateTime) {
         return dateTime != null ? dateTime.toString() : null;
     }
 

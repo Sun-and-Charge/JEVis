@@ -1456,6 +1456,10 @@ final class WebObjects {
             case "number": {
                 Double number = number(value);
                 if (number == null || number.isNaN() || number.isInfinite()) throw invalid("Not a number");
+                double[] range = coordinateRange(type.getName());
+                if (range != null && (number < range[0] || number > range[1])) {
+                    throw invalid("Not between " + (long) range[0] + " and " + (long) range[1]);
+                }
                 return number.toString();
             }
             case "integer": {
@@ -1527,6 +1531,18 @@ final class WebObjects {
             default:
                 return text;
         }
+    }
+
+    static final String ATTRIBUTE_LATITUDE = "Latitude";
+    static final String ATTRIBUTE_LONGITUDE = "Longitude";
+
+    /**
+     * Tender point 06: the valid range of the map coordinates (WGS84 degrees), null for other attributes
+     */
+    static double[] coordinateRange(String attribute) {
+        if (ATTRIBUTE_LATITUDE.equals(attribute)) return new double[]{-90d, 90d};
+        if (ATTRIBUTE_LONGITUDE.equals(attribute)) return new double[]{-180d, 180d};
+        return null;
     }
 
     private static final Pattern PLAIN_DATE = Pattern.compile("^\\d{4}-\\d{2}-\\d{2}$");

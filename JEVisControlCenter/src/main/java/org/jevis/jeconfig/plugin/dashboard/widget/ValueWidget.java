@@ -559,6 +559,9 @@ public class ValueWidget extends Widget implements DataModelWidget {
                 if (!gp.getChildren().isEmpty()) {
                     alert.getDialogPane().setContent(gp);
                     alert.showAndWait();
+                } else {
+                    /* tender point 06: the history of the row instead of the calculation inputs */
+                    openHistory();
                 }
 
             } else if (!control.editableProperty.get() && event.getButton().equals(MouseButton.PRIMARY)

@@ -108,6 +108,14 @@ public class ShapePojo {
     }
 
 
+    /**
+     * @return {@code true} if the shape has own colours (min or max colour changed from the defaults green/red);
+     * without them it takes the colour of the worst fault of its row (tender point 06)
+     */
+    public boolean hasOwnColors() {
+        return !Color.GREEN.equals(minColor) || !Color.RED.equals(maxColor);
+    }
+
     public SHAPE getShape() {
         return shape;
     }

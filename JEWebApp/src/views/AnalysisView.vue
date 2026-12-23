@@ -3,7 +3,8 @@
 import { computed, onMounted, ref, shallowRef, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useRoute, useRouter } from 'vue-router'
-import { loadAnalysis, loadAnalysisData, loadExpectedBand, type AnalysisConfig, type AnalysisData } from '../api/analysis'
+import { loadAnalysis, loadAnalysisData, loadExpectedBand, loadPreviewData, type AnalysisConfig, type AnalysisData } from '../api/analysis'
+import { historyDefinition, rowAnalysisConfig } from '../dashboard/history'
 import type { ExpectedBandState } from '../analysis/expected'
 import { HttpError } from '../api/http'
 import { modelsForRows, type RegressionModelInfo } from '../api/regressionModels'
@@ -30,7 +31,9 @@ import '../styles/edit.css'
 import { useAuthStore } from '../stores/auth'
 import { useNavigationStore } from '../stores/navigation'
 
-const props = defineProps<{ id: number }>()
+/** `row` (tender point 06, route rowAnalysis, id 0): an unsaved analysis of that object's attribute (query `attribute`,
+ * `name`), shown with the preview data; "Speichern unter" stores it */
+const props = defineProps<{ id: number; row?: number }>()
 const { t, te, locale } = useI18n()
 const auth = useAuthStore()
 const nav = useNavigationStore()
@@ -56,7 +59,7 @@ async function fetchConfig() {
   data.value = null
   dataState.value = 'idle'
   try {
-    const result = await loadAnalysis(auth.http, props.id)
+    const result = props.row ? unsavedRowConfig(props.row) : await loadAnalysis(auth.http, props.id)
     if (seq !== configSeq) return
     config.value = result
     configState.value = 'ready'
@@ -65,6 +68,14 @@ async function fetchConfig() {
     configState.value = e instanceof HttpError && (e.status === 404 || e.status === 403) ? 'notFound' : 'error'
   }
 }
+
+function unsavedRowConfig(row: number): AnalysisConfig {
+  const one = (v: unknown) => (Array.isArray(v) ? v[0] : v)
+  const attribute = String(one(route.query.attribute) || 'Value')
+  const name = String(one(route.query.name) || '') || t('analysis.unsavedRow', { id: row })
+  return rowAnalysisConfig({ objectId: row, attribute, name }, name)
+}
+const unsaved = computed(() => !!props.row)
 
 /** settings of the last data request (leaving edit mode reloads the data when the toolbar changed meanwhile) */
 let fetchedKey = ''
@@ -75,7 +86,10 @@ async function fetchData() {
   const seq = ++dataSeq
   dataState.value = 'loading'
   try {
-    const result = await loadAnalysisData(auth.http, props.id, { ...dataRequest(settings.value, browserTimeZone()), lang: locale.value })
+    const request = { ...dataRequest(settings.value, browserTimeZone()), lang: locale.value }
+    const result = unsaved.value
+      ? await loadPreviewData(auth.http, historyDefinition({ ...config.value, name: title.value }), request)
+      : await loadAnalysisData(auth.http, props.id, request)
     if (seq !== dataSeq) return
     data.value = result
     dataState.value = 'ready'
@@ -85,7 +99,7 @@ async function fetchData() {
   }
 }
 
-watch(() => props.id, fetchConfig, { immediate: true })
+watch(() => [props.id, props.row, unsaved.value ? route.query.attribute : null] as const, fetchConfig, { immediate: true })
 watch([config, settingsKey], () => {
   // while editing, the preview of the draft is loaded instead (the saved data stays for "Verwerfen")
   if (!ed.editing.value) void fetchData()
@@ -106,6 +120,8 @@ const ed = useAnalysisEditing({
     configState.value = 'ready'
   },
 })
+/* the unsaved row view sets its config synchronously during setup, before the watcher above exists: load once now */
+if (config.value && !ed.editing.value) void fetchData()
 const {
   editing,
   draft,
@@ -343,7 +359,7 @@ async function fetchBand(key: string) {
 }
 
 function onBand(row: RowView) {
-  if (editing.value) return
+  if (editing.value || unsaved.value) return
   if (bands.value[row.key]) setBand(row.key, null)
   else void fetchBand(row.key)
 }
@@ -374,6 +390,7 @@ watch(editing, (now) => {
       <div class="top">
         <div class="title-line">
           <h1 id="an-title">{{ title }}</h1>
+          <span v-if="unsaved" class="muted an-unsaved">{{ t('analysis.unsaved') }}</span>
           <button
             v-if="canEdit && !editing"
             type="button"
@@ -412,7 +429,7 @@ watch(editing, (now) => {
                 :from="from"
                 :to="to"
                 :export-name="title"
-                :bands="editing ? undefined : bands"
+                :bands="editing || unsaved ? undefined : bands"
                 :models="editing ? undefined : models"
                 :aggregation="settings.aggregation"
                 :time-zone="browserTimeZone()"

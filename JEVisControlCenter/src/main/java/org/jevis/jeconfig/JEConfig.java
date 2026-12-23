@@ -236,6 +236,15 @@ public class JEConfig extends Application {
         });
     }
 
+    static {
+        /* WebViews (map widget, tender point 06) load pages with the HTTP/1.1 loader: the HTTP/2 loader offers an h2c
+           upgrade on plain http, and the web service (Grizzly) then answers without Content-Type, so WebKit cancels
+           every page when the Control Center talks to the web service directly (no proxy in between, 2026-12-22) */
+        if (System.getProperty("com.sun.webkit.useHTTP2Loader") == null) {
+            System.setProperty("com.sun.webkit.useHTTP2Loader", "false");
+        }
+    }
+
     public static void main(String[] args) {
         launch(args);
     }

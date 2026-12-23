@@ -9,6 +9,7 @@ import GaugeSettings from './types/GaugeSettings.vue'
 import ImageSettings from './types/ImageSettings.vue'
 import LinearGaugeSettings from './types/LinearGaugeSettings.vue'
 import LinkSettings from './types/LinkSettings.vue'
+import MapSettings from './types/MapSettings.vue'
 import MinMaxSettings from './types/MinMaxSettings.vue'
 import NetGraphSettings from './types/NetGraphSettings.vue'
 import RankingSettings from './types/RankingSettings.vue'
@@ -28,7 +29,7 @@ import { TYPE_IDS, typeHasRows } from './widgetDefaults'
 
 /**
  * The 23 widget types of the Control Center (widget/Widgets.java, registration order) plus Video, Tasks and Ranking
- * (tender point 05), exact ids. `labelKey`: i18n key
+ * (tender point 05) and Map (tender point 06), exact ids. `labelKey`: i18n key
  * of the name (the CC's `dashboard.widget.*` / `plugin.dashboard.*`), `hasRows`: the type uses data rows (the CC's
  * DataModelDataHandler, `toNode` writes `dataHandler`).
  */
@@ -59,6 +60,7 @@ const EDITORS: Record<string, Component> = {
   Video: VideoSettings,
   Tasks: TasksSettings,
   Ranking: RankingSettings,
+  Map: MapSettings,
 }
 
 /** Settings component of a widget type; null for types without own settings. */

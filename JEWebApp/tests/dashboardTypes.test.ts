@@ -42,6 +42,8 @@ const CC_IDS = [
   'Video',
   'Tasks',
   'Ranking',
+  /* tender point 06 */
+  'Map',
 ]
 
 /* createDefaultConfig: new Size(yGridInterval * rows, xGridInterval * cols) → [height, width] with grid 25 */
@@ -72,6 +74,7 @@ const SIZES: Record<string, [number, number]> = {
   Video: [8, 12],
   Tasks: [10, 12],
   Ranking: [10, 16],
+  Map: [10, 12], // tender point 06: 10×12 grid cells
 }
 
 /* types whose toNode writes `dataHandler` (DataModelDataHandler) */
@@ -117,7 +120,7 @@ const COMMON = {
 }
 
 describe('WIDGET_TYPES', () => {
-  it('lists the 23 registered types and the three of tender point 05 with their exact ids', () => {
+  it('lists the 23 registered types, the three of tender point 05 and Map with their exact ids', () => {
     expect(WIDGET_TYPES.map((t) => t.id)).toEqual(CC_IDS)
   })
 

@@ -8,6 +8,8 @@ export const router = createRouter({
   routes: [
     { path: '/login', name: 'login', component: () => import('./views/LoginView.vue'), meta: { public: true } },
     { path: '/forgot', name: 'forgot', component: () => import('./views/ForgotPasswordView.vue'), meta: { public: true } },
+    /* tender point 06: map for the Control Center's WebView, own token (URL fragment), no app frame */
+    { path: '/embed/map', name: 'embedMap', component: () => import('./views/EmbedMapView.vue'), meta: { public: true, embed: true } },
     {
       path: '/',
       component: () => import('./views/AppShell.vue'),
@@ -37,6 +39,13 @@ export const router = createRouter({
         { path: 'costs', name: 'costs', component: () => import('./views/CostsView.vue') },
         { path: 'invoices', name: 'invoices', component: () => import('./views/InvoicesView.vue') },
         { path: 'certificates', name: 'certificates', component: () => import('./views/CertificatesView.vue') },
+        { path: 'map', name: 'map', component: () => import('./views/MapView.vue') },
+        {
+          path: 'analyses/row/:row(\\d+)',
+          name: 'rowAnalysis',
+          component: () => import('./views/AnalysisView.vue'),
+          props: (r) => ({ id: 0, row: Number(r.params.row) }),
+        },
         { path: 'compare', name: 'compare', component: () => import('./views/CompareView.vue') },
         { path: 'admin/users', name: 'adminUsers', component: () => import('./views/AdminUsersView.vue') },
         { path: 'admin/groups', name: 'adminGroups', component: () => import('./views/AdminGroupsView.vue') },
@@ -57,6 +66,8 @@ export const router = createRouter({
 let restored = false
 
 router.beforeEach(async (to) => {
+  /* the embed page brings its own token and must not touch the app's session */
+  if (to.meta.embed) return true
   const auth = useAuthStore()
   if (!restored) {
     restored = true
