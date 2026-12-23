@@ -67,11 +67,14 @@ export function createLeafletRenderer(o: LeafletRendererOptions): MapRenderer {
     /* check the archive first: a missing file (404) falls back to the plain background */
     archive
       .getHeader()
-      .then(async () => {
+      .then(async (header) => {
         if (destroyed) return
         const { leafletLayer } = await import('protomaps-leaflet')
         if (destroyed) return
-        const layer = leafletLayer({ url: archive, flavor: 'light', lang: 'de', attribution: '', maxDataZoom: 15 } as never) as unknown as Leaflet.Layer
+        /* the highest zoom of the file (e.g. a z14 extract): above it the tiles of that level are drawn larger
+           instead of asking for tiles the file does not have (empty map) */
+        const maxDataZoom = Math.min(15, Math.max(0, Number(header?.maxZoom) || 15))
+        const layer = leafletLayer({ url: archive, flavor: 'light', lang: 'de', attribution: '', maxDataZoom } as never) as unknown as Leaflet.Layer
         layer.addTo(map)
       })
       .catch(() => {
