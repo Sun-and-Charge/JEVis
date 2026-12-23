@@ -1,0 +1,22 @@
+{
+  "name": "MQTT Channel Directory",
+  "description": "Folder for MQTT channels.",
+  "unique": false,
+  "relationships": [
+    {
+      "start": "MQTT Channel Directory",
+      "end": "Channel Directory",
+      "type": 0
+    },
+    {
+      "start": "MQTT Channel Directory",
+      "end": "MQTT Channel Directory",
+      "type": 3
+    },
+    {
+      "start": "MQTT Channel Directory",
+      "end": "MQTT Broker",
+      "type": 3
+    }
+  ]
+}

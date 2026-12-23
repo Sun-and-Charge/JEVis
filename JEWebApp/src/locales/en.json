@@ -3731,6 +3731,7 @@
     "noFile": "No file",
     "download": "Download",
     "downloadFailed": "The file could not be loaded.",
+    "secretFile": "Secret key: download needs write right",
     "fileChosen": "New file: {name} (uploaded when saving)",
     "schema": "Configuration: {name}",
     "formatJson": "Format",
@@ -4182,6 +4183,48 @@
     "noTargetAttribute": "“{name}” has no target attribute.",
     "targetSet": "The target of “{name}” is saved.",
     "newChannel": "New channel with data row …",
+    "mqtt": {
+      "open": "Show topics",
+      "title": "MQTT topics of {name}",
+      "hint": "The server connects to the broker for a few seconds with the settings of this data source and shows the topics it receives. Nothing is stored.",
+      "filter": "Topic filter",
+      "filterHint": "+ stands for one level, # at the end for all further ones, e.g. werk/+/strom or werk/#",
+      "seconds": "Duration (seconds)",
+      "browse": "Show",
+      "again": "Show again",
+      "busy": "Listening …",
+      "listening": "Listening on the broker for {n} seconds …",
+      "summary": "{topics} topics, {messages} messages in {seconds} seconds.",
+      "more": "There are more topics; please narrow the filter.",
+      "none": "No message arrived in this time. Check the filter or listen longer.",
+      "caption": "Received topics of {name}",
+      "col": {
+        "topic": "Topic",
+        "payload": "Last payload",
+        "values": "Values (click: new channel)"
+      },
+      "count": "{n}×",
+      "retained": "retained",
+      "hex": "binary data, hexadecimal",
+      "asText": "use as text",
+      "noNumbers": "No numbers in the JSON.",
+      "pickHint": "A click on a value opens “New channel with data row” with topic, format and path.",
+      "format": {
+        "PLAIN": "Plain value",
+        "JSON": "JSON",
+        "SPARKPLUG_B": "Sparkplug B"
+      },
+      "problem": {
+        "hash": "# may only stand alone as the last level.",
+        "plus": "+ must be a whole level."
+      },
+      "error": {
+        "MQTT_CONNECT": "Connection to the broker failed",
+        "INVALID": "Invalid input",
+        "NOT_MQTT": "This data source is not an MQTT broker",
+        "RIGHTS": "Showing the topics needs the write right on the data source."
+      }
+    },
     "newChannelTitle": "New channel with data row in {name}",
     "channelCreated": "“{name}” and the data row “{row}” are created.",
     "classesError": "The allowed classes could not be loaded.",

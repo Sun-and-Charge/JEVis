@@ -6,6 +6,7 @@ import { createTargetObject, loadTargetClasses, type NewTargetObjectResult, type
 import { loadUnits, type TreeNode, type UnitOption } from '../../api/objects'
 import { dataSourceErrorText, emptyChannelForm, initialDrafts, newChannelRequest, targetClassesOf, targetClassOptions, type NewChannelForm } from '../../admin/datasources'
 import { COMMON_PERIODS, isDraftDirty, type Draft } from '../../admin/objects'
+import { prefillDrafts, type ChannelPrefill } from '../../admin/mqtt'
 import { useBusy } from '../../edit/edit'
 import { useAuthStore } from '../../stores/auth'
 import EditDialog from '../edit/EditDialog.vue'
@@ -20,7 +21,8 @@ import ObjectPickerDialog from '../objects/ObjectPickerDialog.vue'
  * the target, all or nothing.
  */
 
-const props = defineProps<{ source: { id: number; name: string }; parents: { id: number; name: string }[] }>()
+/* prefill: class, name and settings to start with (MQTT topic browser) */
+const props = defineProps<{ source: { id: number; name: string }; parents: { id: number; name: string }[]; prefill?: ChannelPrefill | null }>()
 const emit = defineEmits<{ close: []; created: [result: NewTargetObjectResult] }>()
 
 const { t, te, locale } = useI18n()
@@ -29,7 +31,7 @@ const { busy, run } = useBusy()
 const uid = `ds-new-${Math.random().toString(36).slice(2, 9)}`
 const id = (s: string) => `${uid}-${s}`
 
-const form = ref<NewChannelForm>(emptyChannelForm(props.source.id))
+const form = ref<NewChannelForm>({ ...emptyChannelForm(props.source.id), className: props.prefill?.className ?? null, name: props.prefill?.name ?? '' })
 const classes = shallowRef<TargetClass[]>([])
 const classState = ref<'loading' | 'ready' | 'error'>('loading')
 const rowFolder = shallowRef<{ id: number; name: string } | null>(null)
@@ -56,11 +58,13 @@ async function loadClassList(parent: number) {
     classState.value = 'error'
   }
 }
-/* another class: its fields start empty */
+/* another class: its fields start empty (the prefill's class with the prefill) */
 watch(
   () => chosen.value,
   (c) => {
-    form.value = { ...form.value, drafts: initialDrafts(c?.fields ?? [], locale.value) }
+    const drafts = initialDrafts(c?.fields ?? [], locale.value)
+    const prefill = c && props.prefill?.className === c.name ? props.prefill : null
+    form.value = { ...form.value, drafts: prefillDrafts(drafts, (c?.fields ?? []).map((f) => f.name), prefill) }
     fieldErrors.value = {}
   },
 )

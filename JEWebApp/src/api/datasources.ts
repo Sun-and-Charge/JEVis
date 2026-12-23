@@ -158,6 +158,45 @@ export function createTargetObject(http: Pick<HttpClient, 'post'>, parent: numbe
   return http.post<NewTargetObjectResult>(`${BASE}/objects/${parent}/target-object` + adminQuery({}), request)
 }
 
+/* ---------- MQTT topic browser ---------- */
+
+export interface MqttItem {
+  name: string
+  value: unknown
+  type?: string
+}
+
+export interface MqttTopic {
+  topic: string
+  count: number
+  retained: boolean
+  /** the last payload, UTF-8 text or hex, at most 500 characters */
+  payload: string
+  encoding: 'utf8' | 'hex'
+  truncated: boolean
+  /** suggested channel format */
+  format: 'PLAIN' | 'JSON' | 'SPARKPLUG_B'
+  /** PLAIN payload that is a number, else null */
+  numeric: number | null
+  /** numeric JSON leaves */
+  paths: { path: string; value: unknown }[]
+  /** Sparkplug B metrics (aliases resolved from births seen) */
+  metrics: MqttItem[]
+}
+
+export interface MqttBrowseResult {
+  filter: string
+  seconds: number
+  messages: number
+  more: boolean
+  topics: MqttTopic[]
+}
+
+/** Listens on the broker of an MQTT Broker source for some seconds (write right on the source). */
+export function browseMqtt(http: Pick<HttpClient, 'post'>, id: number, request: { filter?: string; seconds?: number }): Promise<MqttBrowseResult> {
+  return http.post<MqttBrowseResult>(`${BASE}/datasources/${id}/mqtt/browse` + adminQuery({}), request)
+}
+
 /* ---------- CSV/XLSX import ---------- */
 
 export type ColumnKind = 'DATETIME' | 'DATE' | 'TIME' | 'NUMBER' | 'TEXT' | 'EMPTY'

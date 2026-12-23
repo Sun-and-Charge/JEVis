@@ -115,7 +115,7 @@ M = {
     'CSV Export': ('upload_file', 'source'), 'CSV Export Link': ('link', 'source'), 'Dynamic Channel Path': ('alt_route', 'source'),
     'EMail Plugin': ('mail', 'source'), 'SQL Request': ('manage_search', 'source'), 'SQL Request Directory': ('manage_search', 'source'),
     'VIDA350': ('memory', 'source'), 'Revolution PI Server': ('memory', 'source'), 'Loytec XML-DL Output Channel': ('output', 'source'),
-    'OPC DA Server': ('dns', 'source'),
+    'OPC DA Server': ('dns', 'source'), 'MQTT Broker': ('dns', 'source'),
 }
 
 # plugins: the module symbol in system grey

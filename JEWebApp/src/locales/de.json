@@ -3731,6 +3731,7 @@
     "noFile": "Keine Datei",
     "download": "Herunterladen",
     "downloadFailed": "Die Datei konnte nicht geladen werden.",
+    "secretFile": "Geheimer Schlüssel: herunterladen nur mit Schreibrecht",
     "fileChosen": "Neue Datei: {name} (wird beim Speichern hochgeladen)",
     "schema": "Konfiguration: {name}",
     "formatJson": "Formatieren",
@@ -4182,6 +4183,48 @@
     "noTargetAttribute": "„{name}“ hat kein Ziel-Attribut.",
     "targetSet": "Das Ziel von „{name}“ ist gespeichert.",
     "newChannel": "Neuer Kanal mit Datenreihe …",
+    "mqtt": {
+      "open": "Topics anzeigen",
+      "title": "MQTT-Topics von {name}",
+      "hint": "Der Server verbindet sich für einige Sekunden mit den Einstellungen dieser Datenquelle mit dem Broker und zeigt die empfangenen Topics. Es wird nichts gespeichert.",
+      "filter": "Topic-Filter",
+      "filterHint": "+ steht für eine Ebene, # am Ende für alle weiteren, z. B. werk/+/strom oder werk/#",
+      "seconds": "Dauer (Sekunden)",
+      "browse": "Anzeigen",
+      "again": "Erneut anzeigen",
+      "busy": "Lausche …",
+      "listening": "Lausche {n} Sekunden am Broker …",
+      "summary": "{topics} Topics, {messages} Nachrichten in {seconds} Sekunden.",
+      "more": "Es gibt weitere Topics; bitte den Filter einschränken.",
+      "none": "In dieser Zeit kam keine Nachricht. Filter prüfen oder länger lauschen.",
+      "caption": "Empfangene Topics von {name}",
+      "col": {
+        "topic": "Topic",
+        "payload": "Letzter Inhalt",
+        "values": "Werte (Klick: neuer Kanal)"
+      },
+      "count": "{n}×",
+      "retained": "gespeichert (retained)",
+      "hex": "Binärdaten, hexadezimal",
+      "asText": "als Text übernehmen",
+      "noNumbers": "Keine Zahlen im JSON.",
+      "pickHint": "Ein Klick auf einen Wert öffnet „Neuer Kanal mit Datenreihe“ mit Topic, Format und Pfad.",
+      "format": {
+        "PLAIN": "Einfacher Wert",
+        "JSON": "JSON",
+        "SPARKPLUG_B": "Sparkplug B"
+      },
+      "problem": {
+        "hash": "# darf nur allein als letzte Ebene stehen.",
+        "plus": "+ muss eine ganze Ebene sein."
+      },
+      "error": {
+        "MQTT_CONNECT": "Verbindung zum Broker fehlgeschlagen",
+        "INVALID": "Ungültige Angabe",
+        "NOT_MQTT": "Diese Datenquelle ist kein MQTT-Broker",
+        "RIGHTS": "Zum Anzeigen der Topics ist das Schreibrecht auf die Datenquelle nötig."
+      }
+    },
     "newChannelTitle": "Neuer Kanal mit Datenreihe in {name}",
     "channelCreated": "„{name}“ und die Datenreihe „{row}“ sind angelegt.",
     "classesError": "Die erlaubten Klassen konnten nicht geladen werden.",

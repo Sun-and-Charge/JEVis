@@ -83,6 +83,8 @@ export interface FileValue {
   size?: number | null
   /** download path below /web/admin (with `ts`) */
   url?: string | null
+  /** secret key file (MQTT client key, SSH private key) without write right: no download */
+  locked?: boolean
   /** html: the text of the file (up to 1 MB) */
   content?: string | null
 }

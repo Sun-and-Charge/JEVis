@@ -35,12 +35,14 @@ import org.jevis.commons.task.LogTaskManager;
 import org.jevis.commons.task.Task;
 import org.jevis.commons.task.TaskPrinter;
 import org.jevis.jedatacollector.vpn.*;
+import org.jevis.mqtt.MqttDataSource;
 import org.joda.time.DateTime;
 import org.joda.time.Period;
 import org.joda.time.format.PeriodFormat;
 
 import java.util.ArrayList;
 import java.util.Collections;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
@@ -295,6 +297,8 @@ public class Launcher extends AbstractCliApp {
                 logger.error("Error while loading DataSource", ex);
             }
         }
+        /* a single run keeps no standing MQTT connection (the broker keeps the persistent session) */
+        MqttDataSource.retainOnly(Collections.emptySet());
     }
 
 
@@ -341,6 +345,8 @@ public class Launcher extends AbstractCliApp {
             ds.reloadObjects();
             logger.info("Reloaded objects in {}", new Period(new DateTime().getMillis() - start.getMillis()).toString(PeriodFormat.wordBased(I18n.getInstance().getLocale())));
             List<JEVisObject> allDataSources = ds.getObjects(dataSourceClass, true);
+            Set<Long> enabledIds = new HashSet<>();
+            boolean complete = true;
             for (JEVisObject dataSource : allDataSources) {
                 try {
                     ds.reloadAttribute(dataSource);
@@ -349,6 +355,7 @@ public class Launcher extends AbstractCliApp {
                     if (!(enabled || manualTrigger)) {
                         continue;
                     }
+                    enabledIds.add(dataSource.getID());
                     if (!DataSourceFactory.containDataSource(dataSource)) {
                         if (missingDriverWarned.add(dataSource.getID())) {
                             logger.warn("No driver for data source {} ({}) of class {}", dataSource.getName(), dataSource.getID(), dataSource.getJEVisClassName());
@@ -358,9 +365,12 @@ public class Launcher extends AbstractCliApp {
                         plannedJobs.put(dataSource.getID(), new DateTime());
                     }
                 } catch (Exception ex) {
+                    complete = false;
                     logger.error("DataSource failed while checking enabled status:", ex);
                 }
             }
+            /* standing MQTT connections of sources that are disabled or gone are closed */
+            if (complete) MqttDataSource.retainOnly(enabledIds);
         } catch (JEVisException ex) {
             logger.error(ex);
         }

@@ -110,6 +110,11 @@
             <groupId>org.jevis.commons</groupId>
             <artifactId>JECommons</artifactId>
         </dependency>
+        <!-- MQTT topic browser of the data source page (connection settings, client, payload parsing of the driver) -->
+        <dependency>
+            <groupId>org.jevis</groupId>
+            <artifactId>MQTT-Driver</artifactId>
+        </dependency>
         <dependency>
             <groupId>commons-io</groupId>
             <artifactId>commons-io</artifactId>
