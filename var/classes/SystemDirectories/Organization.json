@@ -97,15 +97,6 @@
       "jevisClass": "Organization"
     },
     {
-      "name": "Location",
-      "primitiveType": 0,
-      "guiType": "Text",
-      "guiposition": 0,
-      "validity": 0,
-      "inherited": false,
-      "jevisClass": "Organization"
-    },
-    {
       "name": "Mail",
       "primitiveType": 0,
       "guiType": "Text",

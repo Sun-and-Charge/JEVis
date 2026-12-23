@@ -56,25 +56,6 @@
       }
     },
     {
-      "type": "Location",
-      "descriptions": {
-        "de": "GPS-Position des Gebäudes",
-        "ru": "GPS-положение здания",
-        "uk": "GPS координати будівлі",
-        "th": "ตำแหน่ง GPS ของอาคาร",
-        "en": "GPS position of the building",
-        "ar": "موقع"
-      },
-      "names": {
-        "de": "GPS-Position",
-        "ru": "GPS-положение",
-        "uk": "GPS координати",
-        "th": "จีพีเอสตำแหน่ง",
-        "en": "GPS Position",
-        "ar": "موقع GPS"
-      }
-    },
-    {
       "type": "Year of Construction",
       "descriptions": {
         "de": "Baujahr oder Jahr der letzten Modernisierung des Gebäudes",
