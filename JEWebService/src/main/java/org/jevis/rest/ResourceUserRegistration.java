@@ -39,6 +39,7 @@ import java.sql.ResultSet;
  * @deprecated TODO need an update to the new SQL Datasource
  */
 @Path("/JEWebService/v1/registration")
+@Deprecated
 public class ResourceUserRegistration {
     private static final Logger logger = LogManager.getLogger(ResourceUserRegistration.class);
 

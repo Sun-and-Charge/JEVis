@@ -47,6 +47,7 @@ import java.util.List;
  * @author Graham Smith
  * @deprecated
  */
+@Deprecated
 public class EditingCell extends TableCell<CSVExportTableSample, String> {
     private TextField textField;
 

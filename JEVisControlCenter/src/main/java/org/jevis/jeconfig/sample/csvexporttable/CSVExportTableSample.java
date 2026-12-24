@@ -30,6 +30,7 @@ import org.joda.time.format.DateTimeFormatter;
  * @author Benjamin Reich
  * @deprecated replaced by CSVExportTableSampleTable
  */
+@Deprecated
 public class CSVExportTableSample {
 
 

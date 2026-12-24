@@ -80,6 +80,7 @@ public interface SampleEditorExtension {
      * @return
      * @deprecated
      */
+    @Deprecated
     boolean sendOKAction();
 
     /**

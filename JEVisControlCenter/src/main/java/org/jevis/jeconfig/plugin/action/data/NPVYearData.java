@@ -74,6 +74,7 @@ public class NPVYearData {
     /**
      * @deprecated use NPVData.updateResults() fro now
      */
+    @Deprecated
     public void updateSums() {
         try {
             //System.out.println("---- NPVYearData Update sums");

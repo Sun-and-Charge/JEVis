@@ -122,6 +122,7 @@ public interface JEVisUnit {
      * temporary solution until the JEVisUnit design is final
      * @return
      */
+    @Deprecated
     String toJSON();
 
     /**

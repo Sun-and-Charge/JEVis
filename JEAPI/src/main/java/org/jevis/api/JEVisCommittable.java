@@ -37,6 +37,7 @@ public interface JEVisCommittable {
      * @deprecated
      * @throws JEVisException
      */
+    @Deprecated
     void rollBack() throws JEVisException;
 
     /**
@@ -45,5 +46,6 @@ public interface JEVisCommittable {
      * @deprecated
      * @return
      */
+    @Deprecated
     boolean hasChanged();
 }

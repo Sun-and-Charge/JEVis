@@ -389,6 +389,7 @@ public abstract class Widget extends Region {
     /**
      * @deprecated
      */
+    @Deprecated
     private void makeLoadingOverlay() {
         this.loadingPane.setVisible(false);
         progressIndicator.setMaxSize(100, 100);

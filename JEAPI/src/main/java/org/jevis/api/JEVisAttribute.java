@@ -45,6 +45,7 @@ public interface JEVisAttribute extends JEVisComponent, JEVisCommittable, Compar
      * @deprecated
      * @return
      */
+    @Deprecated
     boolean delete();
 
     /**
@@ -295,6 +296,7 @@ public interface JEVisAttribute extends JEVisComponent, JEVisCommittable, Compar
      * @deprecated
      * @param option
      */
+    @Deprecated
     void addOption(JEVisOption option);
 
     /**
@@ -303,6 +305,7 @@ public interface JEVisAttribute extends JEVisComponent, JEVisCommittable, Compar
      * @deprecated
      * @param option
      */
+    @Deprecated
     void removeOption(JEVisOption option);
 
     
