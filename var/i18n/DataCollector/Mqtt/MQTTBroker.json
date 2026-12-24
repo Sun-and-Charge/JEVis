@@ -78,8 +78,8 @@
     {
       "type": "Client ID",
       "descriptions": {
-        "de": "Feste Client-ID der persistenten Sitzung. Leer = jevis-<Objekt-ID>. Muss je Broker eindeutig sein.",
-        "en": "Fixed client ID of the persistent session. Empty = jevis-<object id>. Must be unique per broker."
+        "de": "Feste Client-ID der persistenten Sitzung. Leer = „jevis-“ und die Objekt-ID. Muss je Broker eindeutig sein.",
+        "en": "Fixed client ID of the persistent session. Empty = \"jevis-\" followed by the object id. Must be unique per broker."
       },
       "names": {
         "de": "Client-ID",
