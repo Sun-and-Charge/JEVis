@@ -186,6 +186,8 @@ public class DemoJob {
         invoices(config, allowed, now);
         /* demo values for the MQTT data source, after the replay so they include the values written now */
         if (!invoicesOnly) new MqttDemoPublisher(ds, dryRun).run(service, allowed, now);
+        /* R08: daily MSCONS files for the demo folder source, also after the replay */
+        if (!invoicesOnly) new MsconsDemoWriter(ds, dryRun).run(service, allowed, now);
 
         if (!config.replayState.equals(stateBefore)) {
             String json = DemoConfig.formatState(config.replayState);
@@ -513,7 +515,7 @@ public class DemoJob {
     /**
      * A row is a counter if one of its Clean Data children converts to differential values (latest setting).
      */
-    private boolean isCounter(JEVisObject row) throws JEVisException {
+    static boolean isCounter(JEVisObject row) throws JEVisException {
         for (JEVisObject child : row.getChildren()) {
             if (!CLEAN_DATA.equals(child.getJEVisClassName())) continue;
             JEVisAttribute att = child.getAttribute(CONVERSION_TO_DIFFERENTIAL);

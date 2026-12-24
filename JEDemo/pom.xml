@@ -105,6 +105,13 @@
             <version>1.0</version>
             <scope>test</scope>
         </dependency>
+        <!-- tests: the demo MSCONS files are read back with the MSCONS parser -->
+        <dependency>
+            <groupId>org.jevis</groupId>
+            <artifactId>MSCONSParser</artifactId>
+            <version>1.0.0</version>
+            <scope>test</scope>
+        </dependency>
         <dependency>
             <groupId>junit</groupId>
             <artifactId>junit</artifactId>
