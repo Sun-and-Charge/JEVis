@@ -24,6 +24,24 @@
       "jevisClass": "Measurement Instrument"
     },
     {
+      "name": "Market Location",
+      "primitiveType": 0,
+      "guiType": "Text",
+      "guiposition": 1,
+      "validity": 0,
+      "inherited": false,
+      "jevisClass": "Measurement Instrument"
+    },
+    {
+      "name": "Balancing Method",
+      "primitiveType": 0,
+      "guiType": "Text",
+      "guiposition": 1,
+      "validity": 0,
+      "inherited": false,
+      "jevisClass": "Measurement Instrument"
+    },
+    {
       "name": "Measuring Point ID",
       "primitiveType": 0,
       "guiType": "Text",
@@ -232,4 +250,3 @@
     }
   ]
 }
-

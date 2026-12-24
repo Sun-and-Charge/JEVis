@@ -76,7 +76,20 @@ public class MSCONSJEVisParser implements Parser {
         int file = 0;
         for (InputStream inputStream : input) {
             file++;
-            MsconsParser msconsParser = new MsconsParser(inputStream);
+            byte[] bytes;
+            try {
+                bytes = org.apache.commons.io.IOUtils.toByteArray(inputStream);
+            } catch (Exception e) {
+                report.addError(new LineError(-1, -1, null, "Datei " + file + ": nicht lesbar"));
+                continue;
+            }
+            String type = org.jevis.utilmd.Edifact.messageType(new String(bytes, java.nio.charset.StandardCharsets.ISO_8859_1));
+            if ("UTILMD".equals(type)) {
+                /* R08: e.g. UTILMD in the same mailbox, read by its own parser: not an error here */
+                logger.info("MSCONS parser: file {} is {}, skipped", file, type);
+                continue;
+            }
+            MsconsParser msconsParser = new MsconsParser(new java.io.ByteArrayInputStream(bytes));
             /* R08: a file that cannot be read is reported, so the source keeps it ("Fehlerhafte Dateien") instead of
                deleting it like a good file (was: skipped silently with an empty report) */
             if (!msconsParser.parse()) {

@@ -13,6 +13,7 @@ import { useAuthStore } from '../../stores/auth'
 import ObjectPickerDialog from '../objects/ObjectPickerDialog.vue'
 import NewChannelDialog from './NewChannelDialog.vue'
 import MqttTopicsDialog from './MqttTopicsDialog.vue'
+import MasterDataSection from './MasterDataSection.vue'
 import { isMqttSource, type ChannelPrefill } from '../../admin/mqtt'
 
 /*
@@ -239,6 +240,8 @@ const firstTarget = (x: TargetObject) => x.targets?.find((r) => !r.missing)?.id 
           </tbody>
         </table>
       </div>
+
+      <MasterDataSection :source-id="sourceId" :read-only="readOnly" />
 
       <h2 class="adm-subtitle">{{ t('datasources.failedFiles.title') }}</h2>
       <p class="muted">{{ t('datasources.failedFiles.hint') }}</p>

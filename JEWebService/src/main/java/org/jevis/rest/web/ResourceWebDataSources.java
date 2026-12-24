@@ -62,6 +62,30 @@ public class ResourceWebDataSources {
         return ResourceWebObjects.run(headers, lang, "trigger data source " + id, (ctx, ds) -> WebDataSources.trigger(ctx, id));
     }
 
+    /** R08 UTILMD master data as suggestions for the meters, logic in {@link WebMasterData} */
+    @GET
+    @Path("datasources/{id}/masterdata")
+    @Produces(MediaType.APPLICATION_JSON)
+    public Response masterData(@Context HttpHeaders headers, @PathParam("id") long id, @QueryParam("lang") String lang) {
+        return ResourceWebObjects.run(headers, lang, "read the master data of data source " + id, (ctx, ds) -> WebEdit.Reply.ok(WebMasterData.list(ctx, id)));
+    }
+
+    @POST
+    @Path("datasources/{id}/masterdata/accept")
+    @Consumes(MediaType.APPLICATION_JSON)
+    @Produces(MediaType.APPLICATION_JSON)
+    public Response acceptMasterData(@Context HttpHeaders headers, @PathParam("id") long id, @QueryParam("lang") String lang, String body) {
+        return ResourceWebObjects.run(headers, lang, "accept master data of data source " + id, (ctx, ds) -> WebMasterData.accept(ctx, id, body));
+    }
+
+    @POST
+    @Path("datasources/{id}/masterdata/dismiss")
+    @Consumes(MediaType.APPLICATION_JSON)
+    @Produces(MediaType.APPLICATION_JSON)
+    public Response dismissMasterData(@Context HttpHeaders headers, @PathParam("id") long id, @QueryParam("lang") String lang, String body) {
+        return ResourceWebObjects.run(headers, lang, "dismiss master data of data source " + id, (ctx, ds) -> WebMasterData.dismiss(ctx, id, body));
+    }
+
     /** MQTT topic browser, logic in {@link WebMqtt} */
     @POST
     @Path("datasources/{id}/mqtt/browse")

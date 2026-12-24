@@ -1,0 +1,48 @@
+{
+  "name": "UTILMD Parser",
+  "description": "Reads UTILMD master data (market and metering location, meters, OBIS registers) fetched by the data source; the web app offers the differences to the meters for confirmation.",
+  "unique": false,
+  "relationships": [
+    {
+      "start": "UTILMD Parser",
+      "end": "EMail Channel",
+      "type": 3
+    },
+    {
+      "start": "UTILMD Parser",
+      "end": "FTP Channel",
+      "type": 3
+    },
+    {
+      "start": "UTILMD Parser",
+      "end": "HTTP Channel",
+      "type": 3
+    },
+    {
+      "start": "UTILMD Parser",
+      "end": "Parser",
+      "type": 0
+    },
+    {
+      "start": "UTILMD Parser",
+      "end": "sFTP Channel",
+      "type": 3
+    },
+    {
+      "start": "UTILMD Parser",
+      "end": "Local Folder Channel",
+      "type": 3
+    }
+  ],
+  "types": [
+    {
+      "name": "Master Data",
+      "primitiveType": 0,
+      "guiType": "Text",
+      "guiposition": 0,
+      "validity": 0,
+      "inherited": false,
+      "jevisClass": "UTILMD Parser"
+    }
+  ]
+}

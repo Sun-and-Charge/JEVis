@@ -37,6 +37,7 @@ import org.jevis.mqtt.MqttTypes;
 import org.jevis.einvoiceparser.EInvoiceParser;
 import org.jevis.folderdatasource.FolderDataSource;
 import org.jevis.mscons.MSCONSJEVisParser;
+import org.jevis.utilmd.UTILMDJEVisParser;
 import org.jevis.revolutionpiserver.RevolutionPiServer;
 import org.jevis.sftpdatasource.sFTPDataSource;
 import org.jevis.soapdatasource.JEVisSOAPDataSource;
@@ -86,6 +87,7 @@ public final class BuiltInDrivers {
         parsers.put("DWD Parser", JEVisDWDWDParser.class);
         parsers.put("JSON Parser", JEVisJSONParser.class);
         parsers.put("MSCONS Parser", MSCONSJEVisParser.class);
+        parsers.put("UTILMD Parser", UTILMDJEVisParser.class);
         parsers.put(EInvoiceParser.CLASS_NAME, EInvoiceParser.class);
         parsers.put("XLSX Parser", JEVisXLSXParser.class);
         parsers.put("XML Parser", JEVisXMLParser.class);

@@ -1,0 +1,24 @@
+{
+  "jevisclass": "UTILMD Parser",
+  "names": {
+    "de": "UTILMD-Parser",
+    "en": "UTILMD Parser"
+  },
+  "descriptions": {
+    "de": "Liest Stammdaten aus UTILMD-Nachrichten (Marktlokation, Messlokation, Zähler, OBIS-Zählwerke, Wandler, SLP/RLM), die die Datenquelle abholt. Die Web-App zeigt die Abweichungen zu den Zählern auf der Seite der Datenquelle; jede Änderung wird einzeln übernommen.",
+    "en": "Reads master data from UTILMD messages (market and metering location, meters, OBIS registers, transformers, SLP/RLM) fetched by the data source. The web app lists the differences to the meters on the data source page; each change is accepted separately."
+  },
+  "types": [
+    {
+      "type": "Master Data",
+      "names": {
+        "de": "Stammdaten",
+        "en": "Master data"
+      },
+      "descriptions": {
+        "de": "Je Vorgang einer UTILMD-Nachricht ein Eintrag (JSON); Notiz „open“, bis er übernommen oder verworfen ist.",
+        "en": "One entry (JSON) per transaction of a UTILMD message; note “open” until it is accepted or dismissed."
+      }
+    }
+  ]
+}
