@@ -31,6 +31,7 @@ import org.jevis.commons.ws.json.JsonType;
 import org.jevis.commons.ws.json.JsonUnit;
 import org.jevis.commons.ws.sql.SQLDataSource;
 import org.joda.time.DateTime;
+import org.joda.time.DateTimeZone;
 import org.joda.time.Period;
 
 import java.util.*;
@@ -505,13 +506,17 @@ final class WebDataSources {
      * null otherwise (asynchronous or monthly rows, or an unreadable row)
      */
     static Map<String, Object> missingDays(WebObjects.Ctx ctx, long row, String attribute, org.joda.time.Period period, DateTime now) {
-        if (period == null || WebObjects.readable(ctx.env, row) == null) return null;
-        org.joda.time.LocalDate until = now.withZone(ctx.zone).toLocalDate().minusDays(1);
+        JsonObject rowObject = period == null ? null : WebObjects.readable(ctx.env, row);
+        if (rowObject == null) return null;
+        /* days of the site, not of the server (UTC on the live server cut the newest hour off the last day) */
+        DateTimeZone siteZone = ctx.env.siteZone(rowObject);
+        DateTimeZone zone = siteZone != null ? siteZone : ctx.zone;
+        org.joda.time.LocalDate until = now.withZone(zone).toLocalDate().minusDays(1);
         org.joda.time.LocalDate from = until.minusDays(MISSING_DAYS_WINDOW - 1);
         List<Long> times = new ArrayList<>();
         try {
-            for (JsonSample sample : ctx.env.samples(row, attribute, from.toDateTimeAtStartOfDay(ctx.zone),
-                    until.plusDays(1).toDateTimeAtStartOfDay(ctx.zone), 200_000)) {
+            for (JsonSample sample : ctx.env.samples(row, attribute, from.toDateTimeAtStartOfDay(zone),
+                    until.plusDays(1).toDateTimeAtStartOfDay(zone), 200_000)) {
                 DateTime ts = lenientTime(sample.getTs());
                 if (ts != null) times.add(ts.getMillis());
             }
@@ -519,7 +524,7 @@ final class WebDataSources {
             return null;
         }
         if (org.jevis.commons.datasource.MissingDays.step(period) == 0) return null;
-        List<org.jevis.commons.datasource.MissingDays.Day> days = org.jevis.commons.datasource.MissingDays.of(times, period, ctx.zone, from, until);
+        List<org.jevis.commons.datasource.MissingDays.Day> days = org.jevis.commons.datasource.MissingDays.of(times, period, zone, from, until);
         Map<String, Object> json = new LinkedHashMap<>();
         json.put("from", from.toString());
         json.put("until", until.toString());
