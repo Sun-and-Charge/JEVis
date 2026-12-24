@@ -86,6 +86,28 @@
       }
     },
     {
+      "type": "Market Location",
+      "descriptions": {
+        "de": "Marktlokations-ID (11 Ziffern), z. B. aus UTILMD-Stammdaten.",
+        "en": "Market location id (11 digits), e.g. from UTILMD master data."
+      },
+      "names": {
+        "de": "Marktlokation",
+        "en": "Market Location"
+      }
+    },
+    {
+      "type": "Balancing Method",
+      "descriptions": {
+        "de": "RLM (registrierende Leistungsmessung) oder SLP (Standardlastprofil), z. B. aus UTILMD-Stammdaten.",
+        "en": "RLM (interval metering) or SLP (standard load profile), e.g. from UTILMD master data."
+      },
+      "names": {
+        "de": "Bilanzierungsverfahren",
+        "en": "Balancing Method"
+      }
+    },
+    {
       "type": "Picture",
       "descriptions": {
         "de": "Photo des Zählers.",

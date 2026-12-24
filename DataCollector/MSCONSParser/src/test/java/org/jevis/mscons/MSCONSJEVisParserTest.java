@@ -52,4 +52,14 @@ class MSCONSJEVisParserTest {
         assertEquals(2, parser.getReport().errorCount());
         assertTrue(parser.getResult().isEmpty());
     }
+
+    @Test
+    void utilmdFilesInTheSameMailboxAreLeftToTheirOwnParser() {
+        /* R08: a UTILMD message next to MSCONS files is no MSCONS error */
+        MSCONSJEVisParser parser = new MSCONSJEVisParser();
+        parser.parse(Arrays.asList(text("UNA:+.? 'UNB+UNOC:3+1:500+2:500+261101:0800+R++TL'UNH+1+UTILMD:D:11A:UN:S2.2'UNZ+1+R'")),
+                DateTimeZone.UTC);
+        assertEquals(0, parser.getReport().errorCount());
+        assertTrue(parser.getResult().isEmpty());
+    }
 }

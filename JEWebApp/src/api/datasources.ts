@@ -343,3 +343,66 @@ export function previewImport(http: Pick<HttpClient, 'post'>, request: ImportReq
 export function runImport(http: Pick<HttpClient, 'post'>, request: ImportRequest): Promise<ImportResult> {
   return http.post<ImportResult>(`${BASE}/import` + adminQuery({}), request)
 }
+
+/* ---------- R08: UTILMD master data as suggestions for the meters ---------- */
+
+/** One difference of a UTILMD record to its meter. */
+export interface MasterDataChange {
+  /** "field:<attribute>", "register:<OBIS>" or "mapping:<OBIS>" */
+  id: string
+  kind: 'FIELD' | 'REGISTER' | 'MAPPING'
+  /** meter attribute of a FIELD change (Meter Point, Market Location, Device Number, Balancing Method, Conversion Factor) */
+  field?: string | null
+  current?: string | null
+  proposed?: string | null
+  obis?: string | null
+  /** register name (REGISTER) or the row id of the register (MAPPING) */
+  name?: string | null
+}
+
+export interface MasterDataRecord {
+  parser: number
+  ts: string
+  status: 'open' | 'accepted' | 'dismissed'
+  note?: string | null
+  created?: string | null
+  validFrom?: string | null
+  document?: string | null
+  checkId?: string | null
+  transaction?: string | null
+  reason?: string | null
+  marketLocation?: string | null
+  balancing?: string | null
+  deliveryDirection?: string | null
+  sender?: string | null
+  meteringLocations: string[]
+  meters: { number?: string | null; type?: string | null }[]
+  registers: string[]
+  skipped: string[]
+  meter: { id: number; name: string } | null
+  changes: MasterDataChange[]
+  /** the meters of the site, when no meter matches */
+  candidates?: { id: number; name: string }[]
+}
+
+export interface MasterDataList {
+  parsers: number
+  canMap: boolean
+  records: MasterDataRecord[]
+}
+
+export function loadMasterData(http: Pick<HttpClient, 'get'>, id: number): Promise<MasterDataList> {
+  return http.get<MasterDataList>(`${BASE}/datasources/${id}/masterdata` + adminQuery({}))
+}
+
+export function acceptMasterData(
+  http: Pick<HttpClient, 'post'>,
+  id: number,
+  request: { parser: number; ts: string; meter?: number | null; changes: string[] },
+): Promise<{ status: string; applied: MasterDataChange[] }> {
+  return http.post(`${BASE}/datasources/${id}/masterdata/accept` + adminQuery({}), request)
+}
+
+export function dismissMasterData(http: Pick<HttpClient, 'post'>, id: number, request: { parser: number; ts: string }): Promise<{ status: string }> {
+  return http.post(`${BASE}/datasources/${id}/masterdata/dismiss` + adminQuery({}), request)
+}

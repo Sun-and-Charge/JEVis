@@ -942,3 +942,53 @@ fieldset.obj-section > legend {
 .mqtt-picks .btn-link {
   text-align: left;
 }
+
+/* R08: UTILMD master data suggestions on the data source page */
+.ds-md-list {
+  list-style: none;
+  margin: 0 0 1rem;
+  padding: 0;
+  display: grid;
+  gap: 0.75rem;
+}
+
+.ds-md-record {
+  border: 1px solid var(--line, #d6dbe3);
+  border-radius: 6px;
+  padding: 0.75rem 1rem;
+}
+
+.ds-md-head {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35rem;
+}
+
+.ds-md-ids {
+  margin: 0.25rem 0;
+  overflow-wrap: anywhere;
+}
+
+.ds-md-meter select {
+  margin-left: 0.5rem;
+}
+
+.ds-md-changes {
+  list-style: none;
+  margin: 0.5rem 0;
+  padding: 0;
+}
+
+.ds-md-changes li + li {
+  margin-top: 0.25rem;
+}
+
+.ds-md-actions {
+  display: flex;
+  gap: 0.5rem;
+  margin-top: 0.5rem;
+}
+
+.ds-md-done {
+  margin-bottom: 1rem;
+}
