@@ -484,6 +484,23 @@ public class WebDataSourcesTest {
         assertNull("no period: not checked", list(targets.get(2).get("targets")).get(0).get("missingDays"));
     }
 
+    @Test
+    public void missingDaysAreCountedInTheSiteZone() throws Exception {
+        /* R08 live: the server runs in UTC, the site in Europe/Berlin; complete local days must not lose their last hour */
+        org.joda.time.DateTimeZone site = org.joda.time.DateTimeZone.forID("Pacific/Kiritimati");
+        env.siteZone = site;
+        env.sample(ROW_B, "Period", T0, "PT15M");
+        org.joda.time.LocalDate today = DateTime.now(site).toLocalDate();
+        for (org.joda.time.LocalDate day = today.minusDays(5); day.isBefore(today); day = day.plusDays(1)) {
+            DateTime t = day.toDateTimeAtStartOfDay(site), end = day.plusDays(1).toDateTimeAtStartOfDay(site);
+            for (; t.isBefore(end); t = t.plusMinutes(15)) env.sample(ROW_B, "Value", t, "1");
+        }
+        Map<String, Object> rowB = list(list(WebDataSources.detail(ctx, SERVER).get("targets")).get(0).get("targets")).get(0);
+        Map<String, Object> missing = map(rowB.get("missingDays"));
+        assertEquals(String.valueOf(missing.get("days")), 0, missing.get("count"));
+        assertEquals(today.minusDays(1).toString(), missing.get("until"));
+    }
+
     // ---------------------------------------------------------------- trigger
 
     @Test
