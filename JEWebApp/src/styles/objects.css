@@ -780,6 +780,12 @@ fieldset.obj-section > legend {
   font-weight: 400;
 }
 
+/* R08: days with gaps of a target row */
+.ds-gaps {
+  color: var(--error);
+  display: block;
+}
+
 .ds-failed {
   color: var(--error);
   font-weight: 600;

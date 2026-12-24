@@ -4168,6 +4168,7 @@
     "channelsOf": "Kanäle und Datenpunkte von {name}",
     "noChannels": "Unter dieser Datenquelle gibt es keine Kanäle oder Datenpunkte mit Ziel.",
     "noTarget": "ohne Ziel",
+    "missingDays": { "none": "Vollständig (letzte {days} Tage)", "some": "{n} Tag mit Lücken (letzte {days} Tage) | {n} Tage mit Lücken (letzte {days} Tage)", "day": "{date}: {found} von {expected} Werten" },
     "targetMissing": "Ziel {id} fehlt",
     "readoutOf": "von {name}",
     "overdue": "überfällig",

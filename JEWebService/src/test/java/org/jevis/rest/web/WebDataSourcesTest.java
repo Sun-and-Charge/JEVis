@@ -461,6 +461,29 @@ public class WebDataSourcesTest {
         assertEquals("404", code(() -> WebEdit.Reply.ok(WebDataSources.detail(ctx, HIDDEN_SERVER))));
     }
 
+    @Test
+    public void detailListsMissingDaysOfQuarterHourRows() throws Exception {
+        /* R08: row B (quarter hours) complete for a week except three days ago; row A without period: not checked */
+        env.sample(ROW_B, "Period", T0, "PT15M");
+        org.joda.time.DateTimeZone zone = ctx.zone;
+        org.joda.time.LocalDate today = DateTime.now(zone).toLocalDate();
+        org.joda.time.LocalDate gap = today.minusDays(3);
+        for (org.joda.time.LocalDate day = today.minusDays(7); day.isBefore(today); day = day.plusDays(1)) {
+            if (day.equals(gap)) continue;
+            DateTime t = day.toDateTimeAtStartOfDay(zone), end = day.plusDays(1).toDateTimeAtStartOfDay(zone);
+            for (; t.isBefore(end); t = t.plusMinutes(15)) env.sample(ROW_B, "Value", t, "1");
+        }
+        List<Map<String, Object>> targets = list(WebDataSources.detail(ctx, SERVER).get("targets"));
+        Map<String, Object> rowB = list(targets.get(0).get("targets")).get(0);
+        Map<String, Object> missing = map(rowB.get("missingDays"));
+        assertEquals(1, missing.get("count"));
+        Map<String, Object> day = list(missing.get("days")).get(0);
+        assertEquals(gap.toString(), day.get("date"));
+        assertEquals(0, day.get("found"));
+        assertEquals(today.minusDays(1).toString(), missing.get("until"));
+        assertNull("no period: not checked", list(targets.get(2).get("targets")).get(0).get("missingDays"));
+    }
+
     // ---------------------------------------------------------------- trigger
 
     @Test
