@@ -19,10 +19,15 @@
  */
 package org.jevis.mscons;
 
+import org.joda.time.DateTimeZone;
 import org.junit.jupiter.api.Test;
 
-import static org.junit.jupiter.api.Assertions.assertNotNull;
-import static org.junit.jupiter.api.Assertions.assertTrue;
+import java.io.ByteArrayInputStream;
+import java.io.InputStream;
+import java.nio.charset.StandardCharsets;
+import java.util.Arrays;
+
+import static org.junit.jupiter.api.Assertions.*;
 
 /** FTP, sFTP and the folder driver read the report after the import and delete the files only without errors. */
 class MSCONSJEVisParserTest {
@@ -32,5 +37,19 @@ class MSCONSJEVisParserTest {
         MSCONSJEVisParser parser = new MSCONSJEVisParser();
         assertNotNull(parser.getReport(), "the drivers failed after every MSCONS import and never deleted the files");
         assertTrue(parser.getReport().errors().isEmpty());
+    }
+
+    private static InputStream text(String s) {
+        return new ByteArrayInputStream(s.getBytes(StandardCharsets.UTF_8));
+    }
+
+    @Test
+    void unreadableFilesAreReportedSoTheSourceKeepsThem() {
+        /* R08: was skipped silently with an empty report, so FTP/sFTP/folder deleted the file like a good one */
+        MSCONSJEVisParser parser = new MSCONSJEVisParser();
+        parser.parse(Arrays.asList(text("not an EDIFACT file"), text("UNA:+.? 'UNB+UNOC:3+1:500+2:500+261101:0800+R++TL'UNH+1+JSON:D:04B:UN:2.4c'UNZ+1+R'")),
+                DateTimeZone.UTC);
+        assertEquals(2, parser.getReport().errorCount());
+        assertTrue(parser.getResult().isEmpty());
     }
 }

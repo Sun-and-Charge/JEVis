@@ -191,6 +191,37 @@ class CSVParserTest {
         assertEquals("2:Value", results.get(1).getTargetStr());
     }
 
+    @Test
+    void repeatedHourAtTheEndOfSummerTimeKeepsAllQuarterHours() {
+        /* R08: local time without offset; 02:00-02:45 come twice on 25.10.2026 (summer, then winter time) */
+        CSVParser parser = createParser("ROW", 0, 0, "dd.MM.yyyy HH:mm");
+        StringBuilder file = new StringBuilder("Timestamp;Value\n");
+        String[] times = {"01:45", "02:00", "02:15", "02:30", "02:45", "02:00", "02:15", "02:30", "02:45", "03:00"};
+        for (int i = 0; i < times.length; i++) file.append("25.10.2026 ").append(times[i]).append(';').append(i).append(".0\n");
+
+        parser.parse(Collections.singletonList(csv(file.toString())), DateTimeZone.forID("Europe/Berlin"));
+
+        List<Result> results = parser.getResult();
+        assertEquals(10, results.size(), "the four quarter hours of the second 02:xx were lost (same time stamps)");
+        results.sort(java.util.Comparator.comparing(Result::getDate));
+        assertEquals(new org.joda.time.DateTime(2026, 10, 24, 23, 45, DateTimeZone.UTC).getMillis(), results.get(0).getDate().getMillis());
+        for (int i = 1; i < results.size(); i++) {
+            assertEquals(15 * 60_000L, results.get(i).getDate().getMillis() - results.get(i - 1).getDate().getMillis());
+            assertEquals((double) i, results.get(i).getValue());
+        }
+    }
+
+    @Test
+    void explicitOffsetsAreNotChanged() {
+        CSVParser parser = createParser("ROW", 0, 0, "dd.MM.yyyy HH:mmZ");
+        parser.parse(Collections.singletonList(csv("Timestamp;Value\n25.10.2026 02:30+0100;1.0\n25.10.2026 02:30+0200;2.0\n")),
+                DateTimeZone.forID("Europe/Berlin"));
+        List<Result> results = parser.getResult();
+        assertEquals(2, results.size());
+        assertEquals(new org.joda.time.DateTime(2026, 10, 25, 1, 30, DateTimeZone.UTC).getMillis(), results.get(0).getDate().getMillis());
+        assertEquals(new org.joda.time.DateTime(2026, 10, 25, 0, 30, DateTimeZone.UTC).getMillis(), results.get(1).getDate().getMillis());
+    }
+
     private CSVParser createParser(String alignment, int datapointIndex, int dateIndex, String dateFormat) {
         DataPoint dataPoint = new DataPoint();
         dataPoint.setMappingIdentifier("Value");

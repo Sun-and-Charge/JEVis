@@ -46,6 +46,11 @@
       "start": "XLS Parser",
       "end": "MSCONS Parser",
       "type": 0
+    },
+    {
+      "start": "MSCONS Parser",
+      "end": "Local Folder Channel",
+      "type": 3
     }
   ],
   "types": [

@@ -62,6 +62,29 @@ public class Result {
         return attribute;
     }
 
+    /* R08: optional note of the stored sample (e.g. the MSCONS file it came from and its status) */
+    private String note;
+    /* R08: this value replaces a stored one (a correction); the importer resets dependent data from here */
+    private boolean replace;
+
+    public String getNote() {
+        return note;
+    }
+
+    public Result withNote(String note) {
+        this.note = note;
+        return this;
+    }
+
+    public boolean isReplace() {
+        return replace;
+    }
+
+    public Result asReplacement() {
+        this.replace = true;
+        return this;
+    }
+
 
 //    /**
 //     * 

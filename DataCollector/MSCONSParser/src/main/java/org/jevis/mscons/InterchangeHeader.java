@@ -76,8 +76,10 @@ public class InterchangeHeader {
     }
 
     public void genearteDateTime() {
-        DateTimeFormatter dateTimeFormatter = DateTimeFormat.forPattern("yyMMdd HHmm");
-       createdDateTime = dateTimeFormatter.parseDateTime(date + " " + time);
+        /* R08: the UNB date has no zone; read as UTC (was the JVM zone) and accept yyyyMMdd (syntax version 4) */
+        String pattern = date != null && date.length() == 8 ? "yyyyMMdd HHmm" : "yyMMdd HHmm";
+        DateTimeFormatter dateTimeFormatter = DateTimeFormat.forPattern(pattern).withZoneUTC();
+        createdDateTime = dateTimeFormatter.parseDateTime(date + " " + time);
 
     }
 

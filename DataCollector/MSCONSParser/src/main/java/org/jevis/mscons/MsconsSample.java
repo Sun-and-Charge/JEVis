@@ -36,6 +36,17 @@ public class MsconsSample {
     /** QTY qualifier: 220 = true value, 67 = substitute value, 201 = proposed value */
     private String qualifier = "220";
 
+    /* R08: codes of the STS segments of this value (e.g. "Z31:Z18"), null without status */
+    private String status;
+
+    public String getStatus() {
+        return status;
+    }
+
+    public void addStatus(String codes) {
+        status = status == null ? codes : status + " " + codes;
+    }
+
     public String getObis() {
         return obis;
     }

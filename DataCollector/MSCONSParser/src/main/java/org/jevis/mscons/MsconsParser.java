@@ -86,6 +86,7 @@ public class MsconsParser {
         if (!parseLoc(segment)) return false;
         if (!parsePia(segment)) return false;
         if (!parseQuantity(segment)) return false;
+        parseSts(segment);
 
         return true;
     }
@@ -274,7 +275,14 @@ public class MsconsParser {
         Pattern pattern = Pattern.compile("DTM\\+(.*?):(.*?):(.*?)($|\\+.*|:.*)");
         Matcher matcher = pattern.matcher(segment);
         if (matcher.find()) {
-            if (matcher.group(1).equals("163")) {
+            if (matcher.group(1).equals("137")) {
+                /* R08: message date, the creation time of the values (corrections: a later file replaces) */
+                try {
+                    msconsPojo.setMessageDate(convertDateTime(matcher.group(2)));
+                } catch (Exception e) {
+                    logger.debug("DTM+137 not readable: {}", segment);
+                }
+            } else if (matcher.group(1).equals("163")) {
                 if (state == State.Sample) {
                     msconsSample.setStart(convertDateTime(matcher.group(2)));
                 } else if (state == State.Messlokation) {
@@ -296,6 +304,13 @@ public class MsconsParser {
 
         }
         return true;
+    }
+
+    /** R08: STS segments after a quantity (status of the value), kept as their codes */
+    private void parseSts(String segment) {
+        if (!segment.startsWith("STS+") || state != State.Sample || msconsSample == null) return;
+        String codes = segment.substring(4).replace("?:", ":").replace("?+", "+").replace("+", " ").trim().replaceAll("\\s+", " ");
+        if (!codes.isEmpty()) msconsSample.addStatus(codes);
     }
 
     private DateTime convertDateTime(String string) {

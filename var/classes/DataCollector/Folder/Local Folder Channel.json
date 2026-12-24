@@ -27,6 +27,11 @@
       "start": "E-Invoice Parser",
       "end": "Local Folder Channel",
       "type": 3
+    },
+    {
+      "start": "MSCONS Parser",
+      "end": "Local Folder Channel",
+      "type": 3
     }
   ],
   "types": [

@@ -173,6 +173,8 @@ public class JEVisImporter implements Importer {
 
             //build the Samples per attribute, so we can bulk import them
             Map<JEVisAttribute, List<JEVisSample>> toImportList = new HashMap<>();
+            /* R08: first replaced time stamp per target (corrections reset dependents even with Overwrite off) */
+            Map<JEVisAttribute, DateTime> firstReplaced = new HashMap<>();
             for (Result s : results) {
                 try {
                     logger.debug("Result to import: att: {}, date: {}, value: {}, targetS: {}", s.getAttribute(), s.getDate(), s.getValue(), s.getTargetStr());
@@ -219,8 +221,14 @@ public class JEVisImporter implements Importer {
                             targetAttribute.deleteSamplesBetween(convertedDate, convertedDate);
                         }
 
-                        JEVisSample sample = targetAttribute.buildSample(convertedDate, s.getValue());
+                        JEVisSample sample = s.getNote() != null
+                                ? targetAttribute.buildSample(convertedDate, s.getValue(), s.getNote())
+                                : targetAttribute.buildSample(convertedDate, s.getValue());
                         sList.add(sample);
+                        if (s.isReplace()) {
+                            DateTime first = firstReplaced.get(targetAttribute);
+                            if (first == null || convertedDate.isBefore(first)) firstReplaced.put(targetAttribute, convertedDate);
+                        }
                     }
                 } catch (Exception ex) {
                     errorImport++;
@@ -257,12 +265,13 @@ public class JEVisImporter implements Importer {
                         lastTSTotal = timeStampOfLastSample;
                     }
 
-                    if (overwrite) {
+                    if (overwrite || firstReplaced.containsKey(key)) {
                         try {
                             List<JEVisObject> objects = new ArrayList<>();
                             objects.add(key.getObject());
 
-                            CommonMethods.cleanDependentObjects(objects, values.get(0).getTimestamp());
+                            DateTime from = overwrite ? values.get(0).getTimestamp() : firstReplaced.get(key);
+                            CommonMethods.cleanDependentObjects(objects, from);
                         } catch (Exception e) {
                             logger.error("Failed cleaning of dependencies", e);
                         }

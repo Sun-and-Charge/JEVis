@@ -26,6 +26,21 @@ public class MsconsPojo {
     private InterchangeHeader interchangeHeader = new InterchangeHeader();
     private MessageHeader messageHeader = new MessageHeader();
     private List<Messlokation> messlokation = new ArrayList<>();
+    /* R08: message date (first DTM+137), with its UTC offset */
+    private org.joda.time.DateTime messageDate;
+
+    public org.joda.time.DateTime getMessageDate() {
+        return messageDate;
+    }
+
+    public void setMessageDate(org.joda.time.DateTime messageDate) {
+        if (this.messageDate == null) this.messageDate = messageDate;
+    }
+
+    /** R08: the creation time of the file: the message date, else the UNB date (UTC); null if neither is known */
+    public org.joda.time.DateTime createdAt() {
+        return messageDate != null ? messageDate : interchangeHeader.getCreatedDateTime();
+    }
 
 
     public InterchangeHeader getInterchangeHeader() {

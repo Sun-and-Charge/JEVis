@@ -94,7 +94,10 @@ public class EMailChannelParameters {
             if (_protocol.equalsIgnoreCase(EMailConstants.Protocol.IMAP)) {
                 _searchTerm = termBuilderIMAP();
             } else if (_protocol.equalsIgnoreCase(EMailConstants.Protocol.POP3)) {
-                _searchTerm = termBuilder();
+                /* R08: POP3 has no received date; filter by the sent date (was: every mail of the box every run) */
+                SearchTerm temp = termBuilder();
+                SearchTerm newerThan = new SentDateTerm(ComparisonTerm.GT, _lastReadout.minusDays(1).toDate());
+                _searchTerm = temp != null ? new AndTerm(newerThan, temp) : newerThan;
             } else {
                 logger.error("Failed to set up the Search Term");
             }
@@ -247,6 +250,8 @@ public class EMailChannelParameters {
             if (from == null) {
                 logger.error("Sender parameter is not valid. Check your EMail Channel");
             }
+            /* R08: a sender filter alone was never used (temp stayed null, so all mails were read) */
+            temp = from;
         } else if (!_subject.equals("")) {
             temp = setSubjectTerm();
         } else {
