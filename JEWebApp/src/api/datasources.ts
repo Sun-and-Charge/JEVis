@@ -67,6 +67,16 @@ export interface ResolvedTarget {
   className?: string | null
   /** the object does not exist or is not readable (then only the id is given) */
   missing?: boolean
+  /** R08: incomplete days of a row whose period divides a day (null = not checked, e.g. monthly or async rows) */
+  missingDays?: MissingDays | null
+}
+
+/** R08: days with fewer values than the period requires, yesterday and the days before. */
+export interface MissingDays {
+  from: string
+  until: string
+  count: number
+  days: { date: string; found: number; expected: number }[]
 }
 
 /** A target object (channel or data point) below a source. */

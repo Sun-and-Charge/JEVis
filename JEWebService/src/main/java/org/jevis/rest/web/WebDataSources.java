@@ -464,7 +464,14 @@ final class WebDataSources {
                 tj.put("overdueReason", reason != null ? reason.name() : null);
                 tj.put("targetAttribute", t.attribute);
                 tj.put("targetValue", targetValue);
-                tj.put("targets", targetList(ctx, parsed));
+                List<Map<String, Object>> rowList = targetList(ctx, parsed);
+                for (Map<String, Object> row : rowList) {
+                    if (Boolean.TRUE.equals(row.get("missing"))) continue;
+                    long rowId = (Long) row.get("id");
+                    row.put("missingDays", missingDays(ctx, rowId, (String) row.get("attribute"),
+                            ReadoutCheck.period(periods.get(rowId)), now));
+                }
+                tj.put("targets", rowList);
                 tj.put("canWrite", env.canWrite(t.object));
                 targets.add(tj);
             }
@@ -488,6 +495,45 @@ final class WebDataSources {
             info.json = json;
         }
         return infos;
+    }
+
+    /** R08: days checked for missing values on the detail page (yesterday and the 30 days before) */
+    static final int MISSING_DAYS_WINDOW = 31;
+
+    /**
+     * R08 {@code {from, until, count, days: [{date, found, expected}]}} of a row with a period that divides a day,
+     * null otherwise (asynchronous or monthly rows, or an unreadable row)
+     */
+    static Map<String, Object> missingDays(WebObjects.Ctx ctx, long row, String attribute, org.joda.time.Period period, DateTime now) {
+        if (period == null || WebObjects.readable(ctx.env, row) == null) return null;
+        org.joda.time.LocalDate until = now.withZone(ctx.zone).toLocalDate().minusDays(1);
+        org.joda.time.LocalDate from = until.minusDays(MISSING_DAYS_WINDOW - 1);
+        List<Long> times = new ArrayList<>();
+        try {
+            for (JsonSample sample : ctx.env.samples(row, attribute, from.toDateTimeAtStartOfDay(ctx.zone),
+                    until.plusDays(1).toDateTimeAtStartOfDay(ctx.zone), 200_000)) {
+                DateTime ts = lenientTime(sample.getTs());
+                if (ts != null) times.add(ts.getMillis());
+            }
+        } catch (Exception e) {
+            return null;
+        }
+        if (org.jevis.commons.datasource.MissingDays.step(period) == 0) return null;
+        List<org.jevis.commons.datasource.MissingDays.Day> days = org.jevis.commons.datasource.MissingDays.of(times, period, ctx.zone, from, until);
+        Map<String, Object> json = new LinkedHashMap<>();
+        json.put("from", from.toString());
+        json.put("until", until.toString());
+        json.put("count", days.size());
+        List<Map<String, Object>> list = new ArrayList<>();
+        for (org.jevis.commons.datasource.MissingDays.Day day : days) {
+            Map<String, Object> d = new LinkedHashMap<>();
+            d.put("date", day.date.toString());
+            d.put("found", day.found);
+            d.put("expected", day.expected);
+            list.add(d);
+        }
+        json.put("days", list);
+        return json;
     }
 
     private static Map<String, Object> ref(WebObjects.Ctx ctx, JsonObject object) {

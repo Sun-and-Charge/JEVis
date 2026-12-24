@@ -11,6 +11,7 @@ import {
   initialDrafts,
   errorCode,
   newChannelRequest,
+  missingDaysText,
   overdueReasonText,
   sourceDetailOf,
   sourcesOf,
@@ -51,6 +52,22 @@ describe('overdue reason (ReadoutCheck)', () => {
     expect(overdueReasonText('ROW_LATE', null, t)).toBe('Eine Datenreihe bekommt keine neuen Werte (Grenze 24 h)')
     expect(overdueReasonText(null, 24, t)).toBeNull()
     expect(overdueReasonText('SOMETHING', 24, t)).toBeNull()
+  })
+})
+
+describe('missing days of a target row (R08)', () => {
+  it('says complete or lists the days with gaps', () => {
+    i18n.global.locale.value = 'de'
+    expect(missingDaysText(null, 'de-DE', t)).toBeNull()
+    expect(missingDaysText({ from: '2026-11-23', until: '2026-12-23', count: 0, days: [] }, 'de-DE', t)).toEqual({ text: 'Vollständig (letzte 31 Tage)', title: null, gaps: false })
+    const m = missingDaysText(
+      { from: '2026-11-23', until: '2026-12-23', count: 2, days: [{ date: '2026-12-05', found: 0, expected: 96 }, { date: '2026-12-06', found: 95, expected: 96 }] },
+      'de-DE',
+      t,
+    )
+    expect(m?.text).toBe('2 Tage mit Lücken (letzte 31 Tage)')
+    expect(m?.title).toBe('05.12.2026: 0 von 96 Werten\n06.12.2026: 95 von 96 Werten')
+    expect(m?.gaps).toBe(true)
   })
 })
 

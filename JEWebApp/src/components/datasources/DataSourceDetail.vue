@@ -5,7 +5,7 @@ import { useI18n } from 'vue-i18n'
 import { loadDataSource, triggerDataSource, type DataSourceDetail, type FailedFile, type NewTargetObjectResult, type TargetObject } from '../../api/datasources'
 import { downloadAttributeFile, loadObject, writeAttribute } from '../../api/objects'
 import { saveBlob } from '../../iso/download'
-import { channelParents, cycleText, dataSourceErrorText, objectPath, overdueReasonText, sourceDetailOf, stateBadge, targetField, targetText, targetValue } from '../../admin/datasources'
+import { channelParents, cycleText, dataSourceErrorText, missingDaysText, objectPath, overdueReasonText, sourceDetailOf, stateBadge, targetField, targetText, targetValue } from '../../admin/datasources'
 import { tsText } from '../../admin/objects'
 import { pathText } from '../../admin/cleanData'
 import { useBusy, writeErrorKind } from '../../edit/edit'
@@ -204,6 +204,12 @@ const firstTarget = (x: TargetObject) => x.targets?.find((r) => !r.missing)?.id 
                       <span v-if="readOnly">{{ targetText(r) }}</span>
                       <RouterLink v-else :to="{ name: 'adminObjects', params: { id: r.id } }">{{ targetText(r) }}</RouterLink>
                       <span v-if="pathText(r.path)" class="muted obj-recalc-path">{{ pathText(r.path) }}</span>
+                      <span
+                        v-if="missingDaysText(r.missingDays, locale, t)"
+                        class="adm-reason-line"
+                        :class="missingDaysText(r.missingDays, locale, t)!.gaps ? 'ds-gaps' : 'muted'"
+                        :title="missingDaysText(r.missingDays, locale, t)!.title ?? undefined"
+                      >{{ missingDaysText(r.missingDays, locale, t)!.text }}</span>
                     </template>
                   </li>
                 </ul>

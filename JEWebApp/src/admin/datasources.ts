@@ -1,7 +1,7 @@
 /* SPDX-License-Identifier: GPL-3.0-only
  * Copyright (C) 2026 Sun and Charge Germany GmbH */
 import { HttpError } from '../api/http'
-import type { DataSource, DataSourceDetail, NewTargetObjectRequest, ResolvedTarget, TargetClass, TargetObject, UnitRef } from '../api/datasources'
+import type { DataSource, DataSourceDetail, MissingDays, NewTargetObjectRequest, ResolvedTarget, TargetClass, TargetObject, UnitRef } from '../api/datasources'
 import type { AttributeField } from '../api/objects'
 import { draftValue, initialDraft, isDraftDirty, isPeriod, objectErrorText, type Draft } from './objects'
 import { pathText } from './cleanData'
@@ -69,6 +69,19 @@ export function cycleText(ms: number | null | undefined, t: T, locale = 'de-DE')
 export function overdueReasonText(reason: string | null | undefined, limitHours: number | null | undefined, t: T): string | null {
   if (reason !== 'NO_READOUT' && reason !== 'READOUT_LATE' && reason !== 'ROW_LATE') return null
   return t(`datasources.overdueReason.${reason}`, { hours: typeof limitHours === 'number' ? limitHours : 24 })
+}
+
+/**
+ * R08: one line for the incomplete days of a target row ("2 Tage mit Lücken …" / "Vollständig …") and the days as
+ * tooltip ("05.12.2026: 0 von 96"); null when the row is not checked.
+ */
+export function missingDaysText(m: MissingDays | null | undefined, locale: string, t: T): { text: string; title: string | null; gaps: boolean } | null {
+  if (!m) return null
+  const days = Math.round((Date.parse(m.until) - Date.parse(m.from)) / 86_400_000) + 1
+  if (!m.count) return { text: t('datasources.missingDays.none', { days }), title: null, gaps: false }
+  const fmt = new Intl.DateTimeFormat(locale, { day: '2-digit', month: '2-digit', year: 'numeric', timeZone: 'UTC' })
+  const title = m.days.map((d) => t('datasources.missingDays.day', { date: fmt.format(new Date(d.date + 'T00:00:00Z')), found: d.found, expected: d.expected })).join('\n')
+  return { text: t('datasources.missingDays.some', { n: m.count, days }, m.count), title, gaps: true }
 }
 
 /* ---------- answers ---------- */
