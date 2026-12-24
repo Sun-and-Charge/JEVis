@@ -44,6 +44,7 @@ import java.util.List;
  *
  * @deprecated replaced by CSVExportTableSampleTable
  */
+@Deprecated
 public class CSVExportTableSampleTable extends TableView {
     static final DateTimeFormatter fmtDate = DateTimeFormat.forPattern("yyyy-MM-dd HH:mm:ss Z");
     private static final Logger logger = LogManager.getLogger(CSVExportTableSampleTable.class);

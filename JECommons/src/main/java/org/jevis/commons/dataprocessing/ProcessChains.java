@@ -164,6 +164,7 @@ public class ProcessChains {
      * @return
      * @deprecated
      */
+    @Deprecated
     public static Process BuildExampleTask(JEVisDataSource ds) {
 
         Process inputProcess = new BasicProcess();

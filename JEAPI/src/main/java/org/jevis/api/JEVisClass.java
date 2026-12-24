@@ -180,6 +180,7 @@ public interface JEVisClass extends JEVisComponent, JEVisCommittable, Comparable
      * @return
      * @throws org.jevis.api.JEVisException
      */
+    @Deprecated
     boolean delete() throws JEVisException;
 
     /**

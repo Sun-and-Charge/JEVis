@@ -38,6 +38,7 @@ import java.util.zip.ZipInputStream;
  * @deprecated this is just an tmp solution
  * @author fs
  */
+@Deprecated
 public class ClassIconHandler {
 
     private List<File> files = new ArrayList<>();

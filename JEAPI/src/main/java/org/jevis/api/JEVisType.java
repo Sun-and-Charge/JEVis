@@ -145,6 +145,7 @@ public interface JEVisType extends JEVisComponent, JEVisCommittable, Comparable<
      * @throws JEVisException
      * @deprecated This function is not in use and will be changed?!
      */
+    @Deprecated
     String getConfigurationValue() throws JEVisException;
 
     /**
@@ -154,6 +155,7 @@ public interface JEVisType extends JEVisComponent, JEVisCommittable, Comparable<
      * @throws JEVisException
      * @deprecated This function is not in use and will be changed?!
      */
+    @Deprecated
     void setConfigurationValue(String value) throws JEVisException;
 
     /**
@@ -198,6 +200,7 @@ public interface JEVisType extends JEVisComponent, JEVisCommittable, Comparable<
      * @return
      * @throws JEVisException
      */
+    @Deprecated
     String getDescription() throws JEVisException;
 
     /**
@@ -216,6 +219,7 @@ public interface JEVisType extends JEVisComponent, JEVisCommittable, Comparable<
      * @return
      * @throws JEVisException
      */
+    @Deprecated
     boolean delete() throws JEVisException;
 
     /**

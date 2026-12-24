@@ -133,6 +133,7 @@ public class JEConfig extends Application {
      * @return
      * @deprecated Will be moved into the Configuration -> user settings
      */
+    @Deprecated
     public static File getLastPath() {
         File result;
         boolean lastPathOK = false;
@@ -163,6 +164,7 @@ public class JEConfig extends Application {
      * @param file
      * @deprecated Will be moved into the Configuration -> user settings
      */
+    @Deprecated
     public static void setLastPath(File file) {
         final Preferences lastPath = Preferences.userRoot().node("JEVis.JEConfig");
         lastPath.put("lastPath", file.getAbsolutePath());
@@ -174,6 +176,7 @@ public class JEConfig extends Application {
      * @param primaryStage
      * @deprecated
      */
+    @Deprecated
     public static void maximize(Stage primaryStage) {
         Screen screen = Screen.getPrimary();
         Rectangle2D bounds = screen.getVisualBounds();
@@ -190,6 +193,7 @@ public class JEConfig extends Application {
      * @return
      * @deprecated will be replaced by a singleton
      */
+    @Deprecated
     public static Configuration getConfig() {
         return _config;
     }
@@ -279,6 +283,7 @@ public class JEConfig extends Application {
      * @return
      * @deprecated
      */
+    @Deprecated
     public static JEVisDataSource getDataSource() {
         return _mainDS;
     }

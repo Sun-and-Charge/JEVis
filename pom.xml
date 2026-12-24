@@ -367,6 +367,25 @@
                 <artifactId>gson</artifactId>
                 <version>2.15.0</version>
             </dependency>
+            <!-- guava and gson bring different versions of the annotations: one version for the convergence check -->
+            <dependency>
+                <groupId>com.google.errorprone</groupId>
+                <artifactId>error_prone_annotations</artifactId>
+                <version>2.52.0</version>
+            </dependency>
+            <!-- jackson and JECommons bring different versions: the one Maven resolved anyway -->
+            <dependency>
+                <groupId>jakarta.xml.bind</groupId>
+                <artifactId>jakarta.xml.bind-api</artifactId>
+                <version>4.0.5</version>
+            </dependency>
+            <!-- compile time only: libraries annotate their API with @API(status=...); without the jar javac warns
+                 "unknown enum constant"; modules that need it declare it as provided (Apache-2.0, not shipped) -->
+            <dependency>
+                <groupId>org.apiguardian</groupId>
+                <artifactId>apiguardian-api</artifactId>
+                <version>1.1.2</version>
+            </dependency>
             <dependency>
                 <groupId>com.udojava</groupId>
                 <artifactId>EvalEx</artifactId>
