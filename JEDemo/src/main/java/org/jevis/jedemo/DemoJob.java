@@ -180,7 +180,7 @@ public class DemoJob {
         if (invoicesOnly) {
             logger.info("Invoices only: no replay, no date rolling");
         } else {
-            replay(objects, config, now);
+            replay(objects, config, now, ReactiveDemoWriter.targets(service));
             rollDates(service, objects, config, today);
         }
         invoices(config, allowed, now);
@@ -188,6 +188,8 @@ public class DemoJob {
         if (!invoicesOnly) new MqttDemoPublisher(ds, dryRun).run(service, allowed, now);
         /* R08: daily MSCONS files for the demo folder source, also after the replay */
         if (!invoicesOnly) new MsconsDemoWriter(ds, dryRun).run(service, allowed, now);
+        /* R15: reactive energy rows derived from the replayed active rows */
+        if (!invoicesOnly) new ReactiveDemoWriter(ds, dryRun).run(service, allowed, now);
 
         if (!config.replayState.equals(stateBefore)) {
             String json = DemoConfig.formatState(config.replayState);
@@ -220,8 +222,10 @@ public class DemoJob {
 
     // ---------------------------------------------------------------------------------------------------- replay
 
-    private void replay(List<JEVisObject> objects, DemoConfig config, Instant now) {
+    private void replay(List<JEVisObject> objects, DemoConfig config, Instant now, Set<Long> derived) {
         Set<Long> written = writtenByOthers(objects);
+        /* R15: reactive demo rows are derived from their active row, not replayed */
+        written.addAll(derived);
         alignGroups(objects, written, config);
         int rows = 0, copied = 0, skipped = 0, upToDate = 0, failed = 0;
         for (JEVisObject o : objects) {
@@ -901,7 +905,7 @@ public class DemoJob {
 
     // ------------------------------------------------------------------------------------------------ helpers
 
-    private static String latestString(JEVisObject o, String attribute) throws JEVisException {
+    static String latestString(JEVisObject o, String attribute) throws JEVisException {
         JEVisAttribute att = o.getAttribute(attribute);
         if (att == null) return null;
         JEVisSample s = att.getLatestSample();

@@ -391,9 +391,122 @@
               "value" : "{\"rangingValues\":[{\"from\":0.0,\"to\":1.0E9,\"value\":135.0}]}"
             }
           ]
+        },
+        "High Load Time Windows" : {
+          "samples" : [
+            {
+              "ts" : "2025-01-01T00:00:00.000+01:00",
+              "value" : "Dez-Feb: Mo-Fr 11:00-13:00, 17:00-19:00; Mär-Mai, Sep-Nov: Mo-Fr 11:00-12:30"
+            }
+          ]
+        },
+        "Reactive Energy Free Share" : {
+          "unit" : "%",
+          "samples" : [
+            {
+              "ts" : "2025-01-01T00:00:00.000+01:00",
+              "value" : 50.0
+            },
+            {
+              "ts" : "2026-01-01T00:00:00.000+01:00",
+              "value" : 50.0
+            }
+          ]
+        },
+        "Reactive Energy Price" : {
+          "unit" : "ct/kvarh",
+          "samples" : [
+            {
+              "ts" : "2025-01-01T00:00:00.000+01:00",
+              "value" : 1.2
+            },
+            {
+              "ts" : "2026-01-01T00:00:00.000+01:00",
+              "value" : 1.2
+            }
+          ]
         }
       },
-      "note" : "Medium voltage; demand charge 135 EUR/kW/a as a one-range table (the calculation reads the latest table only)"
+      "note" : "Medium voltage; demand charge 135 EUR/kW/a as a one-range table (the calculation reads the latest table only); R15: high-load time windows, reactive energy free share 50 % of the active energy (cos φ 0.894), 1.2 ct/kvarh above it"
+    },
+    {
+      "key" : "A.reactive",
+      "action" : "create",
+      "class" : "Data",
+      "name" : "Strom - Blindarbeit (Bezug)",
+      "parent" : {
+        "parentOf" : 23682
+      },
+      "attributes" : {
+        "Period" : {
+          "value" : "PT15M"
+        },
+        "Value" : {
+          "unit" : "kvarh"
+        }
+      },
+      "note" : "Reactive energy per 15 minutes (kvarh, interval values), written by the JEDemo job from the active row 23682 (cos φ 0.89 in winter, 0.93 in summer, 0.82 on working days 06-09)"
+    },
+    {
+      "key" : "A.reactive.clean",
+      "action" : "create",
+      "class" : "Clean Data",
+      "name" : "Bereinigte Daten",
+      "parent" : {
+        "key" : "A.reactive"
+      },
+      "attributes" : {
+        "Enabled" : {
+          "value" : true
+        },
+        "Conversion to Differential" : {
+          "value" : false
+        },
+        "Value is a Quantity" : {
+          "value" : true
+        },
+        "Period" : {
+          "value" : "PT15M"
+        },
+        "Value" : {
+          "unit" : "kvarh"
+        }
+      }
+    },
+    {
+      "key" : "A.meter",
+      "action" : "find",
+      "class" : "Measurement Instrument",
+      "name" : "Stromhauptzähler",
+      "parent" : {
+        "path" : "Sun and Charge Demo / Standorte / Musterwerk"
+      },
+      "subclasses" : true,
+      "note" : "Existing meter of the grid purchase (case A), found by name"
+    },
+    {
+      "key" : "A.register.reactive",
+      "action" : "create",
+      "class" : "Meter Register",
+      "name" : "Blindarbeit",
+      "parent" : {
+        "key" : "A.meter"
+      },
+      "attributes" : {
+        "Code" : {
+          "value" : "1-1:3.8.0"
+        },
+        "Kind" : {
+          "value" : "REACTIVE"
+        },
+        "Target" : {
+          "value" : "@A.reactive:Value"
+        },
+        "Counts to Consumption" : {
+          "value" : false
+        }
+      },
+      "note" : "Reactive energy register (OBIS 1-1:3.8.0); the meter's load profile figures show cos φ and the excess"
     },
     {
       "key" : "A.msb",
@@ -2106,7 +2219,7 @@
   ],
   "service" : {
     "class" : "JEDemo",
-    "note" : "Write \"Invoice Cases\" (keys resolved) to the JEDemo service object. Once it is set, the old attributes Invoice Directory / Electricity Row / Gas Row / prices are ignored; they may be cleared.",
+    "note" : "Write \"Invoice Cases\" and \"Reactive Rows\" (keys resolved) to the JEDemo service object. Once \"Invoice Cases\" is set, the old attributes Invoice Directory / Electricity Row / Gas Row / prices are ignored; they may be cleared.",
     "attributes" : {
       "Invoice Cases" : [
         {
@@ -2669,6 +2782,12 @@
             }
           ]
         }
+      ],
+      "Reactive Rows" : [
+        {
+          "source" : 23682,
+          "target" : "@A.reactive"
+        }
       ]
     }
   },
@@ -2824,6 +2943,7 @@
     {
       "type" : "CLEAN_REPROCESS",
       "rows" : [
+        "@A.reactive.clean",
         "@B.clean",
         "@C.hourly",
         "@D.clean",

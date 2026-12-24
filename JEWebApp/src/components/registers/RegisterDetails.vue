@@ -2,6 +2,7 @@
 <script setup lang="ts">
 import { computed, onMounted, ref, shallowRef } from 'vue'
 import { useI18n } from 'vue-i18n'
+import { useRouter } from 'vue-router'
 import { deleteValue, type EntryInfo, type SavedValue } from '../../api/entry'
 import { loadRegisterHistory, type RegisterColumn, type RegisterHistory, type RegisterKind, type RegisterRow } from '../../api/registers'
 import { useBusy, writeErrorText } from '../../edit/edit'
@@ -24,6 +25,7 @@ import { asMark } from '../../analysis/marks'
 import CorrectionDetailDialog from '../corrections/CorrectionDetailDialog.vue'
 import CorrectionReason from '../corrections/CorrectionReason.vue'
 import RegisterFile from './RegisterFile.vue'
+import { offersLoadFigures } from '../../loadFigures/loadFigures'
 
 /*
  * Detail panel of a register row: all attribute values (files as thumbnail / download, multi-line texts kept), the
@@ -41,6 +43,9 @@ const auth = useAuthStore()
 const tr = (key: string) => t(key)
 
 const meter = computed(() => props.kind === 'meters')
+/* R15: "Lastgang-Kennzahlen öffnen" for electricity meters with a load profile (only where the page exists) */
+const router = useRouter()
+const loadFiguresLink = computed(() => meter.value && !!router?.hasRoute('loadFigures') && offersLoadFigures(props.row))
 const hasHistory = computed(() => props.kind === 'basedata' || (meter.value && !!props.row.target?.readable))
 
 const history = shallowRef<RegisterHistory | null>(null)
@@ -218,6 +223,9 @@ const id = (suffix: string) => `reg-${props.row.id}-${suffix}`
           {{ t('registerEdit.delete') }}
         </button>
       </div>
+      <p v-if="loadFiguresLink" class="reg-load-figures">
+        <router-link :to="{ name: 'loadFigures', query: { meter: String(row.id) } }">{{ t('loadFigures.openLink') }}</router-link>
+      </p>
       <p v-if="entryMessage" class="alert edit-result reg-entry-message" :class="entryMessage.ok ? 'alert-ok' : 'alert-error'" role="status">{{ entryMessage.text }}</p>
     </section>
 

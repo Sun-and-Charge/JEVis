@@ -102,10 +102,15 @@ import java.util.regex.Pattern;
  * kW, constant values) are averaged weighted by days. The periods are in {@link TrcResult#getSegments()}.
  *
  * <h2>Tariff zones (HT/NT)</h2>
- * A {@code SUM} input with {@link TemplateInput#getTariffZone()} sums only the values in the high (HT) or the low (NT)
- * tariff times ({@link TariffTimes}, from its dependency, e.g. "HT Times" of the contract); holidays of the site of the
- * input's object are NT. A value counts to the time just before its time stamp (values are stamped at the end of their
- * interval). Values coarser than one hour cannot be split and count to HT ({@link TrcResult.WarningType#TARIFF_ZONE_COARSE}).
+ * A {@code SUM}, {@code AVG}, {@code MIN} or {@code MAX} input with {@link TemplateInput#getTariffZone()} uses only the
+ * values in the high (HT) or the low (NT) tariff times or in the high-load time windows (HLZF, R15) ({@link TariffTimes},
+ * from its dependency, e.g. "HT Times" of the contract or "High Load Time Windows" of the grid operator); holidays of the
+ * site of the input's object are outside (NT). A value counts to the time just before its time stamp (values are
+ * stamped at the end of their interval). Values coarser than one hour cannot be split and count to HT/HLZF
+ * ({@link TrcResult.WarningType#TARIFF_ZONE_COARSE}). HLZF without readable windows has no values
+ * ({@link TrcResult.WarningType#TARIFF_TIMES_INVALID}).
+ * <p>
+ * {@code MAX}/{@code MIN} inputs record their value and the start of its interval in {@link TrcResult#getExtremes()}.
  */
 public class ResultCalculator {
     /**
@@ -280,6 +285,7 @@ public class ResultCalculator {
             segment.getFormulaResults().putAll(part.getFormulaResults());
             result.getSegments().add(segment);
             for (TrcResult.Warning warning : part.getWarnings()) result.addWarning(warning);
+            result.getExtremes().putAll(part.getExtremes());
         }
         if (allZero) {
             for (int i = 0; i < parts.size(); i++) {
@@ -909,20 +915,38 @@ public class ResultCalculator {
                     } else {
                         samples = attribute.getSamples(from, to);
                     }
+                    /* values outside the tariff zone only (e.g. a month without high-load windows): no warning */
+                    int unzoned = samples.size();
                     samples = tariffZone(input, formula, samples);
+                    boolean outsideZone = unzoned > 0 && samples.isEmpty();
                     double sum = 0d;
                     double min = Double.MAX_VALUE;
                     double max = -Double.MAX_VALUE;
+                    DateTime minAt = null;
+                    DateTime maxAt = null;
                     int count = 0;
                     for (JEVisSample sample : samples) {
                         Double d = sample.getValueAsDouble();
                         if (d == null) continue;
                         sum += d;
-                        min = Math.min(min, d);
-                        max = Math.max(max, d);
+                        if (d < min) {
+                            min = d;
+                            minAt = sample.getTimestamp();
+                        }
+                        if (d > max) {
+                            max = d;
+                            maxAt = sample.getTimestamp();
+                        }
                         count++;
                     }
-                    if (count == 0) warn(TrcResult.WarningType.INPUT_NO_VALUES, formula, input);
+                    if (count > 0 && (is(type, InputVariableType.MAX) || is(type, InputVariableType.MIN))) {
+                        boolean isMax = is(type, InputVariableType.MAX);
+                        DateTime at = isMax ? maxAt : minAt;
+                        org.joda.time.Duration step = step(samples);
+                        result.getExtremes().put(input.getVariableName(), new TrcResult.Extreme(isMax ? max : min,
+                                (step != null ? at.minus(step) : at).withZone(start.getZone())));
+                    }
+                    if (count == 0 && !outsideZone) warn(TrcResult.WarningType.INPUT_NO_VALUES, formula, input);
                     if ((!Boolean.TRUE.equals(input.isQuantity()) || is(type, InputVariableType.AVG)) && count > 0) {
                         sum = sum / count;
                     } else {
@@ -994,6 +1018,24 @@ public class ResultCalculator {
         }
 
         /**
+         * @return median distance of the values (the period of the row), {@code null} with fewer than two values
+         */
+        private org.joda.time.Duration step(List<JEVisSample> samples) {
+            if (samples.size() < 2) return null;
+            List<Long> gaps = new ArrayList<>();
+            try {
+                for (int i = 1; i < samples.size(); i++) {
+                    gaps.add(samples.get(i).getTimestamp().getMillis() - samples.get(i - 1).getTimestamp().getMillis());
+                }
+            } catch (Exception e) {
+                return null;
+            }
+            Collections.sort(gaps);
+            long median = gaps.get(gaps.size() / 2);
+            return median > 0 ? new org.joda.time.Duration(median) : null;
+        }
+
+        /**
          * @return true if the values are at most {@code millis} apart (median distance; at least two values)
          */
         private boolean finerThan(List<JEVisSample> samples, long millis) {
@@ -1017,9 +1059,13 @@ public class ResultCalculator {
          */
         private List<JEVisSample> tariffZone(TemplateInput input, TemplateFormula formula, List<JEVisSample> samples) {
             String zone = input.getTariffZone();
-            boolean ht = TemplateInput.TARIFF_HT.equalsIgnoreCase(zone);
+            boolean hlzf = TemplateInput.TARIFF_HLZF.equalsIgnoreCase(zone);
+            boolean ht = hlzf || TemplateInput.TARIFF_HT.equalsIgnoreCase(zone);
             boolean nt = TemplateInput.TARIFF_NT.equalsIgnoreCase(zone);
-            if ((!ht && !nt) || !is(input.getVariableType(), InputVariableType.SUM)) return samples;
+            String type = input.getVariableType();
+            boolean zoned = is(type, InputVariableType.SUM) || is(type, InputVariableType.AVG)
+                    || is(type, InputVariableType.MIN) || is(type, InputVariableType.MAX);
+            if ((!ht && !nt) || !zoned) return samples;
             if (!samples.isEmpty() && !finerThan(samples, 3600L * 1000)) {
                 warn(TrcResult.WarningType.TARIFF_ZONE_COARSE, formula, input);
                 return ht ? samples : Collections.<JEVisSample>emptyList();
@@ -1035,9 +1081,12 @@ public class ResultCalculator {
                 } catch (Exception e) {
                     logger.debug("Could not read the tariff times of {}", input.getVariableName(), e);
                 }
-                times = TariffTimes.tryParse(text);
+                times = hlzf && (text == null || text.trim().isEmpty()) ? null : TariffTimes.tryParse(text);
                 if (times == null) warn(TrcResult.WarningType.TARIFF_TIMES_INVALID, formula, input);
+            } else if (hlzf) {
+                warn(TrcResult.WarningType.TARIFF_TIMES_INVALID, formula, input);
             }
+            if (times == null && hlzf) return Collections.emptyList();
             if (times == null) times = TariffTimes.parse(TariffTimes.DEFAULT);
             Predicate<java.time.LocalDate> holiday = holidays(input);
             List<JEVisSample> zoneSamples = new ArrayList<>();

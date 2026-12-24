@@ -56,4 +56,22 @@ public class TariffTimesTest {
         assertNull(TariffTimes.tryParse("Mo 06:00-25:00"));
         assertNotNull(TariffTimes.tryParse(" "));
     }
+
+    @Test
+    public void monthsAndSeveralRanges() {
+        TariffTimes hlzf = TariffTimes.parse("Dez-Feb: Mo-Fr 11:00-13:00, 17:00-19:00; Mär-Mai, Sep-Nov: Mo-Fr 11:00-12:30");
+        /* 2026-12-07 Monday, 2027-01-04 Monday, 2026-07-06 Monday, 2026-10-05 Monday */
+        assertTrue(hlzf.isHighTariff(new LocalDateTime(2026, 12, 7, 11, 0), null));
+        assertTrue(hlzf.isHighTariff(new LocalDateTime(2026, 12, 7, 18, 45), null));
+        assertFalse(hlzf.isHighTariff(new LocalDateTime(2026, 12, 7, 13, 0), null));
+        assertTrue("wraps over the year end", hlzf.isHighTariff(new LocalDateTime(2027, 1, 4, 17, 0), null));
+        assertFalse("not in summer", hlzf.isHighTariff(new LocalDateTime(2026, 7, 6, 11, 0), null));
+        assertTrue(hlzf.isHighTariff(new LocalDateTime(2026, 10, 5, 12, 15), null));
+        assertFalse(hlzf.isHighTariff(new LocalDateTime(2026, 10, 5, 12, 30), null));
+        assertFalse("weekend", hlzf.isHighTariff(new LocalDateTime(2026, 12, 5, 11, 0), null));
+        TariffTimes english = TariffTimes.parse("Dec-Feb: Mo-Fr 11:00-13:00");
+        assertTrue(english.isHighTariff(new LocalDateTime(2026, 2, 2, 12, 0), null));
+        assertNull(TariffTimes.tryParse("Xyz: Mo 06:00-08:00"));
+        assertNull(TariffTimes.tryParse("Jan: Mo 06:00-08:00, 09:00-08:00"));
+    }
 }

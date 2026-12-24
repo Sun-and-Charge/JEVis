@@ -497,6 +497,7 @@
     }
   },
   "modules": {
+    "loadFigures": "Load profile figures",
     "map": "Map",
     "corrections": "Corrections",
     "compare": "Target comparison",
@@ -1871,6 +1872,8 @@
     }
   },
   "costs": {
+    "extremeAt": "{name}: {value} at {at}",
+    "extremesTitle": "Peaks and minima",
     "title": "Cost calculation",
     "readOnly": "View only – templates and accounting configurations are set up in the Control Center.",
     "loading": "Loading cost calculations …",
@@ -4544,6 +4547,7 @@
       "NT": "NT (low tariff)",
       "ENERGY": "Energy",
       "VOLUME": "Volume",
+      "REACTIVE": "Reactive energy",
       "FLOW": "Flow",
       "TEMPERATURE": "Temperature",
       "OTHER": "Other"
@@ -5090,5 +5094,64 @@
       "sheetStatistics": "Statistics"
     }
   },
-  "notices": { "dependentsSkipped": "{n} dependent rows were not recalculated because you lack the rights. They still show the old values; ask someone with the write right or \"Configuration\" to recalculate them.", "close": "Close notice" }
+  "notices": { "dependentsSkipped": "{n} dependent rows were not recalculated because you lack the rights. They still show the old values; ask someone with the write right or \"Configuration\" to recalculate them.", "close": "Close notice" },
+  "loadFigures": {
+    "title": "Load profile figures",
+    "intro": "Monthly figures from the load profile of electricity meters: active and reactive energy in the high and low tariff, peak power with its time, cos φ, full-load hours and reactive energy above the free share.",
+    "loading": "Loading meters …",
+    "loadingYear": "Calculating figures …",
+    "empty": "There are no readable electricity meters with a load profile (values at most hourly).",
+    "listLabel": "Meters with a load profile",
+    "searchPlaceholder": "Meter, site, market location …",
+    "count": "{shown} of {total} meters",
+    "noMatch": "No meter matches the search.",
+    "select": "Choose a meter on the left.",
+    "back": "Back to the list",
+    "yearLabel": "Year",
+    "year": "Year {year}",
+    "exportCsv": "CSV",
+    "exportXlsx": "Excel",
+    "fileName": "Load-profile-figures",
+    "sheetName": "Load profile figures",
+    "notFound": "The meter was not found or has no load profile.",
+    "forbidden": "You may not read the meter or its data row.",
+    "noMonths": "There are no months for this year yet.",
+    "caption": "Load profile figures {name} {year}",
+    "running": "running",
+    "values": "{n} of {m} values",
+    "currency": "€",
+    "openLink": "Open load profile figures",
+    "col": {
+      "month": "Month",
+      "activeHT": "Active energy HT",
+      "activeNT": "Active energy NT",
+      "active": "Active energy total",
+      "reactiveHT": "Reactive energy HT",
+      "reactiveNT": "Reactive energy NT",
+      "reactive": "Reactive energy total",
+      "cosPhi": "cos φ",
+      "peak": "Peak total",
+      "peakHT": "Peak HT",
+      "peakNT": "Peak NT",
+      "peakHLZF": "Peak HLZF",
+      "fullLoadHours": "Full-load hours",
+      "reactiveExcess": "Reactive energy excess",
+      "reactiveCost": "Reactive energy cost",
+      "at": "Time",
+      "intervals": "Values",
+      "expected": "Expected values"
+    },
+    "settings": {
+      "title": "Basis",
+      "source": "Source",
+      "default": "Defaults (no cost calculation with this market location)",
+      "htTimes": "HT times",
+      "htDefault": "Mo-Fr 06:00-22:00 (default)",
+      "hlzf": "High-load time windows",
+      "freeShare": "Reactive energy free share",
+      "price": "Reactive energy price",
+      "reactive": "Reactive energy",
+      "noReactive": "No register \"Reactive energy\" at the meter"
+    }
+  }
 }

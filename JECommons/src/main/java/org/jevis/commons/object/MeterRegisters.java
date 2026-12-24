@@ -36,7 +36,7 @@ public final class MeterRegisters {
      * Kind of a register, stored as its name in the attribute "Kind"
      */
     public enum Kind {
-        TOTAL, HT, NT, ENERGY, VOLUME, FLOW, TEMPERATURE, OTHER;
+        TOTAL, HT, NT, ENERGY, VOLUME, REACTIVE, FLOW, TEMPERATURE, OTHER;
 
         /**
          * @return the kind of a stored value (case-insensitive, trimmed), {@link #OTHER} for empty or unknown values
@@ -129,14 +129,17 @@ public final class MeterRegisters {
      *
      * @param code OBIS code (e.g. {@code 1-0:1.8.1}, {@code 1.8.2}), M-Bus record or other identifier, may be null
      * @param unit unit of the row, may be null
-     * @return HT/NT/TOTAL for OBIS cumulative codes (x.8.1, x.8.2, other x.8.e), otherwise by the unit: energy units
-     * ENERGY, volumes VOLUME, flow rates FLOW, temperatures TEMPERATURE; else OTHER
+     * @return REACTIVE for OBIS reactive energy codes (3.8.e to 8.8.e), HT/NT/TOTAL for other OBIS cumulative codes
+     * (x.8.1, x.8.2, other x.8.e), otherwise by the unit: reactive energy (varh) REACTIVE, energy units ENERGY, volumes
+     * VOLUME, flow rates FLOW, temperatures TEMPERATURE; else OTHER
      */
     public static Kind guessKind(String code, String unit) {
         String obis = obis(code);
         if (obis != null) {
             String[] cde = obis.split("\\.");
             if ("8".equals(cde[1])) {
+                int c = Integer.parseInt(cde[0]);
+                if (c >= 3 && c <= 8) return Kind.REACTIVE;
                 if ("1".equals(cde[2])) return Kind.HT;
                 if ("2".equals(cde[2])) return Kind.NT;
                 return Kind.TOTAL;
@@ -149,8 +152,9 @@ public final class MeterRegisters {
         }
         switch (u) {
             case "wh": case "kwh": case "mwh": case "gwh": case "j": case "kj": case "mj": case "gj":
-            case "varh": case "kvarh": case "mvarh":
                 return Kind.ENERGY;
+            case "varh": case "kvarh": case "mvarh":
+                return Kind.REACTIVE;
             case "m3": case "l": case "liter": case "litre": case "hl": case "nm3":
                 return Kind.VOLUME;
             case "\u00b0c": case "degc": case "c": case "k": case "\u00b0f":

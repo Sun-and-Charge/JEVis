@@ -223,6 +223,38 @@ public class CostCasesTest {
     }
 
     @Test
+    public void loadProfilePeaksAndReactiveEnergy() throws Exception {
+        CostCase a = CostCases.byKey("A");
+        /* winter: HLZF windows exist, cos φ ≈ 0.89 → excess above the 50 % free share */
+        TrcResult jan = world.calculate(a, YearMonth.of(2026, 1));
+        assertEquals(CostCases.HIGH_LOAD_WINDOWS, world.text(a, jan, "Text_Hochlastzeitfenster"));
+        double peak = world.value(a, jan, "Leistung");
+        double ht = world.value(a, jan, "Leistung_HT");
+        double hlzf = world.value(a, jan, "Leistung_HLZF");
+        assertTrue("HT peak " + ht + " ≤ year peak " + peak, ht > 0 && ht <= peak + 1e-9);
+        assertTrue("HLZF peak " + hlzf + " ≤ HT peak " + ht, hlzf > 0 && hlzf <= ht + 1e-9);
+        double active = world.value(a, jan, "M_Verbrauch");
+        double kvarh = world.value(a, jan, "M_Blindarbeit");
+        double cos = active / Math.sqrt(active * active + kvarh * kvarh);
+        assertTrue("January cos φ " + cos, cos > 0.86 && cos < 0.89);
+        assertEquals(50, world.value(a, jan, "Wert_Freianteil"), 1e-9);
+        assertEquals(1.2, world.value(a, jan, "Satz_BLIND"), 1e-9);
+        double excess = world.value(a, jan, "M_Blindmehrarbeit");
+        assertEquals(Math.max(0, kvarh - 0.5 * active), excess, 1e-6);
+        assertTrue("January excess " + excess, excess > 0);
+        assertEquals(excess * 1.2 / 100, world.value(a, jan, "M_BLIND"), 1e-9);
+        /* summer: no HLZF windows, cos φ ≈ 0.92 → no excess */
+        TrcResult july = world.calculate(a, YearMonth.of(2026, 7));
+        assertTrue(world.value(a, july, "Leistung_HT") > 0);
+        assertEquals(0, world.value(a, july, "M_Blindmehrarbeit"), 1e-9);
+        assertEquals(0, world.value(a, july, "M_BLIND"), 1e-9);
+        double hlzfJuly = world.value(a, july, "Leistung_HLZF");
+        assertTrue("no HLZF peak in July: " + hlzfJuly, Double.isNaN(hlzfJuly) || hlzfJuly == 0);
+        /* the reactive cost is not in the net amount: Messung = Rechnung still holds */
+        assertEquals(0, world.value(a, jan, "D_Netto"), 0.30);
+    }
+
+    @Test
     public void yearViewSumsTheMonths() throws Exception {
         /* yearly amounts and quantities add up over the year; the demand charge is the 1/12 share of the year's peak */
         CostCase b = CostCases.byKey("B");

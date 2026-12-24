@@ -31,6 +31,7 @@ import org.jevis.jedemo.ContractValues;
 import org.jevis.jedemo.InvoiceBuilder;
 import org.jevis.jedemo.InvoiceCalculator;
 import org.jevis.jedemo.InvoiceCase;
+import org.jevis.jedemo.ReactiveDemo;
 import org.jevis.jedemo.Ref;
 import org.joda.time.DateTime;
 import org.joda.time.DateTimeZone;
@@ -39,6 +40,7 @@ import java.time.Instant;
 import java.time.LocalDate;
 import java.time.YearMonth;
 import java.util.LinkedHashMap;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 
@@ -71,7 +73,12 @@ final class DemoWorld {
         Instant until = LAST.plusMonths(2).atDay(1).atStartOfDay(History.ZONE).toInstant();
 
         /* stand-ins of the existing live rows */
-        data.object(Ref.id(CostCases.CLEAN_GRID_PURCHASE), "Bereinigte Daten", "Clean Data").add(History.electricityRlm(from, until));
+        List<History.Point> grid = History.electricityRlm(from, until);
+        data.object(Ref.id(CostCases.CLEAN_GRID_PURCHASE), "Bereinigte Daten", "Clean Data").add(grid);
+        /* R15: the reactive row as the JEDemo job derives it from the grid purchase (clean values at the interval start) */
+        List<History.Point> reactive = new ArrayList<>();
+        for (History.Point p : grid) reactive.add(new History.Point(p.getTs(), ReactiveDemo.reactive(p.getValue(), p.getTs())));
+        data.object(Ref.key("A.reactive.clean"), "Bereinigte Daten", "Clean Data").add(reactive);
         List<History.Point> gas = History.gasRlm(from, until);
         data.object(Ref.id(CostCases.CLEAN_GAS_ENERGY), "Bereinigte Daten", "Clean Data").add(gas);
         data.object(Ref.key("C.hourly"), "Stundenwerte", "Clean Data").add(History.hourlySums(gas));

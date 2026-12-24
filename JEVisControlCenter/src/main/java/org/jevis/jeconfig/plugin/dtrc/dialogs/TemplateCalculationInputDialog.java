@@ -445,10 +445,11 @@ public class TemplateCalculationInputDialog extends org.jevis.jeconfig.applicati
         dependencyBox.setCellFactory(dependencyCellFactory);
         dependencyBox.setButtonCell(dependencyCellFactory.call(null));
 
-        /* R06: SUM inputs may sum only the values of a tariff zone (HT/NT); the dependency is then the STRING input
-           reading "HT Times" of the contract */
+        /* R06/R15: SUM, AVG, MIN and MAX inputs may use only the values of a tariff zone (HT/NT, high-load time windows
+           HLZF); the dependency is then the STRING input reading "HT Times" of the contract or "High Load Time Windows"
+           of the grid operator */
         Label tariffZoneLabel = new Label(I18n.getInstance().getString("plugin.dtrc.dialog.tariffzone"));
-        ComboBox<String> tariffZoneBox = new ComboBox<>(FXCollections.observableArrayList("", TemplateInput.TARIFF_HT, TemplateInput.TARIFF_NT));
+        ComboBox<String> tariffZoneBox = new ComboBox<>(FXCollections.observableArrayList("", TemplateInput.TARIFF_HT, TemplateInput.TARIFF_NT, TemplateInput.TARIFF_HLZF));
         Callback<ListView<String>, ListCell<String>> tariffZoneCellFactory = param -> new ListCell<String>() {
             @Override
             protected void updateItem(String zone, boolean empty) {
@@ -459,6 +460,8 @@ public class TemplateCalculationInputDialog extends org.jevis.jeconfig.applicati
                     setText(I18n.getInstance().getString("plugin.dtrc.dialog.tariffzone.ht"));
                 } else if (TemplateInput.TARIFF_NT.equals(zone)) {
                     setText(I18n.getInstance().getString("plugin.dtrc.dialog.tariffzone.nt"));
+                } else if (TemplateInput.TARIFF_HLZF.equals(zone)) {
+                    setText(I18n.getInstance().getString("plugin.dtrc.dialog.tariffzone.hlzf"));
                 } else {
                     setText(I18n.getInstance().getString("plugin.dtrc.dialog.tariffzone.none"));
                 }
@@ -538,13 +541,13 @@ public class TemplateCalculationInputDialog extends org.jevis.jeconfig.applicati
 
         java.util.function.Consumer<InputVariableType> showFor = type -> {
             boolean formula = type == InputVariableType.FORMULA;
-            boolean sum = type == InputVariableType.SUM;
+            boolean zoned = zoned(type);
             formulaLabel.setVisible(formula);
             formulaBox.setVisible(formula);
-            dependencyLabel.setVisible(type == InputVariableType.RANGING_VALUE || sum);
-            dependencyBox.setVisible(type == InputVariableType.RANGING_VALUE || sum);
-            tariffZoneLabel.setVisible(sum);
-            tariffZoneBox.setVisible(sum);
+            dependencyLabel.setVisible(type == InputVariableType.RANGING_VALUE || zoned);
+            dependencyBox.setVisible(type == InputVariableType.RANGING_VALUE || zoned);
+            tariffZoneLabel.setVisible(zoned);
+            tariffZoneBox.setVisible(zoned);
         };
 
         if (templateInput.getVariableType() != null) {
@@ -558,7 +561,7 @@ public class TemplateCalculationInputDialog extends org.jevis.jeconfig.applicati
 
         inputVariableTypeJFXComboBox.getSelectionModel().selectedItemProperty().addListener((observable, oldValue, newValue) -> {
             templateInput.setVariableType(newValue.toString());
-            if (newValue != InputVariableType.SUM) {
+            if (!zoned(newValue)) {
                 tariffZoneBox.getSelectionModel().select("");
             }
             Platform.runLater(() -> showFor.accept(newValue));
@@ -728,6 +731,14 @@ public class TemplateCalculationInputDialog extends org.jevis.jeconfig.applicati
         });
 
         listView.setItems(filteredList);
+    }
+
+    /**
+     * @return whether inputs of the type may have a tariff zone (R06/R15)
+     */
+    private static boolean zoned(InputVariableType type) {
+        return type == InputVariableType.SUM || type == InputVariableType.AVG || type == InputVariableType.MIN
+                || type == InputVariableType.MAX;
     }
 
     public Response getResponse() {

@@ -79,6 +79,11 @@ public class MeterRegistersTest {
         assertEquals(Kind.ENERGY, MeterRegisters.guessKind("4", "MWh"));
         assertEquals(Kind.VOLUME, MeterRegisters.guessKind(null, "m\u00b3"));
         assertEquals(Kind.FLOW, MeterRegisters.guessKind(null, "m\u00b3/h"));
+        assertEquals(Kind.REACTIVE, MeterRegisters.guessKind("1-1:3.8.0", "kWh"));
+        assertEquals(Kind.REACTIVE, MeterRegisters.guessKind(null, "kvarh"));
+        assertEquals(Kind.TOTAL, MeterRegisters.guessKind("1-1:1.8.0", null));
+        assertFalse(MeterRegisters.isRead(Kind.REACTIVE, true));
+        assertFalse(MeterRegisters.defaultCounts(Kind.REACTIVE, java.util.Collections.singletonList(Kind.REACTIVE)));
         assertEquals(Kind.TEMPERATURE, MeterRegisters.guessKind("ns=2;s=WMZ1.Vorlauf", "\u00b0C"));
         assertEquals(Kind.OTHER, MeterRegisters.guessKind(null, "kW"));
         assertEquals(Kind.OTHER, MeterRegisters.guessKind(null, null));

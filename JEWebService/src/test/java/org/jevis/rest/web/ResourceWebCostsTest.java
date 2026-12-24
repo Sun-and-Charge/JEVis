@@ -195,6 +195,9 @@ public class ResourceWebCostsTest {
                 result.getSegments().add(first);
                 result.getSegments().add(second);
             }
+            if (periods) {
+                result.getExtremes().put("peakHT", new TrcResult.Extreme(152.4, new DateTime(2026, 11, 12, 9, 15, DateTimeZone.UTC)));
+            }
             return result;
         }
 
@@ -417,6 +420,12 @@ public class ResourceWebCostsTest {
         assertEquals(16, segments.get(1).get("days"));
         /* one entry per cell: the value cell first, null for separator, label, text */
         assertEquals(Arrays.asList(7.5, null, null, null, null), segments.get(1).get("values"));
+        List<Map<String, Object>> extremes = get(answer, "extremes");
+        assertEquals(1, extremes.size());
+        assertEquals("peakHT", extremes.get(0).get("variable"));
+        assertEquals(152.4, extremes.get(0).get("value"));
+        assertEquals("time in the zone of the request", "2026-11-12T10:15:00.000+01:00", extremes.get(0).get("at"));
+        assertTrue(((List<?>) get(result(50, "{\"timeFrame\":\"P1M\"}", new FakeCalculator()), "extremes")).isEmpty());
     }
 
     @Test

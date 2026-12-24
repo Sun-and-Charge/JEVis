@@ -109,11 +109,16 @@ public class CostSetupTest {
                 .set("Enabled", T0, true).set("Period", T0, "PT1H").set("Period Alignment", T0, "{\"aggregation\":\"HOURLY\"}")
                 .set("Value is a Quantity", T0, true).set("Value", T0, 12.5);
         t.add(23723, "Bereinigte Daten", "Clean Data", data);
+        /* the grid purchase of case A (R15: the reactive row is created next to it) */
+        Node purchase = t.add(CostCases.GRID_PURCHASE, "Strom - Bezug", "Data", t.add("Strom", "Data Directory", data));
+        t.add(CostCases.CLEAN_GRID_PURCHASE, "Bereinigte Daten", "Clean Data", purchase);
         chargePoints(t, data, organisation);
         /* the meter of the Musterwerk round, found by name (its id is not known in advance) */
         Node meters = t.add("Messstellen", "Measurement Directory", musterwerk);
         t.add(MANUAL_METER_ID, CostCases.MANUAL_METER, "Electricity Measurement Instrument", t.add("Strom", "Directory", meters))
                 .set("Online ID", T0, "23730:Value");
+        t.add(MAIN_METER_ID, CostCases.MAIN_METER, "Electricity Measurement Instrument", meters)
+                .set("Online ID", T0, CostCases.GRID_PURCHASE + ":Value");
 
         Node templates = t.add("Vorlagen", "Result Calculation Template Directory", contracts);
         t.add(CostCases.OLD_TEMPLATE, "stromrechnung", "Result Calculation Template", templates)
@@ -152,6 +157,7 @@ public class CostSetupTest {
 
     static final long CALCULATION = 24500;
     static final long MANUAL_METER_ID = 23731;
+    static final long MAIN_METER_ID = 23073;
     static final long[][] CHARGE = {{CostCases.CHARGE_POINT_1, CostCases.CLEAN_CHARGE_POINT_1},
             {CostCases.CHARGE_POINT_2, CostCases.CLEAN_CHARGE_POINT_2}, {CostCases.CHARGE_POINT_3, CostCases.CLEAN_CHARGE_POINT_3}};
 
@@ -331,6 +337,15 @@ public class CostSetupTest {
         assertEquals(5, cases.size());
         assertEquals(find("Energy Invoices Directory", "Strom RLM Hauptanschluss").id.longValue(), cases.get(0).get("directory").asLong());
         assertFalse(cases.toString().contains("\"@"));
+        /* R15: the reactive row next to the grid purchase, its register below the main meter, the service mapping */
+        Node reactive = tree.child(tree.node(CostCases.GRID_PURCHASE).parent, "Strom - Blindarbeit (Bezug)");
+        assertNotNull(reactive);
+        assertEquals("[{\"source\":" + CostCases.GRID_PURCHASE + ",\"target\":" + reactive.id + "}]",
+                tree.node(SERVICE).latest("Reactive Rows"));
+        Node register = tree.child(tree.node(MAIN_METER_ID), "Blindarbeit");
+        assertNotNull(register);
+        assertEquals(reactive.id + ":Value", register.latest("Target"));
+        assertEquals("REACTIVE", register.latest("Kind"));
 
         /* fix: widget 21 removed, everything else kept */
         JsonNode dashboard = mapper.readTree(tree.node(24054).latestFile("Data Model File"));
@@ -353,7 +368,7 @@ public class CostSetupTest {
         assertNull(tree.child(tree.path(org, CostCases.MW_CONTRACTS + " / Energierechnungen"), "Electricity"));
         assertFalse("the other organisation is untouched", tree.writes.stream().anyMatch(w -> w.contains(" " + OTHER_ORG)));
         for (String w : tree.writes) {
-            if (w.startsWith("sample " + SERVICE)) assertTrue(w, w.contains("Invoice Cases"));
+            if (w.startsWith("sample " + SERVICE)) assertTrue(w, w.contains("Invoice Cases") || w.contains("Reactive Rows"));
         }
 
         /* backup before the changes */

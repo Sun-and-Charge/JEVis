@@ -697,6 +697,17 @@ public class ResourceWebCosts {
             segments.add(s);
         }
         json.put("segments", segments);
+        List<Map<String, Object>> extremes = new ArrayList<>();
+        for (Map.Entry<String, TrcResult.Extreme> entry : result.getExtremes().entrySet()) {
+            double value = entry.getValue().getValue();
+            if (Double.isNaN(value) || Double.isInfinite(value)) continue;
+            Map<String, Object> e = new LinkedHashMap<>();
+            e.put("variable", entry.getKey());
+            e.put("value", value);
+            e.put("at", iso(entry.getValue().getAt(), request.zone));
+            extremes.add(e);
+        }
+        json.put("extremes", extremes);
         return json;
     }
 
@@ -772,8 +783,8 @@ public class ResourceWebCosts {
                 return de ? "Formel \"" + formula + "\": Eingabe \"" + input + "\" hat gröbere Werte als eine Stunde, HT/NT kann nicht aufgeteilt werden (alles HT)"
                         : "Formula \"" + formula + "\": input \"" + input + "\" has values coarser than one hour, HT/NT cannot be split (all HT)";
             case TARIFF_TIMES_INVALID:
-                return de ? "Formel \"" + formula + "\": HT-Zeiten der Eingabe \"" + input + "\" sind nicht lesbar, es gilt Mo-Fr 06:00-22:00"
-                        : "Formula \"" + formula + "\": HT times of input \"" + input + "\" cannot be read, Mo-Fr 06:00-22:00 is used";
+                return de ? "Formel \"" + formula + "\": Zeiten der Eingabe \"" + input + "\" sind nicht lesbar (HT/NT: es gilt Mo-Fr 06:00-22:00; Hochlastzeitfenster: keine Werte)"
+                        : "Formula \"" + formula + "\": times of input \"" + input + "\" cannot be read (HT/NT: Mo-Fr 06:00-22:00 is used; high-load time windows: no values)";
             case INPUT_NO_VALUES:
             default:
                 return de ? "Formel \"" + formula + "\": Eingabe \"" + input + "\" hat keine Werte im Zeitraum"

@@ -17,5 +17,62 @@
     "ar": "تحدد فئة عامل الشبكة سمات مشغلي الشبكة"
   },
   "types": [
+    {
+      "type": "High Load Time Windows",
+      "descriptions": {
+        "de": "Hochlastzeitfenster des Netzbetreibers, z. B. \"Dez-Feb: Mo-Fr 11:00-13:00, 17:00-19:00; Mär-Nov: Mo-Fr 12:00-13:00\"",
+        "ru": "",
+        "uk": "",
+        "th": "",
+        "en": "High-load time windows of the grid operator, e.g. \"Dec-Feb: Mo-Fr 11:00-13:00, 17:00-19:00; Mar-Nov: Mo-Fr 12:00-13:00\"",
+        "ar": ""
+      },
+      "names": {
+        "de": "Hochlastzeitfenster",
+        "ru": "High Load Time Windows",
+        "uk": "High Load Time Windows",
+        "th": "High Load Time Windows",
+        "en": "High Load Time Windows",
+        "ar": "High Load Time Windows"
+      }
+    },
+    {
+      "type": "Reactive Energy Free Share",
+      "descriptions": {
+        "de": "Anteil der Wirkarbeit in %, bis zu dem Blindarbeit frei ist (50 % entspricht cos φ 0,9)",
+        "ru": "",
+        "uk": "",
+        "th": "",
+        "en": "Share of the active energy in % up to which reactive energy is free (50 % = cos φ 0.9)",
+        "ar": ""
+      },
+      "names": {
+        "de": "Blindarbeit Freianteil",
+        "ru": "Reactive Energy Free Share",
+        "uk": "Reactive Energy Free Share",
+        "th": "Reactive Energy Free Share",
+        "en": "Reactive Energy Free Share",
+        "ar": "Reactive Energy Free Share"
+      }
+    },
+    {
+      "type": "Reactive Energy Price",
+      "descriptions": {
+        "de": "Preis je kvarh der Blindarbeit über dem Freianteil",
+        "ru": "",
+        "uk": "",
+        "th": "",
+        "en": "Price per kvarh of the reactive energy above the free share",
+        "ar": ""
+      },
+      "names": {
+        "de": "Blindarbeitspreis",
+        "ru": "Reactive Energy Price",
+        "uk": "Reactive Energy Price",
+        "th": "Reactive Energy Price",
+        "en": "Reactive Energy Price",
+        "ar": "Reactive Energy Price"
+      }
+    }
   ]
 }

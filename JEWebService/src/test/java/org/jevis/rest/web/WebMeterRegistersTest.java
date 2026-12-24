@@ -365,6 +365,7 @@ public class WebMeterRegistersTest {
         FakeEditStore store = store();
         JsonNode row = meterRow(store, 101);
         assertTrue(row.get("canEditRegisters").asBoolean());
+        assertFalse("monthly main row: no load profile", row.get("loadProfile").asBoolean());
         JsonNode registers = row.get("meterRegisters");
         assertEquals("the duplicate is listed (flagged)", 4, registers.size());
         assertEquals("HT", registers.get(0).get("name").asText());

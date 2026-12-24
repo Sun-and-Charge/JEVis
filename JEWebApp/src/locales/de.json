@@ -497,6 +497,7 @@
     }
   },
   "modules": {
+    "loadFigures": "Lastgang-Kennzahlen",
     "map": "Karte",
     "corrections": "Korrekturen",
     "compare": "Zielvergleich",
@@ -1871,6 +1872,8 @@
     }
   },
   "costs": {
+    "extremeAt": "{name}: {value} am {at}",
+    "extremesTitle": "Spitzen und Minima",
     "title": "Kostenrechnung",
     "readOnly": "Nur Ansicht – Vorlagen und Abrechnungen werden im Control Center eingerichtet.",
     "loading": "Kostenrechnungen werden geladen …",
@@ -4544,6 +4547,7 @@
       "NT": "NT (Niedertarif)",
       "ENERGY": "Energie",
       "VOLUME": "Volumen",
+      "REACTIVE": "Blindenergie",
       "FLOW": "Durchfluss",
       "TEMPERATURE": "Temperatur",
       "OTHER": "Sonstiges"
@@ -5090,5 +5094,64 @@
       "sheetStatistics": "Statistik"
     }
   },
-  "notices": { "dependentsSkipped": "{n} abhängige Datenreihen wurden nicht neu berechnet, weil Ihnen dafür die Rechte fehlen. Sie zeigen weiter die alten Werte; bitten Sie jemanden mit Schreibrecht oder „Konfiguration“, sie neu zu berechnen.", "close": "Hinweis schließen" }
+  "notices": { "dependentsSkipped": "{n} abhängige Datenreihen wurden nicht neu berechnet, weil Ihnen dafür die Rechte fehlen. Sie zeigen weiter die alten Werte; bitten Sie jemanden mit Schreibrecht oder „Konfiguration“, sie neu zu berechnen.", "close": "Hinweis schließen" },
+  "loadFigures": {
+    "title": "Lastgang-Kennzahlen",
+    "intro": "Monatswerte aus dem Lastgang der Stromzähler: Wirk- und Blindarbeit im Hoch- und Niedertarif, Leistungsspitzen mit Zeitpunkt, cos φ, Benutzungsstunden und Blindarbeit über dem Freianteil.",
+    "loading": "Zähler werden geladen …",
+    "loadingYear": "Kennzahlen werden berechnet …",
+    "empty": "Es gibt keine lesbaren Stromzähler mit Lastgang (Werte höchstens stündlich).",
+    "listLabel": "Zähler mit Lastgang",
+    "searchPlaceholder": "Zähler, Standort, Marktlokation …",
+    "count": "{shown} von {total} Zählern",
+    "noMatch": "Kein Zähler passt zur Suche.",
+    "select": "Wählen Sie links einen Zähler.",
+    "back": "Zurück zur Liste",
+    "yearLabel": "Jahr",
+    "year": "Jahr {year}",
+    "exportCsv": "CSV",
+    "exportXlsx": "Excel",
+    "fileName": "Lastgang-Kennzahlen",
+    "sheetName": "Lastgang-Kennzahlen",
+    "notFound": "Der Zähler wurde nicht gefunden oder hat keinen Lastgang.",
+    "forbidden": "Sie dürfen den Zähler oder seine Datenreihe nicht lesen.",
+    "noMonths": "Für dieses Jahr gibt es noch keine Monate.",
+    "caption": "Lastgang-Kennzahlen {name} {year}",
+    "running": "laufend",
+    "values": "{n} von {m} Werten",
+    "currency": "€",
+    "openLink": "Lastgang-Kennzahlen öffnen",
+    "col": {
+      "month": "Monat",
+      "activeHT": "Wirkarbeit HT",
+      "activeNT": "Wirkarbeit NT",
+      "active": "Wirkarbeit gesamt",
+      "reactiveHT": "Blindarbeit HT",
+      "reactiveNT": "Blindarbeit NT",
+      "reactive": "Blindarbeit gesamt",
+      "cosPhi": "cos φ",
+      "peak": "Spitze gesamt",
+      "peakHT": "Spitze HT",
+      "peakNT": "Spitze NT",
+      "peakHLZF": "Spitze HLZF",
+      "fullLoadHours": "Benutzungsstunden",
+      "reactiveExcess": "Blindarbeit Überschuss",
+      "reactiveCost": "Blindarbeit Kosten",
+      "at": "Zeitpunkt",
+      "intervals": "Werte",
+      "expected": "Erwartete Werte"
+    },
+    "settings": {
+      "title": "Grundlagen",
+      "source": "Quelle",
+      "default": "Standardwerte (keine Kostenrechnung mit dieser Marktlokation)",
+      "htTimes": "HT-Zeiten",
+      "htDefault": "Mo-Fr 06:00-22:00 (Standard)",
+      "hlzf": "Hochlastzeitfenster",
+      "freeShare": "Blindarbeit Freianteil",
+      "price": "Blindarbeitspreis",
+      "reactive": "Blindarbeit",
+      "noReactive": "Kein Zählwerk „Blindenergie“ am Zähler"
+    }
+  }
 }

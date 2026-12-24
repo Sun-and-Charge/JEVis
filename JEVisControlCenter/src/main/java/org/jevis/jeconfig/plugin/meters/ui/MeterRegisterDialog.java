@@ -316,6 +316,8 @@ public class MeterRegisterDialog extends SucDialog<ButtonType> {
                 return text("plugin.meters.register.kind.energy", "Energie", "Energy");
             case VOLUME:
                 return text("plugin.meters.register.kind.volume", "Volumen", "Volume");
+            case REACTIVE:
+                return text("plugin.meters.register.kind.reactive", "Blindenergie", "Reactive energy");
             case FLOW:
                 return text("plugin.meters.register.kind.flow", "Durchfluss", "Flow");
             case TEMPERATURE:

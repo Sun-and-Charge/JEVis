@@ -77,6 +77,18 @@ public final class CostCases {
      */
     public static final long CLEAN_GRID_PURCHASE = 23734;
     /**
+     * "Strom - Bezug": raw row of the grid purchase (Data, 15-minute kWh), source of the reactive demo row (R15)
+     */
+    public static final long GRID_PURCHASE = 23682;
+    /**
+     * existing meter of Musterwerk with the grid purchase (case A), receives the reactive energy register (R15)
+     */
+    static final String MAIN_METER = "Stromhauptzähler";
+    /**
+     * high-load time windows of the demo grid operator (R15): winter and transition months, none in summer
+     */
+    public static final String HIGH_LOAD_WINDOWS = "Dez-Feb: Mo-Fr 11:00-13:00, 17:00-19:00; Mär-Mai, Sep-Nov: Mo-Fr 11:00-12:30";
+    /**
      * "Gas - Hauptzähler (Energie) \ Bereinigte Daten": 15-minute kWh
      */
     public static final long CLEAN_GAS_ENERGY = 23572;
@@ -202,7 +214,12 @@ public final class CostCases {
         prices(gridA, "Franchise Tax", "ct/kWh", 0.11, 0.11);
         prices(gridA, "Energy Price Grid", "ct/kWh", 1.08, 1.15);
         ranging(gridA, "Demand Charge", "EUR/kW/a", 135);
-        list.add(gridA.note("Medium voltage; demand charge 135 EUR/kW/a as a one-range table (the calculation reads the latest table only)"));
+        gridA.sample("High Load Time Windows", Y2025, HIGH_LOAD_WINDOWS);
+        prices(gridA, "Reactive Energy Free Share", "%", 50, 50);
+        prices(gridA, "Reactive Energy Price", "ct/kvarh", 1.2, 1.2);
+        list.add(gridA.note("Medium voltage; demand charge 135 EUR/kW/a as a one-range table (the calculation reads the latest table only); "
+                + "R15: high-load time windows, reactive energy free share 50 % of the active energy (cos φ 0.894), 1.2 ct/kvarh above it"));
+        addReactive(list);
         PlanObject msbA = PlanObject.update("A.msb", MSB_ELECTRICITY, "Electricity Metering Point Operator", "Netzbetreiber Nord");
         yearly(msbA, "Net Cost", "EUR/a", 420, 450);
         list.add(msbA.note("Interval metering (RLM)"));
@@ -353,6 +370,26 @@ public final class CostCases {
                 .set("Start Date", "2026-01-01").set("Period", "P1M").set("Lead Days", 3).set("Reminder Days", 3)
                 .set("Escalation Days", 7).set("Remarks", remarks).noMails()
                 .note("Monthly round from 2026-01-01; readers are the demo groups, no supervisor; no mails (Mail State)");
+    }
+
+    /**
+     * R15: reactive energy of the grid purchase. The JEDemo job writes the raw row from the replayed active row
+     * ("Reactive Rows" of the service, see {@link SetupPlan}); the meter of case A gets a register for it.
+     */
+    private static void addReactive(List<PlanObject> list) {
+        list.add(PlanObject.create("A.reactive", "Data", "Strom - Blindarbeit (Bezug)", Parent.parentOf(GRID_PURCHASE))
+                .set("Period", "PT15M").unit("Value", "kvarh")
+                .note("Reactive energy per 15 minutes (kvarh, interval values), written by the JEDemo job from the active row "
+                        + GRID_PURCHASE + " (cos φ 0.89 in winter, 0.93 in summer, 0.82 on working days 06-09)"));
+        list.add(PlanObject.create("A.reactive.clean", "Clean Data", "Bereinigte Daten", Parent.key("A.reactive"))
+                .set("Enabled", true).set("Conversion to Differential", false).set("Value is a Quantity", true)
+                .set("Period", "PT15M").unit("Value", "kvarh"));
+        list.add(PlanObject.find("A.meter", "Measurement Instrument", MAIN_METER, Parent.path(MUSTERWERK)).subclasses()
+                .note("Existing meter of the grid purchase (case A), found by name"));
+        list.add(PlanObject.create("A.register.reactive", "Meter Register", "Blindarbeit", Parent.key("A.meter"))
+                .set("Code", "1-1:3.8.0").set("Kind", "REACTIVE").set("Target", "@A.reactive:Value")
+                .set("Counts to Consumption", false)
+                .note("Reactive energy register (OBIS 1-1:3.8.0); the meter's load profile figures show cos φ and the excess"));
     }
 
     private static PlanObject cleanCounter(String key, String parent, String period, String unit) {
@@ -517,6 +554,10 @@ public final class CostCases {
         String supplier = "Electricity Supply Contractor";
         String grid = "Electricity Grid Operator";
         String msb = "Electricity Metering Point Operator";
+        c.highLoadWindows = v(id(GRID_ELECTRICITY), grid, "High Load Time Windows", "Hochlastzeitfenster");
+        c.reactive = new Row(key("A.reactive.clean"), "Clean Data", "Blindarbeit", "kvarh");
+        c.reactiveFreeShare = v(id(GRID_ELECTRICITY), grid, "Reactive Energy Free Share", "Freianteil Blindarbeit");
+        c.reactivePrice = v(id(GRID_ELECTRICITY), grid, "Reactive Energy Price", "Blindarbeitspreis");
         c.infos.add(v(id(SUPPLIER_ELECTRICITY), supplier, "name", "Lieferant"));
         c.infos.add(v(id(GRID_ELECTRICITY), grid, "name", "Netzbetreiber"));
         c.infos.add(v(id(MSB_ELECTRICITY), msb, "name", "Messstellenbetreiber"));

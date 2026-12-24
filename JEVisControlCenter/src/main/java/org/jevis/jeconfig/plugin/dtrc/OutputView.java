@@ -313,7 +313,7 @@ public class OutputView extends Tab {
                         if (cell.getKind() == TrcResult.Kind.SEPARATOR) {
                             buildSeparator(cell.getOutput());
                         } else {
-                            buildOutput(cell);
+                            buildOutput(cell, extremes(cell, result));
                         }
                     }
                     if (!result.getWarnings().isEmpty()) {
@@ -343,7 +343,33 @@ public class OutputView extends Tab {
         Platform.runLater(() -> gridPane.add(separator, templateOutput.getColumn(), templateOutput.getRow(), templateOutput.getColSpan(), templateOutput.getRowSpan()));
     }
 
-    private void buildOutput(TrcResult.Cell cell) {
+    /**
+     * @return the peaks/minima (R15) of the MAX/MIN inputs that the output's formula uses directly, one line each with
+     * the start of its interval, e.g. "Spitze_HT: 152,40 am 12.11.2026 10:15"; empty if there are none
+     */
+    private String extremes(TrcResult.Cell cell, TrcResult result) {
+        if (result.getExtremes().isEmpty() || templateHandler.getRcTemplate() == null || cell.getOutput() == null) return "";
+        StringBuilder text = new StringBuilder();
+        java.text.NumberFormat number = java.text.NumberFormat.getNumberInstance(I18n.getInstance().getLocale());
+        number.setMaximumFractionDigits(2);
+        number.setMinimumFractionDigits(2);
+        org.joda.time.format.DateTimeFormatter time = org.joda.time.format.DateTimeFormat.forPattern("dd.MM.yyyy HH:mm");
+        for (TemplateFormula formula : templateHandler.getRcTemplate().getTemplateFormulas()) {
+            if (!java.util.Objects.equals(formula.getOutput(), cell.getOutput().getId())) continue;
+            for (TemplateInput input : templateHandler.getRcTemplate().getTemplateInputs()) {
+                if (!formula.getInputIds().contains(input.getId())) continue;
+                TrcResult.Extreme extreme = result.getExtremes().get(input.getVariableName());
+                if (extreme == null) continue;
+                if (text.length() > 0) text.append(System.lineSeparator());
+                text.append(java.text.MessageFormat.format(I18n.getInstance().getString("plugin.dtrc.result.extreme"),
+                        input.getVariableName(), number.format(extreme.getValue()),
+                        time.print(extreme.getAt().withZone(DateTimeZone.getDefault()))));
+            }
+        }
+        return text.toString();
+    }
+
+    private void buildOutput(TrcResult.Cell cell, String extremes) {
         TemplateOutput templateOutput = cell.getOutput();
         try {
             Label label = new Label(templateOutput.getName());
@@ -363,8 +389,10 @@ public class OutputView extends Tab {
 
             HBox hBox = new HBox(label, result);
 
-            if (templateOutput.getShowTooltip()) {
-                Tooltip tooltip = new Tooltip(templateOutput.getTooltip());
+            String tooltipText = templateOutput.getShowTooltip() && templateOutput.getTooltip() != null ? templateOutput.getTooltip() : "";
+            if (!extremes.isEmpty()) tooltipText = tooltipText.isEmpty() ? extremes : tooltipText + System.lineSeparator() + extremes;
+            if (!tooltipText.isEmpty()) {
+                Tooltip tooltip = new Tooltip(tooltipText);
                 Tooltip.install(hBox, tooltip);
             }
 

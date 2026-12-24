@@ -40,6 +40,7 @@ export const router = createRouter({
         { path: 'invoices', name: 'invoices', component: () => import('./views/InvoicesView.vue') },
         { path: 'certificates', name: 'certificates', component: () => import('./views/CertificatesView.vue') },
         { path: 'map', name: 'map', component: () => import('./views/MapView.vue') },
+        { path: 'load-figures', name: 'loadFigures', component: () => import('./views/LoadFiguresView.vue') },
         {
           path: 'analyses/row/:row(\\d+)',
           name: 'rowAnalysis',

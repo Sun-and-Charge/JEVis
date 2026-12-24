@@ -23,6 +23,7 @@ import {
   type CostState,
 } from '../../costs/costs'
 import { saveBlob } from '../../iso/download'
+import { costExtremes, extremeText } from '../../loadFigures/loadFigures'
 import { formatLocalDate } from '../../modules/dates'
 import { useAuthStore } from '../../stores/auth'
 import CostResultGrid from './CostResultGrid.vue'
@@ -227,6 +228,8 @@ watch(result, () => {
   segment.value = -1
 })
 const segments = computed(() => result.value?.segments ?? [])
+/* R15: values of the MAX/MIN inputs with their time (e.g. the peak in the high tariff), whole time frame */
+const extremes = computed(() => costExtremes(result.value?.extremes))
 const shown = computed(() => (result.value ? segmentResult(result.value, segment.value) : null))
 const segmentLabel = (s: CostSegment) => periodText(s.from, s.to, locale.value)
 
@@ -374,6 +377,12 @@ function print() {
             </div>
           </div>
           <CostResultGrid v-if="shown" :result="shown" :id-prefix="domId('grid')" />
+          <div v-if="extremes.length" class="cost-extremes">
+            <h4 class="cost-extremes-title">{{ t('costs.extremesTitle') }}</h4>
+            <ul>
+              <li v-for="e in extremes" :key="e.variable">{{ extremeText(e, locale, t) }}</li>
+            </ul>
+          </div>
         </div>
       </section>
     </template>

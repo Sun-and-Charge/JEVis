@@ -383,7 +383,8 @@ final class WebMeterRegisters {
     }
 
     /**
-     * Adds to each meter row of {@code GET /registers/meters} {@code canEditRegisters} and, for a meter with
+     * Adds to each meter row of {@code GET /registers/meters} {@code canEditRegisters}, {@code loadProfile} (R15: an
+     * electricity meter with a readable main row of at most one hour, see {@link ResourceWebLoadFigures}) and, for a meter with
      * registers, {@code meterRegisters} and {@code exchangeRegisters}.
      */
     @SuppressWarnings("unchecked")
@@ -395,6 +396,7 @@ final class WebMeterRegisters {
                 Object id = row.get("id");
                 JsonObject meter = id instanceof Long ? lookup.readable((Long) id) : null;
                 row.put("canEditRegisters", canEdit(store, meter));
+                row.put("loadProfile", ResourceWebLoadFigures.isLoadProfile(store, meter));
                 if (meter == null || registerObjects(lookup, meter, false).isEmpty()) continue;
                 Map<String, JsonAttribute> attributes = data.attributes(meter.getId());
                 Long mainRowId = rowId(ResourceWebRegisters.text(attributes, ResourceWebRegisters.ATTRIBUTE_ONLINE_ID));

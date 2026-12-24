@@ -266,6 +266,17 @@
         "de": "MSCONS-Stand",
         "en": "MSCONS state"
       }
+    },
+    {
+      "type": "Reactive Rows",
+      "descriptions": {
+        "de": "Blindarbeits-Datenreihen der Demo als JSON-Liste [{\"source\": <Wirkarbeit-Reihe>, \"target\": <Blindarbeit-Reihe>}]: JEDemo berechnet je Wert der Wirkarbeit die Blindarbeit mit cos φ 0,89 (Nov–Feb) bzw. 0,93, werktags 06–09 Uhr 0,82; beim ersten Lauf 366 Tage rückwirkend. Die Zielreihen werden nicht abgespielt. Leer = keine.",
+        "en": "Reactive energy rows of the demo as a JSON list [{\"source\": <active row>, \"target\": <reactive row>}]: JEDemo computes for every active value the reactive energy with cos φ 0.89 (Nov–Feb) or 0.93, working days 06–09 0.82; the first run fills 366 days back. The target rows are not replayed. Empty = none."
+      },
+      "names": {
+        "de": "Blindarbeit-Reihen",
+        "en": "Reactive rows"
+      }
     }
   ]
 }

@@ -241,9 +241,15 @@ describe('menu', () => {
     expect(groupOfRoute('corrections')).toBe('operations')
     expect(groupPages()).toEqual([
       { key: 'corrections', group: 'operations' },
+      { key: 'loadFigures', group: 'assets' },
       { key: 'map', group: 'assets' },
       { key: 'compare', group: 'analytics' },
     ])
     expect(groupOfRoute('compare')).toBe('analytics')
+    /* R15: "Lastgang-Kennzahlen" only with meters, right after "Messstellen" */
+    expect(groups[1].modules.map((m) => m.key)).toEqual(['map'])
+    const assets = menuGroups({ ...none, meters: 3, equipment: 1 } as never, true).find((g) => g.id === 'assets')!
+    expect(assets.modules.map((m) => m.key)).toEqual(['meters', 'loadFigures', 'equipment', 'map'])
+    expect(groupOfRoute('loadFigures')).toBe('assets')
   })
 })

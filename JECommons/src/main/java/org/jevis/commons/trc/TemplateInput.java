@@ -31,6 +31,10 @@ import java.util.UUID;
 public class TemplateInput extends TemplateSelected {
     public static final String TARIFF_HT = "HT";
     public static final String TARIFF_NT = "NT";
+    /**
+     * high-load time windows of the grid operator (R15)
+     */
+    public static final String TARIFF_HLZF = "HLZF";
     private String id;
     private Boolean quantity = false;
     private String objectClass;
@@ -107,10 +111,11 @@ public class TemplateInput extends TemplateSelected {
     }
 
     /**
-     * @return {@link #TARIFF_HT}, {@link #TARIFF_NT} or {@code null}: a {@code SUM} input with a tariff zone sums only the
-     * values in the high (HT) or low (NT) tariff times; the times come from the {@code STRING} input named by
-     * {@link #getDependency()} (e.g. the attribute "HT Times" of the contract, see {@link TariffTimes}), default
-     * {@link TariffTimes#DEFAULT}
+     * @return {@link #TARIFF_HT}, {@link #TARIFF_NT}, {@link #TARIFF_HLZF} or {@code null}: a {@code SUM}, {@code AVG},
+     * {@code MIN} or {@code MAX} input with a tariff zone uses only the values in the high (HT) or low (NT) tariff times
+     * or in the high-load time windows (HLZF); the times come from the {@code STRING} input named by
+     * {@link #getDependency()} (e.g. the attribute "HT Times" of the contract or "High Load Time Windows" of the grid
+     * operator, see {@link TariffTimes}), default for HT/NT {@link TariffTimes#DEFAULT}, none for HLZF
      */
     @JsonInclude(JsonInclude.Include.NON_NULL)
     public String getTariffZone() {

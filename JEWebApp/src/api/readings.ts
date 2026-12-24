@@ -81,7 +81,7 @@ export interface ReadingMeter {
 }
 
 /** Kind of a register (R05, docs/METER-REGISTERS.md); empty or unknown = OTHER. */
-export type MeterRegisterKind = 'TOTAL' | 'HT' | 'NT' | 'ENERGY' | 'VOLUME' | 'FLOW' | 'TEMPERATURE' | 'OTHER'
+export type MeterRegisterKind = 'TOTAL' | 'HT' | 'NT' | 'ENERGY' | 'VOLUME' | 'REACTIVE' | 'FLOW' | 'TEMPERATURE' | 'OTHER'
 
 /**
  * A register of a meter in GET /web/readings (R05): `row`, `readings`, `expected`, `due`, `suggestedTimestamp` and

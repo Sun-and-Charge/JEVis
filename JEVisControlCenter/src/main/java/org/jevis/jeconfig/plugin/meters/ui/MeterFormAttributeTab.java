@@ -203,6 +203,19 @@ public class MeterFormAttributeTab extends Tab implements MeterFormTab {
         form.getChildren().add(Math.min(1, form.getChildren().size()), added);
     }
 
+    /**
+     * Adds the collapsed section "Lastgang-Kennzahlen" (R15) at the end; the figures load when it is opened.
+     */
+    public void addLoadFiguresSection(MeterLoadFiguresSection content) {
+        form.collapsed(text("plugin.meters.loadfigures.section", "Lastgang-Kennzahlen", "Load profile figures")).addWide("", content);
+        javafx.scene.Node added = form.getChildren().get(form.getChildren().size() - 1);
+        if (added instanceof javafx.scene.control.TitledPane) {
+            ((javafx.scene.control.TitledPane) added).expandedProperty().addListener((o, was, open) -> {
+                if (open) content.loadOnce();
+            });
+        }
+    }
+
     /** true after the first change */
     public javafx.beans.property.BooleanProperty changedProperty() {
         return changed;
