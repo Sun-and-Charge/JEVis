@@ -193,6 +193,24 @@
       "validity": 0,
       "inherited": false,
       "jevisClass": "JEDemo"
+    },
+    {
+      "name": "MSCONS Exports",
+      "primitiveType": 0,
+      "guiType": "Text Area",
+      "guiposition": 20,
+      "validity": 0,
+      "inherited": false,
+      "jevisClass": "JEDemo"
+    },
+    {
+      "name": "MSCONS State",
+      "primitiveType": 0,
+      "guiType": "Text Area",
+      "guiposition": 21,
+      "validity": 0,
+      "inherited": false,
+      "jevisClass": "JEDemo"
     }
   ]
 }

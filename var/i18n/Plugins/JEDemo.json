@@ -244,6 +244,28 @@
         "de": "MQTT-Stand",
         "en": "MQTT state"
       }
+    },
+    {
+      "type": "MSCONS Exports",
+      "descriptions": {
+        "de": "Tägliche MSCONS-Dateien für die Demo als JSON-Liste: je Eintrag Datenreihe row, Ordner folder, Messlokation meteringLocation, optional obis, sender, recipient, firstDay (yyyy-MM-dd) und minutes. Am 13. fehlt die Datei, der 20. kommt mit Ersatzwerten und wird am 21. korrigiert, der 27. kommt doppelt. Leer = keine Dateien.",
+        "en": "Daily MSCONS files for the demo as a JSON list: per entry data row, folder, meteringLocation, optional obis, sender, recipient, firstDay (yyyy-MM-dd) and minutes. The 13th is not delivered, the 20th comes with substitute values and is corrected on the 21st, the 27th comes twice. Empty = no files."
+      },
+      "names": {
+        "de": "MSCONS-Dateien",
+        "en": "MSCONS exports"
+      }
+    },
+    {
+      "type": "MSCONS State",
+      "descriptions": {
+        "de": "Von JEDemo geschrieben: je Datenreihe der letzte Tag, für den die MSCONS-Dateien geschrieben wurden.",
+        "en": "Written by JEDemo: per data row the last day the MSCONS files were written for."
+      },
+      "names": {
+        "de": "MSCONS-Stand",
+        "en": "MSCONS state"
+      }
     }
   ]
 }
