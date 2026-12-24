@@ -1,0 +1,12 @@
+{
+  "jevisclass": "MSCONS Data Point Directory",
+  "names": {
+    "de": "MSCONS-Datenpunkte",
+    "en": "MSCONS data points"
+  },
+  "descriptions": {
+    "de": "Ordner für die MSCONS-Datenpunkte eines MSCONS-Parsers.",
+    "en": "Folder for the MSCONS data points of an MSCONS parser."
+  },
+  "types": []
+}

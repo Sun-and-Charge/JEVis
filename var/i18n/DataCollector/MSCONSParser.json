@@ -1,0 +1,46 @@
+{
+  "jevisclass": "MSCONS Parser",
+  "names": {
+    "de": "MSCONS-Parser",
+    "en": "MSCONS parser"
+  },
+  "descriptions": {
+    "de": "Liest Lastgänge und Zählerstände aus EDIFACT-MSCONS-Dateien, die die Datenquelle abholt. Eine spätere Datei ersetzt die Werte ihres Zeitraums; eine gleiche Wiederholung ändert nichts.",
+    "en": "Reads load profiles and meter readings from EDIFACT MSCONS files fetched by the data source. A later file replaces the values of its period; an identical repeat changes nothing."
+  },
+  "types": [
+    {
+      "type": "Sender",
+      "names": {
+        "de": "Absender",
+        "en": "Sender"
+      },
+      "descriptions": {
+        "de": "Absender (Marktpartner-ID) der zuletzt gelesenen Datei.",
+        "en": "Sender (market partner id) of the last file read."
+      }
+    },
+    {
+      "type": "Recipient",
+      "names": {
+        "de": "Empfänger",
+        "en": "Recipient"
+      },
+      "descriptions": {
+        "de": "Empfänger (Marktpartner-ID) der zuletzt gelesenen Datei.",
+        "en": "Recipient (market partner id) of the last file read."
+      }
+    },
+    {
+      "type": "File Created Date",
+      "names": {
+        "de": "Erstellt am (letzte Datei)",
+        "en": "Created (last file)"
+      },
+      "descriptions": {
+        "de": "Erstellungszeitpunkt der zuletzt gelesenen Datei; nur zur Information.",
+        "en": "Creation time of the last file read; for information only."
+      }
+    }
+  ]
+}
