@@ -1,68 +1,71 @@
 {
   "jevisclass": "MSCONS Data Point",
   "names": {
-    "de": "Eingangsvariable",
+    "de": "MSCONS-Datenpunkt",
     "ru": "Input",
-    "en": "Input",
+    "en": "MSCONS data point",
     "ar": "مدخل"
   },
-  "descriptions": {},
+  "descriptions": {
+    "de": "Eine Messlokation (optional mit OBIS-Kennzahl) aus MSCONS-Dateien und die Datenreihe, in die ihre Werte geschrieben werden.",
+    "en": "A metering location (optionally with an OBIS code) from MSCONS files and the data row its values are written to."
+  },
   "types": [
     {
       "type": "Messlukation",
       "descriptions": {
-        "de": "Messlukation",
+        "de": "Messlokation (LOC+172), z. B. DE0001234567890000000000000000001; für ein Zählwerk mit OBIS-Kennzahl nach einem senkrechten Strich, z. B. …|1-1:1.29.0.",
         "ru": "Messlukation",
-        "en": "Messlukation",
+        "en": "Metering location (LOC+172), e.g. DE0001234567890000000000000000001; for one register add the OBIS code after a bar, e.g. …|1-1:1.29.0.",
         "ar": "Messlukation"
       },
       "names": {
-        "de": "Messlukation",
+        "de": "Messlokation",
         "ru": "Messlukation",
-        "en": "Messlukation",
+        "en": "Metering location",
         "ar": "Messlukation"
       }
     },
     {
-      "type": "Input Data",
-      "descriptions": {
-        "de": "Definiert die Quelldatenreihe",
-        "ru": "Input Data desctiption",
-        "en": "Defines source input data",
-        "ar": "ادخال البيانات"
-      },
+      "type": "Target",
       "names": {
-        "de": "Quelldatenreihe",
-        "ru": "Input Data",
-        "en": "Input Data",
-        "ar": "سلاسل بيانات المصدر"
+        "de": "Ziel",
+        "en": "Target"
+      },
+      "descriptions": {
+        "de": "Datenreihe, in die die Werte der Messlokation geschrieben werden.",
+        "en": "Data row the values of the metering location are written to."
       }
     },
     {
       "type": "Date Time",
       "names": {
-        "de": "Date Time",
+        "de": "Zeitstempel",
         "ru": "Date Time",
-        "en": "Date Time",
+        "en": "Time stamp",
         "ar": "Date Time"
       },
-      "enums" : {
-        "START" : {
-          "descriptions" : null,
-          "names" : {
-            "de": "Start",
-            "en": "Start",
+      "enums": {
+        "START": {
+          "descriptions": null,
+          "names": {
+            "de": "Intervallbeginn",
+            "en": "Interval start",
             "ar": "Start"
           }
         },
         "END": {
           "descriptions": null,
           "names": {
-            "de": "End",
-            "en": "End",
+            "de": "Intervallende",
+            "en": "Interval end",
             "ar": "End"
           }
         }
+      },
+      "descriptions": {
+        "de": "Welches Ende des Intervalls der Zeitstempel eines Werts ist: Beginn (DTM+163) oder Ende (DTM+164).",
+        "en": "Which end of the interval becomes the time stamp of a value: start (DTM+163) or end (DTM+164)."
       }
     }
   ]
