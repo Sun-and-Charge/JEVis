@@ -23,8 +23,8 @@
     {
       "type": "Profile",
       "descriptions": {
-        "de": "Name des OpenVPN-Profils auf dem Server (/etc/jevis/vpn/<Profil>.ovpn). Erlaubt: A-Z, a-z, 0-9, _ und -.",
-        "en": "Name of the OpenVPN profile on the server (/etc/jevis/vpn/<profile>.ovpn). Allowed: A-Z, a-z, 0-9, _ and -."
+        "de": "Name des OpenVPN-Profils auf dem Server (Datei /etc/jevis/vpn/Profilname.ovpn). Erlaubt: A-Z, a-z, 0-9, _ und -.",
+        "en": "Name of the OpenVPN profile on the server (file /etc/jevis/vpn/profilename.ovpn). Allowed: A-Z, a-z, 0-9, _ and -."
       },
       "names": {
         "de": "Profil",
