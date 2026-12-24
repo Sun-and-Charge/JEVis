@@ -192,6 +192,67 @@
       "filter" : null,
       "group" : true,
       "objectID" : 23519
+    },
+    {
+      "objectClass" : "Electricity Grid Operator",
+      "id" : "f669134c-1a95-336c-b7eb-952dcfaeb664",
+      "attributeName" : "High Load Time Windows",
+      "variableName" : "Hochlastzeitfenster_Text",
+      "variableType" : "STRING",
+      "filter" : null,
+      "group" : true,
+      "objectID" : 23515
+    },
+    {
+      "objectClass" : "Clean Data",
+      "id" : "09a367c0-aa0d-3d1f-be0d-9e4793c6b181",
+      "attributeName" : "Value",
+      "variableName" : "Spitze_HT_Viertelstunde",
+      "variableType" : "MAX",
+      "filter" : "Bezug",
+      "group" : false,
+      "objectID" : 23734
+    },
+    {
+      "objectClass" : "Clean Data",
+      "id" : "37530e60-ce39-3209-acba-9a253149b23f",
+      "attributeName" : "Value",
+      "variableName" : "Spitze_HLZF_Viertelstunde",
+      "variableType" : "MAX",
+      "filter" : "Bezug",
+      "group" : false,
+      "objectID" : 23734
+    },
+    {
+      "objectClass" : "Clean Data",
+      "id" : "163f6140-e79d-3333-8cb4-419fac33134d",
+      "attributeName" : "Value",
+      "variableName" : "Blindarbeit_Zaehler",
+      "variableType" : "SUM",
+      "filter" : "Blindarbeit",
+      "group" : false,
+      "objectID" : null,
+      "objectKey" : "@A.reactive.clean"
+    },
+    {
+      "objectClass" : "Electricity Grid Operator",
+      "id" : "36b2794c-391b-3456-b0c4-c4ae9f7ca104",
+      "attributeName" : "Reactive Energy Free Share",
+      "variableName" : "Freianteil_Wert",
+      "variableType" : "NON_PERIODIC",
+      "filter" : null,
+      "group" : true,
+      "objectID" : 23515
+    },
+    {
+      "objectClass" : "Electricity Grid Operator",
+      "id" : "f13f0588-597d-3637-8b79-524dad15631a",
+      "attributeName" : "Reactive Energy Price",
+      "variableName" : "Blindarbeitspreis_Wert",
+      "variableType" : "NON_PERIODIC",
+      "filter" : null,
+      "group" : true,
+      "objectID" : 23515
     }
   ],
   "linkedOutputs" : [ ],

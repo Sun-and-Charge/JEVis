@@ -154,10 +154,15 @@ public final class SetupPlan {
 
         ObjectNode service = plan.putObject("service");
         service.put("class", "JEDemo");
-        service.put("note", "Write \"Invoice Cases\" (keys resolved) to the JEDemo service object. Once it is set, the old "
-                + "attributes Invoice Directory / Electricity Row / Gas Row / prices are ignored; they may be cleared.");
-        ArrayNode cases = service.putObject("attributes").putArray("Invoice Cases");
+        service.put("note", "Write \"Invoice Cases\" and \"Reactive Rows\" (keys resolved) to the JEDemo service object. Once "
+                + "\"Invoice Cases\" is set, the old attributes Invoice Directory / Electricity Row / Gas Row / prices are ignored; "
+                + "they may be cleared.");
+        ObjectNode serviceAttributes = service.putObject("attributes");
+        ArrayNode cases = serviceAttributes.putArray("Invoice Cases");
         for (InvoiceCase ic : CostCases.invoiceCases()) cases.add(mapper.<JsonNode>valueToTree(ic));
+        /* R15: the job derives the reactive energy row of case A from the replayed grid purchase */
+        serviceAttributes.putArray("Reactive Rows").addObject()
+                .put("source", CostCases.GRID_PURCHASE).put("target", "@A.reactive");
 
         ObjectNode backfill = plan.putObject("invoiceBackfill");
         backfill.put("from", "2025-01");

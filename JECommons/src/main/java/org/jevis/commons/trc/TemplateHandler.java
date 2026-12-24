@@ -189,6 +189,10 @@ public class TemplateHandler {
             inputNode.put("timeRestrictionEnabled", templateInput.getTimeRestrictionEnabled());
             inputNode.put("fixedTimeFrame", templateInput.getFixedTimeFrame());
             inputNode.put("reducingTimeFrame", templateInput.getReducingTimeFrame());
+            /* only when set, so templates without tariff zones keep their file content */
+            if (templateInput.getTariffZone() != null && !templateInput.getTariffZone().isEmpty()) {
+                inputNode.put("tariffZone", templateInput.getTariffZone());
+            }
 
             templateInputsArrayNode.add(inputNode);
         });

@@ -26,29 +26,54 @@ import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
 /**
- * High tariff (HT) times of an electricity contract (R06), e.g. {@code Mo-Fr 06:00-22:00; Sa 07:00-13:00}: entries
- * separated by {@code ;} or a line break, each with days ({@code Mo Di Mi Do Fr Sa So} or {@code Mo Tu We Th Fr Sa Su},
- * ranges with {@code -}, lists with {@code ,}) and a local time range ({@code 24:00} for the end of the day). All other
- * times and the holidays of the site are low tariff (NT).
+ * High tariff (HT) times of an electricity contract (R06), e.g. {@code Mo-Fr 06:00-22:00; Sa 07:00-13:00}, and high-load
+ * time windows of a grid operator (R15), e.g. {@code Dez-Feb: Mo-Fr 11:00-13:00, 17:00-19:00; Mär-Nov: Mo-Fr 12:00-13:00}:
+ * entries separated by {@code ;} or a line break, each with optional months and a colon ({@code Jan Feb Mär Apr Mai Jun
+ * Jul Aug Sep Okt Nov Dez} or English names, ranges with {@code -} that may wrap over the year end, lists with
+ * {@code ,}), days ({@code Mo Di Mi Do Fr Sa So} or {@code Mo Tu We Th Fr Sa Su}, ranges with {@code -}, lists with
+ * {@code ,}) and one or more local time ranges separated by {@code ,} ({@code 24:00} for the end of the day). All other
+ * times and the holidays of the site are outside (NT).
  */
 public final class TariffTimes {
     public static final String DEFAULT = "Mo-Fr 06:00-22:00";
-    private static final Pattern ENTRY = Pattern.compile("^\\s*([A-Za-zÄÖÜäöü,\\- ]+?)\\s+(\\d{1,2}):(\\d{2})\\s*-\\s*(\\d{1,2}):(\\d{2})\\s*$");
+    private static final String RANGE = "\\d{1,2}:\\d{2}\\s*-\\s*\\d{1,2}:\\d{2}";
+    private static final Pattern ENTRY = Pattern.compile("^\\s*(?:([A-Za-zÄÖÜäöü,\\- ]+?)\\s*:\\s*)?([A-Za-zÄÖÜäöü,\\- ]+?)\\s+(" + RANGE + "(?:\\s*,\\s*" + RANGE + ")*)\\s*$");
+    private static final Pattern TIME_RANGE = Pattern.compile("(\\d{1,2}):(\\d{2})\\s*-\\s*(\\d{1,2}):(\\d{2})");
     private static final Map<String, Integer> DAYS = new HashMap<>();
+    private static final Map<String, Integer> MONTHS = new HashMap<>();
 
     static {
         String[][] names = {{"mo"}, {"di", "tu"}, {"mi", "we"}, {"do", "th"}, {"fr"}, {"sa"}, {"so", "su"}};
         for (int i = 0; i < names.length; i++) {
             for (String name : names[i]) DAYS.put(name, i + 1);
         }
+        String[][] months = {{"jan"}, {"feb"}, {"mär", "mar", "mrz"}, {"apr"}, {"mai", "may"}, {"jun"}, {"jul"}, {"aug"},
+                {"sep"}, {"okt", "oct"}, {"nov"}, {"dez", "dec"}};
+        for (int i = 0; i < months.length; i++) {
+            for (String name : months[i]) MONTHS.put(name, i + 1);
+        }
     }
 
     /**
-     * minutes of the day [from, to) per ISO day of week (1 = Monday)
+     * one window: months (bit set 1..12), ISO day of week, minutes of the day [from, to)
      */
-    private final Map<Integer, List<int[]>> windows;
+    private static final class Window {
+        final int months;
+        final int day;
+        final int from;
+        final int to;
 
-    private TariffTimes(Map<Integer, List<int[]>> windows) {
+        Window(int months, int day, int from, int to) {
+            this.months = months;
+            this.day = day;
+            this.from = from;
+            this.to = to;
+        }
+    }
+
+    private final List<Window> windows;
+
+    private TariffTimes(List<Window> windows) {
         this.windows = windows;
     }
 
@@ -58,16 +83,19 @@ public final class TariffTimes {
      */
     public static TariffTimes parse(String text) {
         if (text == null || text.trim().isEmpty()) text = DEFAULT;
-        Map<Integer, List<int[]>> windows = new HashMap<>();
+        List<Window> windows = new ArrayList<>();
         for (String entry : text.split("[;\\n]")) {
             if (entry.trim().isEmpty()) continue;
             Matcher m = ENTRY.matcher(entry);
             if (!m.matches()) throw new IllegalArgumentException("Invalid tariff times: " + entry.trim());
-            int from = minutes(m.group(2), m.group(3));
-            int to = minutes(m.group(4), m.group(5));
-            if (from >= to) throw new IllegalArgumentException("Invalid time range: " + entry.trim());
-            for (int day : days(m.group(1))) {
-                windows.computeIfAbsent(day, k -> new ArrayList<>()).add(new int[]{from, to});
+            int months = m.group(1) != null ? months(m.group(1)) : 0x1FFE;
+            Set<Integer> days = days(m.group(2));
+            Matcher r = TIME_RANGE.matcher(m.group(3));
+            while (r.find()) {
+                int from = minutes(r.group(1), r.group(2));
+                int to = minutes(r.group(3), r.group(4));
+                if (from >= to) throw new IllegalArgumentException("Invalid time range: " + r.group().trim());
+                for (int day : days) windows.add(new Window(months, day, from, to));
             }
         }
         if (windows.isEmpty()) throw new IllegalArgumentException("No tariff times");
@@ -108,6 +136,32 @@ public final class TariffTimes {
         return days;
     }
 
+    private static int months(String text) {
+        int bits = 0;
+        for (String part : text.split(",")) {
+            String p = part.trim().toLowerCase(Locale.ROOT);
+            if (p.isEmpty()) continue;
+            String[] range = p.split("\\s*-\\s*");
+            if (range.length > 2) throw new IllegalArgumentException("Invalid months: " + part);
+            int first = month(range[0]);
+            int last = range.length == 2 ? month(range[1]) : first;
+            for (int mo = first; ; mo = mo % 12 + 1) {
+                bits |= 1 << mo;
+                if (mo == last) break;
+            }
+        }
+        if (bits == 0) throw new IllegalArgumentException("No months: " + text);
+        return bits;
+    }
+
+    private static int month(String name) {
+        String key = name.trim();
+        if (key.length() > 3) key = key.substring(0, 3);
+        Integer month = MONTHS.get(key);
+        if (month == null) throw new IllegalArgumentException("Unknown month: " + name);
+        return month;
+    }
+
     private static int day(String name) {
         String key = name.trim();
         if (key.length() > 2) key = key.substring(0, 2);
@@ -118,18 +172,18 @@ public final class TariffTimes {
 
     /**
      * @param local   local time of the site
-     * @param holiday holidays of the site (NT all day), may be {@code null}
-     * @return true if the time is high tariff
+     * @param holiday holidays of the site (outside all day), may be {@code null}
+     * @return true if the time is inside the windows (high tariff, high-load time window)
      */
     public boolean isHighTariff(LocalDateTime local, Predicate<java.time.LocalDate> holiday) {
         if (holiday != null && holiday.test(java.time.LocalDate.of(local.getYear(), local.getMonthOfYear(), local.getDayOfMonth()))) {
             return false;
         }
-        List<int[]> day = windows.get(local.getDayOfWeek());
-        if (day == null) return false;
+        int month = 1 << local.getMonthOfYear();
+        int day = local.getDayOfWeek();
         int minute = local.getHourOfDay() * 60 + local.getMinuteOfHour();
-        for (int[] window : day) {
-            if (minute >= window[0] && minute < window[1]) return true;
+        for (Window window : windows) {
+            if ((window.months & month) != 0 && window.day == day && minute >= window.from && minute < window.to) return true;
         }
         return false;
     }

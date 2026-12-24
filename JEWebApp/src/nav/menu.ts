@@ -31,12 +31,20 @@ export const MENU_GROUPS: readonly MenuGroupDef[] = [
  * R11: pages of a group shown to everyone (not counted modules): "Betrieb → Korrekturen"; R17: "Analysen und
  * Kennzahlen → Zielvergleich". The route name is the key.
  */
-export type GroupPageKey = 'corrections' | 'compare' | 'map'
-/* tender point 06: "Anlagen → Karte" */
+export type GroupPageKey = 'corrections' | 'compare' | 'map' | 'loadFigures'
+/* tender point 06: "Anlagen → Karte"; R15: "Anlagen → Lastgang-Kennzahlen" */
 export const GROUP_PAGES: Readonly<Partial<Record<GroupId, readonly GroupPageKey[]>>> = {
-  assets: ['map'],
+  assets: ['loadFigures', 'map'],
   operations: ['corrections'],
   analytics: ['compare'],
+}
+
+/*
+ * R15: a page that belongs to a module: shown only when the module is shown (readable meters) and placed right after
+ * it ("Messstellen → Lastgang-Kennzahlen").
+ */
+export const PAGE_OF_MODULE: Readonly<Partial<Record<GroupPageKey, ModuleKey>>> = {
+  loadFigures: 'meters',
 }
 
 /** Modules outside the groups (own sidebar entry). */
@@ -88,7 +96,17 @@ export function menuGroups(counts: ModuleCounts, withPages = false, shown: Modul
   const groups: MenuGroup[] = []
   for (const def of MENU_GROUPS) {
     const modules = def.modules.map((key) => menuModule(key, counts, shown)).filter((m): m is MenuModule => m !== null)
-    if (withPages) for (const key of GROUP_PAGES[def.id] ?? []) modules.push(groupPage(key))
+    if (withPages) {
+      for (const key of GROUP_PAGES[def.id] ?? []) {
+        const owner = PAGE_OF_MODULE[key]
+        if (!owner) {
+          modules.push(groupPage(key))
+          continue
+        }
+        const at = modules.findIndex((m) => m.key === owner)
+        if (at >= 0) modules.splice(at + 1, 0, groupPage(key))
+      }
+    }
     if (modules.length) groups.push({ id: def.id, modules, open: modules.reduce((n, m) => n + m.open, 0) })
   }
   return groups

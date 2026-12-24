@@ -98,6 +98,7 @@ public final class CostSetup {
 
     static final String TEMPLATE_FILE = "Template File";
     static final String INVOICE_CASES = DemoConfig.A_INVOICE_CASES;
+    static final String REACTIVE_ROWS = org.jevis.jedemo.ReactiveDemoWriter.A_REACTIVE_ROWS;
     static final String INVOICE_CLASS = "Energy Invoice";
     static final String INVOICE_DATA_CLASS = "Energy Invoice Data";
     static final String INVOICE_NUMBER = "Invoice Number";
@@ -839,8 +840,9 @@ public final class CostSetup {
 
     private void planService() throws JEVisException, IOException {
         JsonNode section = plan.path("service");
-        JsonNode wanted = section.path("attributes").get(INVOICE_CASES);
-        if (wanted == null) return;
+        JsonNode invoiceCases = section.path("attributes").get(INVOICE_CASES);
+        JsonNode reactiveRows = section.path("attributes").get(REACTIVE_ROWS);
+        if (invoiceCases == null && reactiveRows == null) return;
         JEVisClass type = ds.getJEVisClass(section.path("class").asText(DemoConfig.CLASS_NAME));
         if (type == null) {
             problem(SERVICE, "class '" + section.path("class").asText() + "' unknown");
@@ -860,34 +862,57 @@ public final class CostSetup {
         }
         service = candidates.get(0);
         report.add(SetupReport.Kind.INFO, SERVICE, "Service object '" + service.getName() + "' [" + service.getID() + "]"
-                + (inOrganisation(service) ? "" : " (outside the organisation: only '" + INVOICE_CASES + "' is written)"));
-        JEVisAttribute att = service.getAttribute(INVOICE_CASES);
+                + (inOrganisation(service) ? "" : " (outside the organisation: only its JSON attributes are written)"));
+        if (invoiceCases != null) planServiceAttribute(INVOICE_CASES, invoiceCases, "cases");
+        if (reactiveRows != null) planServiceAttribute(REACTIVE_ROWS, reactiveRows, "rows");
+    }
+
+    /**
+     * A JSON array attribute of the service object, written with the plan keys resolved.
+     *
+     * @param what what the entries are ("cases", "rows"), for the report
+     */
+    private void planServiceAttribute(String name, JsonNode wanted, String what) throws JEVisException {
+        JEVisAttribute att = service.getAttribute(name);
         if (att == null) {
-            problem(SERVICE, "the service object has no attribute '" + INVOICE_CASES + "' (update the JEDemo class first)");
+            problem(SERVICE, "the service object has no attribute '" + name + "' (update the JEDemo class first)");
             return;
         }
         JEVisSample latest = att.getLatestSample();
         String old = latest != null ? latest.getValueAsString() : null;
         JsonNode resolved = SetupPlan.resolveKeys(wanted, this::knownId);
         if (old != null && !old.trim().isEmpty() && !hasPlanKeys(resolved) && same(old, resolved)) {
-            report.add(SetupReport.Kind.SKIP, SERVICE, "'" + INVOICE_CASES + "' up to date (" + wanted.size() + " cases)");
+            report.add(SetupReport.Kind.SKIP, SERVICE, "'" + name + "' up to date (" + wanted.size() + " " + what + ")");
             return;
         }
-        backupObject(service, INVOICE_CASES);
-        String oldText = old == null || old.trim().isEmpty() ? "(empty)" : cases(old);
-        report.add(old == null ? SetupReport.Kind.WRITE : SetupReport.Kind.UPDATE, SERVICE, "'" + INVOICE_CASES + "': " + oldText
-                + " → " + wanted.size() + " cases " + keys(wanted) + " (keys resolved)");
+        backupObject(service, name);
+        String oldText = old == null || old.trim().isEmpty() ? "(empty)" : entries(old, what);
+        String wantedText = INVOICE_CASES.equals(name) ? wanted.size() + " cases " + keys(wanted) : shorten(wanted.toString());
+        report.add(old == null ? SetupReport.Kind.WRITE : SetupReport.Kind.UPDATE, SERVICE, "'" + name + "': " + oldText
+                + " → " + wantedText + " (keys resolved)");
         long serviceId = service.getID();
-        steps.add(new Step(SERVICE, INVOICE_CASES, () -> {
+        steps.add(new Step(SERVICE, name, () -> {
             JEVisObject target = object(serviceId);
             if (target == null || !DemoConfig.CLASS_NAME.equals(target.getJEVisClassName())) {
                 throw new IllegalStateException("service object " + serviceId + " missing");
             }
             JsonNode value = resolveNow(wanted);
-            JEVisAttribute a = target.getAttribute(INVOICE_CASES);
+            JEVisAttribute a = target.getAttribute(name);
             a.buildSample(new DateTime(now.toEpochMilli()), mapper.writeValueAsString(value)).commit();
-            return "'" + INVOICE_CASES + "' of service " + serviceId + " written (" + value.size() + " cases)";
+            return "'" + name + "' of service " + serviceId + " written (" + value.size() + " " + what + ")";
         }));
+    }
+
+    private String entries(String json, String what) {
+        if (!"cases".equals(what)) {
+            try {
+                JsonNode node = mapper.readTree(json);
+                return node.isArray() ? shorten(node.toString()) : "not a JSON array (" + shorten(json) + ")";
+            } catch (IOException e) {
+                return "not JSON (" + shorten(json) + ")";
+            }
+        }
+        return cases(json);
     }
 
     private String cases(String json) {

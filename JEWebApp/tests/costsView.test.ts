@@ -116,6 +116,17 @@ describe('costs view (mocked API)', () => {
     w.unmount()
   })
 
+  it('R15: lists the peaks of the MAX inputs with their time below the result', async () => {
+    const client = api({ results: { 23950: costResult(NOVEMBER, { extremes: { Spitze_HT: { value: 152.4, at: '2026-11-12T09:15:00Z' } } }) } })
+    const { wrapper: w } = await mountView(client, { id: '23950' })
+    await settle()
+    const list = w.find('.cost-extremes')
+    expect(list.exists()).toBe(true)
+    expect(list.find('h4').text()).toBe('Spitzen und Minima')
+    expect(list.find('li').text()).toMatch(/^Spitze_HT: 152,4 am 12\.11\.2026, \d{2}:15$/)
+    w.unmount()
+  })
+
   it('selects a configuration, shows contract fields and renders the result grid', async () => {
     const client = api()
     const { wrapper: w, router } = await mountView(client)

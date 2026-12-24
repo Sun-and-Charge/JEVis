@@ -85,6 +85,7 @@ public class TrcResult {
     private final List<Warning> warnings = new ArrayList<>();
     private final Map<String, Double> formulaResults = new LinkedHashMap<>();
     private final List<Segment> segments = new ArrayList<>();
+    private final Map<String, Extreme> extremes = new LinkedHashMap<>();
 
     public TrcResult(DateTime from, DateTime to) {
         this.from = from;
@@ -126,6 +127,35 @@ public class TrcResult {
             if (cell.getOutput() != null && Objects.equals(cell.getOutput().getId(), outputId)) return cell;
         }
         return null;
+    }
+
+    /**
+     * @return the value and its time per {@code MAX}/{@code MIN} input (variable name), e.g. the peak of the month in
+     * the high tariff and when it occurred (R15)
+     */
+    public Map<String, Extreme> getExtremes() {
+        return extremes;
+    }
+
+    /**
+     * Value of a {@code MAX}/{@code MIN} input and the start of its interval (time stamp minus the period of the row).
+     */
+    public static class Extreme {
+        private final double value;
+        private final DateTime at;
+
+        public Extreme(double value, DateTime at) {
+            this.value = value;
+            this.at = at;
+        }
+
+        public double getValue() {
+            return value;
+        }
+
+        public DateTime getAt() {
+            return at;
+        }
     }
 
     public void addWarning(Warning warning) {

@@ -193,6 +193,10 @@ public class MeterController {
         MeterFormAttributeTab form = new MeterFormAttributeTab(meterData, ds, meterData.getName());
         /* R05: registers of the meter, saved directly by their own dialogs */
         form.addRegisterSection(new MeterRegistersSection(ds, meterData.getJeVisObject()));
+        /* R15: monthly load profile figures of electricity meters, read-only */
+        if (!isNew && org.jevis.jeconfig.plugin.meters.ui.MeterLoadFiguresSection.applies(meterData.getJeVisObject())) {
+            form.addLoadFiguresSection(new org.jevis.jeconfig.plugin.meters.ui.MeterLoadFiguresSection(ds, meterData.getJeVisObject()));
+        }
         String subtitle = "";
         try {
             subtitle = I18nWS.getInstance().getClassName(meterData.getJeVisObject().getJEVisClass());

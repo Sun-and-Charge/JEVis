@@ -660,6 +660,110 @@ public class ResultCalculatorTest {
         assertTrue(result.getWarnings().contains(new TrcResult.Warning(TrcResult.WarningType.TARIFF_ZONE_COARSE, "NT", "nt")));
     }
 
+    // ---------------------------------------------------------------- R15 peaks per tariff zone, HLZF, reactive excess
+
+    private TemplateInput zoned(String id, String name, String type, String zone, String dependency) {
+        TemplateInput input = input(id, name, type, 1);
+        input.setTariffZone(zone);
+        input.setDependency(dependency);
+        return input;
+    }
+
+    @Test
+    public void peaksPerTariffZoneWithTheirTime() throws Exception {
+        /* hourly power values, end-stamped, 2 to 8 November 2026: value = hour of the time stamp; Saturday 10:00 = 50
+         * (HT, interval 09:00-10:00), Sunday 03:00 = 80 (NT, interval 02:00-03:00) */
+        DateTime from = new DateTime(2026, 11, 2, 0, 0, ZONE);
+        DateTime to = new DateTime(2026, 11, 9, 0, 0, ZONE).minusMillis(1);
+        List<JEVisSample> hours = new ArrayList<>();
+        for (DateTime ts = from; ts.isBefore(to); ts = ts.plusHours(1)) {
+            double v = ts.getHourOfDay();
+            if (ts.equals(new DateTime(2026, 11, 7, 10, 0, ZONE))) v = 50;
+            if (ts.equals(new DateTime(2026, 11, 8, 3, 0, ZONE))) v = 80;
+            hours.add(sample(ts, v));
+        }
+        object(1, "Meter", "Value", hours.toArray(new JEVisSample[0]));
+        object(9, "Contract", "HT Times", text(new DateTime(2026, 1, 1, 0, 0, ZONE), "Mo-Fr 06:00-22:00; Sa 08:00-12:00"));
+        object(8, "Grid", "High Load Time Windows", text(new DateTime(2026, 1, 1, 0, 0, ZONE), "Nov-Feb: Mo-Fr 17:00-19:00"));
+        TemplateInput times = input("t", "times", "STRING", 9);
+        times.setAttributeName("HT Times");
+        TemplateInput windows = input("w", "windows", "STRING", 8);
+        windows.setAttributeName("High Load Time Windows");
+        RCTemplate template = template(Arrays.asList(input("a", "peak", "MAX", 1), zoned("h", "peakHT", "MAX", "HT", "t"),
+                        zoned("n", "peakNT", "MAX", "NT", "t"), zoned("z", "peakHLZF", "MAX", "HLZF", "w"),
+                        zoned("v", "avgNT", "AVG", "NT", "t"), times, windows),
+                Arrays.asList(formula("fa", "Peak", "peak", "oa", "a"), formula("fh", "PeakHT", "peakHT", "oh", "h"),
+                        formula("fn", "PeakNT", "peakNT", "on", "n"), formula("fz", "PeakHLZF", "peakHLZF", "oz", "z")),
+                Arrays.asList(output("oa", "Peak", "kW", 0), output("oh", "HT", "kW", 1), output("on", "NT", "kW", 2),
+                        output("oz", "HLZF", "kW", 3)));
+        TrcResult result = new ResultCalculator(ds, timeFrames).calculate(template, from, to);
+        assertEquals(80d, value(result, "oa"), 1e-9);
+        assertEquals(50d, value(result, "oh"), 1e-9);
+        assertEquals(80d, value(result, "on"), 1e-9);
+        assertEquals("17:00-19:00 holds the values stamped 18:00 and 19:00", 19d, value(result, "oz"), 1e-9);
+        assertEquals(new DateTime(2026, 11, 8, 2, 0, ZONE), result.getExtremes().get("peak").getAt());
+        assertEquals(new DateTime(2026, 11, 7, 9, 0, ZONE), result.getExtremes().get("peakHT").getAt());
+        assertEquals(50d, result.getExtremes().get("peakHT").getValue(), 1e-9);
+        assertEquals("first occurrence", new DateTime(2026, 11, 2, 18, 0, ZONE), result.getExtremes().get("peakHLZF").getAt());
+        assertFalse(result.getExtremes().containsKey("avgNT"));
+        assertTrue(result.getWarnings().isEmpty());
+    }
+
+    @Test
+    public void highLoadWindowsWithoutScheduleHaveNoValues() throws Exception {
+        object(1, "Meter", "Value", sample(START.plusHours(1), 10), sample(START.plusHours(2), 20));
+        object(8, "Grid", "High Load Time Windows");
+        TemplateInput windows = input("w", "windows", "STRING", 8);
+        windows.setAttributeName("High Load Time Windows");
+        RCTemplate template = template(Arrays.asList(zoned("z", "peakHLZF", "MAX", "HLZF", "w"), windows),
+                Collections.singletonList(formula("fz", "PeakHLZF", "peakHLZF", "oz", "z")),
+                Collections.singletonList(output("oz", "HLZF", "kW", 0)));
+        TrcResult result = calculate(template);
+        assertEquals(0d, value(result, "oz"), 1e-9);
+        assertTrue(result.getWarnings().contains(new TrcResult.Warning(TrcResult.WarningType.TARIFF_TIMES_INVALID, "PeakHLZF", "peakHLZF")));
+    }
+
+    @Test
+    public void monthWithoutHighLoadWindowsIsZeroWithoutWarning() throws Exception {
+        /* windows only in winter; the values of the summer month are all outside the zone */
+        DateTime from = new DateTime(2026, 7, 1, 0, 0, ZONE);
+        DateTime to = new DateTime(2026, 8, 1, 0, 0, ZONE).minusMillis(1);
+        List<JEVisSample> hours = new ArrayList<>();
+        for (DateTime ts = from.plusHours(1); ts.isBefore(from.plusDays(2)); ts = ts.plusHours(1)) hours.add(sample(ts, 10));
+        object(1, "Meter", "Value", hours.toArray(new JEVisSample[0]));
+        object(8, "Grid", "High Load Time Windows", text(new DateTime(2026, 1, 1, 0, 0, ZONE), "Dez-Feb: Mo-Fr 11:00-13:00"));
+        TemplateInput windows = input("w", "windows", "STRING", 8);
+        windows.setAttributeName("High Load Time Windows");
+        RCTemplate template = template(Arrays.asList(zoned("z", "peakHLZF", "MAX", "HLZF", "w"), windows),
+                Collections.singletonList(formula("fz", "PeakHLZF", "peakHLZF", "oz", "z")),
+                Collections.singletonList(output("oz", "HLZF", "kW", 0)));
+        TrcResult result = new ResultCalculator(ds, timeFrames).calculate(template, from, to);
+        assertEquals(0d, value(result, "oz"), 1e-9);
+        assertFalse(result.getExtremes().containsKey("peakHLZF"));
+        assertTrue(result.getWarnings().toString(), result.getWarnings().isEmpty());
+    }
+
+    @Test
+    public void reactiveExcessOverTheFreeShare() throws Exception {
+        /* 1000 kWh active, 600 kvarh reactive, 50 % free: 100 kvarh excess at 1.2 ct/kvarh */
+        object(1, "Active", "Value", sample(START.plusDays(1), 1000));
+        object(2, "Reactive", "Value", sample(START.plusDays(1), 600));
+        object(3, "Grid", "Value", sample(new DateTime(2026, 1, 1, 0, 0, ZONE), 50));
+        object(4, "Price", "Value", sample(new DateTime(2026, 1, 1, 0, 0, ZONE), 1.2));
+        TemplateInput active = input("a", "active", "SUM", 1);
+        active.setQuantity(true);
+        TemplateInput reactive = input("r", "reactive", "SUM", 2);
+        reactive.setQuantity(true);
+        RCTemplate template = template(Arrays.asList(active, reactive, input("f", "free", "NON_PERIODIC", 3),
+                        input("p", "price", "NON_PERIODIC", 4)),
+                Arrays.asList(formula("fx", "Excess", "MAX(0, reactive - free / 100 * active)", "ox", "a", "r", "f"),
+                        formula("fc", "Cost", "Excess * price / 100", "oc", "fx", "p")),
+                Arrays.asList(output("ox", "Excess", "kvarh", 0), output("oc", "Cost", "€", 1)));
+        TrcResult result = calculate(template);
+        assertEquals(100d, value(result, "ox"), 1e-9);
+        assertEquals(1.2d, value(result, "oc"), 1e-9);
+    }
+
     @Test
     public void fixedTimeFrameWithoutReduction() throws Exception {
         /* peak of the year up to the end of the requested month: fixed "P1Y", reducing "NONE" */

@@ -1,0 +1,93 @@
+/* SPDX-License-Identifier: GPL-3.0-only
+ * Copyright (C) 2026 Sun and Charge Germany GmbH */
+
+/* R15 "Lastgang-Kennzahlen": month table with peak times, incomplete months, settings box. */
+
+.lf-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 0.75rem 1rem;
+  margin-bottom: 0.75rem;
+}
+
+.lf-head h2 {
+  margin: 0;
+  flex: 1 1 auto;
+}
+
+.lf-actions {
+  display: inline-flex;
+  gap: 0.5rem;
+}
+
+.lf-table th[scope='col'] {
+  white-space: nowrap;
+}
+
+.lf-unit,
+.lf-at,
+.lf-complete {
+  display: block;
+  font-size: 0.75rem;
+  font-weight: 400;
+  color: var(--muted, #5b6576);
+  white-space: nowrap;
+}
+
+.lf-table td.num {
+  white-space: nowrap;
+}
+
+.lf-table tr.is-incomplete th,
+.lf-table tr.is-incomplete td {
+  color: var(--muted, #5b6576);
+}
+
+.lf-table tfoot th,
+.lf-table tfoot td {
+  font-weight: 700;
+  border-top: 2px solid var(--line, #d9dee6);
+}
+
+.lf-warnings {
+  list-style: none;
+  margin: 0 0 0.75rem;
+  padding: 0;
+}
+
+.lf-warning {
+  margin: 0 0 0.35rem;
+  padding: 0.5rem 0.75rem;
+  border-left: 4px solid #e6c700;
+  background: #fffbe0;
+  border-radius: 4px;
+}
+
+.lf-settings {
+  margin-top: 1.25rem;
+  padding: 0.75rem 1rem;
+  border: 1px solid var(--line, #d9dee6);
+  border-radius: 8px;
+}
+
+.lf-settings h3 {
+  margin: 0 0 0.5rem;
+  font-size: 1rem;
+}
+
+.lf-settings-list {
+  display: grid;
+  grid-template-columns: max-content 1fr;
+  gap: 0.3rem 1rem;
+  margin: 0;
+}
+
+.lf-settings-list dt {
+  font-weight: 600;
+}
+
+.lf-settings-list dd {
+  margin: 0;
+  overflow-wrap: anywhere;
+}

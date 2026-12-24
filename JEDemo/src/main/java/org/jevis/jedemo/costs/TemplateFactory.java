@@ -517,6 +517,64 @@ public final class TemplateFactory {
             label(0, "Abweichung Rechnung zu Vertrag (netto)", true);
             value(COL_D, "€", formula("Pruefung_Rechnung", p(rNet) + "-" + p(due), rNet, due)).setResultBold(true);
             row++;
+            /* R15 below the bill, so the cells above keep their ids */
+            if (c.highLoadWindows != null || c.reactive != null) {
+                separator(HEADER.length);
+                label(0, "Lastgang-Kennzahlen (nicht im Nettobetrag)", true);
+                row++;
+            }
+            if (c.highLoadWindows != null && c.peak != null) zonePeaks();
+            if (c.reactive != null) reactive(measured);
+        }
+
+        /**
+         * R15: the month's peaks in the high tariff (default HT times) and in the high-load time windows of the grid
+         * operator (none in months without windows); the tooltip of the cell shows when the peak was.
+         */
+        void zonePeaks() {
+            TemplateInput windows = price("Hochlastzeitfenster_Text", c.highLoadWindows, InputVariableType.STRING);
+            label(0, c.highLoadWindows.label, false);
+            cell(row, COL_SATZ, 4, null, formula("Text_Hochlastzeitfenster", windows.getVariableName(), windows));
+            row++;
+            String suffix = c.peakFactor == 1 ? "_Stunde" : "_Viertelstunde";
+            String[][] zones = {{TemplateInput.TARIFF_HT, "HT", "Leistung im Hochtarif (Monat)"},
+                    {TemplateInput.TARIFF_HLZF, "HLZF", "Leistung in den Hochlastzeitfenstern (Monat)"}};
+            for (String[] zone : zones) {
+                TemplateInput max = input("Spitze_" + zone[1] + suffix, c.peak.objectClass, "Value", InputVariableType.MAX,
+                        c.peak.object, false, c.peak.filter);
+                max.setTariffZone(zone[0]);
+                if (TemplateInput.TARIFF_HLZF.equals(zone[0])) max.setDependency(windows.getId());
+                String expression = c.peakFactor == 1 ? max.getVariableName() : p(max) + "*" + number(c.peakFactor);
+                label(0, zone[2], false);
+                value(COL_M, c.peakUnit, formula("Leistung_" + zone[1], expression, max)).setShowTooltip(true);
+                row++;
+            }
+        }
+
+        /**
+         * R15: reactive energy of the month, the part above the free share of the active energy and its cost; below the
+         * bill and not in the net amount.
+         */
+        void reactive(TemplateFormula active) {
+            TemplateFormula kvarh = of("M_Blindarbeit", input("Blindarbeit_Zaehler", c.reactive.objectClass, "Value",
+                    InputVariableType.SUM, c.reactive.object, false, c.reactive.filter));
+            label(0, "Blindarbeit", false);
+            value(COL_M, c.reactive.unit, kvarh).setShowAnalysisLink(true);
+            row++;
+            TemplateFormula free = of("Wert_Freianteil", price("Freianteil_Wert", c.reactiveFreeShare, InputVariableType.NON_PERIODIC));
+            label(0, c.reactiveFreeShare.label + " (% der Wirkarbeit)", false);
+            value(COL_SATZ, "%", free);
+            row++;
+            TemplateFormula excess = formula("M_Blindmehrarbeit", "MAX(0," + p(kvarh) + "-" + p(free) + "/100*" + p(active) + ")",
+                    kvarh, free, active);
+            label(0, "Blindmehrarbeit (über dem Freianteil)", false);
+            value(COL_M, c.reactive.unit, excess);
+            row++;
+            TemplateFormula price = of("Satz_BLIND", price("Blindarbeitspreis_Wert", c.reactivePrice, InputVariableType.NON_PERIODIC));
+            label(0, "Blindarbeit Kosten", false);
+            value(COL_SATZ, "ct/kvarh", price);
+            value(COL_M, "€", formula("M_BLIND", p(excess) + "*" + p(price) + "/100", excess, price));
+            row++;
         }
 
         // -------------------------------------------------------------------------------- case F

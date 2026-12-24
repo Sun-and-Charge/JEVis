@@ -81,6 +81,17 @@ public final class CostCase {
     Row peak;
     double peakFactor = 1;
     String peakUnit = "kW";
+    /**
+     * R15: high-load time windows (text of the grid operator); with it the template shows the HT and HLZF peaks
+     */
+    Value highLoadWindows;
+    /**
+     * R15: reactive energy (kvarh) with its free share (% of the active energy) and price (ct/kvarh); shown below the
+     * bill, not part of the net amount (the demo invoices have no reactive line)
+     */
+    Row reactive;
+    Value reactiveFreeShare;
+    Value reactivePrice;
 
     final List<Value> infos = new ArrayList<>();
     /**

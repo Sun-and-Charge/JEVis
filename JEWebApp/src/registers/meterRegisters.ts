@@ -12,7 +12,7 @@ import type { RegisterProblem } from './edit'
  */
 
 /** The kinds in the order of the server. */
-export const REGISTER_KINDS: readonly MeterRegisterKind[] = ['TOTAL', 'HT', 'NT', 'ENERGY', 'VOLUME', 'FLOW', 'TEMPERATURE', 'OTHER']
+export const REGISTER_KINDS: readonly MeterRegisterKind[] = ['TOTAL', 'HT', 'NT', 'ENERGY', 'VOLUME', 'REACTIVE', 'FLOW', 'TEMPERATURE', 'OTHER']
 
 /** Max. length of a register name (server: ≤ 128). */
 export const REGISTER_NAME_MAX = 128

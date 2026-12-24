@@ -15,5 +15,32 @@
     }
   ],
   "types": [
+    {
+      "name": "High Load Time Windows",
+      "primitiveType": 0,
+      "guiType": "Text",
+      "guiposition": 20,
+      "validity": 0,
+      "inherited": false,
+      "jevisClass": "Electricity Grid Operator"
+    },
+    {
+      "name": "Reactive Energy Free Share",
+      "primitiveType": 1,
+      "guiType": "Number with Unit",
+      "guiposition": 21,
+      "validity": 0,
+      "inherited": false,
+      "jevisClass": "Electricity Grid Operator"
+    },
+    {
+      "name": "Reactive Energy Price",
+      "primitiveType": 1,
+      "guiType": "Number with Unit",
+      "guiposition": 22,
+      "validity": 0,
+      "inherited": false,
+      "jevisClass": "Electricity Grid Operator"
+    }
   ]
 }

@@ -133,6 +133,11 @@ export interface CostResult {
   warnings: string[]
   /** R06: price periods when a price changed inside the time frame (at least two), else empty or missing */
   segments?: CostSegment[]
+  /**
+   * R15: value and start of its interval per MAX/MIN input (variable name), e.g. the peak in the high tariff; a map
+   * variable → {value, at} or a list of {variable, value, at}
+   */
+  extremes?: Record<string, { value: number; at: string | null }> | { variable: string; value: number; at: string | null }[] | null
 }
 
 /** One price period of a result (docs/COST-CALCULATION.md): values has one entry per cell (null for non-values). */
