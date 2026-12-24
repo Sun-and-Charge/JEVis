@@ -271,6 +271,7 @@ public class CSVParser {
                     ? NumberFormat.getNumberInstance(Locale.GERMANY)
                     : NumberFormat.getNumberInstance(Locale.UK);
             Double value = numberFormat.parse(valueString.trim()).doubleValue();
+            dateTime = afterDaylightSavingChange(dataPoint, dateTime);
             addResult(new Result(dataPoint.getTarget(), value, dateTime));
             report.addSuccess(recordIndex, valueIndex);
         } catch (Exception ex) {
@@ -317,6 +318,8 @@ public class CSVParser {
                 }
             }
 
+            /* R08: the daylight saving order starts anew with every file */
+            lastLocalTime.clear();
             logger.info("Total count of lines {}", stringArrayInput.length);
             String[][] table = new String[stringArrayInput.length][];
             for (int row = 0; row < stringArrayInput.length; row++) {
@@ -351,6 +354,30 @@ public class CSVParser {
                 inputList.size(), parsedCandidates, replacedDuplicates, _results.size());
         logger.info("Finished Importing importSteam");
 
+    }
+
+    /* R08: last time stamp per data point in the current file, for the repeated hour at the end of summer time */
+    private final Map<DataPoint, DateTime> lastLocalTime = new HashMap<>();
+
+    /**
+     * R08: a local time without offset in the repeated hour (end of summer time, e.g. 02:00–02:59 on the last Sunday in
+     * October) is ambiguous; Joda takes the summer time. When it does not come after the previous value of the same data
+     * point in the file, it is the second pass: winter time. Times with an offset in the pattern are left as they are.
+     */
+    DateTime afterDaylightSavingChange(DataPoint dataPoint, DateTime dateTime) {
+        if (dateTime == null || !localPattern()) return dateTime;
+        DateTime previous = lastLocalTime.get(dataPoint);
+        DateTime later = dateTime.withLaterOffsetAtOverlap();
+        DateTime result = dateTime;
+        if (previous != null && !dateTime.isAfter(previous) && later.isAfter(previous)) result = later;
+        lastLocalTime.put(dataPoint, result);
+        return result;
+    }
+
+    private boolean localPattern() {
+        String pattern = (dateFormat == null ? "" : dateFormat) + (timeFormat == null ? "" : timeFormat);
+        if (pattern.isEmpty() || pattern.equalsIgnoreCase("ISO8601") || pattern.equalsIgnoreCase("UNIX")) return false;
+        return pattern.indexOf('Z') < 0 && pattern.indexOf('z') < 0 && pattern.indexOf('X') < 0;
     }
 
     private DateTime getDateTime(String dateValue, String timeValue, int recordIndex) {

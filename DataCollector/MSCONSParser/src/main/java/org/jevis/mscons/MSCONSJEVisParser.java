@@ -32,6 +32,11 @@ import org.jevis.commons.driver.DataCollectorTypes;
 import org.jevis.commons.driver.Parser;
 import org.jevis.commons.driver.ParserReport;
 import org.jevis.commons.driver.Result;
+import org.jevis.commons.driver.LineError;
+import org.jevis.commons.object.plugin.TargetHelper;
+import org.jevis.api.JEVisAttribute;
+import java.util.HashMap;
+import java.util.Map;
 import org.joda.time.DateTime;
 import org.joda.time.DateTimeZone;
 
@@ -51,7 +56,7 @@ public class MSCONSJEVisParser implements Parser {
 
     JEVisObject parserObject;
 
-    /** empty: the callers (FTP, sFTP, folder) delete the files only when the report has no errors */
+    /** the callers (FTP, sFTP, folder, e-mail) delete the files only when the report has no errors */
     private final ParserReport report = new ParserReport();
 
     @Override
@@ -68,47 +73,27 @@ public class MSCONSJEVisParser implements Parser {
 
     @Override
     public void parse(List<InputStream> input, DateTimeZone timezone) {
-
-
+        int file = 0;
         for (InputStream inputStream : input) {
-
+            file++;
             MsconsParser msconsParser = new MsconsParser(inputStream);
-
-
-            if(!msconsParser.parse()) continue;
-
-            MsconsPojo msconsPojo = msconsParser.getMsconsPojo();
-            boolean newerFile = true;
-            try {
-                if (parserObject.getAttribute("File Created Date").hasSample()) {
-                    /* skip this file only; the next file of the same run may be newer (was "break") */
-                    /* compare with the stored creation date of the last file, not with the time it was imported */
-                    JEVisSample last = parserObject.getAttribute("File Created Date").getLatestSample();
-                    DateTime lastCreated;
-                    try {
-                        lastCreated = DateTime.parse(last.getValueAsString());
-                    } catch (Exception notADate) {
-                        lastCreated = last.getTimestamp();
-                    }
-                    if (!msconsPojo.getInterchangeHeader().getCreatedDateTime().isAfter(lastCreated))
-                        newerFile = false;
-                }
-            } catch (Exception e) {
-                logger.error(e);
-            }
-            if (!newerFile) {
-                logger.info("MSCONS file from {} is not newer than the last imported file, skipped", msconsPojo.getInterchangeHeader().getCreatedDateTime());
+            /* R08: a file that cannot be read is reported, so the source keeps it ("Fehlerhafte Dateien") instead of
+               deleting it like a good file (was: skipped silently with an empty report) */
+            if (!msconsParser.parse()) {
+                report.addError(new LineError(-1, -1, null, "Datei " + file + ": keine lesbare MSCONS-Nachricht"));
                 continue;
             }
+            MsconsPojo msconsPojo = msconsParser.getMsconsPojo();
+            if (msconsPojo.getMessageHeader().getMessageType() == null) {
+                report.addError(new LineError(-1, -1, null, "Datei " + file + ": keine MSCONS-Nachricht (UNH fehlt)"));
+                continue;
+            }
+            DateTime created = msconsPojo.createdAt();
 
-
-            msconsChannels.forEach(jeVisObject -> {
-                String messlukationnumber;
+            for (JEVisObject channel : msconsChannels) {
                 try {
-
-                    if (!jeVisObject.getAttribute(DataCollectorTypes.Channel.MSCONSChannel.MESSLIKATION).hasSample())
-                        return;
-                    messlukationnumber = jeVisObject.getAttribute(DataCollectorTypes.Channel.MSCONSChannel.MESSLIKATION).getLatestSample().getValueAsString().trim();
+                    if (!channel.getAttribute(DataCollectorTypes.Channel.MSCONSChannel.MESSLIKATION).hasSample()) continue;
+                    String messlukationnumber = channel.getAttribute(DataCollectorTypes.Channel.MSCONSChannel.MESSLIKATION).getLatestSample().getValueAsString().trim();
                     /* "<location>|<OBIS>" selects one register of a location with several registers, e.g. DE0001…|1-1:1.29.0 */
                     String location = messlukationnumber;
                     String obis = null;
@@ -119,33 +104,75 @@ public class MSCONSJEVisParser implements Parser {
                     }
                     final String locationNumber = location;
                     final String register = obis;
-                    Optional<Messlokation> messlokationOptional = msconsPojo.getMesslokation().stream().filter(nr -> nr.getMesslokationNumber().equals(locationNumber)).findFirst();
-                    if (!messlokationOptional.isPresent()) return;
-                    List<MsconsSample> samples = messlokationOptional.get().getSampleList().stream()
+                    /* R08: all messages of the file with this location (was: only the first) */
+                    List<MsconsSample> samples = msconsPojo.getMesslokation().stream()
+                            .filter(nr -> nr.getMesslokationNumber().equals(locationNumber))
+                            .flatMap(nr -> nr.getSampleList().stream())
                             .filter(sample -> register == null || register.equals(sample.getObis()))
                             .collect(Collectors.toList());
-                    results.addAll(convertMSCONSSampletoResult(samples, getStartEnd(jeVisObject), getTargetValueAtribute(jeVisObject)));
-
-
+                    if (samples.isEmpty()) continue;
+                    String startEnd = getStartEnd(channel);
+                    if (!"START".equals(startEnd) && !"END".equals(startEnd)) {
+                        report.addError(new LineError(-1, -1, null, "Datenpunkt " + channel.getName() + " (" + channel.getID()
+                                + "): \"Date Time\" ist nicht gesetzt (START oder END)"));
+                        continue;
+                    }
+                    String target = getTargetValueAtribute(channel);
+                    if (target == null || target.isEmpty()) continue;
+                    boolean useEnd = "END".equals(startEnd);
+                    MsconsCorrections.Decision decision = MsconsCorrections.decide(samples, created, useEnd, stored(target, samples, useEnd));
+                    for (MsconsCorrections.Write w : decision.writes) {
+                        Result r = new Result(target, w.value, w.ts).withNote(w.note);
+                        results.add(w.replace ? r.asReplacement() : r);
+                    }
+                    logger.info("MSCONS {} ({}): {} values, {} new or updated, {} replaced, {} repeated, {} kept (newer file imported)",
+                            channel.getName(), created, samples.size(), decision.writes.size(), decision.replaced, decision.repeated, decision.older);
                 } catch (Exception e) {
-                    logger.error(e);
+                    logger.error("MSCONS data point {}", channel.getID(), e);
                 }
+            }
 
-
-            });
-
+            /* only shown on the parser; files are no longer skipped by these (R08: per value, see MsconsCorrections) */
             try {
                 parserObject.getAttribute("Sender").buildSample(DateTime.now(), msconsPojo.getMessageHeader().getSender()).commit();
                 parserObject.getAttribute("Recipient").buildSample(DateTime.now(), msconsPojo.getMessageHeader().getRecipient()).commit();
-                parserObject.getAttribute("File Created Date").buildSample(DateTime.now(), msconsPojo.getInterchangeHeader().getCreatedDateTime()).commit();
+                if (created != null) parserObject.getAttribute("File Created Date").buildSample(DateTime.now(), created).commit();
             } catch (Exception e) {
                 logger.error(e);
             }
-
-
         }
+    }
 
-
+    /** Stored samples of the target in the period of the values, by time stamp. */
+    private Map<Long, MsconsCorrections.Stored> stored(String target, List<MsconsSample> samples, boolean useEnd) {
+        Map<Long, MsconsCorrections.Stored> map = new HashMap<>();
+        DateTime from = null, until = null;
+        for (MsconsSample s : samples) {
+            DateTime ts = useEnd ? s.getEnd() : s.getStart();
+            if (ts == null) continue;
+            if (from == null || ts.isBefore(from)) from = ts;
+            if (until == null || ts.isAfter(until)) until = ts;
+        }
+        if (from == null) return map;
+        try {
+            TargetHelper helper = new TargetHelper(parserObject.getDataSource(), target);
+            for (JEVisObject object : helper.getObject()) {
+                int index = helper.getObject().indexOf(object);
+                JEVisAttribute attribute = helper.getAttribute().isEmpty() ? object.getAttribute("Value") : helper.getAttribute().get(index);
+                if (attribute == null) continue;
+                for (JEVisSample sample : attribute.getSamples(from, until)) {
+                    try {
+                        map.put(sample.getTimestamp().getMillis(), new MsconsCorrections.Stored(sample.getValueAsDouble(), sample.getNote()));
+                    } catch (Exception e) {
+                        logger.debug("stored sample not readable", e);
+                    }
+                }
+            }
+        } catch (Exception e) {
+            /* without the stored values every value is written (upsert), as before */
+            logger.error("Stored values of {} not readable", target, e);
+        }
+        return map;
     }
 
     @Override

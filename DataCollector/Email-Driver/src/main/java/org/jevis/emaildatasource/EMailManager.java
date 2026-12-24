@@ -176,12 +176,9 @@ public class EMailManager {
      */
     private static List<InputStream> prepareAnswer(Message message, String filename) throws IOException, MessagingException {
         logger.debug("prepareAnswer message: '{}', filename: {}", message.getSubject(), filename);
-        Multipart multiPart = (Multipart) message.getContent();
         List<InputStream> input = new ArrayList<>();
-        // For all multipart contents
-        for (int i = 0; i < multiPart.getCount(); i++) {
-
-            MimeBodyPart part = (MimeBodyPart) multiPart.getBodyPart(i);
+        /* R08: attachments in nested multipart parts too (e.g. forwarded mails, mixed/alternative), by file name */
+        for (MimeBodyPart part : attachmentParts((Multipart) message.getContent())) {
             String disp = part.getDisposition();
             String partName = part.getFileName();
 
@@ -204,7 +201,7 @@ public class EMailManager {
                 } else {
                     boolean match;
                     Pattern p = Pattern.compile(filename);
-                    Matcher m = p.matcher(partName);
+                    Matcher m = p.matcher(partName == null ? "" : partName);
                     match = m.matches();
 
                     if (match) {
@@ -219,6 +216,47 @@ public class EMailManager {
         } //for multipart check
         logger.debug("prepareAnswer message done");
         return input;
+    }
+
+    /** R08: all leaf parts of a multipart, nested ones included, in the order of their file names. */
+    static List<MimeBodyPart> attachmentParts(Multipart multipart) throws MessagingException, IOException {
+        List<MimeBodyPart> parts = new ArrayList<>();
+        collectParts(multipart, parts);
+        parts.sort(Comparator.comparing(p -> {
+            try {
+                return p.getFileName() == null ? "" : p.getFileName();
+            } catch (MessagingException e) {
+                return "";
+            }
+        }));
+        return parts;
+    }
+
+    private static void collectParts(Multipart multipart, List<MimeBodyPart> parts) throws MessagingException, IOException {
+        for (int i = 0; i < multipart.getCount(); i++) {
+            BodyPart part = multipart.getBodyPart(i);
+            if (part.isMimeType("multipart/*") && part.getContent() instanceof Multipart) {
+                collectParts((Multipart) part.getContent(), parts);
+            } else if (part instanceof MimeBodyPart) {
+                parts.add((MimeBodyPart) part);
+            }
+        }
+    }
+
+    /** R08: messages in the order they arrived (received date, else sent date), so files are imported in order. */
+    static List<Message> inArrivalOrder(List<Message> messages) {
+        List<Message> sorted = new ArrayList<>(messages);
+        sorted.sort(Comparator.comparing(EMailManager::arrival, Comparator.nullsFirst(Comparator.naturalOrder())));
+        return sorted;
+    }
+
+    private static Date arrival(Message message) {
+        try {
+            Date received = message.getReceivedDate();
+            return received != null ? received : message.getSentDate();
+        } catch (MessagingException e) {
+            return null;
+        }
     }
 
     private static Message[] filterMessagesByDate(Message[] messages, DateTime datetime) {
@@ -261,7 +299,8 @@ public class EMailManager {
         Date start = new Date();
         if (messages != null) {
 
-            messages.parallelStream().forEach(message -> {
+            /* R08: one after the other in arrival order (was parallelStream: random order of the files) */
+            inArrivalOrder(messages).forEach(message -> {
                 try {
                     logger.debug("Message: Subj: '{}' Date: {}", message.getSubject(), message.getReceivedDate());
                     //logger.info("Content type: {}", message.getContentType());

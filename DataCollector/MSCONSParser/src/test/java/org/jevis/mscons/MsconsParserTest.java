@@ -33,23 +33,61 @@ import static org.junit.jupiter.api.Assertions.*;
 class MsconsParserTest {
 
     @Test
-    void sampleFileHasOneLocationWithRegisterAndQuarterHours() throws Exception {
-        try (InputStream in = getClass().getResourceAsStream("/TL-example.mscons.txt")) {
+    void octoberWithTheLongDayHasAllQuarterHours() throws Exception {
+        /* synthetic file (neutral ids): 31 days of October 2026 incl. the 25-hour day 25.10. = 2980 values */
+        try (InputStream in = getClass().getResourceAsStream("/synthetic-2026-10.mscons.txt")) {
             MsconsParser parser = new MsconsParser(in);
             assertTrue(parser.parse());
             MsconsPojo pojo = parser.getMsconsPojo();
             assertEquals(1, pojo.getMesslokation().size());
             Messlokation location = pojo.getMesslokation().get(0);
-            assertEquals("LU00000604360ELEC0000000000022455", location.getMesslokationNumber());
+            assertEquals("DE0009999999999000000000000000001", location.getMesslokationNumber());
             List<MsconsSample> samples = location.getSampleList();
             assertEquals(2980, samples.size());
             MsconsSample first = samples.get(0);
             assertEquals("1-1:1.29.0", first.getObis());
             assertEquals("220", first.getQualifier());
-            /* DTM format 303 with the offset "?+02": 2018-10-01 00:00 local summer time */
-            assertEquals(new DateTime(2018, 9, 30, 22, 0, DateTimeZone.UTC).getMillis(), first.getStart().getMillis());
+            /* DTM format 303 with the offset "?+02": 2026-10-01 00:00 local summer time */
+            assertEquals(new DateTime(2026, 9, 30, 22, 0, DateTimeZone.UTC).getMillis(), first.getStart().getMillis());
             assertEquals(15, (first.getEnd().getMillis() - first.getStart().getMillis()) / 60000);
+            /* 25.10.: 00:00 +02 = 24.10. 22:00 UTC until 26.10. 00:00 +01 = 25.10. 23:00 UTC: 25 hours */
+            long from = new DateTime(2026, 10, 24, 22, 0, DateTimeZone.UTC).getMillis();
+            long until = new DateTime(2026, 10, 25, 23, 0, DateTimeZone.UTC).getMillis();
+            assertEquals(100, samples.stream().filter(s -> s.getStart().getMillis() >= from && s.getStart().getMillis() < until).count());
+            /* consecutive, no doubled or missing quarter hour across the change */
+            for (int i = 1; i < samples.size(); i++) assertEquals(samples.get(i - 1).getEnd().getMillis(), samples.get(i).getStart().getMillis());
+            /* message date DTM+137 = creation time */
+            assertEquals(new DateTime(2026, 10, 31, 23, 0, DateTimeZone.UTC).getMillis(), pojo.createdAt().getMillis());
         }
+    }
+
+    @Test
+    void shortDayInMarchHas92QuarterHours() throws Exception {
+        try (InputStream in = getClass().getResourceAsStream("/synthetic-2026-03-29.mscons.txt")) {
+            MsconsParser parser = new MsconsParser(in);
+            assertTrue(parser.parse());
+            List<MsconsSample> samples = parser.getMsconsPojo().getMesslokation().get(0).getSampleList();
+            assertEquals(92, samples.size());
+            assertEquals(new DateTime(2026, 3, 28, 23, 0, DateTimeZone.UTC).getMillis(), samples.get(0).getStart().getMillis());
+            assertEquals(new DateTime(2026, 3, 29, 22, 0, DateTimeZone.UTC).getMillis(), samples.get(91).getEnd().getMillis());
+        }
+    }
+
+    @Test
+    void statusMessageDateAndUnbAsUtc() {
+        String message = "UNA:+.? '"
+                + "UNB+UNOC:3+9900000000001:500+9900000000002:500+261101:0800+REF1++TL'"
+                + "UNH+1+MSCONS:D:04B:UN:2.4c'BGM+7+DOC1+9'"
+                + "LOC+172+DE0009999999999000000000000000001'LIN+1'PIA+5+1-1?:1.29.0:SRW'"
+                + "QTY+67:1.5'DTM+163:202611010000?+01:303'DTM+164:202611010015?+01:303'STS+Z31++Z18'"
+                + "UNT+9+1'UNZ+1+REF1'";
+        MsconsParser parser = new MsconsParser(new ByteArrayInputStream(message.getBytes(StandardCharsets.UTF_8)));
+        assertTrue(parser.parse());
+        MsconsSample sample = parser.getMsconsPojo().getMesslokation().get(0).getSampleList().get(0);
+        assertEquals("Z31 Z18", sample.getStatus());
+        /* no DTM+137: the UNB date counts, read as UTC */
+        assertEquals(new DateTime(2026, 11, 1, 8, 0, DateTimeZone.UTC).getMillis(), parser.getMsconsPojo().createdAt().getMillis());
+        assertEquals("MSCONS 2026-11-01T08:00Z · Ersatzwert · STS Z31 Z18", MsconsCorrections.note(parser.getMsconsPojo().createdAt(), sample));
     }
 
     @Test
