@@ -694,8 +694,33 @@ final class WebObjects {
         }
         sort(ctx, objects);
         List<Map<String, Object>> result = new ArrayList<>();
-        for (JsonObject object : objects) result.add(item(ctx, object));
+        for (JsonObject object : objects) {
+            Map<String, Object> item = item(ctx, object);
+            if (parent == null) item.put("rootGroup", rootGroup(ctx, object, Boolean.TRUE.equals(item.get("hasChildren"))));
+            result.add(item);
+        }
         return result;
+    }
+
+    static final String CLASS_CC_PLUGIN = "Control Center Plugin";
+    static final String CLASS_CC = "Control Center";
+    static final String CLASS_GROUP = "Group";
+    static final String CLASS_ORGANIZATION = "Organization";
+    static final String CLASS_BUILDING = "Building";
+
+    /**
+     * For a root of {@code GET tree}: the virtual folder a client may collect it in, or null when it is a real root.
+     * Real roots have no parent (System, recycle bin), are organisations/buildings, or have readable children.
+     * Objects that are only on top because their parent is not readable become PLUGINS (Control Center modules),
+     * GROUPS (user groups) or OTHER. Display only: the list itself is unchanged.
+     */
+    static String rootGroup(Ctx ctx, JsonObject object, boolean hasChildren) {
+        if (ctx.env.parent(object.getId()) == null) return null;
+        String c = object.getJevisClass();
+        if (ctx.isA(c, CLASS_CC_PLUGIN) || ctx.isA(c, CLASS_CC)) return "PLUGINS";
+        if (ctx.isA(c, CLASS_GROUP)) return "GROUPS";
+        if (ctx.isA(c, CLASS_ORGANIZATION) || ctx.isA(c, CLASS_BUILDING) || hasChildren) return null;
+        return "OTHER";
     }
 
     /** the readable ancestors from the top down, without the object */

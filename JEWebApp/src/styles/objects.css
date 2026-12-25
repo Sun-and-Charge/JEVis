@@ -147,6 +147,15 @@
   opacity: 0.55;
 }
 
+.obj-node.is-virtual .obj-node-name {
+  font-style: italic;
+  color: var(--muted, #5b6472);
+}
+
+.obj-node.is-virtual.is-selected .obj-node-name {
+  color: inherit;
+}
+
 .obj-node.is-over {
   box-shadow: inset 0 0 0 2px var(--sun);
 }

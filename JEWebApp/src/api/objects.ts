@@ -36,7 +36,16 @@ export interface TreeNode {
   canWrite: boolean
   canCreate: boolean
   canDelete: boolean
+  /**
+   * roots only: the collecting folder of an object that is on top only because its parent is not readable
+   * (Control Center modules, the user's groups, others); null for real roots
+   */
+  rootGroup?: RootGroup | null
+  /** a collecting folder made by the client (negative id), not an object */
+  virtual?: boolean
 }
+
+export type RootGroup = 'PLUGINS' | 'GROUPS' | 'OTHER'
 
 /** A hit of GET tree/search: the object with the names of its path (root first). */
 export interface SearchHit extends Partial<TreeNode> {

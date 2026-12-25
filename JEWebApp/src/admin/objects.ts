@@ -10,6 +10,7 @@ import type {
   FieldOption,
   ObjectDetail,
   ObjectRef,
+  RootGroup,
   Sample,
   SearchHit,
   TargetRef,
@@ -33,6 +34,53 @@ type T = (key: string, values?: Record<string, unknown>) => string
 /** Display name of a node: the local name in the user's language, else the name. */
 export function nodeName(n: Pick<TreeNode, 'name' | 'localName'>): string {
   return (n.localName && n.localName.trim()) || n.name
+}
+
+/** Ids of the collecting folders at the top of the object tree (negative: never an object id). */
+export const ROOT_GROUP_IDS: Record<RootGroup, number> = { PLUGINS: -1, GROUPS: -2, OTHER: -3 }
+
+/** True for a collecting folder of the tree (not an object: no actions, not selectable). */
+export function isVirtualNode(n: Pick<TreeNode, 'id'> & { virtual?: boolean }): boolean {
+  return !!n.virtual || n.id < 0
+}
+
+/**
+ * Collects the roots that are only on top because their parent is not readable (`rootGroup` of GET tree) into
+ * collapsed folders "Module (Plugins)", "Gruppen", "Weitere" after the real roots; a folder only when it has entries.
+ * Display only: the objects keep their ids, the folders get negative ids and their entries as children.
+ */
+export function groupRoots(nodes: readonly TreeNode[], label: (group: RootGroup, count: number) => string): { roots: TreeNode[]; children: Map<number, TreeNode[]> } {
+  const real: TreeNode[] = []
+  const groups = new Map<RootGroup, TreeNode[]>()
+  for (const n of nodes) {
+    const g = n.rootGroup
+    if (g === 'PLUGINS' || g === 'GROUPS' || g === 'OTHER') {
+      const list = groups.get(g) ?? []
+      list.push(n)
+      groups.set(g, list)
+    } else real.push(n)
+  }
+  const children = new Map<number, TreeNode[]>()
+  const roots = [...real]
+  for (const g of ['PLUGINS', 'GROUPS', 'OTHER'] as RootGroup[]) {
+    const list = groups.get(g)
+    if (!list?.length) continue
+    const id = ROOT_GROUP_IDS[g]
+    roots.push({
+      id,
+      name: label(g, list.length),
+      jevisClass: '',
+      isDirectory: true,
+      hasChildren: true,
+      canWrite: false,
+      canCreate: false,
+      canDelete: false,
+      virtual: true,
+      rootGroup: g,
+    })
+    children.set(id, list)
+  }
+  return { roots, children }
 }
 
 export interface TreeRow {

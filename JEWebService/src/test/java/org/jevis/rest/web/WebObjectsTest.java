@@ -610,6 +610,41 @@ public class WebObjectsTest {
     }
 
     @Test
+    public void orphanRootsCarryTheirVirtualFolder() throws Exception {
+        /* module objects and the user's groups whose folders the user cannot read */
+        cls(env, "Control Center", false);
+        cls(env, "Control Center Plugin", false);
+        cls(env, "Notes Plugin", false);
+        cls(env, "Group", false);
+        cls(env, "Building", false);
+        classRel(env, "Notes Plugin", "Control Center Plugin", ClassRelationship.INHERIT);
+        env.add(200, "Control Center", "Control Center", ROOT);
+        env.add(201, "Notiz Plugin", "Notes Plugin", 200L);
+        env.add(202, "Office 1 Notizen Modul", "Group", OTHER);
+        env.add(203, "Büro 1", "Building", OTHER);
+        env.add(204, "Einzelstück", "Thing", OTHER);
+        env.rights(200, false, false, false, false);
+        for (long id : new long[]{201, 202, 203, 204}) env.rights(id, true, false, false, false);
+        ctx = new WebObjects.Ctx(env, "de");
+
+        Map<Object, Object> group = new HashMap<>();
+        for (Map<String, Object> r : WebObjects.tree(ctx, null)) group.put(r.get("id"), r.get("rootGroup"));
+        assertEquals("PLUGINS", group.get(201L));
+        assertEquals("GROUPS", group.get(202L));
+        assertNull(group.get(203L));
+        assertTrue(group.containsKey(203L));
+        assertNull(group.get(ORG));
+        assertEquals("OTHER", group.get(204L));
+        assertNull(group.get(ENUM)); /* has a readable child: a real tree */
+
+        /* children lists carry no virtual folder */
+        for (Map<String, Object> r : WebObjects.tree(ctx, ORG)) assertFalse(r.containsKey("rootGroup"));
+        /* Sys Admins see the real tree: System has no parent */
+        env.sysAdmin = true;
+        assertNull(WebObjects.tree(ctx, null).get(0).get("rootGroup"));
+    }
+
+    @Test
     public void childrenDirectoriesFirstThenByName() throws Exception {
         List<Map<String, Object>> children = WebObjects.tree(ctx, ORG);
         assertEquals(CALC_DIR, children.get(0).get("id"));
