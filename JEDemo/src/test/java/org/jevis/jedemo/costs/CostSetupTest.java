@@ -227,8 +227,13 @@ public class CostSetupTest {
     }
 
     private SetupReport run(boolean apply, Instant now, Path backup) {
+        return run(apply, now, backup, null);
+    }
+
+    private SetupReport run(boolean apply, Instant now, Path backup, List<String> only) {
         CostSetup setup = new CostSetup(tree.ds, apply, Clock.fixed(now, ZoneOffset.UTC), plan,
                 name -> files.containsKey(name) ? files.get(name).getBytes(StandardCharsets.UTF_8) : null, backup);
+        setup.setOnly(only);
         return setup.run(ORG);
     }
 
@@ -1092,6 +1097,70 @@ public class CostSetupTest {
         SetupReport report = run(false, NOW.plusSeconds(600), temp.getRoot().toPath().resolve("x"));
         assertEquals(actions(report), 1, report.actions());
         assertTrue(has(report, SetupReport.Kind.UPDATE, "Monatsablesung Außenlager Süd · Mail State: {"));
+    }
+
+    // ================================================================================================ live 2026-12-25
+
+    @Test
+    public void roundMetersOnlyGainTheMissingEntries() throws Exception {
+        run(true);
+        Node round = tree.path(org, CostCases.MUSTERWERK + " / Ableserunden / Monatsablesung Musterwerk");
+        /* meters added on the live system later (R05 demo meters) stay */
+        round.set("Meters", new DateTime(NOW.toEpochMilli() + 300_000L), "[" + MANUAL_METER_ID + ",30937,30940,30945]");
+        SetupReport report = run(false, NOW.plusSeconds(600), temp.getRoot().toPath().resolve("a"));
+        assertFalse(actions(report), report.entries(SetupReport.Kind.UPDATE).stream().anyMatch(e -> e.getText().contains("· Meters")));
+
+        /* the planned meter is missing: it is added, the others stay */
+        round.set("Meters", new DateTime(NOW.toEpochMilli() + 900_000L), "[30937,30940,30945]");
+        report = run(true, NOW.plusSeconds(1200), temp.getRoot().toPath().resolve("b"));
+        assertFalse(problems(report), report.hasProblems());
+        assertTrue(actions(report), has(report, SetupReport.Kind.UPDATE, "Monatsablesung Musterwerk · Meters: [30937,30940,30945] → [30937,30940,30945,\"@M.meter.manual\"]"));
+        assertEquals(mapper.readTree("[30937,30940,30945," + MANUAL_METER_ID + "]"), mapper.readTree((String) round.latest("Meters")));
+    }
+
+    @Test
+    public void anAttributeWithoutUnitGetsTheUnitOfThePlan() throws Exception {
+        FakeTree.Att share = tree.node(CostCases.GRID_ELECTRICITY).att("Reactive Energy Free Share");
+        share.inputUnit = CostSetup.jevisUnit("one");
+        share.displayUnit = CostSetup.jevisUnit("one");
+        SetupReport report = run(true);
+        assertFalse(problems(report), report.hasProblems());
+        assertFalse(report.entries(SetupReport.Kind.WARNING).stream().anyMatch(e -> e.getText().contains("Reactive Energy Free Share")));
+        assertTrue(has(report, SetupReport.Kind.WRITE, "Netzbetreiber Nord · Reactive Energy Free Share: unit % (had none)"));
+        assertEquals("%", share.inputUnit.getLabel());
+        assertEquals("%", share.displayUnit.getLabel());
+    }
+
+    @Test
+    public void onlyTheNamedPartsAreWritten() throws Exception {
+        List<String> only = CostSetup.parseOnly("A.grid,A.reactive, A.reactive.clean,A.meter,A.register.reactive,service:ReactiveRows");
+        SetupReport report = run(true, NOW, temp.getRoot().toPath().resolve("o"), only);
+        assertFalse(problems(report), report.hasProblems());
+        Node register = tree.path(org, CostCases.MUSTERWERK + " / Messstellen / " + CostCases.MAIN_METER + " / Blindarbeit");
+        assertEquals("REACTIVE", register.latest("Kind"));
+        assertNotNull(tree.path(org, CostCases.MUSTERWERK + " / Daten / Strom / Strom - Blindarbeit (Bezug) / Bereinigte Daten"));
+        assertEquals("50.0", String.valueOf(tree.node(CostCases.GRID_ELECTRICITY).latest("Reactive Energy Free Share")));
+        /* nothing else: no round, no other case, no template, no fix, no deletion, no invoice cases */
+        assertTrue(has(report, SetupReport.Kind.SKIP, "@M.round Reading Round 'Monatsablesung Musterwerk'"));
+        assertTrue(has(report, SetupReport.Kind.SKIP, "fix(es): not part of costSetupOnly"));
+        assertTrue(has(report, SetupReport.Kind.SKIP, "'Invoice Cases': not part of costSetupOnly"));
+        assertEquals(0, report.count(SetupReport.Kind.DELETE));
+        for (SetupReport.Entry e : report.entries(SetupReport.Kind.CREATE)) {
+            assertTrue(e.getText(), e.getText().startsWith("@A.reactive") || e.getText().startsWith("@A.register.reactive"));
+        }
+        for (SetupReport.Kind kind : new SetupReport.Kind[]{SetupReport.Kind.WRITE, SetupReport.Kind.UPDATE}) {
+            for (SetupReport.Entry e : report.entries(kind)) {
+                assertTrue(e.getText(), e.getText().contains("Netzbetreiber Nord ·") || e.getText().contains("Blindarbeit")
+                        || e.getText().startsWith("'Reactive Rows'"));
+            }
+        }
+    }
+
+    @Test
+    public void anAllowedPartThatRefersToASkippedMissingObjectIsAProblem() throws Exception {
+        SetupReport report = run(false, NOW, temp.getRoot().toPath().resolve("p"), CostSetup.parseOnly("T.A,K.A"));
+        assertTrue(problems(report), has(report, SetupReport.Kind.PROBLEM, "which does not exist and is not part of costSetupOnly"));
+        assertTrue(report.getResult().startsWith("refused"));
     }
 
     private void rebuild(long id, String name, String jevisClass) {
