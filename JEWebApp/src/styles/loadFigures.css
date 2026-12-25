@@ -39,6 +39,21 @@
   white-space: nowrap;
 }
 
+/* the month column stays visible when the wide table is scrolled sideways (live 2026-12-25) */
+.lf-table th:first-child {
+  position: sticky;
+  left: 0;
+  z-index: 1;
+  background: var(--surface, #fff);
+  box-shadow: inset -1px 0 0 var(--line, #d9dee6);
+  vertical-align: top;
+}
+
+.lf-table thead th:first-child {
+  z-index: 2;
+  vertical-align: bottom;
+}
+
 .lf-table tr.is-incomplete th,
 .lf-table tr.is-incomplete td {
   color: var(--muted, #5b6576);

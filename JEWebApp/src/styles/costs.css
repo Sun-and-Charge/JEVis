@@ -200,11 +200,17 @@
   overflow-wrap: anywhere;
 }
 
+/* the amount may wrap between number and unit (the unit text starts with a space): long units such as "kvarh" next
+   to the chart button stay inside their column instead of running out of it (R15, live 2026-12-25) */
 .cost-amount {
-  flex: 0 0 auto;
-  max-width: 60%;
+  flex: 0 1 auto;
+  min-width: 0;
   text-align: right;
   font-variant-numeric: tabular-nums;
+  white-space: normal;
+}
+
+.cost-number {
   white-space: nowrap;
 }
 
