@@ -52,6 +52,7 @@ import java.time.OffsetDateTime;
 import java.time.format.DateTimeFormatter;
 import java.util.ArrayDeque;
 import java.util.ArrayList;
+import java.util.Collection;
 import java.util.Arrays;
 import java.util.Deque;
 import java.util.HashMap;
@@ -175,6 +176,14 @@ public final class CostSetup {
      */
     private final Map<String, JsonNode> planObjects = new HashMap<>();
     private List<JEVisObject> subtreeCache;
+    /**
+     * the plan parts this run may write ({@link #setOnly}), null = all
+     */
+    private Set<String> only;
+    /**
+     * keys of objects that do not exist and are not created because they are not part of {@link #only}
+     */
+    private final Set<String> skippedKeys = new HashSet<>();
     private SetupBackup backup;
     private JEVisObject service;
     /**
@@ -218,6 +227,67 @@ public final class CostSetup {
         byte[] bytes = classpathResource("setup-plan.json");
         if (bytes == null) throw new IOException("setup-plan.json is missing in the jar");
         return new ObjectMapper().readTree(bytes);
+    }
+
+    /**
+     * Restricts the writes to some parts of the plan ({@code -o costSetupOnly=...}): plan keys of objects, templates
+     * and configurations (e.g. {@code A.grid}, {@code T.A}), {@code service:<attribute without spaces>} (e.g.
+     * {@code service:ReactiveRows}), {@code fixes} and {@code deletes}. All other parts are only looked up (existing
+     * objects keep their key for the references) and reported as skipped. Null or empty = the whole plan.
+     */
+    public void setOnly(Collection<String> parts) {
+        if (parts == null) {
+            only = null;
+            return;
+        }
+        Set<String> set = new LinkedHashSet<>();
+        for (String p : parts) if (p != null && !p.trim().isEmpty()) set.add(p.trim().replaceFirst("^@", ""));
+        only = set.isEmpty() ? null : set;
+    }
+
+    /**
+     * @return the parts of {@code -o costSetupOnly=A.grid,T.A;service:ReactiveRows} (separated by comma or semicolon)
+     */
+    public static List<String> parseOnly(String text) {
+        List<String> parts = new ArrayList<>();
+        if (text == null) return parts;
+        for (String p : text.split("[,;]")) if (!p.trim().isEmpty()) parts.add(p.trim());
+        return parts;
+    }
+
+    private boolean allowed(String key) {
+        return only == null || only.contains(key);
+    }
+
+    private boolean serviceAllowed(String attribute) {
+        return only == null || only.contains("service:" + attribute.replace(" ", ""));
+    }
+
+    /**
+     * @return true (problem reported) if the value refers to an object that is skipped and does not exist
+     */
+    private boolean refersToSkipped(String section, String key, JsonNode value) {
+        String ref = skippedReference(value);
+        if (ref == null) return false;
+        broken(section, key, "refers to @" + ref + ", which does not exist and is not part of costSetupOnly");
+        return true;
+    }
+
+    private String skippedReference(JsonNode node) {
+        if (node == null || skippedKeys.isEmpty()) return null;
+        if (node.isTextual()) {
+            String k = SetupPlan.planKey(node.asText());
+            return k != null && skippedKeys.contains(k) ? k : null;
+        }
+        for (JsonNode child : node) {
+            String k = skippedReference(child);
+            if (k != null) return k;
+        }
+        return null;
+    }
+
+    private void skipped(String section, String what) {
+        report.add(SetupReport.Kind.SKIP, section, what + ": not part of costSetupOnly, left unchanged");
     }
 
     // ================================================================================================ run
@@ -310,6 +380,10 @@ public final class CostSetup {
         report.add(SetupReport.Kind.INFO, PRECONDITIONS, "Organisation '" + organisation.getName() + "' [" + organisationId
                 + "]; plan version " + plan.path("version").asText() + "; " + (apply ? "apply" : "dry run, nothing is written")
                 + "; time " + now);
+        if (only != null) {
+            report.add(SetupReport.Kind.INFO, PRECONDITIONS, "Only these parts are written (costSetupOnly): " + String.join(", ", only)
+                    + "; everything else is only looked up");
+        }
         return true;
     }
 
@@ -411,6 +485,14 @@ public final class CostSetup {
     private JEVisObject planCreate(String section, JsonNode o, String key) throws JEVisException {
         String jevisClass = o.path("class").asText();
         String name = o.path("name").asText();
+        if (!allowed(key)) {
+            String parentKey = o.path("parent").path("key").asText(null);
+            if (parentKey != null && !paths.containsKey(parentKey) && !brokenKeys.contains(parentKey)) {
+                skipped(section, "@" + key + " " + jevisClass + " '" + name + "' (its parent is skipped too)");
+                skippedKeys.add(key);
+                return null;
+            }
+        }
         Parent parent = parent(section, o.path("parent"), key);
         if (parent == null) {
             brokenKeys.add(key);
@@ -438,6 +520,11 @@ public final class CostSetup {
                     + existing.getID() + "] exists");
             if (OBJECTS.equals(section)) planAttributes(o, key, existing);
             return existing;
+        }
+        if (!allowed(key)) {
+            skipped(section, "@" + key + " " + jevisClass + " '" + name + "' (not created)");
+            skippedKeys.add(key);
+            return null;
         }
 
         JEVisClass type = ds.getJEVisClass(jevisClass);
@@ -500,6 +587,10 @@ public final class CostSetup {
      * @param obj the existing object, null if it is created by this run
      */
     private void planAttributes(JsonNode o, String key, JEVisObject obj) throws JEVisException {
+        if (!allowed(key)) {
+            if (o.path("attributes").size() > 0 || o.has("history") || o.has("copyAttributesFrom")) skipped(OBJECTS, "@" + key + " settings");
+            return;
+        }
         Set<String> planned = attributeNames(o);
         boolean row = ROW_CLASSES.contains(o.path("class").asText());
         DateTime start = row && obj != null ? historyStart(obj) : null;
@@ -575,14 +666,16 @@ public final class CostSetup {
             if (att == null) return;
             String current = label(att.getInputUnit());
             if (unit.equals(current)) return;
-            if (current != null && !current.isEmpty()) {
+            /* "one" is the label of a unit-less attribute (new attributes of a class, live 2026-12-25): no unit yet */
+            if (current != null && !current.isEmpty() && !"one".equalsIgnoreCase(current)) {
                 report.add(SetupReport.Kind.WARNING, OBJECTS, paths.get(key) + " · " + name + ": unit is '" + current
                         + "', the plan says '" + unit + "'; kept (check by hand)");
                 return;
             }
             backupObject(obj, "unit of " + name);
         }
-        report.add(SetupReport.Kind.WRITE, OBJECTS, paths.get(key) + " · " + name + ": unit " + unit);
+        report.add(SetupReport.Kind.WRITE, OBJECTS, paths.get(key) + " · " + name + ": unit " + unit
+                + (obj != null ? " (had none)" : ""));
         steps.add(new Step(OBJECTS, "unit of @" + key + " · " + name, () -> {
             JEVisAttribute att = writable(key, name);
             JEVisUnit u = jevisUnit(unit);
@@ -616,6 +709,7 @@ public final class CostSetup {
     private void planSetting(String key, JEVisObject obj, String name, JsonNode value, String note, boolean config,
                              DateTime start) throws JEVisException {
         String wanted = display(value);
+        if (refersToSkipped(OBJECTS, key, value)) return;
         if (config) {
             planConfigSetting(OBJECTS, key, obj, name, value, note, start);
             return;
@@ -629,6 +723,14 @@ public final class CostSetup {
             JsonNode resolved = SetupPlan.resolveKeys(value, this::knownId);
             String old = latest != null ? latest.getValueAsString() : null;
             if (old != null && !hasPlanKeys(resolved) && same(old, resolved)) return;
+            JsonNode merged = old != null ? mergedList(old, value) : null;
+            if (merged != null) {
+                /* lists of ids (e.g. the meters of a reading round) only gain the missing entries: entries added on
+                   the live system after the plan was made stay (live 2026-12-25, round 24822 with the R05 meters) */
+                if (merged.size() == listSize(old)) return;
+                value = merged;
+                wanted = display(value);
+            }
             if (old != null) {
                 kind = SetupReport.Kind.UPDATE;
                 text = paths.get(key) + " · " + name + ": " + shorten(old) + " → " + wanted + note;
@@ -636,6 +738,43 @@ public final class CostSetup {
             backupObject(obj, "setting " + name);
         }
         addSettingStep(OBJECTS, key, name, value, kind, text, new DateTime(now.toEpochMilli()));
+    }
+
+    /**
+     * @return the existing list of ids plus the planned entries it does not hold yet, null if one of the two is not a
+     * list of plain values (ids or plan keys)
+     */
+    JsonNode mergedList(String existing, JsonNode planned) {
+        if (planned == null || !planned.isArray()) return null;
+        JsonNode old;
+        try {
+            old = mapper.readTree(existing.trim());
+        } catch (IOException e) {
+            return null;
+        }
+        if (old == null || !old.isArray()) return null;
+        for (JsonNode n : old) if (!n.isValueNode()) return null;
+        for (JsonNode n : planned) if (!n.isValueNode()) return null;
+        com.fasterxml.jackson.databind.node.ArrayNode merged = F.arrayNode();
+        Set<String> have = new HashSet<>();
+        for (JsonNode n : old) {
+            merged.add(n);
+            have.add(n.asText());
+        }
+        for (JsonNode n : planned) {
+            JsonNode resolved = SetupPlan.resolveKeys(n, this::knownId);
+            if (have.add(resolved.asText())) merged.add(n);
+        }
+        return merged;
+    }
+
+    private int listSize(String existing) {
+        try {
+            JsonNode old = mapper.readTree(existing.trim());
+            return old == null ? -1 : old.size();
+        } catch (IOException e) {
+            return -1;
+        }
     }
 
     private void planConfigSetting(String section, String key, JEVisObject obj, String name, JsonNode value, String note, DateTime start)
@@ -798,6 +937,11 @@ public final class CostSetup {
         JsonNode content = mapper.readTree(bytes);
         if (t.has("template")) {
             String template = t.get("template").asText().substring(1);
+            if (!allowed(key) && skippedKeys.contains(template)) {
+                skipped(section, "@" + key + " '" + t.path("name").asText() + "' (its template is skipped too)");
+                skippedKeys.add(key);
+                return;
+            }
             if (brokenKeys.contains(template) || !paths.containsKey(template)) {
                 broken(section, key, "its template @" + template + " is not available");
                 return;
@@ -805,6 +949,11 @@ public final class CostSetup {
         }
         JEVisObject existing = planCreate(section, t, key);
         if (brokenKeys.contains(key)) return;
+        if (!allowed(key)) {
+            if (existing != null) skipped(section, "'" + paths.get(key) + "' · " + TEMPLATE_FILE);
+            return;
+        }
+        if (refersToSkipped(section, key, content)) return;
         String name = t.path("name").asText();
         if (existing != null) {
             JEVisAttribute att = existingAttribute(key, existing, TEMPLATE_FILE);
@@ -863,8 +1012,14 @@ public final class CostSetup {
         service = candidates.get(0);
         report.add(SetupReport.Kind.INFO, SERVICE, "Service object '" + service.getName() + "' [" + service.getID() + "]"
                 + (inOrganisation(service) ? "" : " (outside the organisation: only its JSON attributes are written)"));
-        if (invoiceCases != null) planServiceAttribute(INVOICE_CASES, invoiceCases, "cases");
-        if (reactiveRows != null) planServiceAttribute(REACTIVE_ROWS, reactiveRows, "rows");
+        if (invoiceCases != null) {
+            if (serviceAllowed(INVOICE_CASES)) planServiceAttribute(INVOICE_CASES, invoiceCases, "cases");
+            else skipped(SERVICE, "'" + INVOICE_CASES + "'");
+        }
+        if (reactiveRows != null) {
+            if (serviceAllowed(REACTIVE_ROWS)) planServiceAttribute(REACTIVE_ROWS, reactiveRows, "rows");
+            else skipped(SERVICE, "'" + REACTIVE_ROWS + "'");
+        }
     }
 
     /**
@@ -873,6 +1028,7 @@ public final class CostSetup {
      * @param what what the entries are ("cases", "rows"), for the report
      */
     private void planServiceAttribute(String name, JsonNode wanted, String what) throws JEVisException {
+        if (refersToSkipped(SERVICE, "service:" + name.replace(" ", ""), wanted)) return;
         JEVisAttribute att = service.getAttribute(name);
         if (att == null) {
             problem(SERVICE, "the service object has no attribute '" + name + "' (update the JEDemo class first)");
@@ -933,6 +1089,10 @@ public final class CostSetup {
     // ================================================================================================ fixes
 
     private void planFixes() throws JEVisException {
+        if (!allowed("fixes")) {
+            if (plan.path("fixes").size() > 0) skipped(FIXES, plan.path("fixes").size() + " fix(es)");
+            return;
+        }
         for (JsonNode fix : plan.path("fixes")) {
             String type = fix.path("type").asText();
             if (SetupPlan.FIX_CLEAN_REPROCESS.equals(type)) {
@@ -1601,6 +1761,10 @@ public final class CostSetup {
     // ================================================================================================ deletes
 
     private void planDeletes() throws JEVisException {
+        if (!allowed("deletes")) {
+            if (plan.path("delete").size() > 0) skipped(DELETE, plan.path("delete").size() + " deletion(s)");
+            return;
+        }
         for (JsonNode d : plan.path("delete")) {
             String label = label(d);
             JEVisObject obj = find(d);

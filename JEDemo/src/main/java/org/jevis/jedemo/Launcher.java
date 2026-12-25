@@ -57,7 +57,8 @@ import java.util.TreeMap;
  * {@code -sm single -jid <organisation id> -o costSetup=dryrun|apply} carries out the setup plan of the demo cost cases
  * once instead of a cycle ({@link CostSetup}, docs/DEMO-COSTS.md): {@code dryrun} only reports, {@code apply} backs up
  * and writes. The report goes to {@code -o costSetupReport=<directory>} (default {@code var/log}), the backup to
- * {@code -o costSetupBackup=<directory>} (default {@code var/backup/costdemo-<time>}).
+ * {@code -o costSetupBackup=<directory>} (default {@code var/backup/costdemo-<time>}). {@code -o costSetupOnly=A.grid,T.A,...}
+ * writes only these parts of the plan ({@link CostSetup#setOnly}).
  */
 public class Launcher extends AbstractCliApp {
 
@@ -70,6 +71,7 @@ public class Launcher extends AbstractCliApp {
     static final String OPTION_COST_SETUP = "costSetup";
     static final String OPTION_COST_SETUP_REPORT = "costSetupReport";
     static final String OPTION_COST_SETUP_BACKUP = "costSetupBackup";
+    static final String OPTION_COST_SETUP_ONLY = "costSetupOnly";
     private static final DateTimeFormatter STAMP = DateTimeFormatter.ofPattern("yyyyMMdd-HHmmss");
     private static final int DEFAULT_CYCLE_TIME = 3600000;
 
@@ -165,6 +167,11 @@ public class Launcher extends AbstractCliApp {
         Path backupDir = Paths.get(settings.options.getOrDefault(OPTION_COST_SETUP_BACKUP, "var/backup/costdemo-" + stamp).trim());
         try {
             CostSetup setup = new CostSetup(ds, apply, Clock.systemUTC(), CostSetup.classpathPlan(), CostSetup::classpathResource, backupDir);
+            List<String> only = CostSetup.parseOnly(settings.options.get(OPTION_COST_SETUP_ONLY));
+            if (!only.isEmpty()) {
+                logger.info("Only these parts of the plan are written: {}", only);
+                setup.setOnly(only);
+            }
             SetupReport report = setup.run(ids.get(0));
             Path file = report.write(reportDir, "costdemo-setup-" + (apply ? "apply" : "dryrun") + "-" + stamp);
             logger.info("Cost demo setup: {}", report.getResult());
