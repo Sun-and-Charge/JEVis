@@ -31,12 +31,12 @@ export const MENU_GROUPS: readonly MenuGroupDef[] = [
  * R11: pages of a group shown to everyone (not counted modules): "Betrieb → Korrekturen"; R17: "Analysen und
  * Kennzahlen → Zielvergleich". The route name is the key.
  */
-export type GroupPageKey = 'corrections' | 'compare' | 'map' | 'loadFigures'
-/* tender point 06: "Anlagen → Karte"; R15: "Anlagen → Lastgang-Kennzahlen" */
+export type GroupPageKey = 'corrections' | 'compare' | 'groupCompare' | 'allocations' | 'map' | 'loadFigures'
+/* tender point 06: "Anlagen → Karte"; R15: "Anlagen → Lastgang-Kennzahlen"; R19: "Gruppenvergleich" and "Umlagen" */
 export const GROUP_PAGES: Readonly<Partial<Record<GroupId, readonly GroupPageKey[]>>> = {
   assets: ['loadFigures', 'map'],
   operations: ['corrections'],
-  analytics: ['compare'],
+  analytics: ['compare', 'groupCompare', 'allocations'],
 }
 
 /*

@@ -1,0 +1,37 @@
+{
+  "name": "Allocation",
+  "description": "Splits a consumption row into one stored row per target area by floor areas or fixed percentages; the remainder is an own row (R19).",
+  "unique": false,
+  "relationships": [
+    {
+      "start": "Allocation",
+      "end": "Calculation Directory",
+      "type": 3
+    },
+    {
+      "start": "Calculation",
+      "end": "Allocation",
+      "type": 3
+    }
+  ],
+  "types": [
+    {
+      "name": "Definition",
+      "primitiveType": 0,
+      "guiType": "Text Area",
+      "guiposition": 0,
+      "validity": 0,
+      "inherited": false,
+      "jevisClass": "Allocation"
+    },
+    {
+      "name": "Enabled",
+      "primitiveType": 4,
+      "guiType": "Check Box",
+      "guiposition": 1,
+      "validity": 0,
+      "inherited": false,
+      "jevisClass": "Allocation"
+    }
+  ]
+}

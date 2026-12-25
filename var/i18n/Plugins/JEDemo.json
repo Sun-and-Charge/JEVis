@@ -202,6 +202,17 @@
       }
     },
     {
+      "type": "Replay Adjustments",
+      "descriptions": {
+        "de": "Dauerhafte Änderung weitergeschriebener Rohdatenreihen ab einem Datum als JSON-Liste, z. B. für die Demo einer Maßnahme (Verbrauch ab dem Umsetzungsdatum niedriger): je Eintrag Rohdatenreihe row, erster Tag from (yyyy-MM-dd) und Faktor factor, siehe docs/DEMO.md.",
+        "en": "Lasting change of replayed raw data rows from a date as a JSON list, e.g. for the demo of a measure (consumption lower from the done date): per entry raw data row row, first day from (yyyy-MM-dd) and factor, see docs/DEMO.md."
+      },
+      "names": {
+        "de": "Dauerhafte Änderungen",
+        "en": "Replay adjustments"
+      }
+    },
+    {
       "type": "Anomalies",
       "descriptions": {
         "de": "Geplante Abweichungen beim Weiterschreiben als JSON-Liste, damit die Demo die Alarmregel „Erwartungswert“ zeigt: je Eintrag Rohdatenreihe, Faktor, Wochentag, Uhrzeit von/bis und jede wievielte Kalenderwoche, siehe docs/DEMO.md.",

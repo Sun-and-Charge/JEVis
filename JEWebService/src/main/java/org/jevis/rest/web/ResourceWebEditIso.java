@@ -305,11 +305,28 @@ public class ResourceWebEditIso {
         if (version == null || version.trim().isEmpty()) return WebEdit.Reply.badRequest("version missing");
         JsonNode fields = json.get("fields");
         if (fields == null || !fields.isObject()) return WebEdit.Reply.badRequest("Missing fields");
+        /* R19: the baseline of the measured saving, checked against the rows and models the user can read */
+        WebSavings.Field baseline = null;
+        if (kind == Kind.ACTIONS && fields.has(WebSavings.KEY)) {
+            baseline = WebSavings.validate(store, fields.get(WebSavings.KEY), item.tree.get(WebSavings.KEY));
+            ObjectNode rest = (ObjectNode) fields.deepCopy();
+            rest.remove(WebSavings.KEY);
+            fields = rest;
+        }
         LocalDate today = now.withZone(item.plan.zone).toLocalDate();
         ObjectNode tree = item.tree.deepCopy();
         apply(kind, item.plan, item.tree, tree, fields, today, false);
         if (!WebEdit.sameVersion(version, item.data)) return WebEdit.Reply.conflict(itemJson(store, kind, item.plan, item.object, now));
         checkRequirements(kind, tree, language, now);
+        if (baseline != null) {
+            if (baseline.baseline == null) {
+                /* removing the baseline leaves the note */
+                tree.remove(WebSavings.KEY);
+            } else {
+                if (baseline.writeNote) WebSavings.writeNote(store, item.plan, tree, baseline.baseline, language, kind.action + "-update");
+                tree.set(WebSavings.KEY, baseline.baseline);
+            }
+        }
         save(store, kind, item.plan, item.object, tree, now, kind.action + "-update");
         return WebEdit.Reply.ok(itemJson(store, kind, item.plan, item.object, now));
     }

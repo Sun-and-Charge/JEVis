@@ -158,3 +158,8 @@ export async function readModel(http: Pick<HttpClient, 'get'>, calc: number, lan
 export async function refitModel(http: Pick<HttpClient, 'post'>, calc: number, version: string | null, lang: string): Promise<RegressionModelInfo> {
   return modelOf(await http.post(`/web/regression-models/${calc}/refit?${q(lang)}`, { version }))
 }
+
+/** R19: the models of a site (baseline of an action's measured saving) */
+export async function modelsOfSite(http: Pick<HttpClient, 'get'>, site: number, lang: string): Promise<RegressionModelInfo[]> {
+  return modelsOf(await http.get(`/web/regression-models?site=${site}&${q(lang)}`))
+}

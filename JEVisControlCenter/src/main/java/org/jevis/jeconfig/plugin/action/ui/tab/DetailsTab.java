@@ -365,6 +365,8 @@ public class DetailsTab extends Tab {
                 .add(l_enpiBefore.getText(), box_EnpiBefore)
                 .add(l_enpiAfter.getText(), box_EnpiAfter)
                 .add(l_enpiChange.getText(), box_EnpiDiff);
+        /* R19: the measured saving against a baseline, next to the EnPI block */
+        new SavingsSection(data).addTo(form);
         form.section(org.jevis.jeconfig.application.navigation.PluginSidebar.text("plugin.action.form.followup", "Weitere Maßnahmen", "Further actions"))
                 .addWide(l_correctionIfNeeded.getText().replaceAll(":\s*$", ""), f_correctionIfNeeded)
                 .addWide(l_nextActionIfNeeded.getText().replaceAll(":\s*$", ""), f_nextActionIfNeeded);

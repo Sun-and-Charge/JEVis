@@ -10,6 +10,7 @@ import IsoItemDialog from '../components/iso/IsoItemDialog.vue'
 import IsoList from '../components/iso/IsoList.vue'
 import { ACTION_COLUMNS, ACTION_DATE_FIELDS, actionOptions, actionRows, actionStatistics, DEFAULT_ACTION_COLUMNS, DEFAULT_ACTION_FILTER, filterActions, type ActionFilter, type ActionRow } from '../iso/actions'
 import { ALL } from '../iso/filter'
+import { ensureSavings } from '../iso/savings'
 import { useIsoEditing, type ListHandle } from '../iso/useIsoEditing'
 import { useLoader } from '../iso/useLoader'
 import { formatLocalDate } from '../modules/dates'
@@ -84,6 +85,16 @@ useDeepLink(
   },
 )
 
+/* R19: the column "Einsparung gemessen" loads the savings of the shown actions with a baseline while it is visible */
+const shownColumns = reactive<{ ids: string[] }>({ ids: [] })
+watch(
+  [() => shownColumns.ids, rows],
+  () => {
+    if (!shownColumns.ids.includes('measuredSaving')) return
+    void ensureSavings(auth.http, rows.value.filter((r) => !!r.item.baseline).map((r) => r.item.id))
+  },
+)
+
 const rowTitle = (r: ActionRow) => [r.item.number, r.item.title].filter(Boolean).join(' – ')
 </script>
 
@@ -122,6 +133,7 @@ const rowTitle = (r: ActionRow) => [r.item.number, r.item.title].filter(Boolean)
       :date-fields="dateFields"
       :row-title="rowTitle"
       :empty-text="t('iso.actions.empty')"
+      @columns="shownColumns.ids = $event"
     >
       <template #filters>
         <div class="control">
@@ -157,7 +169,7 @@ const rowTitle = (r: ActionRow) => [r.item.number, r.item.title].filter(Boolean)
         <ActionStats :stats="stats" />
       </template>
       <template #detail="{ row }">
-        <ActionDetails :row="row" @edit="openEdit(row.plan, row.item)" @remove="askDelete(row.plan, row.item)" @attachments="setAttachments(row.plan.id, row.item, $event)" />
+        <ActionDetails :row="row" @edit="openEdit(row.plan, row.item)" @remove="askDelete(row.plan, row.item)" @attachments="setAttachments(row.plan.id, row.item, $event)" @updated="onStale($event, row.plan.id)" />
       </template>
     </IsoList>
 

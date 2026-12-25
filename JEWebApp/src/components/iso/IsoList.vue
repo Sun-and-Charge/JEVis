@@ -59,6 +59,10 @@ const visible = computed<ColumnDef<R>[]>(() => {
   return showPlan.value ? [planColumn, ...cols] : cols
 })
 
+/* R19: the visible column ids (the action list loads the measured savings only while their column is shown) */
+const emit = defineEmits<{ columns: [ids: string[]] }>()
+watch(visible, (cols) => emit('columns', cols.map((c) => c.id)), { immediate: true })
+
 function toggle(id: string) {
   visibleIds.value = toggleColumn(visibleIds.value, id, allIds.value)
   saveColumnPrefs(props.module, visibleIds.value, props.defaultColumns)

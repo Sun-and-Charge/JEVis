@@ -303,6 +303,9 @@ public class JEVisTreeContextMenu extends ContextMenu {
                         getItems().add(new MargeWizard(tree));
                     }
 
+                    /* R19: allocations by area and object groups (through the web service) */
+                    getItems().addAll(org.jevis.jeconfig.dialog.AllocationGroupMenu.treeItems(obj));
+
                     if (obj.getAttribute("Value") != null) {
                         getItems().add(buildManualSample());
                     }

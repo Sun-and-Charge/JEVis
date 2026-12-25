@@ -47,8 +47,8 @@ public class RegressionModelsTest {
         double[] c = {12.5, 3.41, -0.000012345678901234, 0};
         List<String> ids = Arrays.asList("x1", "x2", "x3");
         String expected = RegressionModels.expectedExpression(c, ids);
-        assertEquals("12.5 + 3.41 * #{x1} - 0.0000123456789012 * #{x2} + 0 * #{x3}", expected);
-        assertEquals("#{y} - (" + expected + ")", RegressionModels.deviationExpression(c, ids));
+        assertEquals("MAX(0, 12.5 + 3.41 * #{x1} - 0.0000123456789012 * #{x2} + 0 * #{x3})", expected);
+        assertEquals("#{y} - " + expected, RegressionModels.deviationExpression(c, ids));
         Map<String, Double> v = new HashMap<>();
         v.put("x1", 10.0);
         v.put("x2", 1000.0);
@@ -57,6 +57,12 @@ public class RegressionModelsTest {
         double model = 12.5 + 34.1 - 0.0123456789012;
         assertEquals(model, evaluate(expected, v), 1e-9);
         assertEquals(50 - model, evaluate(RegressionModels.deviationExpression(c, ids), v), 1e-9);
+        assertEquals(model, RegressionModels.expected(c, new double[]{10, 1000, 7}), 1e-9);
+        /* below zero the expected value is 0 (user decision 2026-12-25), the deviation is the measured value */
+        v.put("x1", -10.0);
+        assertEquals(0, evaluate(expected, v), 1e-9);
+        assertEquals(50, evaluate(RegressionModels.deviationExpression(c, ids), v), 1e-9);
+        assertEquals(0, RegressionModels.expected(c, new double[]{-10, 1000, 7}), 1e-9);
         assertEquals("-1500000", RegressionModels.number(-1.5e6));
         try {
             RegressionModels.expectedExpression(new double[]{1}, ids);

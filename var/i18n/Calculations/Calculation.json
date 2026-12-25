@@ -125,6 +125,17 @@
         "de": "Regressionsmodell",
         "en": "Regression model"
       }
+    },
+    {
+      "type": "Allocation",
+      "descriptions": {
+        "de": "Nur bei Umlagen: Verweis auf die Umlage und das Ziel dieser Berechnung als JSON. Wird von der Web-App und dem Control Center geschrieben; bitte nicht von Hand ändern.",
+        "en": "Allocations only: the allocation and the target of this calculation as JSON. Written by the web app and the Control Center; do not edit by hand."
+      },
+      "names": {
+        "de": "Umlage",
+        "en": "Allocation"
+      }
     }
   ]
 }

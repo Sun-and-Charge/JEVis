@@ -59,6 +59,9 @@ import java.util.TreeMap;
  * and writes. The report goes to {@code -o costSetupReport=<directory>} (default {@code var/log}), the backup to
  * {@code -o costSetupBackup=<directory>} (default {@code var/backup/costdemo-<time>}). {@code -o costSetupOnly=A.grid,T.A,...}
  * writes only these parts of the plan ({@link CostSetup#setOnly}).
+ * <p>
+ * {@code -sm single -jid <organisation id> -o r19Setup=dryrun|apply} sets up the R19 demo (areas, allocation, groups,
+ * regression baseline, measure, lowered gas replay; {@link R19Setup}); the report goes to the same directory.
  */
 public class Launcher extends AbstractCliApp {
 
@@ -72,6 +75,8 @@ public class Launcher extends AbstractCliApp {
     static final String OPTION_COST_SETUP_REPORT = "costSetupReport";
     static final String OPTION_COST_SETUP_BACKUP = "costSetupBackup";
     static final String OPTION_COST_SETUP_ONLY = "costSetupOnly";
+    static final String OPTION_R19_SETUP = "r19Setup";
+    static final String OPTION_R19_RESET_DEPENDENTS = "r19ResetDependents";
     private static final DateTimeFormatter STAMP = DateTimeFormatter.ofPattern("yyyyMMdd-HHmmss");
     private static final int DEFAULT_CYCLE_TIME = 3600000;
 
@@ -83,6 +88,10 @@ public class Launcher extends AbstractCliApp {
      * "dryrun" or "apply" for the cost demo setup, null for the normal job
      */
     private String costSetup;
+    /**
+     * "dryrun" or "apply" for the R19 demo setup, null for the normal job
+     */
+    private String r19Setup;
 
     private Launcher(String[] args, String appname) {
         super(args, appname);
@@ -129,6 +138,8 @@ public class Launcher extends AbstractCliApp {
         }
         String setup = settings.options.get(OPTION_COST_SETUP);
         if (setup != null && !setup.trim().isEmpty()) costSetup = setup.trim().toLowerCase(Locale.ROOT);
+        String r19 = settings.options.get(OPTION_R19_SETUP);
+        if (r19 != null && !r19.trim().isEmpty()) r19Setup = r19.trim().toLowerCase(Locale.ROOT);
     }
 
     /** @return row id -> day of "23682@2026-11-06;23674@2026-11-06", null if a part is invalid */
@@ -184,6 +195,31 @@ public class Launcher extends AbstractCliApp {
         }
     }
 
+    private void runR19Setup(List<Long> ids) {
+        if (!R19Setup.DRY_RUN.equals(r19Setup) && !R19Setup.APPLY.equals(r19Setup)) {
+            logger.error("Invalid option {}={} (expected {} or {}), nothing done", OPTION_R19_SETUP, r19Setup, R19Setup.DRY_RUN, R19Setup.APPLY);
+            return;
+        }
+        if (ids == null || ids.size() != 1) {
+            logger.error("{} needs exactly one organisation: -sm single -jid <organisation id>", OPTION_R19_SETUP);
+            return;
+        }
+        boolean apply = R19Setup.APPLY.equals(r19Setup) && !dryRun;
+        String stamp = STAMP.format(LocalDateTime.now(ReplayPlanner.ZONE));
+        Path reportDir = Paths.get(settings.options.getOrDefault(OPTION_COST_SETUP_REPORT, "var/log").trim());
+        try {
+            R19Setup setup = new R19Setup(ds, apply);
+            setup.setResetDependents(Boolean.parseBoolean(settings.options.getOrDefault(OPTION_R19_RESET_DEPENDENTS, "false").trim()));
+            setup.run(ids.get(0), serviceObject());
+            Path file = setup.write(reportDir, "r19-setup-" + (apply ? "apply" : "dryrun") + "-" + stamp);
+            logger.info("R19 demo setup: {} problem(s), report {}", setup.getProblems(), file.toAbsolutePath());
+            int i = 1;
+            for (String step : setup.getManualSteps()) logger.info("Manual step {}: {}", i++, step);
+        } catch (Exception e) {
+            logger.error("R19 demo setup failed", e);
+        }
+    }
+
     private JEVisObject serviceObject() throws JEVisException {
         return ServiceObjects.resolve(ds, APP_SERVICE_CLASS_NAME);
     }
@@ -204,12 +240,16 @@ public class Launcher extends AbstractCliApp {
             runCostSetup(ids);
             return;
         }
+        if (r19Setup != null) {
+            runR19Setup(ids);
+            return;
+        }
         cycle(ids);
     }
 
     @Override
     protected void runComplete() {
-        if (costSetup != null) {
+        if (costSetup != null || r19Setup != null) {
             logger.error("{} only runs with -sm single -jid <organisation id>, nothing done", OPTION_COST_SETUP);
             return;
         }
@@ -218,7 +258,7 @@ public class Launcher extends AbstractCliApp {
 
     @Override
     protected void runServiceHelp() {
-        if (costSetup != null) {
+        if (costSetup != null || r19Setup != null) {
             logger.error("{} only runs with -sm single -jid <organisation id>, the service is not started", OPTION_COST_SETUP);
             System.exit(2);
         }

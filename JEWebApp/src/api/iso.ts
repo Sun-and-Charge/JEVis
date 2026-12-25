@@ -117,6 +117,123 @@ export interface Action extends ItemRights {
   savingsSinceDone: number | null
   /** number of readable attachments */
   attachments: number
+  /** R19: baseline of the measured saving, null / missing if none */
+  baseline?: Baseline | null
+}
+
+/*
+ * R19 part 3 (docs/R19-ALLOCATION-GROUPS-SAVINGS.md 3): the baseline of an action ("Baseline" in the action JSON,
+ * written with PUT …/items/{id} as the field `Baseline`) and the measured saving of GET …/items/{id}/savings.
+ */
+export type BaselineMode = 'MODEL' | 'ROW'
+
+export interface Baseline {
+  mode: BaselineMode
+  /** MODEL: the Erwartungswert calculation of a regression model */
+  model: number | null
+  /** ROW: a normalised consumption row */
+  row: number | null
+  /** MODEL: optional measured row instead of the model's target */
+  measured: number | null
+  /** yyyy-MM-dd; null = the done date */
+  from: string | null
+  baselineMonths: number | null
+  /** id of the Data Note at the start ("<notes object>-<ms>") */
+  note: string | number | null
+}
+
+/** The field `Baseline` of a PUT (null removes the baseline; the note stays). */
+export interface BaselineWrite {
+  mode: BaselineMode
+  model?: number | null
+  row?: number | null
+  measured?: number | null
+  from?: string | null
+  baselineMonths?: number
+  writeNote?: boolean
+}
+
+export type SavingsStatus = 'OK' | 'NOT_STARTED' | 'NO_BASELINE' | 'MODEL_OUTSIDE' | 'NO_DATA' | string
+
+export interface SavingsMonth {
+  /** yyyy-MM */
+  month: string
+  expected: number | null
+  measured: number | null
+  saving: number | null
+  savingPct: number | null
+  /** CUSUM; null in the running month */
+  cumulative: number | null
+  /** RUNNING / NO_DATA, null for a complete month */
+  status: string | null
+}
+
+export interface Savings {
+  mode: BaselineMode | null
+  unit: string | null
+  from: string | null
+  until: string | null
+  status: SavingsStatus
+  forecastOnly: boolean
+  measuredRow: number | null
+  months: SavingsMonth[]
+  total: { saving: number | null; savingPct: number | null; days: number | null; perYear: number | null } | null
+  planned: { diff: number | null }
+  /** ROW mode: the monthly mean before the start */
+  baseline: number | null
+  model: { id: number | null; name: string | null; rSquared: number | null; cvRmse: number | null; period: { from: string | null; to: string | null } | null; expectedRow: number | null } | null
+  warnings: string[]
+}
+
+const sNum = (v: unknown): number | null => (typeof v === 'number' && Number.isFinite(v) ? v : null)
+const sStr = (v: unknown): string | null => (typeof v === 'string' && v.trim() !== '' ? v : null)
+const sObj = (v: unknown): Record<string, unknown> => (v && typeof v === 'object' && !Array.isArray(v) ? (v as Record<string, unknown>) : {})
+
+export function savingsOf(answer: unknown): Savings {
+  const a = sObj(answer)
+  const total = a.total && typeof a.total === 'object' ? sObj(a.total) : null
+  const model = a.model && typeof a.model === 'object' ? sObj(a.model) : null
+  const period = model && model.period && typeof model.period === 'object' ? sObj(model.period) : null
+  return {
+    mode: a.mode === 'MODEL' || a.mode === 'ROW' ? a.mode : null,
+    unit: sStr(a.unit),
+    from: sStr(a.from),
+    until: sStr(a.until),
+    status: sStr(a.status) ?? 'NO_BASELINE',
+    forecastOnly: a.forecastOnly === true,
+    measuredRow: sNum(a.measuredRow),
+    months: (Array.isArray(a.months) ? a.months : [])
+      .map(sObj)
+      .filter((m) => typeof m.month === 'string')
+      .map((m) => ({
+        month: (m.month as string).slice(0, 7),
+        expected: sNum(m.expected),
+        measured: sNum(m.measured),
+        saving: sNum(m.saving),
+        savingPct: sNum(m.savingPct),
+        cumulative: sNum(m.cumulative),
+        status: sStr(m.status),
+      })),
+    total: total ? { saving: sNum(total.saving), savingPct: sNum(total.savingPct), days: sNum(total.days), perYear: sNum(total.perYear) } : null,
+    planned: { diff: sNum(sObj(a.planned).diff) },
+    baseline: sNum(a.baseline),
+    model: model
+      ? {
+          id: sNum(model.id),
+          name: sStr(model.name),
+          rSquared: sNum(model.rSquared),
+          cvRmse: sNum(model.cvRmse),
+          period: period ? { from: sStr(period.from), to: sStr(period.to) } : null,
+          expectedRow: sNum(model.expectedRow),
+        }
+      : null,
+    warnings: (Array.isArray(a.warnings) ? a.warnings : []).filter((w): w is string => typeof w === 'string'),
+  }
+}
+
+/** GET /web/actions/items/{id}/savings (`until` yyyy-MM-dd, default today). */
+export async function loadSavings(http: Pick<HttpClient, 'get'>, actionId: number, until?: string): Promise<Savings> {
+  return savingsOf(await http.get<unknown>(`/web/actions/items/${actionId}/savings${until ? '?until=' + encodeURIComponent(until) : ''}`))
 }
 
 export interface ActionPlan extends PlanRights {

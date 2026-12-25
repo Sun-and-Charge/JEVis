@@ -460,17 +460,29 @@ public class HTTPConnection {
      * @param withAuth {@code true} to send the credentials of this connection
      */
     public HttpResult postJson(String resource, String json, boolean withAuth) throws IOException {
+        return sendJson("POST", resource, json, withAuth);
+    }
+
+    /**
+     * Sends a JSON request (POST, PUT, or DELETE without a body when {@code json} is null) and returns status and
+     * body, also for error responses. Repeats the request once with a new access token after a 401.
+     *
+     * @param withAuth {@code true} to send the credentials of this connection
+     */
+    public HttpResult sendJson(String method, String resource, String json, boolean withAuth) throws IOException {
         for (int attempt = 0; attempt < 2; attempt++) {
             HttpURLConnection con = getHTTPConnection(resource);
-            con.setRequestMethod("POST");
-            con.setRequestProperty("Content-Type", "application/json; charset=UTF-8");
+            con.setRequestMethod(method);
+            if (json != null) con.setRequestProperty("Content-Type", "application/json; charset=UTF-8");
             con.setRequestProperty("Accept", "application/json");
             con.setRequestProperty("User-Agent", "JEAPI-WS");
-            con.setDoOutput(true);
+            con.setDoOutput(json != null);
             String usedToken = withAuth ? addAuth(con) : null;
-            logger.debug("HTTP POST request {}", con.getURL());
-            try (OutputStream out = con.getOutputStream()) {
-                out.write(json.getBytes(StandardCharsets.UTF_8));
+            logger.debug("HTTP {} request {}", method, con.getURL());
+            if (json != null) {
+                try (OutputStream out = con.getOutputStream()) {
+                    out.write(json.getBytes(StandardCharsets.UTF_8));
+                }
             }
             int code = con.getResponseCode();
             if (code == HttpURLConnection.HTTP_UNAUTHORIZED && withAuth && attempt == 0 && refreshAfterUnauthorized(usedToken)) {

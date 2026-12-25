@@ -244,8 +244,14 @@ describe('menu', () => {
       { key: 'loadFigures', group: 'assets' },
       { key: 'map', group: 'assets' },
       { key: 'compare', group: 'analytics' },
+      { key: 'groupCompare', group: 'analytics' },
+      { key: 'allocations', group: 'analytics' },
     ])
     expect(groupOfRoute('compare')).toBe('analytics')
+    /* R19: "Gruppenvergleich" and "Umlagen" */
+    expect(groupOfRoute('groupCompare')).toBe('analytics')
+    expect(groupOfRoute('allocations')).toBe('analytics')
+    expect(groups[2].modules.map((m) => m.key)).toEqual(['compare', 'groupCompare', 'allocations'])
     /* R15: "Lastgang-Kennzahlen" only with meters, right after "Messstellen" */
     expect(groups[1].modules.map((m) => m.key)).toEqual(['map'])
     const assets = menuGroups({ ...none, meters: 3, equipment: 1 } as never, true).find((g) => g.id === 'assets')!

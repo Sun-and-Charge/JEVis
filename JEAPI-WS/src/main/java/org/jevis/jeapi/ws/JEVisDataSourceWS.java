@@ -1167,6 +1167,129 @@ public class JEVisDataSourceWS implements JEVisDataSource {
         return new JsonAnswer(result.getCode(), node);
     }
 
+    /**
+     * Like {@link #postJsonAnswer(String, Object)} with PUT.
+     *
+     * @throws JEVisException with code 402 if the request failed
+     */
+    public JsonAnswer putJsonAnswer(String resource, Object body) throws JEVisException {
+        return sendJsonAnswer("PUT", resource, body);
+    }
+
+    /**
+     * Sends a DELETE (no body) and returns every HTTP answer.
+     *
+     * @throws JEVisException with code 402 if the request failed
+     */
+    public JsonAnswer deleteJsonAnswer(String resource) throws JEVisException {
+        return sendJsonAnswer("DELETE", resource, null);
+    }
+
+    private JsonAnswer sendJsonAnswer(String method, String resource, Object body) throws JEVisException {
+        HTTPConnection.HttpResult result;
+        try {
+            result = this.con.sendJson(method, REQUEST.API_PATH_V1 + resource, body != null ? this.objectMapper.writeValueAsString(body) : null, true);
+        } catch (IOException ex) {
+            logger.error("Request failed: {}", resource, ex);
+            throw new JEVisException(ex.getMessage() != null ? ex.getMessage() : ex.toString(), 402, ex);
+        }
+        String answer = result.getBody() != null ? result.getBody().trim() : "";
+        com.fasterxml.jackson.databind.JsonNode node;
+        try {
+            node = answer.isEmpty() ? this.objectMapper.createObjectNode() : this.objectMapper.readTree(answer);
+        } catch (IOException ex) {
+            node = this.objectMapper.createObjectNode().put("message", answer);
+        }
+        return new JsonAnswer(result.getCode(), node);
+    }
+
+    /**
+     * Loads objects that the web service created or changed (e.g. a stored calculation with its rows) into the cache:
+     * changed objects get name and attributes again, new objects are announced to their parent with
+     * {@link JEVisEvent.TYPE#OBJECT_NEW_CHILD}. New parents (directories the server created) and new children of the
+     * given objects are loaded too, so the tree shows the whole new branch.
+     *
+     * @param ids the objects, parents before children is not required
+     */
+    public void refreshObjects(Collection<Long> ids) {
+        Set<Long> seen = new HashSet<>();
+        for (Long id : ids) {
+            if (id != null && id > 0) refreshObject(id, seen, true);
+        }
+    }
+
+    private void refreshObject(long id, Set<Long> seen, boolean withChildren) {
+        if (!seen.add(id)) return;
+        boolean wasCached = this.objectCache.containsKey(id);
+        this.objectNullCache.remove(id);
+        JEVisObject obj = getObjectWS(id);
+        if (obj == null) return;
+        reloadRelationships(id);
+        reloadAttribute(obj);
+        Long parentId = null;
+        List<Long> children = new ArrayList<>();
+        try {
+            List<JEVisRelationship> rels = this.objectRelMapCache.get(id);
+            if (rels != null) {
+                for (JEVisRelationship rel : rels) {
+                    if (rel.getType() != JEVisConstants.ObjectRelationship.PARENT) continue;
+                    if (rel.getStartID() == id) parentId = rel.getEndID();
+                    else if (rel.getEndID() == id) children.add(rel.getStartID());
+                }
+            }
+        } catch (JEVisException ex) {
+            logger.error("Could not read the relationships of {}", id, ex);
+        }
+        if (!wasCached) {
+            if (parentId != null && !this.objectCache.containsKey(parentId)) refreshObject(parentId, seen, false);
+            try {
+                List<JEVisObject> parents = obj.getParents();
+                if (parents != null && !parents.isEmpty()) {
+                    parents.get(0).notifyListeners(new JEVisEvent(parents.get(0), JEVisEvent.TYPE.OBJECT_NEW_CHILD, obj));
+                }
+            } catch (Exception ex) {
+                logger.error("Could not announce new object {}", id, ex);
+            }
+        }
+        if (withChildren) {
+            for (Long child : children) {
+                if (!this.objectCache.containsKey(child)) refreshObject(child, seen, true);
+            }
+        }
+    }
+
+    /**
+     * Updates the cache after the web service moved objects to the recycle bin (e.g. an allocation and its
+     * calculations): the cached objects get the delete time, their parents {@link JEVisEvent.TYPE#OBJECT_CHILD_DELETED}.
+     *
+     * @param ids the objects moved by the server (children are moved with them)
+     */
+    public void deletedOnServer(Collection<Long> ids) {
+        DateTime now = new DateTime();
+        String userName = currentUserName();
+        for (Long id : ids) {
+            JEVisObject object = id != null ? this.objectCache.get(id) : null;
+            if (object == null || object.getDeleteTS() != null) continue;
+            try {
+                List<JEVisObject> parents = object.getParents();
+                List<JEVisObject> subtree = new ArrayList<>(getChildrenRecursive(object));
+                subtree.add(object);
+                for (JEVisObject deleted : subtree) {
+                    deleted.setDeleteTS(now);
+                    if (deleted instanceof JEVisObjectWS) ((JEVisObjectWS) deleted).setDeletedBy(userName);
+                }
+                for (JEVisObject parent : parents) {
+                    removeRelationshipFromCache(id, parent.getID(), JEVisConstants.ObjectRelationship.PARENT);
+                    addRelationshipToCache(id, parent.getID(), JEVisConstants.ObjectRelationship.DELETED_PARENT);
+                    parent.notifyListeners(new JEVisEvent(parent, JEVisEvent.TYPE.OBJECT_CHILD_DELETED, object));
+                }
+                object.notifyListeners(new JEVisEvent(object, JEVisEvent.TYPE.OBJECT_DELETE_BIN, object));
+            } catch (Exception ex) {
+                logger.error("Could not mark {} as deleted", id, ex);
+            }
+        }
+    }
+
     private HTTPConnection.HttpBytes getResource(String resource, String accept) throws JEVisException {
         HTTPConnection.HttpBytes result;
         try {

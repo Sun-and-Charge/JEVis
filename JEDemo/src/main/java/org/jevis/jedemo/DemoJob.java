@@ -409,10 +409,16 @@ public class DemoJob {
         List<Sample> deviated = Anomalies.apply(planned, latest.getValue(), counter[0], anomalies);
         boolean withAnomaly = deviated != planned;
         planned = deviated;
+        /* lasting change from a date (R19 demo of a measure) */
+        List<Sample> adjusted = ReplayAdjustments.apply(planned, latest.getValue(), counter[0], offset,
+                ReplayAdjustments.of(row.getID(), config.adjustments));
+        boolean withAdjustment = adjusted != planned;
+        planned = adjusted;
 
         String what = String.format("%s [%d]: %d samples %s .. %s (offset %s%s%s)", row.getName(), row.getID(),
                 planned.size(), planned.get(0).getTimestamp(), planned.get(planned.size() - 1).getTimestamp(),
-                offset, counter[0] ? ", counter" : "", withAnomaly ? ", with planned deviation" : "");
+                offset, counter[0] ? ", counter" : "", withAnomaly ? ", with planned deviation" : "")
+                + (withAdjustment ? ", adjusted" : "");
         if (dryRun) {
             logger.info("[dry run] would write {}", what);
             return planned.size();
@@ -460,6 +466,8 @@ public class DemoJob {
             boolean[] counter = {isCounter(row)};
             List<Sample> planned = plan(value, cursor, lastValue, offset, end, counter);
             planned = Anomalies.apply(planned, lastValue, counter[0], anomalies);
+            planned = ReplayAdjustments.apply(planned, lastValue, counter[0], offset,
+                    ReplayAdjustments.of(row.getID(), config.adjustments));
             if (!planned.isEmpty()) {
                 String what = String.format("%s [%d]: %d samples %s .. %s again with offset %s%s", row.getName(),
                         row.getID(), planned.size(), planned.get(0).getTimestamp(),

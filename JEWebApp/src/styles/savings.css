@@ -1,0 +1,109 @@
+/* SPDX-License-Identifier: GPL-3.0-only
+ * Copyright (C) 2026 Sun and Charge Germany GmbH */
+
+/* R19: section "Einsparung" of an action (measured saving against a baseline) */
+.sav-section {
+  grid-column: 1 / -1;
+}
+
+.sav-figures {
+  margin-bottom: 0.5rem;
+}
+
+.sav-measured {
+  font-weight: 600;
+}
+
+.sav-status {
+  margin: 0 0 0.5rem;
+  padding: 0.35rem 0.6rem;
+  border-left: 3px solid var(--sun);
+  background: var(--bg);
+  font-size: 0.9rem;
+}
+
+.sav-status.is-model_outside,
+.sav-status.is-no_data {
+  border-left-color: var(--error);
+}
+
+.sav-warnings {
+  margin: 0 0 0.5rem;
+  padding-left: 1.2rem;
+  color: var(--error);
+  font-size: 0.9rem;
+}
+
+.sav-chart {
+  height: 300px;
+  margin: 0.25rem 0 0.75rem;
+}
+
+.sav-table tr.is-marked td {
+  color: var(--muted, #5b6576);
+}
+
+.sav-month-status {
+  display: inline-block;
+  margin-left: 0.4rem;
+  padding: 0 0.4rem;
+  border: 1px dashed var(--muted, #5b6576);
+  border-radius: 3px;
+  font-size: 0.75rem;
+  font-weight: 400;
+  color: var(--muted, #5b6576);
+}
+
+.sav-hint {
+  font-size: 0.85rem;
+}
+
+.sav-form {
+  display: grid;
+  gap: 0.5rem;
+  max-width: 36rem;
+  margin-top: 0.5rem;
+  padding: 0.75rem;
+  border: 1px solid var(--line, #d9dee6);
+  border-radius: var(--radius, 4px);
+  background: var(--surface, #fff);
+}
+
+.sav-mode {
+  border: 0;
+  margin: 0;
+  padding: 0;
+}
+
+.sav-mode legend,
+.sav-label {
+  font-weight: 600;
+  margin-bottom: 0.2rem;
+}
+
+.sav-mode label {
+  margin-right: 1rem;
+}
+
+.sav-row-line {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  align-items: center;
+  margin: 0.2rem 0;
+}
+
+.sav-row-name {
+  font-weight: 600;
+}
+
+.sav-problems {
+  margin: 0;
+  padding-left: 1.6rem;
+}
+
+.sav-form-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}

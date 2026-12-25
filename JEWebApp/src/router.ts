@@ -48,6 +48,9 @@ export const router = createRouter({
           props: (r) => ({ id: 0, row: Number(r.params.row) }),
         },
         { path: 'compare', name: 'compare', component: () => import('./views/CompareView.vue') },
+        /* R19: group comparison with the group editor, allocation by area */
+        { path: 'group-compare', name: 'groupCompare', component: () => import('./views/GroupCompareView.vue') },
+        { path: 'allocations', name: 'allocations', component: () => import('./views/AllocationsView.vue') },
         { path: 'admin/users', name: 'adminUsers', component: () => import('./views/AdminUsersView.vue') },
         { path: 'admin/groups', name: 'adminGroups', component: () => import('./views/AdminGroupsView.vue') },
         { path: 'admin/sharing', name: 'adminSharing', component: () => import('./views/AdminSharingView.vue') },

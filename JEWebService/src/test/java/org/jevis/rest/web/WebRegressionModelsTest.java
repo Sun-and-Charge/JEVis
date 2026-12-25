@@ -152,8 +152,8 @@ public class WebRegressionModelsTest {
         assertEquals("MWh", env.settings.get(expectedRow.getId() + ":Value").getInputUnit().getLabel());
 
         String expression = env.latest(expectedCalc.getId(), "Expression");
-        assertTrue(expression, expression.matches("5(\\.\\d+)? [+-] .* \\* #\\{x1} [+-] .* \\* #\\{x2}"));
-        assertTrue(env.latest(deviationCalc.getId(), "Expression").startsWith("#{y} - (5"));
+        assertTrue(expression, expression.matches("MAX\\(0, 5(\\.\\d+)? [+-] .* \\* #\\{x1} [+-] .* \\* #\\{x2}\\)"));
+        assertTrue(env.latest(deviationCalc.getId(), "Expression").startsWith("#{y} - MAX(0, 5"));
         JsonObject x1 = env.child(expectedCalc.getId(), "x1");
         assertEquals(HEAT_CLEAN + ":Value", env.latest(x1.getId(), "Input Data"));
         assertEquals("PERIODIC", env.latest(x1.getId(), "Input Data Type"));
@@ -194,8 +194,8 @@ public class WebRegressionModelsTest {
         JsonNode refitted = json(reply.body);
         assertEquals(6, refitted.get("coefficients").get(0).asDouble(), 1e-6);
         assertNotEquals(version, refitted.get("version").asText());
-        assertTrue(env.latest(expectedCalc.getId(), "Expression").startsWith("6"));
-        assertTrue(env.latest(deviationCalc.getId(), "Expression").startsWith("#{y} - (6"));
+        assertTrue(env.latest(expectedCalc.getId(), "Expression").startsWith("MAX(0, 6"));
+        assertTrue(env.latest(deviationCalc.getId(), "Expression").startsWith("#{y} - MAX(0, 6"));
         assertFalse(json(WebRegressionModels.read(ctx, series, expectedCalc.getId(), later)).get("changed").asBoolean());
         assertTrue(env.log.stream().anyMatch(l -> l.contains("regression-refit")));
 
