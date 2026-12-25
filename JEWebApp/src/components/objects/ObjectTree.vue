@@ -3,7 +3,7 @@
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, shallowRef } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { loadTree, loadTreePath, searchTree, type SearchHit, type TreeNode } from '../../api/objects'
-import { hitPath, nodeName, pathIds, replaceNode, visibleRows, type TreeRow } from '../../admin/objects'
+import { groupRoots, hitPath, isVirtualNode, nodeName, pathIds, replaceNode, visibleRows, type TreeRow } from '../../admin/objects'
 import { useAuthStore } from '../../stores/auth'
 import ObjectIcon from './ObjectIcon.vue'
 
@@ -12,6 +12,8 @@ import ObjectIcon from './ObjectIcon.vue'
  * (tree/search) whose hits open their path (tree/path), keyboard navigation as an ARIA tree (arrows, Home/End,
  * Enter, context menu key), a context menu request per node and, in the page, drag and drop to move. The same
  * component is the target picker of the dialogs (`pickable` greys out nodes that cannot be chosen).
+ * Roots that are only on top because their parent is not readable (plugins, own groups, others) are collected in
+ * collapsed folders (`groupRoots`); these folders are not objects: no selection, menu, drag or drop.
  */
 
 const props = withDefaults(
@@ -54,7 +56,12 @@ async function loadRoots() {
   state.value = 'loading'
   try {
     const answer = await loadTree(auth.http)
-    roots.value = Array.isArray(answer) ? answer : []
+    const grouped = groupRoots(Array.isArray(answer) ? answer : [], (g, n) => `${t('objects.rootGroup.' + g)} · ${n}`)
+    const map = new Map(children.value)
+    for (const id of [-1, -2, -3]) map.delete(id)
+    for (const [id, kids] of grouped.children) map.set(id, kids)
+    children.value = map
+    roots.value = grouped.roots
     state.value = 'ready'
     if (focusId.value == null && roots.value.length) focusId.value = roots.value[0].id
   } catch {
@@ -63,6 +70,8 @@ async function loadRoots() {
 }
 
 async function loadChildren(id: number, force = false): Promise<TreeNode[]> {
+  /* a collecting folder holds its entries from the roots answer */
+  if (id < 0) return children.value.get(id) ?? []
   if (!force && children.value.has(id)) return children.value.get(id)!
   loadingIds.value = new Set(loadingIds.value).add(id)
   try {
@@ -100,11 +109,16 @@ async function toggle(node: TreeNode) {
 }
 
 function canPick(node: TreeNode): boolean {
+  if (isVirtualNode(node)) return false
   return !props.pickable || props.pickable(node)
 }
 
 function choose(node: TreeNode) {
   focusId.value = node.id
+  if (isVirtualNode(node)) {
+    void toggle(node)
+    return
+  }
   if (canPick(node)) emit('select', node)
 }
 
@@ -158,11 +172,11 @@ function onKeydown(e: KeyboardEvent) {
       choose(row.node)
       break
     case 'ContextMenu':
-      if (!props.menu) return
+      if (!props.menu || isVirtualNode(row.node)) return
       openMenuAt(row.node, e.target as HTMLElement)
       break
     case 'F10':
-      if (!e.shiftKey || !props.menu) return
+      if (!e.shiftKey || !props.menu || isVirtualNode(row.node)) return
       openMenuAt(row.node, e.target as HTMLElement)
       break
     default:
@@ -178,6 +192,10 @@ function openMenuAt(node: TreeNode, el: HTMLElement | null) {
 
 function onContext(e: MouseEvent, node: TreeNode) {
   if (!props.menu) return
+  if (isVirtualNode(node)) {
+    e.preventDefault()
+    return
+  }
   e.preventDefault()
   focusId.value = node.id
   emit('menu', node, e.clientX, e.clientY)
@@ -275,6 +293,9 @@ async function reveal(id: number): Promise<TreeNode | null> {
   } catch {
     /* the node may still be a root */
   }
+  /* an object in a collecting folder: open the folder */
+  const folder = parentOf(id)
+  if (folder != null && folder < 0) setExpanded(folder, true)
   const node = findNode(id)
   if (node) await focusRow(id)
   return node
@@ -282,7 +303,7 @@ async function reveal(id: number): Promise<TreeNode | null> {
 
 /** Reloads the children of a node (null: the roots) after a change. */
 async function refresh(parent: number | null) {
-  if (parent == null) {
+  if (parent == null || parent < 0) {
     await loadRoots()
     return
   }
@@ -375,7 +396,8 @@ onBeforeUnmount(() => {
         class="obj-node"
         :class="{
           'is-selected': r.node.id === selected,
-          'is-disabled': !canPick(r.node),
+          'is-virtual': isVirtualNode(r.node),
+          'is-disabled': !canPick(r.node) && !isVirtualNode(r.node),
           'is-over': overId === r.node.id,
         }"
         :data-id="r.node.id"
@@ -384,12 +406,12 @@ onBeforeUnmount(() => {
         :aria-setsize="r.setsize"
         :aria-expanded="r.node.hasChildren ? expanded.has(r.node.id) : undefined"
         :aria-selected="r.node.id === selected"
-        :aria-disabled="!canPick(r.node) ? 'true' : undefined"
+        :aria-disabled="!canPick(r.node) && !isVirtualNode(r.node) ? 'true' : undefined"
         :aria-busy="loadingIds.has(r.node.id) ? 'true' : undefined"
         :tabindex="r.node.id === focusId ? 0 : -1"
         :draggable="dnd && r.node.canDelete ? 'true' : undefined"
         :style="{ '--level': r.level }"
-        :title="`${nodeName(r.node)} · ${r.node.classLabel || r.node.jevisClass}${r.node.origin ? ' · ' + t('objects.origin.' + r.node.origin) : ''}`"
+        :title="isVirtualNode(r.node) ? t('objects.rootGroupTitle') : `${nodeName(r.node)} · ${r.node.classLabel || r.node.jevisClass}${r.node.origin ? ' · ' + t('objects.origin.' + r.node.origin) : ''}`"
         @click.stop="choose(r.node)"
         @contextmenu="onContext($event, r.node)"
         @dragstart="onDragStart($event, r.node)"

@@ -3691,6 +3691,12 @@
     "hits": "Search results",
     "noHits": "No matching objects found.",
     "emptyTree": "No readable objects.",
+    "rootGroup": {
+      "PLUGINS": "Modules (plugins)",
+      "GROUPS": "Groups",
+      "OTHER": "Other"
+    },
+    "rootGroupTitle": "Collecting folder: objects whose parent folder you cannot read",
     "chooseObject": "Choose an object on the left.",
     "notFound": "The object no longer exists or is not readable.",
     "readOnly": "View only: you have no write right.",

@@ -3691,6 +3691,12 @@
     "hits": "Suchergebnisse",
     "noHits": "Keine passenden Objekte gefunden.",
     "emptyTree": "Keine lesbaren Objekte vorhanden.",
+    "rootGroup": {
+      "PLUGINS": "Module (Plugins)",
+      "GROUPS": "Gruppen",
+      "OTHER": "Weitere"
+    },
+    "rootGroupTitle": "Sammelordner: Objekte, deren übergeordneter Ordner für Sie nicht lesbar ist",
     "chooseObject": "Wählen Sie links ein Objekt aus.",
     "notFound": "Das Objekt ist nicht mehr vorhanden oder nicht lesbar.",
     "readOnly": "Nur Ansicht: Für Änderungen fehlt Ihnen das Schreibrecht.",
