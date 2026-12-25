@@ -501,6 +501,8 @@
     "map": "Map",
     "corrections": "Corrections",
     "compare": "Target comparison",
+    "groupCompare": "Group comparison",
+    "allocations": "Allocations",
     "title": "Modules",
     "appointments": "Appointments",
     "maintenance": "Maintenance",
@@ -843,6 +845,7 @@
         "investment": "Investment",
         "saving": "Savings/year",
         "consumptionDiff": "Consumption change/year",
+        "measuredSaving": "Saving measured",
         "field": "Area",
         "seu": "SEU",
         "fromUser": "Reported by",
@@ -5152,6 +5155,302 @@
       "price": "Reactive energy price",
       "reactive": "Reactive energy",
       "noReactive": "No register \"Reactive energy\" at the meter"
+    }
+  },
+  "allocations": {
+    "intro": "A consumption is split onto own rows by floor areas or fixed percentages. What no target gets goes to the row “Rest / common area”, so the sum always equals the source.",
+    "site": "Site",
+    "chooseSite": "Choose a site",
+    "noSite": "Please choose a site.",
+    "loading": "Loading allocations …",
+    "empty": "There is no allocation at this site yet.",
+    "listLabel": "Allocations",
+    "new": "New allocation",
+    "select": "Please choose an allocation on the left.",
+    "edit": "Edit",
+    "delete": "Delete",
+    "rest": "rest",
+    "targetsCount": "{n} targets",
+    "links": "Open in an analysis",
+    "created": "The allocation “{name}” was created. The new rows are calculated in the next calculation run from the first value of the source.",
+    "saved": "The allocation “{name}” was saved.",
+    "deleted": "The allocation “{name}” is in the recycle bin.",
+    "deleteTitle": "Delete allocation",
+    "deleteQuestion": "Move the allocation “{name}” and its calculations to the recycle bin? The allocated rows keep their values.",
+    "deleteRows": "Move the allocated rows to the recycle bin too",
+    "basis": {
+      "AREA": "by area",
+      "PERCENT": "by percentage"
+    },
+    "areaMode": {
+      "ROW": "existing area",
+      "NEW": "new area"
+    },
+    "status": {
+      "OK": "up to date",
+      "CHANGED": "changed",
+      "BROKEN": "broken"
+    },
+    "statusHint": {
+      "CHANGED": "The calculations differ from the allocation (e.g. changed in the Control Center). “Edit” and “Save” rewrite them.",
+      "BROKEN": "A required row or calculation is missing (deleted or in the recycle bin)."
+    },
+    "share": {
+      "caption": "Shares per target",
+      "target": "Target",
+      "sum": "Sum",
+      "fromStart": "from the beginning",
+      "from": "from {date}",
+      "none": "No shares.",
+      "hint": "When an area changes (new value in the base data), the new share applies from the date of the value."
+    },
+    "wizard": {
+      "newTitle": "New allocation",
+      "editTitle": "Edit allocation “{name}”",
+      "create": "Create allocation"
+    },
+    "field": {
+      "name": "Name",
+      "source": "Source",
+      "noSource": "No row chosen",
+      "chooseSource": "Choose row …",
+      "sourcePickerTitle": "Choose the source of the allocation",
+      "sourceHint": "A consumption row (quantity, e.g. kWh); its clean data row is allocated.",
+      "sourceFixed": "The source of a stored allocation cannot be changed.",
+      "basis": "Basis",
+      "total": "Total area",
+      "noTotal": "no total area (shares among the targets)",
+      "newTotal": "new total area …",
+      "totalNewName": "Name of the total area",
+      "totalNewNameDefault": "{name} total",
+      "totalHint": "With a total area the unassigned part goes to the row “Rest / common area”.",
+      "suggestions": "Building areas from the base data:",
+      "areasError": "The areas of the site could not be loaded.",
+      "targets": "Targets",
+      "targetName": "Target {n}",
+      "areaMode": "Area",
+      "area": "Area row",
+      "chooseArea": "Choose area",
+      "newName": "Name of the new area",
+      "newValue": "Area in m²",
+      "newValidFrom": "valid from",
+      "percent": "Share in %",
+      "removeTarget": "Remove target “{name}”",
+      "addTarget": "Add target",
+      "restPercent": "Rest: {percent}",
+      "targetsHintArea": "New areas are created as base data “Area – name” below Base data / Areas.",
+      "targetsHintPercent": "The percentages may add up to 100 at most; the rest goes to the row “Rest / common area”."
+    },
+    "preview": {
+      "title": "Preview",
+      "loading": "Calculating the preview …",
+      "caption": "Shares of the preview",
+      "noRest": "The shares always add up to 100 %, there is no rest row.",
+      "objects": "What is created or changed ({n})"
+    },
+    "objectAction": {
+      "CREATE": "new",
+      "UPDATE": "change"
+    },
+    "problem": {
+      "name": "The name is missing.",
+      "nameLong": "The name is longer than 100 characters.",
+      "source": "The source is missing.",
+      "noTargets": "At least one target is required.",
+      "tooMany": "At most 30 targets.",
+      "targetName": "Target {value}: the name is missing.",
+      "targetNameLong": "Target {value}: the name is longer than 100 characters.",
+      "targetDuplicate": "The target name “{value}” is used more than once.",
+      "area": "“{value}”: the area row is missing.",
+      "newValue": "“{value}”: the area must be more than 0.",
+      "newValidFrom": "“{value}”: the date “valid from” is missing.",
+      "percent": "“{value}”: the share must be more than 0 and at most 100.",
+      "over100": "The shares add up to more than 100 %.",
+      "totalValue": "Total area: the area must be more than 0.",
+      "totalValidFrom": "Total area: the date “valid from” is missing."
+    }
+  },
+  "groups": {
+    "intro": "Groups combine rows and objects (sites, buildings, meters) into a sum row, e.g. “Office buildings” or “Production halls”. The sum row can be used in every module; here the groups are compared month by month.",
+    "scope": "Organisation or site",
+    "scopeHint": "Shows the groups of this object and below; new groups are created here.",
+    "loading": "Loading groups …",
+    "empty": "There is no group here yet.",
+    "new": "New group",
+    "choose": "Groups for the comparison",
+    "chooseHint": "Tick {min} to {max} groups for the comparison.",
+    "rowsCount": "{n} rows",
+    "edit": "Edit",
+    "editLabel": "Edit group “{name}”",
+    "sync": "Synchronise",
+    "delete": "Delete group",
+    "deleteQuestion": "Move the group “{name}” and its calculation to the recycle bin? The sum row keeps its values.",
+    "deleteRows": "Move the sum row to the recycle bin too",
+    "created": "The group “{name}” was created.",
+    "saved": "The group “{name}” was saved.",
+    "deleted": "The group “{name}” is in the recycle bin.",
+    "status": {
+      "OK": "up to date",
+      "CHANGED": "changed",
+      "BROKEN": "broken"
+    },
+    "statusHint": {
+      "CHANGED": "The members give other rows than stored ({added} new, {removed} gone), e.g. after a change in the Control Center.",
+      "BROKEN": "The calculation or the sum row of the group is missing."
+    },
+    "kind": {
+      "ROW": "Row",
+      "OBJECT": "Object"
+    },
+    "aggregation": {
+      "QUARTER_HOURLY": "Quarter hour",
+      "HOURLY": "Hour",
+      "DAILY": "Day",
+      "MONTHLY": "Month"
+    },
+    "editor": {
+      "newTitle": "New group",
+      "editTitle": "Group “{name}”",
+      "create": "Create group",
+      "readOnly": "You can only view this group.",
+      "hiddenReadOnly": "The group contains {n} members you may not see; it can only be viewed."
+    },
+    "field": {
+      "name": "Name",
+      "medium": "Medium",
+      "noMedium": "no medium",
+      "mediumHint": "Required when objects are members: an object contributes its rows marked “Counts to total” with this medium.",
+      "unit": "Unit",
+      "unitHint": "Empty = the unit of the rows; Wh/kWh/MWh/GWh, l/m³ and g/kg/t are converted.",
+      "aggregation": "Period of the sum row",
+      "aggregationAuto": "automatic",
+      "members": "Members",
+      "noMembers": "No members yet.",
+      "removeMember": "Remove “{name}”",
+      "hiddenMembers": "{n} more members without read right",
+      "addMembers": "Add rows or objects …",
+      "memberPickerTitle": "Add members",
+      "membersHint": "Rows count directly. Objects (site, building, directory, meter) contribute their rows marked “Counts to total”; new counted meters then join automatically.",
+      "area": "Area for “per m²”",
+      "noArea": "no area",
+      "chooseArea": "Choose area row …",
+      "areaPickerTitle": "Choose the area row of the group",
+      "clear": "Remove",
+      "areaHint": "Optional: a base data or data row with the area in m²."
+    },
+    "preview": {
+      "title": "Rows of the group",
+      "empty": "Add members to see the rows of the group.",
+      "loading": "Resolving the rows …",
+      "count": "{n} rows, unit of the sum: {unit}",
+      "caption": "Rows of the group",
+      "row": "Row",
+      "unit": "Unit",
+      "medium": "Medium",
+      "factor": "Factor"
+    },
+    "problem": {
+      "name": "The name is missing.",
+      "nameLong": "The name is longer than 100 characters.",
+      "members": "At least one member is required.",
+      "medium": "A medium is required for objects as members."
+    },
+    "compare": {
+      "kind": "Comparison",
+      "kinds": {
+        "CONSUMPTION": "Consumption",
+        "CO2": "CO₂"
+      },
+      "year": "Year",
+      "perArea": "per m²",
+      "show": "Compare",
+      "loading": "Calculating the comparison …",
+      "error": "The comparison could not be calculated.",
+      "chooseCount": "Please choose {min} to {max} groups.",
+      "notes": "Notes",
+      "empty": "There are no values in the chosen year.",
+      "chartLabel": "Column chart: consumption of the groups per month",
+      "caption": "Group comparison {year}",
+      "yearRow": "Year {year}",
+      "statusHint": "Running and incomplete months are marked and not part of the year total; the year compares only the months with a value.",
+      "csvLabel": "Export as CSV",
+      "xlsxLabel": "Export as Excel file",
+      "fileName": "Group comparison",
+      "col": {
+        "month": "Month",
+        "actual": "Actual",
+        "previous": "Previous year",
+        "delta": "Δ",
+        "deltaPct": "Δ %",
+        "perArea": "per m²",
+        "status": "Note"
+      }
+    }
+  },
+  "savings": {
+    "title": "Saving",
+    "planned": "Saving planned",
+    "notComparable": "not directly comparable: {planned} vs. {measured}",
+    "measured": "Saving measured",
+    "perYear": "projected per year",
+    "baseline": "Baseline",
+    "baselineModel": "Regression model “{name}”",
+    "baselineRow": "normalised row, mean before the start {value} per month",
+    "modelPeriod": "model period {from} – {to}",
+    "from": "Period",
+    "loading": "Calculating the saving …",
+    "error": "The saving could not be calculated.",
+    "chartLabel": "Chart: expected and measured consumption per month with the cumulative saving",
+    "tableCaption": "Saving per month",
+    "total": "Total ({days} days)",
+    "runningHint": "The running month is marked and not part of the total.",
+    "set": "Set baseline …",
+    "edit": "Edit baseline …",
+    "conflict": "The action was changed in the meantime; the current state is loaded. Please save again.",
+    "status": {
+      "NOT_STARTED": "The saving starts on {date} only (action not done yet); until then there is only the planned saving.",
+      "NO_BASELINE": "Without a baseline there is no measured saving.",
+      "MODEL_OUTSIDE": "The model period overlaps the savings period. The model should describe the time before the action.",
+      "NO_DATA": "There are no values in the period."
+    },
+    "month": {
+      "RUNNING": "running",
+      "NO_DATA": "no values"
+    },
+    "col": {
+      "month": "Month",
+      "expected": "Expected",
+      "measured": "Measured",
+      "saving": "Saving",
+      "savingPct": "Saving %",
+      "cumulative": "Cumulative"
+    },
+    "form": {
+      "mode": "Baseline",
+      "MODEL": "Regression model",
+      "ROW": "Normalised row",
+      "model": "Model",
+      "modelsLoading": "Loading models …",
+      "chooseModel": "Choose a model",
+      "modelsError": "The models of the site could not be loaded.",
+      "noModels": "There is no regression model at the site of the action plan.",
+      "modelHint": "Expected = the model's expected value, measured = its target row.",
+      "row": "Row",
+      "chooseRow": "Choose row …",
+      "rowPickerTitle": "Choose a normalised consumption row",
+      "rowHint": "E.g. a weather-normalised row; the baseline is its monthly mean before the start.",
+      "from": "Start of the saving",
+      "fromHint": "Empty = the done date ({date}).",
+      "noDoneDate": "not set yet",
+      "months": "Months of the baseline (1–36)",
+      "writeNote": "Set a note at the done date",
+      "remove": "Remove baseline"
+    },
+    "problem": {
+      "model": "Please choose a model.",
+      "row": "Please choose a row.",
+      "from": "The date is invalid.",
+      "months": "The months of the baseline must be between 1 and 36."
     }
   }
 }

@@ -1,0 +1,35 @@
+{
+  "jevisclass": "Object Group",
+  "names": {
+    "de": "Objektgruppe",
+    "en": "Object Group"
+  },
+  "descriptions": {
+    "de": "Frei benannte Gruppe von Datenreihen und Objekten, gespeichert als Summenreihe",
+    "en": "Freely named group of rows and objects, stored as a sum row"
+  },
+  "types": [
+    {
+      "type": "Definition",
+      "descriptions": {
+        "de": "Definition der Gruppe als JSON (Mitglieder, Medium, Einheit, Fläche, aufgelöste Reihen)",
+        "en": "Definition of the group as JSON (members, medium, unit, area, resolved rows)"
+      },
+      "names": {
+        "de": "Definition",
+        "en": "Definition"
+      }
+    },
+    {
+      "type": "Enabled",
+      "descriptions": {
+        "de": "Aktiviert oder deaktiviert die Gruppe",
+        "en": "Enable or disable the group"
+      },
+      "names": {
+        "de": "Aktiviert",
+        "en": "Enabled"
+      }
+    }
+  ]
+}

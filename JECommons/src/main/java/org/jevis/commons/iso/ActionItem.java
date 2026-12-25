@@ -98,6 +98,9 @@ public class ActionItem {
     private Map<String, Object> checkList;
     @JsonProperty("Deleted")
     private Boolean deleted = false;
+    /** R19: the baseline of the measured saving (docs R19 3.1), null if none */
+    @JsonProperty("Baseline")
+    private com.fasterxml.jackson.databind.JsonNode baseline;
 
     /**
      * @return the parsed action or null if the JSON cannot be read
@@ -128,6 +131,10 @@ public class ActionItem {
 
     public ConsumptionData getEnpi() {
         return enpi;
+    }
+
+    public com.fasterxml.jackson.databind.JsonNode getBaseline() {
+        return baseline;
     }
 
     public NpvData getNpv() {
@@ -189,6 +196,8 @@ public class ActionItem {
         Integer days = IsoJson.daysSince(doneDate, today, zone);
         json.put("daysSinceDone", days);
         json.put("savingsSinceDone", savingsSinceDone(days));
+        /* R19: the baseline of the measured saving (null if none) */
+        json.put("baseline", baseline != null && !baseline.isNull() ? baseline : null);
         return json;
     }
 

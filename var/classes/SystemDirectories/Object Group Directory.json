@@ -1,0 +1,29 @@
+{
+  "name": "Object Group Directory",
+  "description": "Directory of the object groups of an organisation or building (R19).",
+  "unique": false,
+  "relationships": [
+    {
+      "start": "Object Group Directory",
+      "end": "Directory",
+      "type": 0
+    },
+    {
+      "start": "Object Group Directory",
+      "end": "Organization",
+      "type": 3
+    },
+    {
+      "start": "Object Group Directory",
+      "end": "Building",
+      "type": 3
+    },
+    {
+      "start": "Object Group Directory",
+      "end": "Object Group Directory",
+      "type": 3
+    }
+  ],
+  "types": [
+  ]
+}

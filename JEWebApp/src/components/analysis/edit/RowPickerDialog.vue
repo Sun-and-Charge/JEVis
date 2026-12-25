@@ -22,6 +22,8 @@ const props = defineProps<{
   single?: boolean
   /** dialog title (default: "Datenreihen hinzufügen") */
   title?: string
+  /** R19 (group members): sites, buildings, directories and meters can be picked too (`node.selectable` false) */
+  objects?: boolean
 }>()
 const emit = defineEmits<{ close: []; add: [rows: PickedRow[]] }>()
 const { t, locale } = useI18n()
@@ -100,6 +102,7 @@ onBeforeUnmount(() => {
   if (searchTimer) clearTimeout(searchTimer)
 })
 
+const canPick = (node: RowTreeNode) => node.selectable || !!props.objects
 const attributesOf = (node: RowTreeNode) => (node.attributes && node.attributes.length ? node.attributes : ['Value'])
 const attributeOf = (node: RowTreeNode) => selected.value.get(node.id)?.attribute ?? attributesOf(node)[0]
 const isPresent = (node: RowTreeNode, attribute = attributeOf(node)) => props.present.includes(`${node.id}|${attribute}`)
@@ -169,7 +172,7 @@ const statusOf = (node: RowTreeNode) => (expanded.value.has(node.id) ? children[
         <ul v-else class="rp-list rp-hits">
           <li v-for="node in hits" :key="'h' + node.id">
             <div class="rp-node">
-              <label v-if="node.selectable">
+              <label v-if="canPick(node)">
                 <input
                   :type="inputType"
                   :name="single ? uid + '-pick' : undefined"
@@ -224,7 +227,7 @@ const statusOf = (node: RowTreeNode) => (expanded.value.has(node.id) ? children[
                 <span :style="{ display: 'inline-block', transform: expanded.has(node.id) ? 'rotate(90deg)' : 'none' }" aria-hidden="true">›</span>
               </button>
               <span v-else class="rp-spacer" aria-hidden="true" />
-              <label v-if="node.selectable">
+              <label v-if="canPick(node)">
                 <input
                   :type="inputType"
                   :name="single ? uid + '-pick' : undefined"

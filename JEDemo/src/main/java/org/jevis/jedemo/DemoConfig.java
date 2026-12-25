@@ -59,6 +59,7 @@ public final class DemoConfig {
     public static final String A_REPLAY_STATE = "Replay State";
     public static final String A_INVOICE_CASES = "Invoice Cases";
     public static final String A_ANOMALIES = "Anomalies";
+    public static final String A_REPLAY_ADJUSTMENTS = "Replay Adjustments";
 
     /**
      * Marker every configured organisation name must contain (case-insensitive).
@@ -97,6 +98,10 @@ public final class DemoConfig {
      * planned deviations in replayed rows (alarm rule "Erwartungswert" demo), see {@link Anomalies}
      */
     List<Anomalies.Anomaly> anomalies = new ArrayList<>();
+    /**
+     * lasting changes of replayed rows from a date (R19 demo of a measure), see {@link ReplayAdjustments}
+     */
+    List<ReplayAdjustments.Adjustment> adjustments = new ArrayList<>();
 
     static DemoConfig read(JEVisObject service) throws JEVisException {
         DemoConfig config = new DemoConfig();
@@ -113,6 +118,7 @@ public final class DemoConfig {
         config.replayState = parseState(latest(service, A_REPLAY_STATE));
         config.invoiceCases = parseInvoiceCases(latest(service, A_INVOICE_CASES));
         config.anomalies = Anomalies.parse(latest(service, A_ANOMALIES));
+        config.adjustments = ReplayAdjustments.parse(latest(service, A_REPLAY_ADJUSTMENTS));
         return config;
     }
 

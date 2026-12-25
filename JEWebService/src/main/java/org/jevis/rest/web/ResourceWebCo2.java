@@ -840,6 +840,8 @@ public class ResourceWebCo2 {
         List<JsonObject> targets = resolvedTargets(ctx, row, WebCo2.ATTRIBUTE_COUNTS);
         DateTime now = DateTime.now(ctx.zone);
         for (JsonObject target : targets) WebCo2.write(ctx, target, WebCo2.ATTRIBUTE_COUNTS, now, String.valueOf(value.asBoolean()), LOG_COUNTS);
+        /* R19: object groups follow the rows of their OBJECT members */
+        WebGroups.syncAffected(ctx, LOG_COUNTS);
         Map<String, Object> result = new LinkedHashMap<>();
         result.put("id", row.getId());
         result.put("dataId", targets.get(0).getId());
@@ -881,6 +883,8 @@ public class ResourceWebCo2 {
             }
             changed++;
         }
+        /* R19: object groups follow the rows of their OBJECT members */
+        WebGroups.syncAffected(ctx, LOG_COUNTS);
         Map<String, Object> result = new LinkedHashMap<>();
         result.put("changed", changed);
         return WebEdit.Reply.ok(result);
@@ -907,6 +911,8 @@ public class ResourceWebCo2 {
         List<JsonObject> targets = resolvedTargets(ctx, row, WebCo2.ATTRIBUTE_MEDIUM);
         DateTime now = DateTime.now(ctx.zone);
         for (JsonObject target : targets) WebCo2.write(ctx, target, WebCo2.ATTRIBUTE_MEDIUM, now, medium.name(), LOG_MEDIUM);
+        /* R19: object groups follow the rows of their OBJECT members */
+        WebGroups.syncAffected(ctx, LOG_MEDIUM);
         Map<String, Object> result = new LinkedHashMap<>();
         result.put("id", row.getId());
         result.put("dataId", targets.get(0).getId());
@@ -946,6 +952,8 @@ public class ResourceWebCo2 {
         for (int i = 0; i < rows.size(); i++) {
             for (JsonObject target : targets.get(i)) WebCo2.write(ctx, target, WebCo2.ATTRIBUTE_MEDIUM, now, media.get(i).name(), LOG_MEDIUM);
         }
+        /* R19: object groups follow the rows of their OBJECT members */
+        WebGroups.syncAffected(ctx, LOG_MEDIUM);
         Map<String, Object> result = new LinkedHashMap<>();
         result.put("changed", rows.size());
         return WebEdit.Reply.ok(result);

@@ -1,0 +1,12 @@
+{
+  "jevisclass": "Object Group Directory",
+  "names": {
+    "de": "Gruppen",
+    "en": "Object Group Directory"
+  },
+  "descriptions": {
+    "de": "Verzeichnis der Objektgruppen einer Organisation oder eines Gebäudes",
+    "en": "Directory of the object groups of an organisation or building"
+  },
+  "types": []
+}

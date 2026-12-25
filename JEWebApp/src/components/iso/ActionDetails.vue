@@ -2,15 +2,16 @@
 <script setup lang="ts">
 import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
-import type { Consumption } from '../../api/iso'
+import type { Action, Consumption } from '../../api/iso'
 import type { ActionRow } from '../../iso/actions'
 import { formatIsoDate, formatMoney, formatWithUnit, npvInputs, npvResults, yearTotals } from '../../iso/format'
+import ActionSavings from './ActionSavings.vue'
 import IsoAttachments from './IsoAttachments.vue'
 import IsoCheckList from './IsoCheckList.vue'
 import IsoItemActions from './IsoItemActions.vue'
 
 const props = defineProps<{ row: ActionRow }>()
-const emit = defineEmits<{ edit: []; remove: []; attachments: [count: number] }>()
+const emit = defineEmits<{ edit: []; remove: []; attachments: [count: number]; updated: [item: Action] }>()
 const { t, locale } = useI18n()
 
 const a = computed(() => props.row.item)
@@ -125,6 +126,9 @@ const none = computed(() => t('modules.none'))
         </template>
       </dl>
     </section>
+
+    <!-- R19: measured saving against a baseline -->
+    <ActionSavings :row="row" @updated="emit('updated', $event)" />
 
     <section class="iso-section" :aria-labelledby="sid('capital')">
       <h3 :id="sid('capital')">{{ t('iso.section.capital') }}</h3>

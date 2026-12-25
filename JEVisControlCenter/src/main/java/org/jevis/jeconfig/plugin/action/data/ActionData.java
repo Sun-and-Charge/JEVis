@@ -150,6 +150,13 @@ public class ActionData {
     @Expose
     @SerializedName("Deleted")
     private final SimpleBooleanProperty isDeleted = new SimpleBooleanProperty(false);
+    /**
+     * R19: the baseline of the measured saving, written by the web app or the savings dialog; kept as it is so that
+     * saving in the Control Center does not drop it (the JSON is written from the exposed fields only).
+     */
+    @Expose
+    @SerializedName("Baseline")
+    private com.google.gson.JsonElement baseline;
     private final Gson gson = GsonBuilder.createDefaultBuilder().create();
     private final ObjectNode dataNode = JsonNodeFactory.instance.objectNode();
     private final List<ReadOnlyProperty> propertyList = new ArrayList<>();
@@ -280,6 +287,25 @@ public class ActionData {
         commit();
     }
 
+
+    /** R19: the stored baseline JSON, null if none */
+    public com.google.gson.JsonElement getBaseline() {
+        return baseline;
+    }
+
+    public void setBaseline(com.google.gson.JsonElement baseline) {
+        this.baseline = baseline;
+    }
+
+    /**
+     * R19: the baseline as the web service stored it (the savings section saves it with {@code PUT
+     * web/actions/items/{id}}); an action without other changes stays unchanged, so closing it asks nothing.
+     */
+    public void setBaselineSaved(com.google.gson.JsonElement baseline) {
+        boolean unchanged = !hasChanged();
+        this.baseline = baseline;
+        if (unchanged) originalSettings = gson.toJson(this);
+    }
 
     public SimpleStringProperty fromUserProperty() {
         return fromUser;

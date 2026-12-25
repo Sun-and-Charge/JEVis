@@ -2490,6 +2490,8 @@ final class WebObjects {
             }
             env.restore(object, parent.getId());
             env.log(SQLDataSource.LOG_EVENT.UPDATE_OBJECT, String.format("restore %s:%s|%s%s", object.getId(), object.getName(), WebEdit.ACTION_PREFIX, WEB_LOG + "-restore"));
+            /* R19: object groups follow moved, restored or deleted rows */
+            WebGroups.syncAffected(ctx, WEB_LOG + "-restore");
             return WebEdit.Reply.ok(object(ctx, id));
         }
         checkVersion(env, object, WebEdit.text(json, "version"), ctx);
@@ -2504,6 +2506,8 @@ final class WebObjects {
         env.move(object, parent.getId());
         env.log(SQLDataSource.LOG_EVENT.UPDATE_OBJECT, String.format("move %s:%s from %s to %s|%s%s", object.getId(), object.getName(),
                 oldParent, parent.getId(), WebEdit.ACTION_PREFIX, WEB_LOG + "-move"));
+        /* R19: object groups follow moved, restored or deleted rows */
+        WebGroups.syncAffected(ctx, WEB_LOG + "-move");
         return WebEdit.Reply.ok(object(ctx, id));
     }
 
@@ -2516,6 +2520,8 @@ final class WebObjects {
         if (!env.canDelete(object)) throw WebAdmin.stop(403, CODE_RIGHTS, "No delete right on this object");
         env.recycle(object);
         env.log(SQLDataSource.LOG_EVENT.MARK_AS_DELETE_OBJECT, WebEdit.objectLog(object.getId(), object.getName(), WEB_LOG + "-delete"));
+        /* R19: object groups follow moved, restored or deleted rows */
+        WebGroups.syncAffected(ctx, WEB_LOG + "-delete");
         return WebEdit.Reply.noContent();
     }
 

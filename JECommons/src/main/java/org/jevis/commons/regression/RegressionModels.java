@@ -59,8 +59,24 @@ public final class RegressionModels {
         return text;
     }
 
-    /** {@code c0 + c1*#{x1} - c2*#{x2} …} */
+    /**
+     * {@code MAX(0, c0 + c1*#{x1} - c2*#{x2} …)}: the expected value of a consumption is never negative (user decision
+     * 2026-12-25), so a linear model below zero gives 0.
+     */
     public static String expectedExpression(double[] coefficients, List<String> identifiers) {
+        return "MAX(0, " + linearExpression(coefficients, identifiers) + ")";
+    }
+
+    /** the expected value from the coefficients and the driver values, cut at 0 like {@link #expectedExpression} */
+    public static double expected(double[] coefficients, double[] drivers) {
+        if (coefficients.length != drivers.length + 1) throw new IllegalArgumentException("one coefficient per driver plus the intercept");
+        double v = coefficients[0];
+        for (int i = 0; i < drivers.length; i++) v += coefficients[i + 1] * drivers[i];
+        return Math.max(0, v);
+    }
+
+    /** {@code c0 + c1*#{x1} - c2*#{x2} …} (the plain linear model, not cut at 0) */
+    public static String linearExpression(double[] coefficients, List<String> identifiers) {
         if (coefficients.length != identifiers.size() + 1) throw new IllegalArgumentException("one coefficient per driver plus the intercept");
         StringBuilder sb = new StringBuilder(number(coefficients[0]));
         for (int i = 0; i < identifiers.size(); i++) {
@@ -70,9 +86,9 @@ public final class RegressionModels {
         return sb.toString();
     }
 
-    /** {@code #{y} - (expected)} */
+    /** {@code #{y} - MAX(0, …)} */
     public static String deviationExpression(double[] coefficients, List<String> identifiers) {
-        return "#{" + TARGET_IDENTIFIER + "} - (" + expectedExpression(coefficients, identifiers) + ")";
+        return "#{" + TARGET_IDENTIFIER + "} - " + expectedExpression(coefficients, identifiers);
     }
 
     /** the length of one aggregation step */

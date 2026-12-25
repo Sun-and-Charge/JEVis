@@ -501,6 +501,8 @@
     "map": "Karte",
     "corrections": "Korrekturen",
     "compare": "Zielvergleich",
+    "groupCompare": "Gruppenvergleich",
+    "allocations": "Umlagen",
     "title": "Module",
     "appointments": "Termine",
     "maintenance": "Wartung",
@@ -843,6 +845,7 @@
         "investment": "Investition",
         "saving": "Einsparung/Jahr",
         "consumptionDiff": "Verbrauchsänderung/Jahr",
+        "measuredSaving": "Einsparung gemessen",
         "field": "Bereich",
         "seu": "SEU",
         "fromUser": "Erfasst von",
@@ -5152,6 +5155,302 @@
       "price": "Blindarbeitspreis",
       "reactive": "Blindarbeit",
       "noReactive": "Kein Zählwerk „Blindenergie“ am Zähler"
+    }
+  },
+  "allocations": {
+    "intro": "Ein Verbrauch wird nach Flächen oder festen Prozentsätzen auf eigene Datenreihen umgelegt. Was keinem Ziel zugeordnet ist, landet in der Reihe „Rest / Allgemeinfläche“, so ergibt die Summe immer die Quelle.",
+    "site": "Standort",
+    "chooseSite": "Standort wählen",
+    "noSite": "Bitte einen Standort wählen.",
+    "loading": "Umlagen werden geladen …",
+    "empty": "An diesem Standort gibt es noch keine Umlage.",
+    "listLabel": "Umlagen",
+    "new": "Neue Umlage",
+    "select": "Bitte links eine Umlage wählen.",
+    "edit": "Bearbeiten",
+    "delete": "Löschen",
+    "rest": "Rest",
+    "targetsCount": "{n} Ziele",
+    "links": "In einer Analyse öffnen",
+    "created": "Die Umlage „{name}“ wurde angelegt. Die neuen Reihen werden beim nächsten Rechenlauf ab dem ersten Wert der Quelle berechnet.",
+    "saved": "Die Umlage „{name}“ wurde gespeichert.",
+    "deleted": "Die Umlage „{name}“ liegt im Papierkorb.",
+    "deleteTitle": "Umlage löschen",
+    "deleteQuestion": "Die Umlage „{name}“ und ihre Berechnungen in den Papierkorb legen? Die umgelegten Reihen bleiben mit ihren Werten erhalten.",
+    "deleteRows": "Umgelegte Reihen ebenfalls in den Papierkorb legen",
+    "basis": {
+      "AREA": "nach Fläche",
+      "PERCENT": "nach Prozent"
+    },
+    "areaMode": {
+      "ROW": "vorhandene Fläche",
+      "NEW": "neue Fläche"
+    },
+    "status": {
+      "OK": "aktuell",
+      "CHANGED": "geändert",
+      "BROKEN": "fehlerhaft"
+    },
+    "statusHint": {
+      "CHANGED": "Die Berechnungen weichen von der Umlage ab (z. B. im Control Center geändert). Mit „Bearbeiten“ und „Speichern“ werden sie neu geschrieben.",
+      "BROKEN": "Eine benötigte Reihe oder Berechnung fehlt (gelöscht oder im Papierkorb)."
+    },
+    "share": {
+      "caption": "Anteile je Ziel",
+      "target": "Ziel",
+      "sum": "Summe",
+      "fromStart": "von Beginn",
+      "from": "ab {date}",
+      "none": "Keine Anteile vorhanden.",
+      "hint": "Ändert sich eine Fläche (neuer Wert in den Stammdaten), gilt der neue Anteil ab dem Datum des Werts."
+    },
+    "wizard": {
+      "newTitle": "Neue Umlage",
+      "editTitle": "Umlage „{name}“ bearbeiten",
+      "create": "Umlage anlegen"
+    },
+    "field": {
+      "name": "Name",
+      "source": "Quelle",
+      "noSource": "Keine Reihe gewählt",
+      "chooseSource": "Reihe wählen …",
+      "sourcePickerTitle": "Quelle der Umlage wählen",
+      "sourceHint": "Eine Verbrauchsreihe (Menge, z. B. kWh); es wird ihre bereinigte Reihe umgelegt.",
+      "sourceFixed": "Die Quelle einer gespeicherten Umlage kann nicht geändert werden.",
+      "basis": "Grundlage",
+      "total": "Gesamtfläche",
+      "noTotal": "ohne Gesamtfläche (Anteile untereinander)",
+      "newTotal": "neue Gesamtfläche …",
+      "totalNewName": "Name der Gesamtfläche",
+      "totalNewNameDefault": "{name} gesamt",
+      "totalHint": "Mit Gesamtfläche geht der nicht zugeordnete Teil in die Reihe „Rest / Allgemeinfläche“.",
+      "suggestions": "Gebäudeflächen laut Stammdaten:",
+      "areasError": "Die Flächen des Standorts konnten nicht geladen werden.",
+      "targets": "Ziele",
+      "targetName": "Ziel {n}",
+      "areaMode": "Fläche",
+      "area": "Flächenreihe",
+      "chooseArea": "Fläche wählen",
+      "newName": "Name der neuen Fläche",
+      "newValue": "Fläche in m²",
+      "newValidFrom": "gültig ab",
+      "percent": "Anteil in %",
+      "removeTarget": "Ziel „{name}“ entfernen",
+      "addTarget": "Ziel hinzufügen",
+      "restPercent": "Rest: {percent}",
+      "targetsHintArea": "Neue Flächen werden als Stammdaten „Fläche – Name“ unter Stammdaten / Flächen angelegt.",
+      "targetsHintPercent": "Die Prozentsätze dürfen zusammen höchstens 100 ergeben; der Rest geht in die Reihe „Rest / Allgemeinfläche“."
+    },
+    "preview": {
+      "title": "Vorschau",
+      "loading": "Vorschau wird berechnet …",
+      "caption": "Anteile der Vorschau",
+      "noRest": "Die Anteile ergeben immer 100 %, es gibt keine Restreihe.",
+      "objects": "Was angelegt oder geändert wird ({n})"
+    },
+    "objectAction": {
+      "CREATE": "neu",
+      "UPDATE": "ändern"
+    },
+    "problem": {
+      "name": "Der Name fehlt.",
+      "nameLong": "Der Name ist länger als 100 Zeichen.",
+      "source": "Die Quelle fehlt.",
+      "noTargets": "Es fehlt mindestens ein Ziel.",
+      "tooMany": "Höchstens 30 Ziele.",
+      "targetName": "Ziel {value}: der Name fehlt.",
+      "targetNameLong": "Ziel {value}: der Name ist länger als 100 Zeichen.",
+      "targetDuplicate": "Der Zielname „{value}“ kommt mehrfach vor.",
+      "area": "„{value}“: die Flächenreihe fehlt.",
+      "newValue": "„{value}“: die Fläche muss größer als 0 sein.",
+      "newValidFrom": "„{value}“: das Datum „gültig ab“ fehlt.",
+      "percent": "„{value}“: der Anteil muss größer als 0 und höchstens 100 sein.",
+      "over100": "Die Anteile ergeben zusammen mehr als 100 %.",
+      "totalValue": "Gesamtfläche: die Fläche muss größer als 0 sein.",
+      "totalValidFrom": "Gesamtfläche: das Datum „gültig ab“ fehlt."
+    }
+  },
+  "groups": {
+    "intro": "Gruppen fassen Datenreihen und Objekte (Standorte, Gebäude, Zähler) zu einer Summenreihe zusammen, z. B. „Bürogebäude“ oder „Produktionshallen“. Die Summenreihe steht in allen Modulen zur Verfügung; hier werden die Gruppen Monat für Monat verglichen.",
+    "scope": "Organisation oder Standort",
+    "scopeHint": "Gezeigt werden die Gruppen dieses Objekts und darunter; neue Gruppen werden hier angelegt.",
+    "loading": "Gruppen werden geladen …",
+    "empty": "Hier gibt es noch keine Gruppe.",
+    "new": "Neue Gruppe",
+    "choose": "Gruppen für den Vergleich",
+    "chooseHint": "{min} bis {max} Gruppen für den Vergleich ankreuzen.",
+    "rowsCount": "{n} Reihen",
+    "edit": "Bearbeiten",
+    "editLabel": "Gruppe „{name}“ bearbeiten",
+    "sync": "Abgleichen",
+    "delete": "Gruppe löschen",
+    "deleteQuestion": "Die Gruppe „{name}“ und ihre Berechnung in den Papierkorb legen? Die Summenreihe bleibt mit ihren Werten erhalten.",
+    "deleteRows": "Summenreihe ebenfalls in den Papierkorb legen",
+    "created": "Die Gruppe „{name}“ wurde angelegt.",
+    "saved": "Die Gruppe „{name}“ wurde gespeichert.",
+    "deleted": "Die Gruppe „{name}“ liegt im Papierkorb.",
+    "status": {
+      "OK": "aktuell",
+      "CHANGED": "geändert",
+      "BROKEN": "fehlerhaft"
+    },
+    "statusHint": {
+      "CHANGED": "Die Mitglieder ergeben andere Reihen als gespeichert ({added} neu, {removed} entfallen), z. B. nach einer Änderung im Control Center.",
+      "BROKEN": "Die Berechnung oder die Summenreihe der Gruppe fehlt."
+    },
+    "kind": {
+      "ROW": "Reihe",
+      "OBJECT": "Objekt"
+    },
+    "aggregation": {
+      "QUARTER_HOURLY": "Viertelstunde",
+      "HOURLY": "Stunde",
+      "DAILY": "Tag",
+      "MONTHLY": "Monat"
+    },
+    "editor": {
+      "newTitle": "Neue Gruppe",
+      "editTitle": "Gruppe „{name}“",
+      "create": "Gruppe anlegen",
+      "readOnly": "Sie können diese Gruppe nur ansehen.",
+      "hiddenReadOnly": "Die Gruppe enthält {n} Mitglieder, die Sie nicht sehen dürfen; sie kann nur angesehen werden."
+    },
+    "field": {
+      "name": "Name",
+      "medium": "Medium",
+      "noMedium": "kein Medium",
+      "mediumHint": "Nötig, wenn Objekte Mitglieder sind: ein Objekt bringt seine Reihen mit „Zählt zur Summe“ und diesem Medium ein.",
+      "unit": "Einheit",
+      "unitHint": "Leer = Einheit der Reihen; umgerechnet werden Wh/kWh/MWh/GWh, l/m³ und g/kg/t.",
+      "aggregation": "Zeitraster der Summenreihe",
+      "aggregationAuto": "automatisch",
+      "members": "Mitglieder",
+      "noMembers": "Noch keine Mitglieder.",
+      "removeMember": "„{name}“ entfernen",
+      "hiddenMembers": "{n} weitere Mitglieder ohne Leserecht",
+      "addMembers": "Reihen oder Objekte hinzufügen …",
+      "memberPickerTitle": "Mitglieder hinzufügen",
+      "membersHint": "Reihen zählen direkt. Objekte (Standort, Gebäude, Verzeichnis, Zähler) bringen ihre Reihen mit „Zählt zur Summe“ ein; neue gezählte Zähler kommen dann von selbst hinzu.",
+      "area": "Fläche für „pro m²“",
+      "noArea": "keine Fläche",
+      "chooseArea": "Flächenreihe wählen …",
+      "areaPickerTitle": "Flächenreihe der Gruppe wählen",
+      "clear": "Entfernen",
+      "areaHint": "Optional: eine Stammdaten- oder Datenreihe mit der Fläche in m²."
+    },
+    "preview": {
+      "title": "Reihen der Gruppe",
+      "empty": "Mitglieder hinzufügen, um die Reihen der Gruppe zu sehen.",
+      "loading": "Reihen werden ermittelt …",
+      "count": "{n} Reihen, Einheit der Summe: {unit}",
+      "caption": "Reihen der Gruppe",
+      "row": "Reihe",
+      "unit": "Einheit",
+      "medium": "Medium",
+      "factor": "Faktor"
+    },
+    "problem": {
+      "name": "Der Name fehlt.",
+      "nameLong": "Der Name ist länger als 100 Zeichen.",
+      "members": "Es fehlt mindestens ein Mitglied.",
+      "medium": "Für Objekte als Mitglieder ist das Medium nötig."
+    },
+    "compare": {
+      "kind": "Vergleich",
+      "kinds": {
+        "CONSUMPTION": "Verbrauch",
+        "CO2": "CO₂"
+      },
+      "year": "Jahr",
+      "perArea": "pro m²",
+      "show": "Vergleichen",
+      "loading": "Vergleich wird berechnet …",
+      "error": "Der Vergleich konnte nicht berechnet werden.",
+      "chooseCount": "Bitte {min} bis {max} Gruppen wählen.",
+      "notes": "Hinweise",
+      "empty": "Im gewählten Jahr gibt es keine Werte.",
+      "chartLabel": "Säulendiagramm: Verbrauch der Gruppen je Monat",
+      "caption": "Gruppenvergleich {year}",
+      "yearRow": "Jahr {year}",
+      "statusHint": "Laufende und unvollständige Monate sind markiert und zählen nicht zur Jahressumme; die Jahressumme vergleicht nur die Monate mit Wert.",
+      "csvLabel": "Als CSV exportieren",
+      "xlsxLabel": "Als Excel-Datei exportieren",
+      "fileName": "Gruppenvergleich",
+      "col": {
+        "month": "Monat",
+        "actual": "Ist",
+        "previous": "Vorjahr",
+        "delta": "Δ",
+        "deltaPct": "Δ %",
+        "perArea": "pro m²",
+        "status": "Hinweis"
+      }
+    }
+  },
+  "savings": {
+    "title": "Einsparung",
+    "planned": "Einsparung geplant",
+    "notComparable": "nicht direkt vergleichbar: {planned} gegenüber {measured}",
+    "measured": "Einsparung gemessen",
+    "perYear": "hochgerechnet aufs Jahr",
+    "baseline": "Basislinie",
+    "baselineModel": "Regressionsmodell „{name}“",
+    "baselineRow": "normierte Reihe, Mittel vor Beginn {value} je Monat",
+    "modelPeriod": "Modellzeitraum {from} – {to}",
+    "from": "Zeitraum",
+    "loading": "Einsparung wird berechnet …",
+    "error": "Die Einsparung konnte nicht berechnet werden.",
+    "chartLabel": "Diagramm: erwarteter und gemessener Verbrauch je Monat mit kumulierter Einsparung",
+    "tableCaption": "Einsparung je Monat",
+    "total": "Summe ({days} Tage)",
+    "runningHint": "Der laufende Monat ist markiert und zählt nicht zur Summe.",
+    "set": "Basislinie festlegen …",
+    "edit": "Basislinie bearbeiten …",
+    "conflict": "Die Maßnahme wurde inzwischen geändert; der aktuelle Stand ist geladen. Bitte erneut speichern.",
+    "status": {
+      "NOT_STARTED": "Die Einsparung beginnt erst am {date} (Maßnahme noch nicht umgesetzt); bis dahin gibt es nur die geplante Einsparung.",
+      "NO_BASELINE": "Ohne Basislinie gibt es keine gemessene Einsparung.",
+      "MODEL_OUTSIDE": "Der Zeitraum des Modells überschneidet sich mit dem Zeitraum der Einsparung. Das Modell sollte die Zeit vor der Maßnahme beschreiben.",
+      "NO_DATA": "Für den Zeitraum gibt es keine Werte."
+    },
+    "month": {
+      "RUNNING": "läuft noch",
+      "NO_DATA": "keine Werte"
+    },
+    "col": {
+      "month": "Monat",
+      "expected": "Erwartet",
+      "measured": "Gemessen",
+      "saving": "Einsparung",
+      "savingPct": "Einsparung %",
+      "cumulative": "Kumuliert"
+    },
+    "form": {
+      "mode": "Basislinie",
+      "MODEL": "Regressionsmodell",
+      "ROW": "normierte Reihe",
+      "model": "Modell",
+      "modelsLoading": "Modelle werden geladen …",
+      "chooseModel": "Modell wählen",
+      "modelsError": "Die Modelle des Standorts konnten nicht geladen werden.",
+      "noModels": "Am Standort des Maßnahmenplans gibt es kein Regressionsmodell.",
+      "modelHint": "Erwartet = Erwartungswert des Modells, gemessen = seine Zielreihe.",
+      "row": "Reihe",
+      "chooseRow": "Reihe wählen …",
+      "rowPickerTitle": "Normierte Verbrauchsreihe wählen",
+      "rowHint": "Z. B. eine witterungsbereinigte Reihe; die Basislinie ist ihr Monatsmittel vor dem Beginn.",
+      "from": "Beginn der Einsparung",
+      "fromHint": "Leer = Umsetzungsdatum ({date}).",
+      "noDoneDate": "noch nicht gesetzt",
+      "months": "Monate der Basislinie (1–36)",
+      "writeNote": "Notiz am Umsetzungsdatum setzen",
+      "remove": "Basislinie entfernen"
+    },
+    "problem": {
+      "model": "Bitte ein Modell wählen.",
+      "row": "Bitte eine Reihe wählen.",
+      "from": "Das Datum ist ungültig.",
+      "months": "Die Monate der Basislinie müssen zwischen 1 und 36 liegen."
     }
   }
 }

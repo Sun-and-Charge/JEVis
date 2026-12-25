@@ -1,0 +1,35 @@
+{
+  "jevisclass": "Allocation",
+  "names": {
+    "de": "Umlage",
+    "en": "Allocation"
+  },
+  "descriptions": {
+    "de": "Teilt eine Verbrauchsreihe nach Flächen oder festen Prozentsätzen in je eine gespeicherte Reihe pro Zielfläche auf; der Rest (Allgemeinflächen) ist eine eigene Reihe.",
+    "en": "Splits a consumption row by floor areas or fixed percentages into one stored row per target area; the remainder (common areas) is an own row."
+  },
+  "types": [
+    {
+      "type": "Definition",
+      "descriptions": {
+        "de": "Definition der Umlage als JSON (Quelle, Basis, Ziele, Rest); wird von der Web-App und dem Control Center geschrieben",
+        "en": "Definition of the allocation as JSON (source, basis, targets, rest); written by the web app and the Control Center"
+      },
+      "names": {
+        "de": "Definition",
+        "en": "Definition"
+      }
+    },
+    {
+      "type": "Enabled",
+      "descriptions": {
+        "de": "Aktiviert oder deaktiviert die Umlage",
+        "en": "Enable or disable the allocation"
+      },
+      "names": {
+        "de": "Aktiviert",
+        "en": "Enabled"
+      }
+    }
+  ]
+}

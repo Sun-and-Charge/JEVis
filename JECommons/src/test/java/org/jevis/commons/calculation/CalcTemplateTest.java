@@ -28,6 +28,20 @@ import static org.junit.Assert.*;
 public class CalcTemplateTest {
 
     @Test
+    public void regressionModelFormulaIsCutAtZero() {
+        String formula = org.jevis.commons.regression.RegressionModels.expectedExpression(new double[]{425.85, -23.27}, java.util.Collections.singletonList("x1"));
+        CalcTemplate t = new CalcTemplate(1L, formula);
+        t.put("x1", BigDecimal.valueOf(25.0));
+        assertEquals(0, t.evaluate().doubleValue(), 1e-9);
+        t.put("x1", BigDecimal.valueOf(5.0));
+        assertEquals(425.85 - 116.35, t.evaluate().doubleValue(), 1e-9);
+        CalcTemplate d = new CalcTemplate(2L, org.jevis.commons.regression.RegressionModels.deviationExpression(new double[]{425.85, -23.27}, java.util.Collections.singletonList("x1")));
+        d.put("y", BigDecimal.valueOf(12.0));
+        d.put("x1", BigDecimal.valueOf(25.0));
+        assertEquals(12, d.evaluate().doubleValue(), 1e-9);
+    }
+
+    @Test
     public void testSimpleAddition() {
         CalcTemplate t = new CalcTemplate(1L, "a + b");
         t.put("a", BigDecimal.valueOf(3.0));

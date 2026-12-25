@@ -5,6 +5,7 @@ import { localName } from '../api/navigation'
 import { matchesTerms, searchTerms } from '../modules/search'
 import type { ColumnDef } from './columns'
 import { formatIsoDate, formatMoney, formatWithUnit, formatFactor, formatAmount } from './format'
+import { measuredText, measuredValue, savingsCache } from './savings'
 import { ALL, dayOf, daysBetween, matchesDateRange, matchesPlan, matchesTag, planRows, selectedPlans, splitTags, tagOptions, type DateRange, type PlanFilter, type PlanRow } from './filter'
 
 export type ActionRow = PlanRow<ActionPlan, Action>
@@ -298,6 +299,15 @@ export const ACTION_COLUMNS: ColumnDef<ActionRow>[] = [
     label: 'iso.actions.col.consumptionDiff',
     text: (r, c) => formatWithUnit(r.item.consumption?.diff, r.item.consumption?.unit, c.locale),
     sort: (r) => r.item.consumption?.diff,
+    numeric: true,
+    nowrap: true,
+  },
+  /* R19: measured saving against the baseline (loaded lazily while the column is shown, see iso/savings.ts) */
+  {
+    id: 'measuredSaving',
+    label: 'iso.actions.col.measuredSaving',
+    text: (r, c) => measuredText(savingsCache.get(r.item.id), c.locale),
+    sort: (r) => measuredValue(savingsCache.get(r.item.id)),
     numeric: true,
     nowrap: true,
   },

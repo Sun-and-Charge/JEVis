@@ -1,0 +1,381 @@
+/* SPDX-License-Identifier: GPL-3.0-only
+ * Copyright (C) 2026 Sun and Charge Germany GmbH */
+
+/* R19: "Umlagen" (allocation by area) and the "Gruppenvergleich" page with its group editor */
+
+.alloc-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0.5rem 1rem;
+}
+
+.alloc-head h2 {
+  font-size: 1.15rem;
+  margin: 0.25rem 0 0.5rem;
+}
+
+.alloc-actions {
+  display: flex;
+  gap: 0.5rem;
+  margin-left: auto;
+}
+
+.alloc-status {
+  display: inline-block;
+  padding: 0.05rem 0.5rem;
+  border-radius: 999px;
+  font-size: 0.75rem;
+  font-weight: 600;
+  border: 1px solid var(--line);
+  background: var(--bg);
+  white-space: nowrap;
+}
+
+.alloc-status.is-ok {
+  border-color: #1e7b45;
+  color: #1e7b45;
+}
+
+.alloc-status.is-changed {
+  border-color: var(--sun);
+  background: var(--sun);
+  color: var(--ink);
+}
+
+.alloc-status.is-broken {
+  border-color: var(--error);
+  background: var(--error);
+  color: #fff;
+}
+
+.alloc-item .alloc-status {
+  margin-top: 0.2rem;
+  align-self: flex-start;
+}
+
+.alloc-status-hint {
+  margin: 0 0 0.6rem;
+  padding: 0.35rem 0.6rem;
+  border-left: 3px solid var(--sun);
+  background: var(--bg);
+  font-size: 0.9rem;
+}
+
+.alloc-facts {
+  margin-bottom: 0.75rem;
+}
+
+.alloc-share-table tr.is-rest th,
+.alloc-share-table tr.is-rest td {
+  font-style: italic;
+}
+
+.alloc-share-table tfoot th,
+.alloc-share-table tfoot td {
+  font-weight: 600;
+  border-top: 2px solid var(--line);
+}
+
+.alloc-share-title,
+.alloc-links h3,
+.alloc-preview h3 {
+  font-size: 0.95rem;
+  margin: 1rem 0 0.4rem;
+  padding-bottom: 0.25rem;
+  border-bottom: 2px solid var(--sun);
+}
+
+.alloc-links ul {
+  margin: 0;
+  padding-left: 1.2rem;
+}
+
+/* wizard */
+.alloc-form {
+  display: grid;
+  gap: 0.75rem;
+}
+
+.alloc-form fieldset {
+  border: 1px solid var(--line, #d9dee6);
+  border-radius: 4px;
+  padding: 0.5rem 0.75rem;
+  margin: 0;
+}
+
+.alloc-basis label {
+  margin-right: 1rem;
+}
+
+.alloc-label {
+  display: block;
+  font-weight: 600;
+}
+
+.alloc-row-line {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  align-items: center;
+  margin: 0.25rem 0;
+}
+
+.alloc-source-name {
+  font-weight: 600;
+}
+
+.alloc-suggestion + .alloc-suggestion::before {
+  content: ' · ';
+}
+
+.alloc-target-list {
+  margin: 0;
+  padding-left: 1.4rem;
+  display: grid;
+  gap: 0.5rem;
+}
+
+.alloc-target {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 0.25rem 0.75rem;
+  padding-bottom: 0.5rem;
+  border-bottom: 1px dashed var(--line, #d9dee6);
+}
+
+.alloc-target .edit-field {
+  margin: 0;
+  min-width: 9rem;
+  flex: 1 1 9rem;
+}
+
+.alloc-target .edit-field select {
+  min-width: 12rem;
+}
+
+.alloc-target .alloc-mode-field {
+  flex: 0 0 auto;
+  min-width: 13rem;
+}
+
+.alloc-total-new {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem 0.75rem;
+  margin-top: 0.5rem;
+}
+
+.alloc-total-new .edit-field {
+  margin: 0;
+  flex: 1 1 9rem;
+}
+
+.alloc-remove-target {
+  margin-bottom: 0.25rem;
+}
+
+.alloc-missing {
+  margin: 0;
+  padding-left: 1.2rem;
+  color: var(--muted, #5b6576);
+  font-size: 0.9rem;
+}
+
+.alloc-warnings {
+  margin: 0 0 0.5rem;
+  padding: 0.35rem 0.6rem 0.35rem 1.6rem;
+  border-left: 3px solid var(--sun);
+  background: var(--bg);
+  font-size: 0.9rem;
+}
+
+.alloc-problems,
+.alloc-preview-error {
+  padding-left: 1.6rem;
+}
+
+.alloc-objects ul {
+  margin: 0.25rem 0 0;
+  padding-left: 1.2rem;
+}
+
+.alloc-delete-rows {
+  display: block;
+  margin: 0.5rem 0;
+}
+
+/* group comparison */
+.grp-scope {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem 1.5rem;
+  align-items: flex-end;
+  margin: 1rem 0 0.5rem;
+}
+
+.grp-list {
+  list-style: none;
+  margin: 0 0 0.75rem;
+  padding: 0;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: var(--surface);
+  max-width: 52rem;
+}
+
+.grp-list li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.35rem 0.75rem;
+  padding: 0.4rem 0.6rem;
+}
+
+.grp-list li + li {
+  border-top: 1px solid var(--line);
+}
+
+.grp-list label {
+  flex: 1 1 16rem;
+}
+
+.grp-meta {
+  color: var(--muted);
+  font-size: 0.85rem;
+}
+
+.grp-form {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem 1.5rem;
+  align-items: flex-start;
+  margin: 0.75rem 0 1rem;
+}
+
+.grp-form fieldset {
+  border: 1px solid var(--line, #d9dee6);
+  border-radius: 4px;
+  padding: 0.5rem 0.75rem;
+  margin: 0;
+}
+
+.grp-form fieldset label {
+  margin-right: 1rem;
+}
+
+.grp-form .edit-actions {
+  flex-basis: 100%;
+}
+
+.grp-result-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 1rem;
+  flex-wrap: wrap;
+}
+
+.grp-result-head h2 {
+  font-size: 1.1rem;
+  margin: 0.5rem 0;
+}
+
+.grp-exports {
+  display: flex;
+  gap: 0.5rem;
+}
+
+.grp-chart {
+  height: 360px;
+  margin: 0.5rem 0 1rem;
+}
+
+.grp-table th.grp-group {
+  text-align: center;
+  border-bottom: 2px solid var(--line);
+}
+
+.grp-table .grp-swatch {
+  display: inline-block;
+  width: 0.7rem;
+  height: 0.7rem;
+  margin-right: 0.35rem;
+  border-radius: 2px;
+  vertical-align: baseline;
+}
+
+.grp-table .is-worse {
+  color: #b03a2e;
+}
+
+.grp-table .is-better {
+  color: #1e7b45;
+}
+
+.grp-table td.is-marked {
+  color: var(--muted, #5b6576);
+}
+
+.grp-table .grp-mark {
+  display: block;
+  font-size: 0.75rem;
+  font-weight: 400;
+  color: var(--muted, #5b6576);
+}
+
+.grp-table tfoot th,
+.grp-table tfoot td {
+  font-weight: 600;
+  border-top: 2px solid var(--line);
+}
+
+.grp-notes ul {
+  margin: 0.25rem 0 0.75rem;
+  padding-left: 1.25rem;
+}
+
+/* group editor */
+.grp-members {
+  list-style: none;
+  margin: 0.25rem 0;
+  padding: 0;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  max-height: 14rem;
+  overflow-y: auto;
+}
+
+.grp-members li {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.3rem 0.5rem;
+}
+
+.grp-members li + li {
+  border-top: 1px solid var(--line);
+}
+
+.grp-member-name {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+.grp-member-path {
+  display: block;
+  color: var(--muted);
+  font-size: 0.8rem;
+}
+
+.grp-resolved {
+  max-height: 16rem;
+  overflow-y: auto;
+}
+
+.grp-editor-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(12rem, 1fr));
+  gap: 0.5rem 1rem;
+}
