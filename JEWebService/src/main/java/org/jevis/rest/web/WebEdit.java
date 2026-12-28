@@ -370,6 +370,15 @@ final class WebEdit {
         int writeFile(long id, String attribute, DateTime timestamp, String fileName, byte[] content) throws Exception;
 
         /**
+         * Tender point 07: like {@link #writeFile(long, String, DateTime, String, byte[])} with a note on the FILE sample
+         * (e.g. the marker of a generated report template); this default leaves the note out and is meant for tests.
+         */
+        default int writeFile(long id, String attribute, DateTime timestamp, String fileName, byte[] content, String note)
+                throws Exception {
+            return writeFile(id, attribute, timestamp, fileName, content);
+        }
+
+        /**
          * Removes an object created in the same request for good (rollback after a failure).
          */
         void deleteObject(JsonObject object) throws Exception;
@@ -592,6 +601,12 @@ final class WebEdit {
             @Override
             public int writeFile(long id, String attribute, DateTime timestamp, String fileName, byte[] content)
                     throws Exception {
+                return writeFile(id, attribute, timestamp, fileName, content, null);
+            }
+
+            @Override
+            public int writeFile(long id, String attribute, DateTime timestamp, String fileName, byte[] content,
+                                 String note) throws Exception {
                 checkSettings(id, attribute);
                 File file = storedFile(id, attribute, timestamp, fileName);
                 if (!file.getParentFile().exists() && !file.getParentFile().mkdirs()) {
@@ -600,7 +615,7 @@ final class WebEdit {
                 /* the sample only after the file, otherwise it would point to a missing file */
                 Files.write(file.toPath(), content);
                 return ds.setSamples(id, attribute, JEVisConstants.PrimitiveType.FILE,
-                        new ArrayList<>(Collections.singletonList(sample(timestamp, fileName, null))));
+                        new ArrayList<>(Collections.singletonList(sample(timestamp, fileName, note))));
             }
 
             @Override

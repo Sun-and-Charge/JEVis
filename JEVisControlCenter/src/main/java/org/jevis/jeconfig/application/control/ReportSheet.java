@@ -138,6 +138,21 @@ public class ReportSheet extends Tab {
         }
     }
 
+    /** tender point 07: the rows of a report with the standard template (no cells, the variable is shown) */
+    public void loadReportLinks(List<JEVisObject> linkObjects) {
+        initHeader();
+        for (JEVisObject linkObject : linkObjects) {
+            ReportLink reportLink = buildReportLink(linkObject, null, null);
+            if (reportLink != null) {
+                reportLinks.add(reportLink);
+            }
+        }
+        for (ReportLink reportLink : reportLinks) {
+            createBox(reportLink);
+            row++;
+        }
+    }
+
     private void createBox(ReportLink reportLink) {
         Label excelCellLabel = new Label();
         StringBuilder stringBuilder = new StringBuilder();
@@ -159,6 +174,10 @@ public class ReportSheet extends Tab {
                 stringBuilder.append(matcher.group());
                 excelCellLabel.setPrefWidth(100d);
             }
+        }
+        if (stringBuilder.length() == 0 && reportWizardDialog.isStandardTemplate()
+                && reportLink.getLinkStatus() != ReportLink.Status.NEW && reportLink.getTemplateVariableName() != null) {
+            stringBuilder.append(reportLink.getTemplateVariableName());
         }
         excelCellLabel.setText(stringBuilder.toString());
         int currentRow = row;

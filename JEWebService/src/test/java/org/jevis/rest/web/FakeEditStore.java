@@ -320,10 +320,15 @@ class FakeEditStore implements WebEdit.Store {
 
     @Override
     public int writeFile(long id, String attribute, DateTime timestamp, String fileName, byte[] content) throws java.io.IOException {
+        return writeFile(id, attribute, timestamp, fileName, content, null);
+    }
+
+    @Override
+    public int writeFile(long id, String attribute, DateTime timestamp, String fileName, byte[] content, String note) throws java.io.IOException {
         if (failFileWrites) throw new java.io.IOException("disk full");
         files.put(id + "/" + attribute + "/" + timestamp.getMillis(), content);
         return write(id, attribute, JEVisConstants.PrimitiveType.FILE,
-                new ArrayList<>(Collections.singletonList(WebEdit.sample(timestamp, fileName, null))));
+                new ArrayList<>(Collections.singletonList(WebEdit.sample(timestamp, fileName, note))));
     }
 
     @Override

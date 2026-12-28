@@ -134,6 +134,11 @@ public class ReportLinkProperty implements ReportData {
         return templateVariableName;
     }
 
+    /** tender point 07: the name of the report link (the row title), for the run status */
+    public String getLinkName() {
+        return linkObject != null ? linkObject.getName() : templateVariableName;
+    }
+
     //    public Long getJevisID() {
 //        return jevisID;
 //    }
@@ -386,6 +391,8 @@ public class ReportLinkProperty implements ReportData {
             objectname.put("value", objectName);
             linkMap.put("objectname", objectname);
         }
+        /* tender point 07: sum, avg, min, max, count, first, last, unit of the values */
+        LinkSummary.put(linkMap);
 
         return linkMap;
     }

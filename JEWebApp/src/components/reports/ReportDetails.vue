@@ -4,9 +4,22 @@ import { computed, onBeforeUnmount, ref, shallowRef, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { formatDateTime } from '../../analysis/format'
 import { HttpError } from '../../api/http'
-import { loadReportFile, loadReportFiles, type ReportFormat, type ReportOutput, type ReportSummary } from '../../api/reports'
+import {
+  loadOnDemand,
+  loadReportConfig,
+  loadReportFile,
+  loadReportFiles,
+  runReportNow,
+  type ReportFormat,
+  type ReportOutput,
+  type ReportSummary,
+} from '../../api/reports'
+import { writeErrorKind, writeErrorText } from '../../edit/edit'
 import { saveBlob } from '../../iso/download'
+import { canRunNow, lastCompletePeriod, recipientCount, runStatusDetail, runStatusKind } from '../../reports/edit'
+import { periodLabel } from '../../reports/onDemand'
 import { hasOutput, outputFileName, outputLabel, outputTs, scheduleLabel, sortOutputs } from '../../reports/reports'
+import ConfirmDialog from '../edit/ConfirmDialog.vue'
 import ReportOnDemand from './ReportOnDemand.vue'
 import { useAuthStore } from '../../stores/auth'
 
@@ -17,6 +30,13 @@ import { useAuthStore } from '../../stores/auth'
  */
 
 const props = defineProps<{ report: ReportSummary; headingId?: string }>()
+/* a request finished: the list reloads the report (run status, latest output) */
+const emit = defineEmits<{ changed: [] }>()
+
+function requestFinished() {
+  void loadFiles()
+  emit('changed')
+}
 const { t, locale } = useI18n()
 const auth = useAuthStore()
 
@@ -123,6 +143,61 @@ watch(output, () => {
   downloadError.value = null
 })
 
+/* ---------- tender point 07: run status, "Bearbeiten", "Jetzt ausführen" ---------- */
+
+const statusKind = computed(() => runStatusKind(props.report.status))
+const statusDetail = computed(() => runStatusDetail(props.report.status, formatTime, (k, v) => t(k, v ?? {})))
+const runnable = computed(() => canRunNow(props.report.schedule))
+
+/** the question of "Jetzt ausführen": period text and number of recipients, loaded when asked */
+const runAsk = ref<{ period: string; recipients: number } | null>(null)
+const runBusy = ref(false)
+const runError = ref<string | null>(null)
+const runInfo = ref<string | null>(null)
+const odRefresh = ref(0)
+
+async function askRunNow() {
+  if (runBusy.value) return
+  runBusy.value = true
+  runError.value = null
+  runInfo.value = null
+  try {
+    const [config, od] = await Promise.all([loadReportConfig(auth.http, props.report.id), loadOnDemand(auth.http, props.report.id)])
+    const p = lastCompletePeriod(od.periods ?? [])
+    const period = p ? periodLabel(p.start, od.schedule, od.timeZone, locale.value, (k, v) => t(k, v ?? {})) : t('reports.runNow.lastPeriod')
+    runAsk.value = { period, recipients: recipientCount(config.recipients) }
+  } catch (e) {
+    runError.value = writeErrorText(e, t)
+  } finally {
+    runBusy.value = false
+  }
+}
+
+async function confirmRunNow() {
+  if (runBusy.value) return
+  runBusy.value = true
+  runError.value = null
+  try {
+    await runReportNow(auth.http, props.report.id)
+    runAsk.value = null
+    runInfo.value = t('reports.runNow.sent')
+    odRefresh.value++
+  } catch (e) {
+    const kind = writeErrorKind(e)
+    runError.value = kind === 'conflict' ? t('reports.runNow.error.open') : kind === 'invalid' ? t('reports.runNow.error.schedule') : writeErrorText(e, t)
+  } finally {
+    runBusy.value = false
+  }
+}
+
+const runQuestion = computed(() =>
+  runAsk.value
+    ? runAsk.value.recipients > 0
+      ? t('reports.runNow.question', { period: runAsk.value.period, n: runAsk.value.recipients })
+      : t('reports.runNow.questionNoMail', { period: runAsk.value.period })
+    : '',
+)
+
 const label = (o: ReportOutput) => outputLabel(o, formatTime)
 const domId = (suffix: string) => `report-${props.report.id}-${suffix}`
 </script>
@@ -143,9 +218,34 @@ const domId = (suffix: string) => `report-${props.report.id}-${suffix}`
       </dd>
       <dt>{{ t('reports.detail.outputs') }}</dt>
       <dd>{{ report.count }}</dd>
+      <template v-if="statusKind">
+        <dt>{{ t('reports.detail.lastRun') }}</dt>
+        <dd class="rep-run">
+          <span class="mod-badge rep-status" :class="'is-' + statusKind" :title="statusDetail || undefined">{{ t('reports.status.' + statusKind) }}</span>
+          <span v-if="statusDetail" class="muted rep-run-detail">{{ statusDetail }}</span>
+        </dd>
+      </template>
     </dl>
 
-    <ReportOnDemand :report-id="report.id" :report-name="report.name" />
+    <div v-if="report.canWrite" class="rep-actions rep-edit-actions">
+      <RouterLink class="notes-btn rep-edit-link" :to="{ name: 'reportEdit', params: { id: String(report.id) } }">
+        {{ t('reports.edit') }}
+      </RouterLink>
+      <button
+        type="button"
+        class="notes-btn rep-run-now"
+        :disabled="runBusy || !runnable"
+        :title="runnable ? undefined : t('reports.runNow.noSchedule')"
+        @click="askRunNow"
+      >
+        {{ t('reports.runNow.button') }}
+      </button>
+    </div>
+    <p v-if="report.canWrite && !runnable" class="muted rep-hint">{{ t('reports.runNow.noSchedule') }}</p>
+    <p v-if="runInfo" class="muted rep-hint rep-run-info" role="status">{{ runInfo }}</p>
+    <p v-if="runError && !runAsk" class="iso-error rep-hint rep-run-error" role="alert">{{ runError }}</p>
+
+    <ReportOnDemand :report-id="report.id" :report-name="report.name" :refresh="odRefresh" @finished="requestFinished" />
 
     <p v-if="filesState === 'none'" class="muted rep-none">{{ t('reports.detail.noOutput') }}</p>
     <p v-else-if="filesState === 'loading'" class="muted" role="status">{{ t('reports.detail.loading') }}</p>
@@ -225,5 +325,15 @@ const domId = (suffix: string) => `report-${props.report.id}-${suffix}`
         </template>
       </section>
     </template>
+    <ConfirmDialog
+      v-if="runAsk"
+      :title="t('reports.runNow.title', { name: report.name })"
+      :message="runQuestion"
+      :confirm-label="t('reports.runNow.confirm')"
+      :busy="runBusy"
+      :error="runError"
+      @confirm="confirmRunNow"
+      @cancel="!runBusy && ((runAsk = null), (runError = null))"
+    />
   </article>
 </template>

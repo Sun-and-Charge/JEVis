@@ -256,6 +256,25 @@ public class ResourceWebReportsTest {
     }
 
     @Test
+    @SuppressWarnings("unchecked")
+    public void listWithRunStatusAndWriteRight() {
+        TestStore store = store();
+        store.add(WEEKLY.getId(), ResourceWebReports.ATTRIBUTE_RUN_STATUS, NOV,
+                "{\"status\":\"FAILED\",\"message\":\"Mail failed\",\"kind\":\"SCHEDULED\",\"extra\":1}");
+        List<Map<String, Object>> reports = (List<Map<String, Object>>) ResourceWebReports.reportsJson(lookup(), classes(),
+                store, ZONE, report -> report.getId() == WEEKLY.getId()).get("reports");
+        Map<String, Object> weekly = byId(reports, WEEKLY.getId());
+        Map<String, Object> status = (Map<String, Object>) weekly.get("status");
+        assertEquals("FAILED", status.get("status"));
+        assertEquals("Mail failed", status.get("message"));
+        assertFalse(status.containsKey("extra"));
+        assertEquals(true, weekly.get("canWrite"));
+        Map<String, Object> monthly = byId(reports, MONTHLY.getId());
+        assertNull(monthly.get("status"));
+        assertEquals(false, monthly.get("canWrite"));
+    }
+
+    @Test
     public void listWithoutOutputAndPlainReport() {
         List<Map<String, Object>> reports = reports(store());
         Map<String, Object> plain = byId(reports, PLAIN.getId());

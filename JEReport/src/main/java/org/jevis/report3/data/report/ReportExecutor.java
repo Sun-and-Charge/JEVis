@@ -1,5 +1,6 @@
 /**
  * Copyright (C) JEVis contributors
+ * Copyright (C) 2026 Sun and Charge Germany GmbH
  * <p>
  * This file is part of JEReport.
  * <p>
@@ -31,6 +32,7 @@ import org.jevis.commons.datetime.PeriodHelper;
 import org.jevis.commons.datetime.WorkDays;
 import org.jevis.commons.report.PeriodMode;
 import org.jevis.commons.report.ReportName;
+import org.jevis.commons.report.RunNowPeriod;
 import org.jevis.commons.utils.NameFormatter;
 import org.jevis.jenotifier.mode.SendNotification;
 import org.jevis.jenotifier.notifier.Email.EmailNotification;
@@ -45,8 +47,10 @@ import org.jevis.report3.data.notification.ReportNotification;
 import org.jevis.report3.data.report.intervals.Finisher;
 import org.jevis.report3.data.report.intervals.IntervalCalculator;
 import org.jevis.report3.data.report.intervals.Precondition;
+import org.jevis.report3.data.report.intervals.ReportInterval;
 import org.jevis.report3.data.reportlink.ReportData;
 import org.jevis.report3.data.reportlink.ReportLinkFactory;
+import org.jevis.report3.data.reportlink.ReportLinkProperty;
 import org.jevis.report3.docx.DocxFiller;
 import org.joda.time.DateTime;
 import org.joda.time.DateTimeZone;
@@ -54,10 +58,11 @@ import org.joda.time.format.DateTimeFormat;
 
 import java.io.File;
 import java.io.IOException;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
-import java.util.concurrent.atomic.AtomicBoolean;
+import java.util.concurrent.ConcurrentHashMap;
 
 
 /**
@@ -82,39 +87,59 @@ public class ReportExecutor {
         this.reportLinkFactory = reportLinkFactory;
     }
 
+    /** one lock per report: a run now (on-demand thread) and the scheduled run do not overlap */
+    private static final Map<Long, Object> LOCKS = new ConcurrentHashMap<>();
+
+    private Object lock() {
+        return LOCKS.computeIfAbsent(reportObject.getID(), id -> new Object());
+    }
+
+    /** period of the current run, for the run status */
+    private DateTime periodStart;
+    private DateTime periodEnd;
+
     public void executeReport() {
+        synchronized (lock()) {
+            try {
+                runScheduled();
+            } catch (RuntimeException e) {
+                RunStatus.write(reportObject, RunStatus.FAILED, shortText(e), periodStart, periodEnd, RunStatus.SCHEDULED);
+                throw e;
+            }
+        }
+    }
+
+    private void runScheduled() {
 
         intervalCalculator.buildIntervals(reportObject);
 
         DateTime end = intervalCalculator.getInterval(PeriodMode.CURRENT.toString().toUpperCase()).getEnd();
+        periodStart = intervalCalculator.getInterval(PeriodMode.CURRENT.toString().toUpperCase()).getStart();
+        periodEnd = end;
 
         if (!precondition.isPreconditionReached(reportObject)) {
 
             logger.info("Precondition not reached.");
+            RunStatus.write(reportObject, RunStatus.SKIPPED, "Precondition not met", periodStart, periodEnd, RunStatus.SCHEDULED);
             finisher.continueWithNextReport();
             return;
         }
 
         if (end.isAfter(DateTime.now().withZone(end.getZone()))) {
             logger.info("Time has not reached report period end.");
+            RunStatus.write(reportObject, RunStatus.WAITING, null, periodStart, periodEnd, RunStatus.SCHEDULED);
             return;
         }
 
         List<ReportData> reportLinks = reportLinkFactory.getReportLinks(reportObject);
 
-        AtomicBoolean isDataAvailable = new AtomicBoolean(true);
         logger.info("Creating report link stati.");
-        for (ReportData curData : reportLinks) {
-            ReportData.LinkStatus reportLinkStatus = curData.getReportLinkStatus(end);
-            if (!reportLinkStatus.isSanityCheck()) {
-                logger.error("Report {}:{} - {}", this.reportObject.getName(), this.reportObject.getID(), reportLinkStatus.getMessage());
-                isDataAvailable.set(false);
-            }
-        }
+        List<String> withoutData = rowsWithoutData(reportLinks, end);
         logger.info("Created report link stati.");
 
-        if (!isDataAvailable.get()) {
+        if (!withoutData.isEmpty()) {
             logger.error("One or more Data Objects are missing new Data");
+            RunStatus.write(reportObject, RunStatus.WAITING, noDataMessage(withoutData), periodStart, periodEnd, RunStatus.SCHEDULED);
             return;
         }
 
@@ -130,6 +155,7 @@ public class ReportExecutor {
 
         if (isPeriodicReport(reportObject) && !isPeriodicConditionReached(reportObject, new SampleHandler())) {
             logger.info("condition not reached");
+            RunStatus.write(reportObject, RunStatus.SKIPPED, "Condition not met", periodStart, periodEnd, RunStatus.SCHEDULED);
             finisher.finishReport();
             return;
         }
@@ -139,64 +165,190 @@ public class ReportExecutor {
             byte[] outputBytes = report.getReportFile();
 
             DateTime start = new DateTime(reportObject.getAttribute(ReportAttributes.START_RECORD).getLatestSample().getValueAsString());
-            WorkDays wd = new WorkDays(reportObject);
-
-            String prefix = ReportName.getPrefix(reportObject, start);
-            String creationDate = new DateTime().toString(DateTimeFormat.forPattern("yyyyMMdd").withZone(wd.getDateTimeZone()));
-
-            String reportName = reportObject.getName().replaceAll("\\s", "_") + "_" + creationDate;
-            reportName = NameFormatter.formatNames(reportName);
-            reportName = prefix + reportName;
 
             if (outputBytes != null && outputBytes.length > 0) {
-                JEVisFile jeVisFileImp = new JEVisFileImp(reportName + ".xlsx", outputBytes);
-                JEVisAttribute lastReportAttribute = reportObject.getAttribute(ReportAttributes.LAST_REPORT);
-                JEVisAttribute lastReportPDFAttribute = reportObject.getAttribute(ReportAttributes.LAST_REPORT_PDF);
-                lastReportAttribute.buildSample(new DateTime(), jeVisFileImp).commit();
-                logger.info("Uploaded report file to JEVis System");
-
-                JEVisFile fileForNotification = jeVisFileImp;
-                byte[] wordBytes = wordReport(property, outputBytes);
-                if (wordBytes != null) {
-                    JEVisFile wordFile = new JEVisFileImp(reportName + ".docx", wordBytes);
-                    JEVisAttribute lastReportDocx = reportObject.getAttribute(ReportAttributes.LAST_REPORT_DOCX);
-                    if (lastReportDocx != null) lastReportDocx.buildSample(new DateTime(), wordFile).commit();
-                    fileForNotification = wordFile;
-                    logger.info("Uploaded Word report to JEVis System");
-                }
-                if (property.getToPdf()) {
-                    File pdfFile = null;
-                    try {
-                        logger.info("Creating pdf file.");
-                        pdfFile = pdf(reportName, outputBytes, wordBytes, property);
-                        JEVisFile jeVisFilePDFImp = new JEVisFileImp(reportName + ".pdf", pdfFile);
-                        lastReportPDFAttribute.buildSample(new DateTime(), jeVisFilePDFImp).commit();
-
-                        if (pdfFile != null) {
-                            fileForNotification = new JEVisFileImp(reportName + ".pdf", pdfFile);
-                        }
-
-                    } catch (Exception e) {
-                        logger.error("Could not initialize pdf converter. ", e);
-                    }
-                }
-
-                JEVisObject notificationObject = property.getNotificationObject();
-                if (notificationObject != null && isEnabled(notificationObject)) {
-                    JEVisAttribute attachmentAttribute = notificationObject.getAttribute(ReportNotification.ATTACHMENTS);
-                    attachmentAttribute.buildSample(new DateTime(), fileForNotification).commit();
-                    logger.info("Uploaded pdf file to notification in JEVis System");
-
-                    sendNotification(notificationObject, fileForNotification);
-                }
-
+                boolean mailed = writeLastReport(property, outputBytes, lastReportName(start));
                 finisher.finishReport();
+                RunStatus.write(reportObject, mailed ? RunStatus.OK : RunStatus.FAILED,
+                        mailed ? null : MAIL_FAILED, periodStart, periodEnd, RunStatus.SCHEDULED);
+            } else {
+                RunStatus.write(reportObject, RunStatus.FAILED, NO_FILE, periodStart, periodEnd, RunStatus.SCHEDULED);
             }
         } catch (JEVisException ex) {
             logger.error(ex);
+            RunStatus.write(reportObject, RunStatus.FAILED, shortText(ex), periodStart, periodEnd, RunStatus.SCHEDULED);
         } catch (IOException ex) {
             logger.error(ex);
+            RunStatus.write(reportObject, RunStatus.FAILED, shortText(ex), periodStart, periodEnd, RunStatus.SCHEDULED);
         }
+    }
+
+    static final String NO_FILE = "The report template produced no file";
+    static final String MAIL_FAILED = "The report was written, but the e-mail could not be sent";
+
+    /** the names of the rows whose sanity check fails (no new data up to the end of the period) */
+    private List<String> rowsWithoutData(List<ReportData> reportLinks, DateTime end) {
+        List<String> names = new ArrayList<>();
+        for (ReportData curData : reportLinks) {
+            ReportData.LinkStatus reportLinkStatus = curData.getReportLinkStatus(end);
+            if (!reportLinkStatus.isSanityCheck()) {
+                logger.error("Report {}:{} - {}", this.reportObject.getName(), this.reportObject.getID(), reportLinkStatus.getMessage());
+                names.add(curData instanceof ReportLinkProperty ? ((ReportLinkProperty) curData).getLinkName() : reportLinkStatus.getMessage());
+            }
+        }
+        return names;
+    }
+
+    static String noDataMessage(List<String> rows) {
+        return rows.isEmpty() ? null : "No new data: " + String.join(", ", rows);
+    }
+
+    static String shortText(Throwable e) {
+        String message = e.getMessage() != null ? e.getMessage() : e.getClass().getSimpleName();
+        return message.length() > RunStatus.MAX_MESSAGE ? message.substring(0, RunStatus.MAX_MESSAGE) : message;
+    }
+
+    /** {@code <prefix><report name>_<creation date>} as the scheduled run names the files */
+    private String lastReportName(DateTime start) {
+        WorkDays wd = new WorkDays(reportObject);
+        String prefix = ReportName.getPrefix(reportObject, start);
+        String creationDate = new DateTime().toString(DateTimeFormat.forPattern("yyyyMMdd").withZone(wd.getDateTimeZone()));
+
+        String reportName = reportObject.getName().replaceAll("\\s", "_") + "_" + creationDate;
+        reportName = NameFormatter.formatNames(reportName);
+        return prefix + reportName;
+    }
+
+    /**
+     * Stores the files in "Last Report" (and DOCX, PDF) and sends the e-mail notification if it is enabled.
+     *
+     * @return false if the notification is enabled but could not be sent
+     */
+    private boolean writeLastReport(ReportProperty property, byte[] outputBytes, String reportName) throws JEVisException, IOException {
+        JEVisFile jeVisFileImp = new JEVisFileImp(reportName + ".xlsx", outputBytes);
+        JEVisAttribute lastReportAttribute = reportObject.getAttribute(ReportAttributes.LAST_REPORT);
+        JEVisAttribute lastReportPDFAttribute = reportObject.getAttribute(ReportAttributes.LAST_REPORT_PDF);
+        lastReportAttribute.buildSample(new DateTime(), jeVisFileImp).commit();
+        logger.info("Uploaded report file to JEVis System");
+
+        JEVisFile fileForNotification = jeVisFileImp;
+        byte[] wordBytes = wordReport(property, outputBytes);
+        if (wordBytes != null) {
+            JEVisFile wordFile = new JEVisFileImp(reportName + ".docx", wordBytes);
+            JEVisAttribute lastReportDocx = reportObject.getAttribute(ReportAttributes.LAST_REPORT_DOCX);
+            if (lastReportDocx != null) lastReportDocx.buildSample(new DateTime(), wordFile).commit();
+            fileForNotification = wordFile;
+            logger.info("Uploaded Word report to JEVis System");
+        }
+        if (property.getToPdf()) {
+            File pdfFile = null;
+            try {
+                logger.info("Creating pdf file.");
+                pdfFile = pdf(reportName, outputBytes, wordBytes, property);
+                JEVisFile jeVisFilePDFImp = new JEVisFileImp(reportName + ".pdf", pdfFile);
+                lastReportPDFAttribute.buildSample(new DateTime(), jeVisFilePDFImp).commit();
+
+                if (pdfFile != null) {
+                    fileForNotification = new JEVisFileImp(reportName + ".pdf", pdfFile);
+                }
+
+            } catch (Exception e) {
+                logger.error("Could not initialize pdf converter. ", e);
+            }
+        }
+
+        JEVisObject notificationObject = property.getNotificationObject();
+        if (notificationObject != null && isEnabled(notificationObject)) {
+            JEVisAttribute attachmentAttribute = notificationObject.getAttribute(ReportNotification.ATTACHMENTS);
+            attachmentAttribute.buildSample(new DateTime(), fileForNotification).commit();
+            logger.info("Uploaded pdf file to notification in JEVis System");
+
+            return sendNotification(notificationObject, fileForNotification);
+        }
+        return true;
+    }
+
+    /** the result of a run now (tender point 07) */
+    public static final class NowResult {
+        public DateTime start;
+        public DateTime end;
+        /** rows without data, null if all have data */
+        public String message;
+        public OnDemandFiles files = new OnDemandFiles();
+        public boolean mailed = true;
+        /** whether "Start Record" was moved (the period was the one the scheduled run waits for) */
+        public boolean finished;
+    }
+
+    /**
+     * Tender point 07: the start of the last complete period of the schedule, aligned like "Start Record"
+     * ({@link RunNowPeriod#lastCompleteStart}).
+     *
+     * @param startRecord "Start Record" in the report's time zone
+     * @return the start, null for a schedule other than DAILY … YEARLY
+     */
+    public static DateTime lastCompletePeriodStart(String schedule, DateTime startRecord, DateTime now) {
+        return RunNowPeriod.lastCompleteStart(schedule, startRecord, now);
+    }
+
+    /**
+     * Tender point 07 "Jetzt ausführen": renders the last complete period of the schedule
+     * ({@link #lastCompletePeriodStart}) and stores the files in "Last Report" / "Last Report PDF" / "Last Report DOCX"
+     * like a scheduled run; the e-mail notification is sent if enabled. No precondition, condition or new-data check;
+     * rows without data are named in the result. If that period is the one "Start Record" points at, the finisher
+     * moves Start Record as after a scheduled run, else it stays. The run status is written with kind NOW.
+     *
+     * @throws Exception for a schedule other than DAILY … YEARLY or when the template gives no file
+     */
+    public NowResult executeNow(String requestId) throws Exception {
+        synchronized (lock()) {
+            try {
+                return runNow(requestId);
+            } catch (Exception e) {
+                RunStatus.write(reportObject, RunStatus.FAILED, shortText(e), periodStart, periodEnd, RunStatus.NOW);
+                throw e;
+            }
+        }
+    }
+
+    private NowResult runNow(String requestId) throws Exception {
+        SampleHandler samples = new SampleHandler();
+        String schedule = samples.getLastSample(reportObject, ReportAttributes.SCHEDULE, "");
+        DateTimeZone zone = samples.getLastSample(reportObject, JC.Report.a_TimeZone, DateTimeZone.UTC);
+        String startRecordText = samples.getLastSample(reportObject, ReportAttributes.START_RECORD, "");
+        if (startRecordText == null || startRecordText.trim().isEmpty()) throw new IllegalStateException("The report has no Start Record");
+        DateTime startRecord = DateTime.parse(startRecordText.trim()).withZone(zone);
+        DateTime start = lastCompletePeriodStart(schedule, startRecord, DateTime.now(zone));
+        if (start == null) throw new IllegalStateException("Only reports with a DAILY … YEARLY schedule can be run now");
+
+        NowResult result = new NowResult();
+        intervalCalculator.setStartOverride(start);
+        intervalCalculator.buildIntervals(reportObject);
+        ReportInterval current = intervalCalculator.getInterval(PeriodMode.CURRENT.toString().toUpperCase());
+        periodStart = current.getStart();
+        periodEnd = current.getEnd();
+        result.start = periodStart;
+        result.end = periodEnd;
+        RunStatus.write(reportObject, RunStatus.RUNNING, null, periodStart, periodEnd, RunStatus.NOW);
+        logger.info("Run now {} of report {} for {} - {}", requestId, reportObject.getID(), periodStart, periodEnd);
+
+        List<ReportData> reportLinks = reportLinkFactory.getReportLinks(reportObject);
+        result.message = noDataMessage(rowsWithoutData(reportLinks, periodEnd));
+        contextBuilder.setIntervalCalculator(intervalCalculator);
+        ReportProperty property = new ReportProperty(reportObject);
+        Map<String, Object> contextMap = contextBuilder.buildContext(reportLinks, property, intervalCalculator);
+        byte[] outputBytes = new Report(property, contextMap).getReportFile();
+        if (outputBytes == null || outputBytes.length == 0) throw new IllegalStateException(NO_FILE);
+
+        result.mailed = writeLastReport(property, outputBytes, lastReportName(start));
+        if (start.getMillis() == startRecord.getMillis()) {
+            finisher.finishReport();
+            result.finished = true;
+        }
+        String message = result.mailed ? result.message
+                : MAIL_FAILED + (result.message != null ? "; " + result.message : "");
+        RunStatus.write(reportObject, result.mailed ? RunStatus.OK : RunStatus.FAILED, message, periodStart, periodEnd, RunStatus.NOW);
+        return result;
     }
 
     /** files of an on-demand run (R04) */
@@ -342,7 +494,8 @@ public class ReportExecutor {
         return false;
     }
 
-    private void sendNotification(JEVisObject notificationObject, JEVisFile jeVisFileImp) {
+    /** @return whether the notification was sent (tender point 07: run status) */
+    private boolean sendNotification(JEVisObject notificationObject, JEVisFile jeVisFileImp) {
         try {
 
             EmailServiceProperty service = getReportService();
@@ -358,10 +511,12 @@ public class ReportExecutor {
 
                 SendNotification sn = new SendNotification(notification, notificationDriver);
                 sn.run();
+                return notification.isSendSuccessfully();
             }
         } catch (Exception ex) {
             logger.error(ex);
         }
+        return false;
     }
 
     private EmailServiceProperty getReportService() {

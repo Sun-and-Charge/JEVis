@@ -39,7 +39,7 @@ import javax.security.sasl.AuthenticationException;
 import java.util.*;
 
 /**
- * Reports for the web app, view only (see docs/WEB-API.md, W4.6), like the Control Center's "Report Plugin": JEReport
+ * Reports for the web app (see docs/WEB-API.md, W4.6; editing in {@link ResourceWebEditReports}, tender point 07), like the Control Center's "Report Plugin": JEReport
  * writes one file sample per run into "Last Report PDF" (PDF) and "Last Report" (XLSX), with a Word template (R04)
  * also into "Last Report DOCX"; an XLSX or DOCX belongs to the PDF written within one minute of it.
  * <p>
@@ -56,6 +56,8 @@ public class ResourceWebReports {
     static final String ATTRIBUTE_PDF = "Last Report PDF";
     static final String ATTRIBUTE_XLSX = "Last Report";
     static final String ATTRIBUTE_DOCX = "Last Report DOCX";
+    /** tender point 07: the result of the latest runs, written by JEReport */
+    static final String ATTRIBUTE_RUN_STATUS = "Run Status";
     static final String FORMAT_PDF = "pdf";
     static final String FORMAT_XLSX = "xlsx";
     static final String FORMAT_DOCX = "docx";
@@ -84,7 +86,9 @@ public class ResourceWebReports {
         try {
             ds = new SQLDataSource(httpHeaders::getRequestHeader);
             ResourceWebModules.Lookup lookup = ResourceWebModules.lookup(ds);
-            return json(reportsJson(lookup, ResourceWebRegisters.Classes.fromCache(), sqlStore(ds), DateTimeZone.getDefault()));
+            WebEdit.Rights rights = WebEdit.sqlRights(ds.getUserManager());
+            return json(reportsJson(lookup, ResourceWebRegisters.Classes.fromCache(), sqlStore(ds), DateTimeZone.getDefault(),
+                    rights::canWrite));
         } catch (AuthenticationException ex) {
             return Response.status(Response.Status.UNAUTHORIZED).entity(ex.getMessage()).build();
         } catch (Exception ex) {
@@ -93,6 +97,17 @@ public class ResourceWebReports {
         } finally {
             Config.CloseDS(ds);
         }
+    }
+
+    /** tender point 07: {@code POST reports {directoryId, name}}, see {@link ResourceWebEditReports#create} */
+    @POST
+    @Path("reports")
+    @Consumes(MediaType.APPLICATION_JSON)
+    @Produces(MediaType.APPLICATION_JSON)
+    public Response create(@Context HttpHeaders httpHeaders, @QueryParam("lang") String lang, String body) {
+        String language = WebEdit.language(lang, httpHeaders);
+        return WebEdit.run(httpHeaders, "create a report",
+                store -> ResourceWebEditReports.create(store, body, language, DateTime.now()));
     }
 
     @GET
@@ -314,6 +329,14 @@ public class ResourceWebReports {
      */
     static Map<String, Object> reportsJson(ResourceWebModules.Lookup lookup, ResourceWebRegisters.Classes classes,
                                            Store store, DateTimeZone zone) {
+        return reportsJson(lookup, classes, store, zone, report -> false);
+    }
+
+    /**
+     * Tender point 07: the list entries also get {@code status} (the latest "Run Status") and {@code canWrite}.
+     */
+    static Map<String, Object> reportsJson(ResourceWebModules.Lookup lookup, ResourceWebRegisters.Classes classes,
+                                           Store store, DateTimeZone zone, java.util.function.Predicate<JsonObject> canWrite) {
         Set<String> buildingClasses = classes.withHeirs(ResourceWebNavigation.CLASS_BUILDING);
         Set<String> periodicClasses = classes.withHeirs(CLASS_PERIODIC_REPORT);
         List<Map<String, Object>> list = new ArrayList<>();
@@ -349,6 +372,9 @@ public class ResourceWebReports {
             }
             json.put("latest", latest);
             json.put("count", outputs.size());
+            JsonSample status = latest(id, ATTRIBUTE_RUN_STATUS, store);
+            json.put("status", runStatus(status != null ? status.getValue() : null));
+            json.put("canWrite", canWrite.test(report));
             list.add(json);
         }
         list.sort(order());
@@ -466,6 +492,27 @@ public class ResourceWebReports {
     }
 
     // ---------------------------------------------------------------- helpers
+
+    /**
+     * Tender point 07: a "Run Status" sample ({@code {status, message, periodStart, periodEnd, at, kind}}) as map, null
+     * if none or not readable
+     */
+    @SuppressWarnings("unchecked")
+    static Map<String, Object> runStatus(String json) {
+        if (json == null || json.trim().isEmpty()) return null;
+        try {
+            Map<String, Object> map = MAPPER.readValue(json, Map.class);
+            if (map == null || !(map.get("status") instanceof String)) return null;
+            Map<String, Object> result = new LinkedHashMap<>();
+            for (String key : Arrays.asList("status", "message", "periodStart", "periodEnd", "at", "kind")) {
+                Object value = map.get(key);
+                result.put(key, value instanceof String ? value : null);
+            }
+            return result;
+        } catch (Exception e) {
+            return null;
+        }
+    }
 
     private static JsonSample latest(long id, String attribute, Store store) {
         try {

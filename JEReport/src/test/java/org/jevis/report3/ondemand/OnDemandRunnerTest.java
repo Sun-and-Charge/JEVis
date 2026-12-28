@@ -67,4 +67,28 @@ public class OnDemandRunnerTest {
         for (OnDemandRunner.Request r : OnDemandRunner.pending(requests, statuses, NOW)) ids.add(r.id);
         assertEquals(Arrays.asList("stale", "older", "new"), ids);
     }
+
+    @Test
+    public void runNowRequest() {
+        OnDemandRunner.Request r = OnDemandRunner.request("{\"id\":\"n\",\"kind\":\"NOW\",\"requestedBy\":7,\"requestedByName\":\"Erika Muster\"}", NOW);
+        assertNotNull(r);
+        assertTrue(r.isNow());
+        assertNull(r.start);
+        assertFalse(r.mail);
+        assertEquals(7L, r.requestedBy);
+        OnDemandRunner.Request onDemand = OnDemandRunner.request("{\"id\":\"a\",\"start\":\"2026-10-01T00:00:00.000+02:00\"}", NOW);
+        assertFalse(onDemand.isNow());
+        /* run-now requests are pending like the others */
+        assertEquals(1, OnDemandRunner.pending(Collections.singletonList(r), new HashMap<>(), NOW).size());
+    }
+
+    @Test
+    public void runNowMessage() {
+        org.jevis.report3.data.report.ReportExecutor.NowResult result = new org.jevis.report3.data.report.ReportExecutor.NowResult();
+        assertNull(OnDemandRunner.nowMessage(result));
+        result.message = "No new data: Gas";
+        assertEquals("No new data: Gas", OnDemandRunner.nowMessage(result));
+        result.mailed = false;
+        assertEquals("The report was written, but the e-mail could not be sent; No new data: Gas", OnDemandRunner.nowMessage(result));
+    }
 }

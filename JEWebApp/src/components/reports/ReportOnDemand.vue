@@ -15,7 +15,9 @@ import { useAuthStore } from '../../stores/auth'
  * user. The list is reloaded every 10 s while a request is open.
  */
 
-const props = defineProps<{ reportId: number; reportName: string }>()
+const props = defineProps<{ reportId: number; reportName: string; refresh?: number }>()
+/* tender point 07: a request that was open has finished, so the latest report and the run status changed */
+const emit = defineEmits<{ finished: [] }>()
 const { t, locale } = useI18n()
 const auth = useAuthStore()
 
@@ -47,7 +49,9 @@ async function load(quiet = false) {
   try {
     const answer = await loadOnDemand(auth.http, props.reportId)
     if (current !== seq) return
+    const wasOpen = new Set((state.value?.requests ?? []).filter((r) => hasOpen([r])).map((r) => r.id))
     state.value = answer
+    if (answer.requests.some((r) => wasOpen.has(r.id) && !hasOpen([r]))) emit('finished')
     if (!selected.value || !answer.periods.some((p) => p.start === selected.value)) {
       /* the last complete period, else the running one */
       selected.value = (answer.periods.find((p) => !p.current) ?? answer.periods[0])?.start ?? null
@@ -77,7 +81,18 @@ onBeforeUnmount(() => {
   stopPolling()
 })
 
-const label = (start: string) => (state.value ? periodLabel(start, state.value.schedule, state.value.timeZone, locale.value, (k, v) => t(k, v ?? {})) : start)
+/* tender point 07: "Jetzt ausführen" (kind NOW) has no start until JEReport knows the period */
+const label = (start: string | null) =>
+  !start ? t('reports.runNow.lastPeriod') : state.value ? periodLabel(start, state.value.schedule, state.value.timeZone, locale.value, (k, v) => t(k, v ?? {})) : start
+const isNow = (r: OnDemandRequest) => (r.kind ?? '').toUpperCase() === 'NOW'
+
+/* the details ask for a reload after "Jetzt ausführen" (the list is then polled while the request is open) */
+watch(
+  () => props.refresh,
+  (n, old) => {
+    if (n !== old) load(true)
+  },
+)
 const time = (iso: string | null | undefined) => {
   const ms = iso ? Date.parse(iso) : NaN
   return Number.isNaN(ms) ? '' : formatDateTime(ms, locale.value)
@@ -163,6 +178,7 @@ const domId = (suffix: string) => `report-${props.reportId}-od-${suffix}`
         <li v-for="r in requests" :key="r.id" class="rep-od-item" :data-status="r.status">
           <div class="rep-od-head">
             <strong>{{ label(r.start) }}</strong>
+            <span v-if="isNow(r)" class="mod-badge rep-od-now">{{ t('reports.runNow.badge') }}</span>
             <span class="mod-badge rep-od-status" :class="'is-' + r.status.toLowerCase()">{{ t('reports.onDemand.status.' + r.status) }}</span>
           </div>
           <p class="muted rep-od-meta">

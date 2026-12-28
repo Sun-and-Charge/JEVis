@@ -30,6 +30,7 @@ import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
 import org.jevis.api.JEVisConstants;
 import org.jevis.commons.datetime.WorkDays;
+import org.jevis.commons.report.RunNowPeriod;
 import org.jevis.commons.ws.json.JsonFactory;
 import org.jevis.commons.ws.json.JsonObject;
 import org.jevis.commons.ws.json.JsonSample;
@@ -54,6 +55,9 @@ import java.util.*;
  *     <li>{@code GET reports/{id}/on-demand}: periods to choose from, the latest requests and their status</li>
  *     <li>{@code POST reports/{id}/on-demand} {@code {start, mail}}: a new request (write right on the report)</li>
  *     <li>{@code GET reports/{id}/on-demand/{requestId}/file?format=pdf|xlsx|docx}: the file of a finished request</li>
+ *     <li>{@code POST reports/{id}/run-now} (tender point 07 "Jetzt ausführen"): a request {@code {id, kind: "NOW",
+ *     requestedBy, requestedByName}} without start; JEReport renders the last complete period of the schedule as a
+ *     scheduled run (outputs to "Last Report*", mail through the report's notification)</li>
  * </ul>
  */
 @Path("/JEWebService/v1/web")
@@ -72,6 +76,10 @@ public class ResourceWebReportOnDemand {
     static final String DONE = "DONE";
     static final String FAILED = "FAILED";
     static final String EXPIRED = "EXPIRED";
+    /** kind of a run-now request (tender point 07) */
+    static final String KIND_NOW = "NOW";
+    /** kind of an on-demand request in the answers (stored requests have no kind) */
+    static final String KIND_PERIOD = "PERIOD";
 
     /** as OnDemandRunner: older requests are not run any more */
     static final int MAX_AGE_DAYS = 7;
@@ -164,6 +172,30 @@ public class ResourceWebReportOnDemand {
             return Response.status(Response.Status.UNAUTHORIZED).entity(ex.getMessage()).build();
         } catch (Exception ex) {
             logger.error("Could not request report {}", id, ex);
+            return Response.serverError().build();
+        } finally {
+            Config.CloseDS(ds);
+        }
+    }
+
+    @POST
+    @Path("reports/{id}/run-now")
+    @Produces(MediaType.APPLICATION_JSON)
+    public Response runNow(@Context HttpHeaders httpHeaders, @PathParam("id") long id) {
+        SQLDataSource ds = null;
+        try {
+            ds = new SQLDataSource(httpHeaders::getRequestHeader);
+            Map<String, Object> request = runNow(new SqlEnv(ds), id, DateTime.now());
+            ds.logUserAction(SQLDataSource.LOG_EVENT.CREATE_SAMPLE, String.format("%s:%s|1|%sreport-run-now %s", id,
+                    ATTRIBUTE_REQUEST, WebEdit.ACTION_PREFIX, request.get("id")));
+            return Response.status(Response.Status.CREATED).entity(MAPPER.writeValueAsString(request))
+                    .type(MediaType.APPLICATION_JSON).header("Cache-Control", "no-store").build();
+        } catch (Problem p) {
+            return problem(p);
+        } catch (AuthenticationException ex) {
+            return Response.status(Response.Status.UNAUTHORIZED).entity(ex.getMessage()).build();
+        } catch (Exception ex) {
+            logger.error("Could not run report {} now", id, ex);
             return Response.serverError().build();
         } finally {
             Config.CloseDS(ds);
@@ -295,7 +327,10 @@ public class ResourceWebReportOnDemand {
     /** one stored request with its status */
     static final class Entry {
         String id;
+        /** null for a run-now request */
         DateTime start;
+        /** {@value #KIND_NOW} or {@value #KIND_PERIOD} */
+        String kind = KIND_PERIOD;
         DateTime requestedAt;
         Long requestedBy;
         String requestedByName;
@@ -314,10 +349,12 @@ public class ResourceWebReportOnDemand {
         for (JsonSample sample : env.samples(id, ATTRIBUTE_REQUEST, from)) {
             try {
                 JsonNode node = MAPPER.readTree(sample.getValue());
-                if (node == null || !node.hasNonNull("id") || !node.hasNonNull("start")) continue;
+                boolean runNow = node != null && KIND_NOW.equals(node.path("kind").asText(null));
+                if (node == null || !node.hasNonNull("id") || (!runNow && !node.hasNonNull("start"))) continue;
                 Entry entry = new Entry();
                 entry.id = node.get("id").asText();
-                entry.start = ISODateTimeFormat.dateTimeParser().withOffsetParsed().parseDateTime(node.get("start").asText());
+                entry.kind = runNow ? KIND_NOW : KIND_PERIOD;
+                entry.start = runNow ? null : ISODateTimeFormat.dateTimeParser().withOffsetParsed().parseDateTime(node.get("start").asText());
                 entry.requestedAt = time(sample.getTs());
                 entry.requestedBy = node.hasNonNull("requestedBy") ? node.get("requestedBy").asLong() : null;
                 entry.requestedByName = node.hasNonNull("requestedByName") ? node.get("requestedByName").asText() : null;
@@ -372,8 +409,9 @@ public class ResourceWebReportOnDemand {
             if (requests.size() >= MAX_LISTED) break;
             Map<String, Object> json = new LinkedHashMap<>();
             json.put("id", entry.id);
-            json.put("start", print(entry.start.withZone(zone)));
-            json.put("end", schedule != null ? print(next(entry.start.withZone(zone), schedule, 1)) : null);
+            json.put("kind", entry.kind);
+            json.put("start", entry.start != null ? print(entry.start.withZone(zone)) : null);
+            json.put("end", entry.start != null && schedule != null ? print(next(entry.start.withZone(zone), schedule, 1)) : null);
             json.put("requestedAt", entry.requestedAt != null ? print(entry.requestedAt.withZone(zone)) : null);
             json.put("requestedByName", entry.requestedByName);
             json.put("mine", entry.requestedBy != null && entry.requestedBy == env.userId());
@@ -437,12 +475,81 @@ public class ResourceWebReportOnDemand {
 
         Map<String, Object> answer = new LinkedHashMap<>();
         answer.put("id", requestId);
+        answer.put("kind", KIND_PERIOD);
         answer.put("start", print(start));
         answer.put("end", print(next(start, schedule, 1)));
         answer.put("requestedAt", print(now.withZone(zone)));
         answer.put("requestedByName", env.userName());
         answer.put("mine", true);
         answer.put("mail", mail);
+        answer.put("status", PENDING);
+        answer.put("pdf", false);
+        answer.put("xlsx", false);
+        answer.put("docx", false);
+        return answer;
+    }
+
+    /**
+     * Tender point 07: the period a run now renders ({@link RunNowPeriod}), null if the report cannot be run now
+     * (schedule CUSTOM/NONE or no Start Record)
+     *
+     * @return {@code {start, end}} in the report's time zone
+     */
+    static Map<String, Object> runNowPeriod(Env env, JsonObject report, DateTime now) throws Exception {
+        String schedule = schedule(env, report.getId());
+        if (schedule == null) return null;
+        DateTimeZone zone = zone(env, report);
+        String startRecord = env.latest(report.getId(), ATTRIBUTE_START_RECORD);
+        if (startRecord == null || startRecord.trim().isEmpty()) return null;
+        DateTime start;
+        try {
+            start = RunNowPeriod.lastCompleteStart(schedule, ISODateTimeFormat.dateTimeParser().withOffsetParsed()
+                    .parseDateTime(startRecord.trim()).withZone(zone), now.withZone(zone));
+        } catch (IllegalArgumentException e) {
+            return null;
+        }
+        if (start == null) return null;
+        Map<String, Object> period = new LinkedHashMap<>();
+        period.put("start", print(start));
+        period.put("end", print(RunNowPeriod.step(start, schedule, 1)));
+        return period;
+    }
+
+    /**
+     * {@code POST reports/{id}/run-now}: stores a run-now request (write right); 400 for a schedule other than DAILY …
+     * YEARLY, 409 while a run-now request of the report is open. The answer is the request as listed, with the period
+     * it will render.
+     */
+    static Map<String, Object> runNow(Env env, long id, DateTime now) throws Exception {
+        JsonObject report = env.report(id);
+        if (report == null) throw new Problem(404, "Report not found");
+        if (!env.canWrite(report)) throw new Problem(403, "Not allowed to run this report");
+        if (schedule(env, id) == null) throw new Problem(400, "Only reports with a DAILY … YEARLY schedule can be run now");
+        Map<String, Object> period = runNowPeriod(env, report, now);
+        if (period == null) throw new Problem(400, "The report has no valid Start Record");
+        for (Entry entry : entries(env, id, now)) {
+            if (KIND_NOW.equals(entry.kind) && (PENDING.equals(entry.status) || RUNNING.equals(entry.status))) {
+                throw new Problem(409, "The report is already being run");
+            }
+        }
+        String requestId = UUID.randomUUID().toString();
+        ObjectNode json = MAPPER.createObjectNode();
+        json.put("id", requestId);
+        json.put("kind", KIND_NOW);
+        json.put("requestedBy", env.userId());
+        json.put("requestedByName", env.userName());
+        env.add(id, ATTRIBUTE_REQUEST, now, MAPPER.writeValueAsString(json));
+
+        DateTimeZone zone = zone(env, report);
+        Map<String, Object> answer = new LinkedHashMap<>();
+        answer.put("id", requestId);
+        answer.put("kind", KIND_NOW);
+        answer.put("start", period.get("start"));
+        answer.put("end", period.get("end"));
+        answer.put("requestedAt", print(now.withZone(zone)));
+        answer.put("requestedByName", env.userName());
+        answer.put("mine", true);
+        answer.put("mail", false);
         answer.put("status", PENDING);
         answer.put("pdf", false);
         answer.put("xlsx", false);

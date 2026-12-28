@@ -62,6 +62,7 @@ import org.jevis.jeconfig.application.navigation.Sites;
 import org.jevis.jeconfig.application.resource.PDFModel;
 import org.jevis.jeconfig.application.tools.JEVisHelp;
 import org.joda.time.DateTime;
+import org.joda.time.DateTimeZone;
 
 import java.awt.print.PrinterException;
 import java.awt.print.PrinterJob;
@@ -106,6 +107,8 @@ public class ReportPlugin implements Plugin, Sites.SiteAware {
     private final ListView<JEVisObject> listView = new ListView<>();
     private final ObservableList<String> fileNames = FXCollections.observableArrayList();
     private final SortedList<String> sortedList = new SortedList<>(fileNames);
+    /** tender point 07: the "Run Status" of the selected report, next to the date list */
+    private final Label runStatusLabel = new Label();
 
     public ReportPlugin(JEVisDataSource ds, String title) {
         this.ds = ds;
@@ -407,7 +410,7 @@ public class ReportPlugin implements Plugin, Sites.SiteAware {
                 pdfButton, xlsxButton, docxButton, new Separator(),
                 printButton, new Separator(),
                 zoomIn, zoomOut, new Separator(),
-                labelDateTimeComboBox, prevButton, fileComboBox, nextButton);
+                labelDateTimeComboBox, prevButton, fileComboBox, nextButton, runStatusLabel);
 
         toolBar.getItems().addAll(JEVisHelp.getInstance().buildSpacerNode(), helpButton, infoButton);
         JEVisHelp.getInstance().addHelpItems(this.getClass().getSimpleName(), "", JEVisHelp.LAYOUT.VERTICAL_BOT_CENTER, toolBar.getItems());
@@ -620,15 +623,50 @@ public class ReportPlugin implements Plugin, Sites.SiteAware {
 
     }
 
+    /** @return the latest "Run Status" of the report, or null if there is none */
+    private ReportRunStatus readRunStatus(JEVisObject reportObject) {
+        try {
+            JEVisAttribute attribute = reportObject.getAttribute(ReportRunStatus.ATTRIBUTE);
+            JEVisSample latest = attribute != null ? attribute.getLatestSample() : null;
+            return latest != null ? ReportRunStatus.parse(latest.getValueAsString()) : null;
+        } catch (Exception e) {
+            logger.debug("Could not read the run status of report {}", reportObject.getID(), e);
+            return null;
+        }
+    }
+
+    /** shows the run status (status, period, time; message as tooltip), nothing without one */
+    private void showRunStatus(ReportRunStatus runStatus) {
+        if (runStatus == null) {
+            runStatusLabel.setText("");
+            runStatusLabel.setTooltip(null);
+            runStatusLabel.setVisible(false);
+            runStatusLabel.setManaged(false);
+            return;
+        }
+        runStatusLabel.setText(runStatus.text(key -> I18n.getInstance().getString(key), DateTimeZone.getDefault()));
+        String tooltip = runStatus.tooltip();
+        runStatusLabel.setTooltip(tooltip != null ? new Tooltip(tooltip) : null);
+        runStatusLabel.setStyle("FAILED".equals(runStatus.status) ? "-fx-text-fill: #c62828;" : "");
+        runStatusLabel.setPadding(new Insets(0, 0, 0, 8));
+        runStatusLabel.setVisible(true);
+        runStatusLabel.setManaged(true);
+    }
+
     private void loadReport(JEVisObject reportObject) {
         JEConfig.getStatusBar().stopTasks(ReportPlugin.class.getName());
         fileNames.clear();
         sampleMap.clear();
+        showRunStatus(null);
 
         Task loadOtherFilesInBackground = new Task() {
             @Override
             protected Object call() throws Exception {
                 try {
+                    ReportRunStatus runStatus = readRunStatus(reportObject);
+                    Platform.runLater(() -> {
+                        if (listView.getSelectionModel().getSelectedItem() == reportObject) showRunStatus(runStatus);
+                    });
                     JEVisAttribute lastReportPDFAttribute = null;
                     JEVisAttribute lastReportXLSXAttribute = null;
                     try {
