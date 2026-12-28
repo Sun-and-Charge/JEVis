@@ -726,6 +726,40 @@ public class WebAdminTest {
     }
 
     @Test
+    public void rightsMatrixListsAccountsAgainstAreas() throws Exception {
+        env.add(DATA_DIR, "Messwerte", "Data Directory", ORG);
+        env.sysAdmin = true;
+        String body = "{\"assignments\":{\"" + MAX + "\":{\"areas\":{\"DATA\":\"EDIT\",\"FINANCE\":\"DELETE\"}},"
+                + "\"" + ERIKA + "\":{\"areas\":{\"ANALYSIS\":\"VIEW\"}}}}";
+        Map<String, Object> result = map(call(s -> WebAdmin.apply(env, ORG, body)).body);
+        assertTrue(list(result.get("failed")).toString(), list(result.get("failed")).isEmpty());
+
+        Map<String, Object> matrix = WebAdmin.rightsMatrix(env, ORG);
+        assertEquals(Boolean.TRUE, matrix.get("usesAreas"));
+        assertEquals(6, list(matrix.get("areas")).size());
+        Map<String, Object> max = user(matrix, "max");
+        assertEquals("EDIT", map(map(max.get("areas")).get("DATA")).get("level"));
+        assertEquals(Boolean.FALSE, map(map(max.get("areas")).get("DATA")).get("implied"));
+        assertEquals("DELETE", map(map(max.get("areas")).get("FINANCE")).get("level"));
+        assertEquals("NONE", map(map(max.get("areas")).get("ISO")).get("level"));
+        assertFalse(list(max.get("groups")).isEmpty());
+        /* Auswertungen Ansehen includes Daten Ansehen */
+        Map<String, Object> erika = user(matrix, "erika");
+        assertEquals("VIEW", map(map(erika.get("areas")).get("DATA")).get("level"));
+        assertEquals(Boolean.TRUE, map(map(erika.get("areas")).get("DATA")).get("implied"));
+
+        /* readers who do not manage the site get 403 */
+        env.sysAdmin = false;
+        env.writable.remove(ORG);
+        try {
+            WebAdmin.rightsMatrix(env, ORG);
+            fail("403 expected");
+        } catch (WebEdit.Stop stop) {
+            assertEquals(403, stop.reply.status);
+        }
+    }
+
+    @Test
     public void managersGrantAreaLevelsToOthersOnly() throws Exception {
         /* user decision 2026-12-17 "others only": the caller manages the site ("– Verwalten" with all rights, which
            owns the group directory and so the area groups) and holds nothing in the area groups */

@@ -1800,6 +1800,45 @@ public class ResourceWebEditAnalysis {
 
     private static Map<String, Object> treeNode(WebEdit.Store store, ResourceWebModules.Lookup lookup, JsonObject object,
                                                 String language) {
+        if (WebObjects.CLASS_LINK.equals(object.getJevisClass())) {
+            /* tender point 15: a link is answered as its target (the stored row id is the real row) */
+            JsonObject target = linkTarget(lookup, object);
+            Map<String, Object> json;
+            if (target == null) {
+                json = new LinkedHashMap<>();
+                json.put("id", object.getId());
+                json.put("class", object.getJevisClass());
+                json.put("hasChildren", false);
+                json.put("selectable", false);
+                json.put("unit", null);
+                json.put("attributes", new ArrayList<String>());
+                json.put("missing", true);
+            } else {
+                json = plainNode(store, lookup, target, language);
+            }
+            json.put("name", localName(object, language));
+            json.put("link", object.getId());
+            return json;
+        }
+        return plainNode(store, lookup, object, language);
+    }
+
+    /**
+     * @return the readable, not deleted target of a link (links to links followed, at most 8 steps), else null
+     */
+    static JsonObject linkTarget(ResourceWebModules.Lookup lookup, JsonObject link) {
+        Set<Long> seen = new HashSet<>();
+        JsonObject current = link;
+        while (current != null && WebObjects.CLASS_LINK.equals(current.getJevisClass()) && seen.add(current.getId()) && seen.size() <= 8) {
+            Long target = lookup.linkTarget(current.getId());
+            current = target != null ? lookup.readable(target) : null;
+            if (current != null && ResourceWebIso.isDeleted(current)) current = null;
+        }
+        return current != null && !WebObjects.CLASS_LINK.equals(current.getJevisClass()) ? current : null;
+    }
+
+    private static Map<String, Object> plainNode(WebEdit.Store store, ResourceWebModules.Lookup lookup, JsonObject object,
+                                                 String language) {
         boolean selectable = ROW_CLASSES.contains(object.getJevisClass());
         boolean hasChildren = false;
         for (JsonObject child : lookup.readableChildren(object.getId())) {

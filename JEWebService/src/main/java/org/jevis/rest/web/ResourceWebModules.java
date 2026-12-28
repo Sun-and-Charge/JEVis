@@ -238,7 +238,12 @@ public class ResourceWebModules {
         for (JsonRelationship rel : ds.getRelationships(JEVisConstants.ObjectRelationship.PARENT)) {
             parents.put(rel.getFrom(), rel.getTo());
         }
-        return new Lookup(all, readable, parents);
+        Lookup lookup = new Lookup(all, readable, parents);
+        /* tender point 15: links resolve to their target in the row picker */
+        for (JsonRelationship rel : ds.getRelationships(JEVisConstants.ObjectRelationship.LINK)) {
+            lookup.links.put(rel.getFrom(), rel.getTo());
+        }
+        return lookup;
     }
 
     private static String latest(SQLDataSource ds, long id, String attribute) {
@@ -400,6 +405,8 @@ public class ResourceWebModules {
         private final Set<Long> readableIds = new HashSet<>();
         private final List<JsonObject> readable;
         private final Map<Long, Long> parents;
+        /** link id → target id (LINK relationships, tender point 15) */
+        final Map<Long, Long> links = new HashMap<>();
         private Map<Long, List<JsonObject>> readableChildren;
         private Map<Long, List<JsonObject>> allChildren;
 
@@ -427,6 +434,13 @@ public class ResourceWebModules {
          */
         JsonObject object(Long id) {
             return id != null ? byId.get(id) : null;
+        }
+
+        /**
+         * @return the target id of a link (LINK relationship), null if the object is no link or has no target
+         */
+        Long linkTarget(long id) {
+            return links.get(id);
         }
 
         /**

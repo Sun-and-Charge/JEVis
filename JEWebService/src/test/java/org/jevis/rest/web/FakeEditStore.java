@@ -41,6 +41,8 @@ class FakeEditStore implements WebEdit.Store {
 
     final List<JsonObject> objects = new ArrayList<>();
     final Set<Long> hidden = new HashSet<>();
+    /** link id → target id (tender point 15) */
+    final Map<Long, Long> links = new HashMap<>();
     final Map<String, JsonJEVisClass> classMap = new HashMap<>();
     final Set<Long> write = new HashSet<>();
     final Set<Long> execute = new HashSet<>();
@@ -178,6 +180,7 @@ class FakeEditStore implements WebEdit.Store {
                 parents.put(o.getId(), o.getParent());
             }
             lookup = new ResourceWebModules.Lookup(objects, readable, parents);
+            lookup.links.putAll(links);
         }
         return lookup;
     }

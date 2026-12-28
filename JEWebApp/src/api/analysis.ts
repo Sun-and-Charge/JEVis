@@ -412,6 +412,10 @@ export interface RowTreeNode {
   attributes?: string[]
   /** search hits: path of the object */
   path?: string | null
+  /** tender point 15: the node is a link (its id); `id`, `class`, `selectable` … are those of the target */
+  link?: number | null
+  /** a link whose target is missing or not readable */
+  missing?: boolean
 }
 
 /** GET /web/rows/{id}/units */

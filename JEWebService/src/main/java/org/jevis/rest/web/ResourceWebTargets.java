@@ -184,7 +184,7 @@ public class ResourceWebTargets {
             if (normalisedId != null) throw WebCo2.stop(400, "normalisedRowId only for a single row");
             if (!co2 && medium == null) throw WebCo2.stop(400, de ? "Für eine Summe ist das Medium nötig" : "medium is required for a total");
             for (WebCo2.Row row : model.rows(object.getId())) {
-                if (!row.counts) continue;
+                if (!row.counts && !row.linked) continue;
                 if (!co2) {
                     if (row.medium == medium) parts.add(new Part(row, row.clean.getId()));
                 } else if (row.co2RowId != null) {

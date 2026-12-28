@@ -1031,6 +1031,94 @@ final class WebAdmin {
         return result;
     }
 
+    /**
+     * Tender point 15 {@code GET /web/admin/sites/{id}/rights-matrix} ("Rechteübersicht"): every account with access to
+     * the site (members of its area, access, "Verwalten" and preset groups) against the six areas, with the level per
+     * area ({@code NONE|VIEW|EDIT|DELETE}, {@code implied} when only another area gives it), "Verwalten" and the site
+     * groups the rights come from. Site managers (write right on the site) and Sys Admins only; Sys Admins are not
+     * listed (they hold every right).
+     */
+    static Map<String, Object> rightsMatrix(Env env, long id) throws Exception {
+        JsonObject site = readableSite(env, id);
+        if (!env.sysAdmin() && !env.canWrite(site)) throw stop(403, CODE_RIGHTS, "Only site managers may see the rights overview");
+        RightsModel model = model(env);
+        SiteSharing sharing = new SiteSharing(model, id, null);
+        SiteAreas siteAreas = new SiteAreas(model, id, null);
+        Map<Long, SiteSharing.Preset> presets = sharing.currentPresets();
+        Map<Long, SiteAreas.UserAreas> current = siteAreas.current();
+
+        /* the site's groups and their members (user → group → rights) */
+        List<RightsModel.Node> siteGroups = new ArrayList<>();
+        for (SiteAreas.Area area : SiteAreas.Area.values()) addNode(siteGroups, siteAreas.getGroup(area));
+        addNode(siteGroups, siteAreas.getAccessGroup());
+        for (SiteSharing.Preset preset : SiteSharing.Preset.GROUP_PRESETS) addNode(siteGroups, sharing.getGroup(preset));
+        Map<Long, Map<RightsModel.Node, Integer>> memberships = new LinkedHashMap<>();
+        for (RightsModel.Node group : siteGroups) {
+            for (RightsModel.Rel rel : model.getRelationshipsTo(group.id)) {
+                if (!Rights.isMemberType(rel.type) || rel.from == group.id) continue;
+                RightsModel.Node user = model.get(rel.from);
+                if (user == null || user.isDeleted() || !RightsModel.CLASS_USER.equals(user.className)) continue;
+                memberships.computeIfAbsent(user.id, k -> new LinkedHashMap<>()).merge(group, Rights.bitOfMemberType(rel.type), (a, b) -> a | b);
+            }
+        }
+        Set<Long> ids = new LinkedHashSet<>(presets.keySet());
+        ids.addAll(current.keySet());
+        ids.addAll(memberships.keySet());
+
+        List<Map<String, Object>> users = new ArrayList<>();
+        for (Long userId : ids) {
+            JsonObject user = env.object(userId);
+            if (user == null || deleted(user)) continue;
+            SiteAreas.UserAreas levels = current.get(userId);
+            SiteSharing.Preset preset = presets.get(userId);
+            /* a user without area levels but in a preset group has the preset's levels */
+            boolean fromPreset = (levels == null || levels.levels.isEmpty() && levels.implied.isEmpty()) && preset != null;
+            SiteAreas.UserAreas shown = fromPreset ? SiteAreas.presetLevels(preset) : levels != null ? levels : new SiteAreas.UserAreas();
+            Map<String, Object> json = userRef(env, user);
+            json.put("preset", derivedPreset(levels != null ? levels : new SiteAreas.UserAreas(), preset));
+            boolean manage = Boolean.TRUE.equals(shown.manage) || (levels != null && Boolean.TRUE.equals(levels.manage));
+            json.put("manage", manage);
+            Map<String, Object> areas = new LinkedHashMap<>();
+            for (SiteAreas.Area area : SiteAreas.Area.values()) {
+                Map<String, Object> cell = new LinkedHashMap<>();
+                SiteAreas.Level explicit = shown.levels.getOrDefault(area, SiteAreas.Level.NONE);
+                cell.put("level", shown.effective(area).name());
+                cell.put("implied", explicit == SiteAreas.Level.NONE && shown.implied.contains(area));
+                areas.put(area.name(), cell);
+            }
+            json.put("areas", areas);
+            List<Map<String, Object>> groups = new ArrayList<>();
+            for (Map.Entry<RightsModel.Node, Integer> entry : memberships.getOrDefault(userId, Collections.emptyMap()).entrySet()) {
+                Map<String, Object> g = nodeRef(entry.getKey());
+                g.put("rights", rightNames(entry.getValue()));
+                groups.add(g);
+            }
+            json.put("groups", groups);
+            users.add(json);
+        }
+        users.sort(Comparator.comparing((Map<String, Object> u) -> (String) u.get("account"), NaturalOrder.NAMES)
+                .thenComparing(u -> String.valueOf(u.get("id"))));
+        List<Map<String, Object>> areas = new ArrayList<>();
+        for (SiteAreas.Area area : SiteAreas.Area.values()) {
+            Map<String, Object> json = new LinkedHashMap<>();
+            json.put("key", area.name());
+            json.put("name", area.german);
+            json.put("nameEn", area.english);
+            areas.add(json);
+        }
+        Map<String, Object> result = new LinkedHashMap<>();
+        result.put("site", ref(site));
+        Boolean usesAreas = siteAreas.usesAreas() ? Boolean.TRUE : env.usesAreas(id);
+        result.put("usesAreas", Boolean.TRUE.equals(usesAreas));
+        result.put("areas", areas);
+        result.put("users", users);
+        return result;
+    }
+
+    private static void addNode(List<RightsModel.Node> list, RightsModel.Node node) {
+        if (node != null && !node.isDeleted() && !list.contains(node)) list.add(node);
+    }
+
     private static Map<String, Object> nodeRef(RightsModel.Node node) {
         if (node == null) return null;
         Map<String, Object> ref = new LinkedHashMap<>();

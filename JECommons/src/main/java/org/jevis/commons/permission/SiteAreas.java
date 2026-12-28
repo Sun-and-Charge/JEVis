@@ -566,10 +566,12 @@ public class SiteAreas {
         OPERATIONS("Betrieb", "Operations", "Appointment Directory", "Maintenance Directory", "Alarm Directory"),
         DATA("Daten", "Data", "Data Directory", "Measurement Directory", "Base Data Directory",
                 "Reading Round Directory", "Equipment Register"),
-        ANALYSIS("Auswertungen", "Analyses", "Analyses Directory", "Dashboard Directory", "Report Directory"),
+        ANALYSIS("Auswertungen", "Analyses", "Analyses Directory", "Dashboard Directory", "Report Directory",
+                "View Directory"),
         CONFIG("Konfiguration", "Configuration", "Data Source Directory", "Calculation Directory", "Calendar Directory",
                 "Export Directory"),
-        FINANCE("Finanzen", "Finance", "Energy Contracting Directory", "Template Calculation Directory");
+        FINANCE("Finanzen", "Finance", "Energy Contracting Directory", "Template Calculation Directory",
+                "Cost Center Directory");
 
         public final String german;
         public final String english;

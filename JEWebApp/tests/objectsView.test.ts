@@ -473,4 +473,26 @@ describe('actions', () => {
     await flushPromises()
     expect(post).toHaveBeenCalledWith('/web/admin/objects/10/move', { parent: 11, version: 'v1' })
   })
+
+  it('links instead of moving when chosen in the drop question (tender point 15)', async () => {
+    const post = vi.fn(async () => ({ id: 99, name: 'Objekt 10' }))
+    const w = await mountView({ get: getMock(), post })
+    await openRoot(w)
+    const data = new Map<string, string>()
+    const dataTransfer = { setData: (k: string, v: string) => data.set(k, v), getData: (k: string) => data.get(k) ?? '', effectAllowed: '' }
+    await item(w, 10).trigger('dragstart', { dataTransfer })
+    await item(w, 11).trigger('dragover', { dataTransfer })
+    await item(w, 11).trigger('drop', { dataTransfer })
+    await flushPromises()
+    const confirm = dialogs().at(-1)!
+    ;(confirm.querySelector('input[value="link"]') as HTMLInputElement).click()
+    await flushPromises()
+    expect(dialogs().at(-1)!.textContent).toContain('verknüpfen?')
+    Array.from(dialogs().at(-1)!.querySelectorAll('button'))
+      .find((b) => b.textContent!.trim() === 'Hier verknüpfen')!
+      .click()
+    await flushPromises()
+    expect((post.mock.calls[0] as unknown[])[0]).toBe('/web/admin/objects/10/link')
+    expect((post.mock.calls[0] as unknown[])[1]).toMatchObject({ parent: 11 })
+  })
 })

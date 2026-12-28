@@ -290,6 +290,19 @@ public class AreaRulesTest {
         assertNull(rules().protectedDirectory(lookup.object(DATA_DIR)));
     }
 
+    @Test
+    public void costCentreAndViewFoldersAreAreaDirectories() {
+        /* tender point 15 (user 2026-12-28): Kostenstellen → Finanzen, Sichten → Auswertungen */
+        lookup.add(9001, "Kostenstellen", "Cost Center Directory", SITE_A);
+        lookup.add(9002, "Sichten", "View Directory", SITE_A);
+        lookup.add(9003, "Strom", "View Directory", 9002L);
+        lookup.add(9004, "Kostenstellen B", "Cost Center Directory", SITE_B);
+        assertEquals(Area.FINANCE, rules().protectedDirectory(lookup.object(9001)));
+        assertEquals(Area.ANALYSIS, rules().protectedDirectory(lookup.object(9002)));
+        assertNull("a view inside the views can be deleted by its editors", rules().protectedDirectory(lookup.object(9003)));
+        assertNull("site without areas", rules().protectedDirectory(lookup.object(9004)));
+    }
+
     // ---------------------------------------------------------------- readouts
 
     @Test

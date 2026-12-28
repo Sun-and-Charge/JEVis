@@ -2707,6 +2707,8 @@
       "collapse": "Collapse {name}",
       "attribute": "Attribute of {name}",
       "present": "already in the chart",
+      "linked": "linked",
+      "linkMissing": "link without readable target",
       "add": "Add ({n})",
       "selected": "{n} selected",
       "choose": "Apply"
@@ -3400,6 +3402,7 @@
       "adminGroups": "Groups",
       "adminSharing": "Sharing",
       "adminRights": "Who may do what?",
+      "adminRightsMatrix": "Rights overview",
       "adminObjects": "Objects",
       "adminDataSources": "Data sources",
       "adminImport": "CSV import",
@@ -3528,6 +3531,19 @@
       "delete": "Delete group",
       "deleteQuestion": "Move the group “{name}” to the recycle bin?",
       "deleteHasMembers": "Only groups without members can be deleted."
+    },
+    "rightsMatrix": {
+      "intro": "All accounts with access to the site and what they may do per area. Change it on “Sharing”; “Who may do what?” shows one object or account in detail.",
+      "manage": "Manage",
+      "groups": "Through groups",
+      "yes": "yes",
+      "empty": "Nobody has access to this site yet.",
+      "fromPresets": "The site still uses presets; the areas follow from the presets.",
+      "sysAdmins": "Sys Admins are not listed; they may do everything.",
+      "caption": "Rights per area at site {site}",
+      "csv": "Download the rights overview as CSV",
+      "xlsx": "Download the rights overview as Excel file",
+      "sheet": "Rights overview"
     },
     "sharing": {
       "areasIntro": "The site is divided into areas. For each area you set what a user may do. Every area has its own group; whoever may do something in an area also sees the site itself (\"Access\").",
@@ -3868,6 +3884,11 @@
     "moveHint": "Choose the target. Only objects you may create in are offered.",
     "move": "Move",
     "moveQuestion": "Move “{name}” with everything below it to “{target}”?",
+    "linkQuestion": "Link “{name}” below “{target}”? The object stays where it is; a link is created below “{target}”.",
+    "dropLinkTitle": "Link here",
+    "dropLink": "Link here",
+    "dropMode": "What should happen?",
+    "dropLinkHint": "A link shows the same data row at another place, e.g. below a cost centre – without a copy. Totals of cost centres, views and plants include linked rows, site and building totals do not.",
     "moved": "“{name}” was moved to “{target}”.",
     "linkTitle": "Link to “{name}”",
     "linkHint": "Choose where the link is created.",
@@ -4922,14 +4943,15 @@
     }
   },
   "compare": {
-    "hint": "Actual, previous year and target per month for a data row or the total of a site (only rows marked \"Counts to total\").",
+    "hint": "Actual, previous year and target per month for a data row, the total of a site (only rows marked \"Counts to total\") or the total of a cost centre, view or plant (with its linked rows).",
     "object": "Object",
     "site": "Site",
     "noSite": "– data row instead of a site –",
-    "chooseRow": "Choose data row …",
-    "rowPickerTitle": "Data row for the target comparison",
+    "chooseRow": "Choose data row or object …",
+    "rowPickerTitle": "Data row or object (e.g. cost centre) for the target comparison",
     "normalisedPickerTitle": "Choose normalised row",
     "chosenRow": "Data row: {name}",
+    "chosenObject": "Total of: {name}",
     "clear": "Remove",
     "kind": "Kind",
     "kinds": {
@@ -4937,7 +4959,7 @@
       "CO2": "CO₂"
     },
     "medium": "Medium",
-    "mediumHint": "Needed for the consumption total of a site (no sum of kWh and m³).",
+    "mediumHint": "Needed for the consumption total of a site or object (no sum of kWh and m³).",
     "chooseMedium": "Choose a medium",
     "year": "Year",
     "normalised": "Normalised row (optional)",

@@ -352,6 +352,35 @@ export function loadSharing(http: Pick<HttpClient, 'get'>, site: number): Promis
   return http.get<SiteSharing>(`${BASE}/sites/${site}/sharing`)
 }
 
+/* tender point 15: "Rechteübersicht" (GET /web/admin/sites/{id}/rights-matrix, site managers and Sys Admins) */
+export interface RightsMatrixCell {
+  level: AreaLevel
+  /** the level comes only from another area ("inbegriffen") */
+  implied: boolean
+}
+
+export interface RightsMatrixUser {
+  id: number
+  account: string
+  name: string
+  preset: string | null
+  manage: boolean
+  areas: Partial<Record<AreaKey, RightsMatrixCell>>
+  /** the site groups the rights come from */
+  groups: { id: number; name: string; rights: string[] }[]
+}
+
+export interface RightsMatrix {
+  site: { id: number; name: string }
+  usesAreas: boolean
+  areas: { key: AreaKey; name: string; nameEn: string }[]
+  users: RightsMatrixUser[]
+}
+
+export function loadRightsMatrix(http: Pick<HttpClient, 'get'>, site: number): Promise<RightsMatrix> {
+  return http.get<RightsMatrix>(`${BASE}/sites/${site}/rights-matrix`)
+}
+
 export function previewSharing(http: Pick<HttpClient, 'post'>, site: number, request: SharingRequest): Promise<SharingPlan> {
   return http.post<SharingPlan>(`${BASE}/sites/${site}/sharing/preview`, request)
 }

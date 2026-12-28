@@ -493,6 +493,56 @@ final class WebObjects {
         return false;
     }
 
+    /** whether the object or one of its parents is one of the roots */
+    static boolean atOrBelowAny(Env env, long id, Set<Long> roots) {
+        Set<Long> seen = new HashSet<>();
+        Long current = id;
+        while (current != null && seen.add(current)) {
+            if (roots.contains(current)) return true;
+            current = env.parent(current);
+        }
+        return false;
+    }
+
+    /** tender point 15: the view classes whose totals follow the links below them (all other scopes are physical) */
+    static final List<String> LINK_SCOPES = Collections.unmodifiableList(Arrays.asList(CLASS_LINK, "View Directory",
+            "Cost Center Directory", "Cost Center", "Equipment Register", "Equipment Directory", "Building Equipment"));
+
+    /** whether totals of an object of the class follow links (the class or a parent class is a view class) */
+    static boolean followsLinks(Ctx ctx, String jevisClass) {
+        if (jevisClass == null) return false;
+        for (String cls : LINK_SCOPES) if (ctx.isA(jevisClass, cls)) return true;
+        return false;
+    }
+
+    /**
+     * The readable, not deleted targets of the readable links at or below the object; links inside a target's subtree
+     * are followed too, each object once.
+     */
+    static Set<Long> linkedTargets(Env env, long below) {
+        Set<Long> targets = new LinkedHashSet<>();
+        Set<Long> visited = new HashSet<>();
+        Deque<Long> queue = new ArrayDeque<>();
+        queue.add(below);
+        while (!queue.isEmpty()) {
+            long id = queue.poll();
+            if (!visited.add(id)) continue;
+            JsonObject object = readable(env, id);
+            if (object == null) continue;
+            if (CLASS_LINK.equals(object.getJevisClass())) {
+                Long target = env.linkTarget(id);
+                if (target != null && readable(env, target) != null && !visited.contains(target)) {
+                    targets.add(target);
+                    queue.add(target);
+                }
+                continue;
+            }
+            for (JsonObject child : readableChildren(env, id)) queue.add(child.getId());
+        }
+        targets.remove(below);
+        return targets;
+    }
+
     static Map<String, String> localNames(JsonObject object) {
         Map<String, String> names = new TreeMap<>();
         if (object.getI18n() != null) {

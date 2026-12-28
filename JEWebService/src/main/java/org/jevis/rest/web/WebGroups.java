@@ -152,7 +152,7 @@ final class WebGroups {
     // ---------------------------------------------------------------- resolving
 
     static GroupResolver.Candidate candidate(WebCo2.Row r) {
-        return new GroupResolver.Candidate(r.clean.getId(), r.name, r.medium != null ? r.medium.name() : null, r.unit, r.counts, r.nested);
+        return new GroupResolver.Candidate(r.clean.getId(), r.name, r.medium != null ? r.medium.name() : null, r.unit, r.counts || r.linked, r.nested);
     }
 
     static GroupResolver.Tree tree(WebObjects.Ctx ctx, WebCo2.Model model) {
