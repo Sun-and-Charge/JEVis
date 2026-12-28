@@ -133,7 +133,6 @@ export type AdminPageKey =
   | 'adminGroups'
   | 'adminSharing'
   | 'adminRights'
-  | 'adminRightsMatrix'
   | 'adminObjects'
   | 'adminDataSources'
   | 'adminImport'
@@ -142,7 +141,7 @@ export type AdminPageKey =
   | 'adminApiKeys'
 /* R17: "CO₂-Faktoren" (factor table, CO₂ rows, "Zählt zur Summe") for the same users */
 /* tender point 15: "Rechteübersicht" (accounts × areas of a site) next to "Wer darf was?" */
-export const ADMIN_PAGES: readonly AdminPageKey[] = ['adminUsers', 'adminGroups', 'adminSharing', 'adminRights', 'adminRightsMatrix', 'adminObjects', 'adminDataSources', 'adminImport', 'adminServices', 'adminCo2', 'adminApiKeys']
+export const ADMIN_PAGES: readonly AdminPageKey[] = ['adminUsers', 'adminGroups', 'adminSharing', 'adminRights', 'adminObjects', 'adminDataSources', 'adminImport', 'adminServices', 'adminCo2', 'adminApiKeys']
 
 /* finer site roles: the pages of "Konfiguration" (edit) users without administration */
 export const CONFIG_PAGES: readonly AdminPageKey[] = ['adminObjects', 'adminDataSources', 'adminImport']

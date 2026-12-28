@@ -55,7 +55,8 @@ export const router = createRouter({
         { path: 'admin/groups', name: 'adminGroups', component: () => import('./views/AdminGroupsView.vue') },
         { path: 'admin/sharing', name: 'adminSharing', component: () => import('./views/AdminSharingView.vue') },
         { path: 'admin/rights', name: 'adminRights', component: () => import('./views/AdminRightsView.vue') },
-        { path: 'admin/rights-matrix', name: 'adminRightsMatrix', component: () => import('./views/AdminRightsMatrixView.vue') },
+        /* tender 15 "Rechteübersicht" is the tab "Standort" of "Rechte" since 2026-12-28 */
+        { path: 'admin/rights-matrix', name: 'adminRightsMatrix', redirect: { name: 'adminRights' } },
         { path: 'admin/objects/:id(\\d+)?', name: 'adminObjects', component: () => import('./views/AdminObjectsView.vue') },
         { path: 'admin/datasources/:id(\\d+)?', name: 'adminDataSources', component: () => import('./views/AdminDataSourcesView.vue') },
         { path: 'admin/import', name: 'adminImport', component: () => import('./views/AdminImportView.vue') },

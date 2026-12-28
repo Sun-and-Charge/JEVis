@@ -122,7 +122,7 @@ describe('navigation group "Verwaltung"', () => {
     expect(btn.exists()).toBe(true)
     await btn.trigger('click')
     const items = w.findAll('#nav-group-admin a').map((a) => a.text())
-    expect(items).toEqual(['Benutzer', 'Gruppen', 'Freigaben', 'Wer darf was?', 'Rechteübersicht', 'Objekte', 'Datenquellen', 'CSV-Import', 'Dienste', 'CO₂-Faktoren'])
+    expect(items).toEqual(['Benutzer', 'Gruppen', 'Freigaben', 'Rechte', 'Objekte', 'Datenquellen', 'CSV-Import', 'Dienste', 'CO₂-Faktoren'])
   })
 
   it('offers API keys to Sys Admins', async () => {
@@ -307,48 +307,67 @@ describe('Gruppen', () => {
 })
 
 describe('Freigaben', () => {
-  it('previews and applies the changed presets', async () => {
-    const sharing: SiteSharing = {
-      groups: { VIEW: { id: 42, name: 'Musterwerk – Ansehen' }, EDIT: null, MANAGE: null },
-      users: [{ id: 501, account: 'emuster', name: 'Erika Muster', preset: 'VIEW' }],
-    }
-    const get = api({ '/web/admin/scope': scope(), '/web/admin/sites/1/sharing': sharing, '/web/admin/users': [user()] })
-    const post = vi.fn(async (p: string) =>
-      p.endsWith('/preview')
-        ? { actions: [{ type: 'CREATE_OBJECT', name: 'Musterwerk – Bearbeiten', className: 'Group', parent: { id: 20, name: 'Gruppen' } }, { type: 'ADD_RELATIONSHIP', text: 'emuster wird Mitglied von „Musterwerk – Bearbeiten“' }], warnings: ['Hinweis'] }
-        : { done: 1, failed: [{ text: 'emuster → Musterwerk – Bearbeiten', error: 'keine Berechtigung' }] },
-    )
+  const none = { ISO: 'NONE', OPERATIONS: 'NONE', DATA: 'NONE', ANALYSIS: 'NONE', CONFIG: 'NONE', FINANCE: 'NONE' } as never
+
+  it('starts a new site with the area table: added users get view on all areas', async () => {
+    const fresh: SiteSharing = { groups: { VIEW: null, EDIT: null, MANAGE: null }, usesAreas: false, areas: [], access: null, users: [] }
+    const get = api({ '/web/admin/scope': scope(), '/web/admin/sites/1/sharing': fresh, '/web/admin/users': [user()] })
+    const post = vi.fn(async (p: string) => (p.endsWith('/preview') ? { actions: [{ type: 'CREATE_OBJECT', name: 'Musterwerk – Daten', className: 'Group', parent: { id: 20, name: 'Gruppen' } }], warnings: [] } : { done: 1, failed: [] }))
     const w = await mountView(AdminSharingView, { get, post })
-    /* one managed site: chosen at once */
-    expect(w.findAll('tbody tr')).toHaveLength(1)
-    expect((button(w, 'Übernehmen')!.element as HTMLButtonElement).disabled).toBe(true)
-    await w.find('tbody select').setValue('EDIT')
+    expect(w.text()).toContain('noch nicht freigegeben')
+    expect(w.find('.adm-convert').exists()).toBe(false)
+    await w.find('#adm-sharing-add').setValue('501')
+    await button(w, 'Benutzer hinzufügen')!.trigger('click')
     await button(w, 'Vorschau')!.trigger('click')
     await flushPromises()
-    expect(post).toHaveBeenCalledWith('/web/admin/sites/1/sharing/preview', { assignments: { '501': 'EDIT' }, includeSubtree: false })
-    expect(w.find('.adm-plan').text()).toContain('Anlegen: „Musterwerk – Bearbeiten“ (Group) unter „Gruppen“')
-    expect(w.find('.adm-plan').text()).toContain('Hinweis')
+    const all = { ISO: 'VIEW', OPERATIONS: 'VIEW', DATA: 'VIEW', ANALYSIS: 'VIEW', CONFIG: 'VIEW', FINANCE: 'VIEW' }
+    expect(post).toHaveBeenCalledWith('/web/admin/sites/1/sharing/preview', { assignments: { '501': { areas: all } }, includeSubtree: false })
+    expect(w.find('.adm-plan').text()).toContain('Anlegen: „Musterwerk – Daten“ (Group) unter „Gruppen“')
     await button(w, 'Übernehmen')!.trigger('click')
     await flushPromises()
-    expect(post).toHaveBeenLastCalledWith('/web/admin/sites/1/sharing/apply', { assignments: { '501': 'EDIT' }, includeSubtree: false })
-    expect(w.text()).toContain('1 Änderung ausgeführt · 1 fehlgeschlagen')
-    expect(w.text()).toContain('keine Berechtigung')
+    expect(post).toHaveBeenLastCalledWith('/web/admin/sites/1/sharing/apply', { assignments: { '501': { areas: all } }, includeSubtree: false })
   })
 
-  it('checks an unchanged site for missing owners', async () => {
-    const sharing: SiteSharing = {
-      groups: { VIEW: null, EDIT: null, MANAGE: { id: 43, name: 'Musterwerk – Verwalten' } },
-      users: [{ id: 501, account: 'emuster', name: 'Erika Muster', preset: 'MANAGE' }],
+  it('switches a site with presets to areas in the same run as the changes', async () => {
+    const old: SiteSharing = {
+      groups: { VIEW: null, EDIT: { id: 44, name: 'Musterwerk – Bearbeiten' }, MANAGE: { id: 43, name: 'Musterwerk – Verwalten' } },
+      usesAreas: false,
+      users: [
+        { id: 501, account: 'emuster', name: 'Erika Muster', preset: 'EDIT', areas: none, implied: [], manage: false },
+        { id: 502, account: 'demo-user', name: 'demo-user', preset: 'MANAGE', areas: none, implied: [], manage: true },
+      ],
     }
-    const get = api({ '/web/admin/scope': scope(), '/web/admin/sites/1/sharing': sharing, '/web/admin/users': [user()] })
-    const post = vi.fn(async () => ({ actions: [{ type: 'ADD_RELATIONSHIP', text: 'Administration gehört „Musterwerk – Verwalten“' }], warnings: [] }))
+    const get = api({ '/web/admin/scope': scope(), '/web/admin/sites/1/sharing': old, '/web/admin/users': [user()] })
+    const post = vi.fn(async (p: string) =>
+      p.endsWith('/preview')
+        ? { actions: [{ type: 'REMOVE_RELATIONSHIP', category: 'LEGACY', from: { id: 501, name: 'emuster' }, to: { id: 44, name: 'Musterwerk – Bearbeiten' }, relType: 101 }], warnings: [] }
+        : { done: 1, failed: [{ text: 'emuster → Musterwerk – Finanzen', error: 'keine Berechtigung' }] },
+    )
     const w = await mountView(AdminSharingView, { get, post })
-    expect((button(w, 'Vorschau')!.element as HTMLButtonElement).disabled).toBe(false)
+    /* no preset table and no separate conversion: the area table, prefilled from the presets */
+    expect(w.text()).toContain('nutzt noch Vorlagen')
+    expect(w.find('.adm-convert').exists()).toBe(false)
+    const levels = (id: number) => w.findAll(`tbody tr[data-id="${id}"] td[data-area] select`).map((x) => (x.element as HTMLSelectElement).value)
+    expect(levels(501)).toEqual(['EDIT', 'EDIT', 'EDIT', 'EDIT', 'EDIT', 'EDIT'])
+    expect(levels(502)).toEqual(['EDIT', 'EDIT', 'EDIT', 'EDIT', 'EDIT', 'EDIT'])
+    expect((w.find('tbody tr[data-id="502"] input[type="checkbox"]').element as HTMLInputElement).checked).toBe(true)
+    /* a change before the first Übernehmen */
+    await w.find('tbody tr[data-id="501"] td[data-area="FINANCE"] select').setValue('NONE')
     await button(w, 'Vorschau')!.trigger('click')
     await flushPromises()
-    expect(post).toHaveBeenCalledWith('/web/admin/sites/1/sharing/preview', { assignments: {}, includeSubtree: false })
-    expect(w.find('.adm-plan li').exists()).toBe(true)
-    expect((button(w, 'Übernehmen')!.element as HTMLButtonElement).disabled).toBe(false)
+    /* every account is sent, so the server moves all of them out of the preset groups */
+    expect(post).toHaveBeenCalledWith('/web/admin/sites/1/sharing/preview', {
+      assignments: {
+        '501': { areas: { ISO: 'EDIT', OPERATIONS: 'EDIT', DATA: 'EDIT', ANALYSIS: 'EDIT', CONFIG: 'EDIT' } },
+        '502': { areas: { ISO: 'EDIT', OPERATIONS: 'EDIT', DATA: 'EDIT', ANALYSIS: 'EDIT', CONFIG: 'EDIT', FINANCE: 'EDIT' } },
+      },
+      includeSubtree: false,
+    })
+    expect(w.find('.adm-plan').text()).toContain('„emuster“ verlässt „Musterwerk – Bearbeiten“')
+    await button(w, 'Übernehmen')!.trigger('click')
+    await flushPromises()
+    expect(post.mock.calls.at(-1)?.[0]).toBe('/web/admin/sites/1/sharing/apply')
+    expect(w.text()).toContain('keine Berechtigung')
   })
 })
 
@@ -454,62 +473,15 @@ describe('Freigaben mit Bereichen', () => {
     expect(post).toHaveBeenCalledWith('/web/admin/sites/1/sharing/preview', { assignments: { '501': { areas: { DATA: 'NONE' } }, '502': { areas: all('VIEW') } }, includeSubtree: false })
   })
 
-  it('converts a site with presets to areas after a preview', async () => {
-    const old: SiteSharing = {
-      groups: { VIEW: { id: 42, name: 'Musterwerk – Ansehen' }, EDIT: null, MANAGE: null },
-      usesAreas: false,
-      areas: [],
-      access: null,
-      users: [{ id: 501, account: 'emuster', name: 'Erika Muster', preset: 'VIEW', areas: areas(), implied: [], manage: false }],
-    }
-    let converted = false
-    const get = api({ '/web/admin/scope': scope(), '/web/admin/sites/1/sharing': () => (converted ? sharing() : old), '/web/admin/users': [user()] })
-    const post = vi.fn(async (p: string) => {
-      if (p.endsWith('/convert/apply')) {
-        converted = true
-        return { done: 3, failed: [] }
-      }
-      return { actions: [{ type: 'REMOVE_RELATIONSHIP', category: 'LEGACY', from: { id: 501, name: 'emuster' }, to: { id: 42, name: 'Musterwerk – Ansehen' }, relType: 101 }], warnings: [] }
-    })
+  it('checks an unchanged site with areas for missing owners', async () => {
+    const get = api({ '/web/admin/scope': scope(), '/web/admin/sites/1/sharing': sharing(), '/web/admin/users': [user()] })
+    const post = vi.fn(async () => ({ actions: [{ type: 'ADD_RELATIONSHIP', text: 'Messwerte gehört „Musterwerk – Daten“' }], warnings: [] }))
     const w = await mountView(AdminSharingView, { get, post })
-    /* presets as before, plus the conversion */
-    expect(w.find('tbody select').attributes('aria-label')).toBe('Neuer Zugriff für emuster')
-    expect(w.find('#adm-convert-title').text()).toBe('In Bereiche umstellen')
-    expect((button(w, 'Umstellen')!.element as HTMLButtonElement).disabled).toBe(true)
-    await button(w, 'Vorschau der Umstellung')!.trigger('click')
-    await flushPromises()
-    expect(post).toHaveBeenCalledWith('/web/admin/sites/1/sharing/convert/preview', { includeSubtree: false })
-    expect(w.find('.adm-convert').text()).toContain('„emuster“ verlässt „Musterwerk – Ansehen“ (Lesen) – ersetzt durch Bereiche')
-    await button(w, 'Umstellen')!.trigger('click')
-    await flushPromises()
-    expect(post).toHaveBeenLastCalledWith('/web/admin/sites/1/sharing/convert/apply', { includeSubtree: false })
-    expect(w.text()).toContain('3 Änderungen ausgeführt')
-    /* now with areas */
-    expect(w.find('.adm-convert').exists()).toBe(false)
-    expect(w.find('.adm-area-table').exists()).toBe(true)
-  })
-
-  it('opens the area table for a site with presets, prefilled as the conversion', async () => {
-    const old: SiteSharing = {
-      groups: { VIEW: null, EDIT: { id: 44, name: 'Musterwerk – Bearbeiten' }, MANAGE: null },
-      usesAreas: false,
-      users: [{ id: 501, account: 'emuster', name: 'Erika Muster', preset: 'EDIT', areas: areas(), implied: [], manage: false }],
-    }
-    const get = api({ '/web/admin/scope': scope(), '/web/admin/sites/1/sharing': old, '/web/admin/users': [user()] })
-    const post = vi.fn(async () => ({ actions: [], warnings: [] }))
-    const w = await mountView(AdminSharingView, { get, post })
-    await button(w, 'Bereiche selbst festlegen')!.trigger('click')
-    expect(w.text()).toContain('nutzt noch Vorlagen')
-    expect(w.findAll('tbody tr[data-id=\"501\"] td[data-area] select').map((x) => (x.element as HTMLSelectElement).value)).toEqual(['EDIT', 'EDIT', 'EDIT', 'EDIT', 'EDIT', 'EDIT'])
-    await cell(w, 'FINANCE').find('select').setValue('NONE')
+    expect((button(w, 'Vorschau')!.element as HTMLButtonElement).disabled).toBe(false)
     await button(w, 'Vorschau')!.trigger('click')
     await flushPromises()
-    expect(post).toHaveBeenCalledWith('/web/admin/sites/1/sharing/preview', {
-      assignments: { '501': { areas: { ISO: 'EDIT', OPERATIONS: 'EDIT', DATA: 'EDIT', ANALYSIS: 'EDIT', CONFIG: 'EDIT' } } },
-      includeSubtree: false,
-    })
-    await button(w, 'Zurück zu den Vorlagen')!.trigger('click')
-    expect(w.find('.adm-area-table').exists()).toBe(false)
+    expect(post).toHaveBeenCalledWith('/web/admin/sites/1/sharing/preview', { assignments: {}, includeSubtree: false })
+    expect((button(w, 'Übernehmen')!.element as HTMLButtonElement).disabled).toBe(false)
   })
 })
 
@@ -545,6 +517,9 @@ describe('Wer darf was? with areas', () => {
     }
     const get = api({ '/web/admin/scope': scope(), '/web/admin/users': [user()], '/web/admin/groups': [], '/web/admin/rights': rights })
     const w = await mountView(AdminRightsView, { get })
+    await w.find('input[value="object"]').setValue(true)
+    await w.find('input[value="object"]').trigger('change')
+    await flushPromises()
     await w.find('#adm-rights-id').setValue('70')
     await w.find('form').trigger('submit')
     await flushPromises()

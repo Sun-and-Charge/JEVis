@@ -4,11 +4,9 @@ import { linkSite } from '../nav/useLinkedSite'
 import { computed, onMounted, ref, shallowRef, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import {
-  applyConversion,
   applySharing,
   listUsers,
   loadSharing,
-  previewConversion,
   previewSharing,
   type AdminUser,
   type AreaKey,
@@ -27,17 +25,12 @@ import {
   areaRowChanged,
   areaRows,
   changedAreaAssignments,
-  changedAssignments,
   isImpliedOnly,
-  PRESETS,
-  sharingRows,
   sortByName,
   userName,
   withAllAreas,
   withAreaLevel,
   type AreaRow,
-  type PresetChoice,
-  type SharingRow,
   hasRefused,
 } from '../admin/admin'
 import SharingPlanResult from '../components/admin/SharingPlanResult.vue'
@@ -52,9 +45,10 @@ import '../styles/admin.css'
  * "Freigaben" (E10.1, wizard "Zugriff einrichten" of the Control Center). Sites with areas (finer site roles): a table
  * users × six areas (ISO 50001, Betrieb, Daten, Auswertungen, Konfiguration, Finanzen) with a level per cell (Keine,
  * Ansehen, Bearbeiten, Bearbeiten inkl. Löschen), "Verwalten" (users, groups, sharing) and row shortcuts; "Daten" shows
- * "inbegriffen" when "Auswertungen" or "Finanzen" imply its view. Sites without areas keep the presets (one group per
- * preset: Ansehen, Bearbeiten, Verwalten), offer the conversion of the preset groups to areas (preview, then apply) and
- * the area table on request (prefilled with the levels of the presets). "Vorschau" shows the planned changes and only
+ * "inbegriffen" when "Auswertungen" or "Finanzen" imply its view. Sites without areas (old preset groups Ansehen,
+ * Bearbeiten, Verwalten, or no sharing yet) get the same table, prefilled with the levels of their presets: every
+ * account is sent, so the first "Übernehmen" creates the area groups and moves the accounts out of the preset groups
+ * in one plan (user decision 2026-12-28, no separate conversion step). "Vorschau" shows the planned changes and only
  * an unchanged preview can be applied; without a change the preview checks that groups, directories and owners are
  * complete. "Übernehmen" executes the plan with the caller's rights and lists what failed.
  */
@@ -66,10 +60,7 @@ const { busy, run } = useBusy()
 
 const site = ref<number | null>(null)
 const sharing = shallowRef<SiteSharing | null>(null)
-const rows = ref<SharingRow[]>([])
 const areaTable = ref<AreaRow[]>([])
-/** a site without areas: the user chose the area table */
-const chooseAreas = ref(false)
 const users = shallowRef<AdminUser[]>([])
 const includeSubtree = ref(false)
 const state = ref<'idle' | 'loading' | 'ready' | 'error'>('idle')
@@ -77,11 +68,6 @@ const plan = shallowRef<SharingPlan | null>(null)
 const result = shallowRef<SharingResult | null>(null)
 const error = ref<string | null>(null)
 const addChoice = ref<number | null>(null)
-/* conversion of the preset groups to areas */
-const convertSubtree = ref(false)
-const convertPlan = shallowRef<SharingPlan | null>(null)
-const convertResult = shallowRef<SharingResult | null>(null)
-const convertError = ref<string | null>(null)
 let seq = 0
 
 const sites = computed(() =>
@@ -99,10 +85,9 @@ linkSite(
   (v) => v ?? undefined,
 )
 const usesAreas = computed(() => sharing.value?.usesAreas === true)
-const areaMode = computed(() => usesAreas.value || chooseAreas.value)
-const assignments = computed<SharingRequest['assignments']>(() => (areaMode.value ? changedAreaAssignments(areaTable.value) : changedAssignments(rows.value)))
+const assignments = computed<SharingRequest['assignments']>(() => changedAreaAssignments(areaTable.value))
 const changed = computed(() => Object.keys(assignments.value).length > 0)
-const shownIds = computed(() => (areaMode.value ? areaTable.value : rows.value).map((r) => r.id))
+const shownIds = computed(() => areaTable.value.map((r) => r.id))
 const addable = computed(() =>
   sortByName(
     users.value.filter((u) => !shownIds.value.includes(u.id)),
@@ -120,8 +105,6 @@ async function fetchSharing() {
   const current = ++seq
   plan.value = null
   error.value = null
-  convertPlan.value = null
-  convertError.value = null
   if (site.value == null) {
     state.value = 'idle'
     return
@@ -131,9 +114,8 @@ async function fetchSharing() {
     const [s, u] = await Promise.all([loadSharing(auth.http, site.value), listUsers(auth.http).catch(() => [] as AdminUser[])])
     if (current !== seq) return
     sharing.value = s
-    chooseAreas.value = false
-    rows.value = sharingRows(s)
-    areaTable.value = areaRows(s)
+    /* without areas: the levels of the presets, so that "Übernehmen" switches the site to areas */
+    areaTable.value = areaRows(s, s.usesAreas !== true)
     users.value = Array.isArray(u) ? u : []
     state.value = 'ready'
   } catch (e) {
@@ -145,17 +127,10 @@ async function fetchSharing() {
 
 watch(site, () => {
   result.value = null
-  convertResult.value = null
   void fetchSharing()
 })
 /* any change makes the preview stale */
-watch([rows, areaTable, includeSubtree, chooseAreas], () => (plan.value = null), { deep: true })
-watch(convertSubtree, () => (convertPlan.value = null))
-
-function setWanted(row: SharingRow, value: string) {
-  const wanted = (value === '' ? null : value) as PresetChoice
-  rows.value = rows.value.map((r) => (r.id === row.id ? { ...r, wanted } : r))
-}
+watch([areaTable, includeSubtree], () => (plan.value = null), { deep: true })
 
 function updateArea(row: AreaRow, change: (r: AreaRow) => AreaRow['wanted']) {
   areaTable.value = areaTable.value.map((r) => (r.id === row.id ? { ...r, wanted: change(r) } : r))
@@ -170,21 +145,11 @@ function applyShortcut(row: AreaRow, select: HTMLSelectElement) {
 }
 const setManage = (row: AreaRow, manage: boolean) => updateArea(row, (r) => ({ ...r.wanted, manage }))
 
-/** a site without areas: the area table, prefilled with the levels of the presets (as the conversion sets them) */
-function useAreaTable(on: boolean) {
-  chooseAreas.value = on
-  areaTable.value = areaRows(sharing.value, on)
-}
-
 function addUser() {
   const u = users.value.find((x) => x.id === addChoice.value)
   if (!u) return
-  if (areaMode.value) {
-    const none = { manage: false, areas: allAreas('NONE') }
-    areaTable.value = [...areaTable.value, { id: u.id, account: u.account, name: userName(u), current: none, wanted: { manage: false, areas: allAreas('VIEW') } }]
-  } else {
-    rows.value = [...rows.value, { id: u.id, account: u.account, name: userName(u), current: null, wanted: 'VIEW' }]
-  }
+  const none = { manage: false, areas: allAreas('NONE') }
+  areaTable.value = [...areaTable.value, { id: u.id, account: u.account, name: userName(u), current: none, wanted: { manage: false, areas: allAreas('VIEW') } }]
   addChoice.value = null
 }
 
@@ -218,39 +183,6 @@ async function apply() {
   if (result.value) await fetchSharing()
 }
 
-async function previewConvert() {
-  if (site.value == null) return
-  convertError.value = null
-  convertResult.value = null
-  await run(async () => {
-    try {
-      convertPlan.value = cleanPlan(await previewConversion(auth.http, site.value!, convertSubtree.value))
-    } catch (e) {
-      convertError.value = writeErrorText(e, t)
-    }
-  })
-}
-
-async function applyConvert() {
-  if (site.value == null || !convertPlan.value) return
-  convertError.value = null
-  await run(async () => {
-    try {
-      convertResult.value = await applyConversion(auth.http, site.value!, convertSubtree.value)
-      convertPlan.value = null
-    } catch (e) {
-      convertError.value = writeErrorText(e, t)
-    }
-  })
-  if (convertResult.value) {
-    const done = convertResult.value
-    await fetchSharing()
-    convertResult.value = done
-  }
-}
-
-const presetLabel = (p: PresetChoice) => (p ? t('admin.preset.' + p) : t('admin.preset.none'))
-const groupName = (p: (typeof PRESETS)[number]) => sharing.value?.groups?.[p]?.name ?? null
 const areaName = (k: AreaKey) => t('admin.area.' + k)
 const areaInfo = (k: AreaKey) => sharing.value?.areas?.find((a) => a.key === k) ?? null
 const directoriesText = (k: AreaKey) => (areaInfo(k)?.directories ?? []).map((d) => d.name).join(', ')
@@ -263,14 +195,8 @@ const impliedId = (r: AreaRow, k: AreaKey) => `adm-implied-${r.id}-${k}`
     <div class="mod-head">
       <h1 id="adm-sharing-title">{{ t('admin.nav.adminSharing') }}</h1>
     </div>
-    <template v-if="state === 'ready' && areaMode">
-      <p class="muted adm-hint">{{ t('admin.sharing.areasIntro') }}</p>
-      <p class="muted adm-hint">{{ t('admin.sharing.levels') }}</p>
-    </template>
-    <template v-else>
-      <p class="muted adm-hint">{{ t('admin.sharing.intro') }}</p>
-      <p class="muted adm-hint">{{ t('admin.sharing.presets') }}</p>
-    </template>
+    <p class="muted adm-hint">{{ t('admin.sharing.areasIntro') }}</p>
+    <p class="muted adm-hint">{{ t('admin.sharing.levels') }}</p>
 
     <fieldset class="mod-filters">
       <legend class="visually-hidden">{{ t('modules.filters') }}</legend>
@@ -291,11 +217,10 @@ const impliedId = (r: AreaRow, k: AreaKey) => `adm-implied-${r.id}-${k}`
     </div>
 
     <template v-if="state === 'ready' && sharing">
-      <!-- areas: the groups and the table users × areas -->
-      <template v-if="areaMode">
+      <!-- the groups and the table users × areas -->
+      <template v-if="sharing">
         <p v-if="!usesAreas" class="alert adm-area-note" role="status">
-          {{ t('admin.sharing.areasFromPresets') }}
-          <button type="button" class="btn-link" :disabled="busy" @click="useAreaTable(false)">{{ t('admin.sharing.backToPresets') }}</button>
+          {{ areaTable.length ? t('admin.sharing.areasFromPresets') : t('admin.sharing.areasNew') }}
         </p>
         <ul class="adm-preset-groups adm-area-groups" :aria-label="t('admin.sharing.areaGroups')">
           <li v-for="k in AREA_KEYS" :key="k">
@@ -366,44 +291,6 @@ const impliedId = (r: AreaRow, k: AreaKey) => `adm-implied-${r.id}-${k}`
         <p class="muted adm-hint">{{ t('admin.sharing.impliedHint') }}</p>
       </template>
 
-      <!-- presets (sites without areas) -->
-      <template v-else>
-        <ul class="adm-preset-groups">
-          <li v-for="p in PRESETS" :key="p">
-            <strong>{{ t('admin.preset.' + p) }}:</strong>
-            {{ groupName(p) ?? t('admin.sharing.groupNew') }}
-          </li>
-        </ul>
-
-        <p v-if="!rows.length" class="muted">{{ t('admin.sharing.noUsers') }}</p>
-        <div v-else class="mod-table-wrap">
-          <table class="mod-table">
-            <caption class="visually-hidden">{{ t('admin.nav.adminSharing') }}</caption>
-            <thead>
-              <tr>
-                <th scope="col">{{ t('admin.col.account') }}</th>
-                <th scope="col">{{ t('admin.col.name') }}</th>
-                <th scope="col">{{ t('admin.sharing.current') }}</th>
-                <th scope="col">{{ t('admin.sharing.wanted') }}</th>
-              </tr>
-            </thead>
-            <tbody>
-              <tr v-for="r in rows" :key="r.id" class="mod-row" :class="{ 'adm-changed': r.wanted !== r.current }">
-                <th scope="row">{{ r.account }}</th>
-                <td>{{ r.name === r.account ? '–' : r.name }}</td>
-                <td>{{ presetLabel(r.current) }}</td>
-                <td>
-                  <select :value="r.wanted ?? ''" :disabled="busy" :aria-label="t('admin.sharing.wantedOf', { name: r.account })" @change="setWanted(r, ($event.target as HTMLSelectElement).value)">
-                    <option value="">{{ t('admin.preset.none') }}</option>
-                    <option v-for="p in PRESETS" :key="p" :value="p">{{ t('admin.preset.' + p) }}</option>
-                  </select>
-                </td>
-              </tr>
-            </tbody>
-          </table>
-        </div>
-      </template>
-
       <div v-if="addable.length" class="edit-actions adm-left adm-add">
         <label for="adm-sharing-add" class="visually-hidden">{{ t('admin.sharing.addUser') }}</label>
         <select id="adm-sharing-add" v-model.number="addChoice" :disabled="busy">
@@ -415,9 +302,9 @@ const impliedId = (r: AreaRow, k: AreaKey) => `adm-implied-${r.id}-${k}`
 
       <label class="adm-check adm-subtree">
         <input v-model="includeSubtree" type="checkbox" :disabled="busy" />
-        {{ areaMode ? t('admin.sharing.subtreeAreas') : t('admin.sharing.subtree') }}
+        {{ t('admin.sharing.subtreeAreas') }}
       </label>
-      <p class="muted adm-hint">{{ areaMode ? t('admin.sharing.subtreeAreasHint') : t('admin.sharing.subtreeHint') }}</p>
+      <p class="muted adm-hint">{{ t('admin.sharing.subtreeAreasHint') }}</p>
 
       <div class="edit-actions adm-left">
         <button type="button" class="edit-btn" :disabled="busy" @click="preview">{{ t('admin.sharing.preview') }}</button>
@@ -430,22 +317,5 @@ const impliedId = (r: AreaRow, k: AreaKey) => `adm-implied-${r.id}-${k}`
 
     <SharingPlanResult :plan="plan" :result="result" id-prefix="adm" />
 
-    <!-- conversion of the preset groups to areas (sites without areas) -->
-    <section v-if="state === 'ready' && sharing && !usesAreas" class="adm-convert" aria-labelledby="adm-convert-title">
-      <h2 id="adm-convert-title" class="adm-subtitle">{{ t('admin.sharing.convert.title') }}</h2>
-      <p class="muted adm-hint">{{ t('admin.sharing.convert.intro') }}</p>
-      <label class="adm-check adm-subtree">
-        <input v-model="convertSubtree" type="checkbox" :disabled="busy" />
-        {{ t('admin.sharing.subtreeAreas') }}
-      </label>
-      <div class="edit-actions adm-left">
-        <button type="button" class="edit-btn" :disabled="busy" @click="previewConvert">{{ t('admin.sharing.convert.preview') }}</button>
-        <button type="button" class="btn btn-primary" :disabled="busy || !convertPlan || !convertPlan.actions.length || hasRefused(convertPlan.actions)" @click="applyConvert">{{ t('admin.sharing.convert.apply') }}</button>
-        <button v-if="!chooseAreas" type="button" class="btn-link" :disabled="busy" @click="useAreaTable(true)">{{ t('admin.sharing.convert.manual') }}</button>
-      </div>
-      <p v-if="convertError" class="alert alert-error edit-error" role="alert">{{ convertError }}</p>
-      <SharingPlanResult :plan="convertPlan" :result="convertResult" id-prefix="adm-convert" :plan-title="t('admin.sharing.convert.planTitle')" />
-    </section>
-    <SharingPlanResult v-else-if="convertResult" :plan="null" :result="convertResult" id-prefix="adm-convert" />
   </section>
 </template>

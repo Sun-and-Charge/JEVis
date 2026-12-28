@@ -3,6 +3,8 @@
 import { useSiteScope } from '../nav/useLinkedSite'
 import { computed, onMounted, ref, shallowRef, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
+import { useRoute, useRouter } from 'vue-router'
+import RightsMatrixPanel from '../components/admin/RightsMatrixPanel.vue'
 import { listGroups, listUsers, loadObjectRights, loadUserRights, type AdminGroup, type AdminUser, type ObjectRights, type UserRights } from '../api/admin'
 import { flagRights, groupWithArea, refName, rightReasons, RIGHTS, sortByName, userName } from '../admin/admin'
 import { writeErrorText } from '../edit/edit'
@@ -14,15 +16,21 @@ import '../styles/isoEdit.css'
 import '../styles/admin.css'
 
 /*
- * "Wer darf was?" (E10.1, GET /web/admin/rights): for an object (a site, a group or any object id) the users with
- * their effective rights and the groups each right comes from; for a user his group memberships and roles.
+ * "Rechte" (E10.1 "Wer darf was?" + tender point 15 "Rechteübersicht", merged 2026-12-28) with three tabs (?tab=):
+ * "Standort" (default): all accounts of a site against the areas (RightsMatrixPanel), a click on an account opens
+ * "Benutzer" with it (?tab=user&user=<id>); "Benutzer": group memberships and roles (GET /web/admin/rights?user=);
+ * "Objekt": for a site, a group or any object id the users with their effective rights and where they come from.
  */
 
 const { t, locale } = useI18n()
 const auth = useAuthStore()
 const admin = useAdminStore()
 
-const mode = ref<'object' | 'user'>('object')
+type Mode = 'site' | 'object' | 'user'
+const route = useRoute()
+const router = useRouter()
+const queryTab = route?.query.tab
+const mode = ref<Mode>(queryTab === 'object' || queryTab === 'user' ? queryTab : 'site')
 const objectChoice = ref<string>('')
 const objectId = ref('')
 const userChoice = ref<number | null>(null)
@@ -55,6 +63,11 @@ onMounted(async () => {
   const [u, g] = await Promise.all([listUsers(auth.http).catch(() => [] as AdminUser[]), listGroups(auth.http).catch(() => [] as AdminGroup[])])
   users.value = Array.isArray(u) ? u : []
   groups.value = Array.isArray(g) ? g : []
+  const wanted = Number(route?.query.user)
+  if (mode.value === 'user' && Number.isInteger(wanted) && wanted > 0) {
+    userChoice.value = wanted
+    await show()
+  }
 })
 
 function chosenObject(): number | null {
@@ -102,11 +115,19 @@ async function show() {
   }
 }
 
-function setMode(m: 'object' | 'user') {
+function setMode(m: Mode) {
   mode.value = m
   state.value = 'idle'
   problem.value = null
   error.value = null
+  if (router && route) void router.replace({ query: { ...route.query, tab: m === 'site' ? undefined : m, user: m === 'user' && userChoice.value != null ? String(userChoice.value) : undefined } })
+}
+
+/** a click on an account in the site table: its groups and roles */
+async function openUser(id: number) {
+  userChoice.value = id
+  setMode('user')
+  await show()
 }
 
 const reasonText = (sources: { group: string; roles: string[] }[]) =>
@@ -121,14 +142,20 @@ const userLabel = (u: AdminUser) => u.account + (userName(u) !== u.account ? ' (
     </div>
     <p class="muted adm-hint">{{ t('admin.rightsView.hint') }}</p>
 
-    <form class="mod-filters adm-rights-form" novalidate @submit.prevent="show">
+    <div class="mod-filters adm-rights-tabs">
       <div class="control">
         <span class="adm-seg-label" aria-hidden="true">{{ t('admin.rightsView.by') }}</span>
         <div class="mod-seg" role="radiogroup" :aria-label="t('admin.rightsView.by')">
-          <label><input type="radio" name="adm-rights-mode" value="object" :checked="mode === 'object'" @change="setMode('object')" /> {{ t('admin.rightsView.object') }}</label>
+          <label><input type="radio" name="adm-rights-mode" value="site" :checked="mode === 'site'" @change="setMode('site')" /> {{ t('admin.rightsView.site') }}</label>
           <label><input type="radio" name="adm-rights-mode" value="user" :checked="mode === 'user'" @change="setMode('user')" /> {{ t('admin.rightsView.user') }}</label>
+          <label><input type="radio" name="adm-rights-mode" value="object" :checked="mode === 'object'" @change="setMode('object')" /> {{ t('admin.rightsView.object') }}</label>
         </div>
       </div>
+    </div>
+
+    <RightsMatrixPanel v-if="mode === 'site'" @user="openUser" />
+
+    <form v-else class="mod-filters adm-rights-form" novalidate @submit.prevent="show">
       <template v-if="mode === 'object'">
         <div class="control">
           <label for="adm-rights-object">{{ t('admin.rightsView.siteOrGroup') }}</label>

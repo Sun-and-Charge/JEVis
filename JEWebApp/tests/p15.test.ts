@@ -11,7 +11,8 @@ import { adminPages } from '../src/nav/menu'
 import { i18n } from '../src/i18n'
 import { useAuthStore } from '../src/stores/auth'
 import RowPickerDialog from '../src/components/analysis/edit/RowPickerDialog.vue'
-import AdminRightsMatrixView from '../src/views/AdminRightsMatrixView.vue'
+import AdminRightsMatrixView from '../src/components/admin/RightsMatrixPanel.vue'
+import AdminRightsView from '../src/views/AdminRightsView.vue'
 
 /* Tender point 15: links in the row picker, the rights overview; neutral demo data only */
 
@@ -76,9 +77,10 @@ describe('rights overview logic', () => {
     expect(matrixRows(null, 'de')).toEqual([])
   })
 
-  it('is an administration page next to "Wer darf was?"', () => {
-    const pages = adminPages(true, false)
-    expect(pages.indexOf('adminRightsMatrix')).toBe(pages.indexOf('adminRights') + 1)
+  it('is no menu entry of its own any more: the tab "Standort" of "Rechte"', () => {
+    const pages = adminPages(true, false) as string[]
+    expect(pages).toContain('adminRights')
+    expect(pages).not.toContain('adminRightsMatrix')
   })
 })
 
@@ -162,6 +164,27 @@ describe('page "Rechteübersicht"', () => {
     expect(rows[0].find('.is-implied').text()).toContain('inbegriffen')
     expect(wrapper.find('thead').text()).toContain('Finanzen')
     expect(wrapper.find('.adm-matrix-csv').exists()).toBe(true)
+  })
+
+  it('opens the groups and roles of an account from the table (tab "Benutzer")', async () => {
+    const userRights = { userId: 11, userName: 'demo-finanzen', sysAdmin: false, enabled: true, groups: [{ groupId: 41, groupName: 'Musterwerk – Finanzen', read: true, write: true, delete: true, create: true, execute: true, roles: [] }], roles: [] }
+    const get = vi.fn(async (p: string) => {
+      if (p === '/web/admin/scope') return scope
+      if (p === '/web/admin/sites/1/rights-matrix') return MATRIX
+      if (p === '/web/admin/users' || p === '/web/admin/groups') return []
+      if (p.startsWith('/web/admin/rights')) return userRights
+      throw new Error('unexpected GET ' + p)
+    })
+    const wrapper = await mountIt(AdminRightsView, { get })
+    /* the site table is the first tab */
+    expect(wrapper.find('.adm-matrix').exists()).toBe(true)
+    expect(wrapper.find<HTMLInputElement>('input[value="site"]').element.checked).toBe(true)
+    await wrapper.find('.adm-matrix-user').trigger('click')
+    await flushPromises()
+    expect(get.mock.calls.some(([p]) => String(p).startsWith('/web/admin/rights') && String(p).includes('11'))).toBe(true)
+    expect(wrapper.find<HTMLInputElement>('input[value="user"]').element.checked).toBe(true)
+    expect(wrapper.find('.adm-matrix').exists()).toBe(false)
+    expect(wrapper.text()).toContain('Finanzen')
   })
 
   it('shows the error of a refused request', async () => {

@@ -3401,7 +3401,7 @@
       "adminUsers": "Benutzer",
       "adminGroups": "Gruppen",
       "adminSharing": "Freigaben",
-      "adminRights": "Wer darf was?",
+      "adminRights": "Rechte",
       "adminRightsMatrix": "Rechteübersicht",
       "adminObjects": "Objekte",
       "adminDataSources": "Datenquellen",
@@ -3533,7 +3533,8 @@
       "deleteHasMembers": "Nur Gruppen ohne Mitglieder können gelöscht werden."
     },
     "rightsMatrix": {
-      "intro": "Alle Konten mit Zugang zum Standort und was sie je Bereich dürfen. Ändern lässt sich das unter „Freigaben“; ein einzelnes Objekt oder Konto im Detail zeigt „Wer darf was?“.",
+      "intro": "Alle Konten mit Zugang zum Standort und was sie je Bereich dürfen. Ändern lässt sich das unter „Freigaben“; ein Klick auf ein Konto zeigt seine Gruppen und Rollen.",
+      "openUser": "Gruppen und Rollen dieses Kontos zeigen",
       "manage": "Verwalten",
       "groups": "Über Gruppen",
       "yes": "ja",
@@ -3548,6 +3549,7 @@
     "sharing": {
       "areasIntro": "Der Standort ist in Bereiche gegliedert. Je Bereich legen Sie fest, was ein Benutzer darf. Jeder Bereich hat eine eigene Gruppe; wer in einem Bereich etwas darf, sieht auch den Standort selbst („Zugang“).",
       "levels": "Ansehen: lesen · Bearbeiten: lesen, ändern, anlegen · Bearbeiten inkl. Löschen: zusätzlich löschen · Verwalten: Benutzer, Gruppen und Freigaben des Standorts, ohne Rechte auf Inhalte",
+      "areasNew": "Der Standort ist noch nicht freigegeben. Fügen Sie Benutzer hinzu und legen Sie ihre Bereiche fest; beim Übernehmen werden die Bereichsgruppen angelegt.",
       "areasFromPresets": "Der Standort nutzt noch Vorlagen. Die Tabelle zeigt die Bereiche, die Ihre Vorlagen ergeben; beim Übernehmen werden die Benutzer auf Bereiche umgestellt.",
       "backToPresets": "Zurück zu den Vorlagen",
       "areaGroups": "Gruppen der Bereiche",
@@ -3642,7 +3644,8 @@
       }
     },
     "rightsView": {
-      "hint": "Zeigt, wer auf ein Objekt welche Rechte hat und woher sie kommen, oder die Gruppen und Rollen eines Benutzers.",
+      "hint": "Wer was darf: je Standort alle Konten nach Bereichen, je Benutzer seine Gruppen und Rollen, je Objekt die Rechte mit ihrer Herkunft.",
+      "site": "Standort",
       "by": "Anzeigen für",
       "object": "Objekt",
       "user": "Benutzer",
