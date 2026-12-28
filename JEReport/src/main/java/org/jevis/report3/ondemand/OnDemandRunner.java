@@ -140,7 +140,7 @@ public final class OnDemandRunner {
     public void poll() {
         try {
             JEVisClass reportClass = ds.getJEVisClass(ReportAttributes.NAME);
-            for (JEVisObject report : ds.getObjects(reportClass, true)) {
+            for (JEVisObject report : reports(reportClass)) {
                 /* an attribute without samples is not sent by the server; the client then gives the object a
                    placeholder that is not in its attribute cache and keeps it in the object's name map. After the
                    first request the reload puts a new attribute into the cache, but report.getAttribute() still
@@ -167,10 +167,52 @@ public final class OnDemandRunner {
                         /* not a status */
                     }
                 }
-                for (Request r : pending(list, latest, now)) run(report, statuses, r);
+                List<Request> pending = pending(list, latest, now);
+                /* tender point 07: the report may have been changed in the web app since the last cycle (rows, template) */
+                if (!pending.isEmpty()) refresh(report);
+                for (Request r : pending) run(report, statuses, r);
             }
         } catch (Exception e) {
             logger.error("Polling the on-demand report requests failed", e);
+        }
+    }
+
+    /**
+     * The reports of the cache plus the ones created since the last cycle (the main cycle reloads the objects only
+     * every cycle; a report made in the web app and run at once would otherwise wait for it).
+     */
+    List<JEVisObject> reports(JEVisClass reportClass) throws JEVisException {
+        List<JEVisObject> reports = new ArrayList<>(ds.getObjects(reportClass, true));
+        if (ds instanceof JEVisDataSourceWS) {
+            Set<Long> known = new HashSet<>();
+            for (JEVisObject r : reports) known.add(r.getID());
+            for (JEVisObject r : ((JEVisDataSourceWS) ds).getObjectsWS(reportClass, true)) {
+                if (known.contains(r.getID()) || r.getDeleteTS() != null) continue;
+                JEVisObject full = ds.getObject(r.getID());
+                if (full != null) {
+                    reports.add(full);
+                    logger.info("On-demand runner: new report {} found", r.getID());
+                }
+            }
+        }
+        return reports;
+    }
+
+    /** the relationships and the attributes of the report and everything below it as the server has them now */
+    void refresh(JEVisObject report) {
+        try {
+            if (ds instanceof JEVisDataSourceWS) ((JEVisDataSourceWS) ds).reloadRelationships();
+            Deque<JEVisObject> open = new ArrayDeque<>();
+            Set<Long> seen = new HashSet<>();
+            open.add(report);
+            while (!open.isEmpty()) {
+                JEVisObject o = open.poll();
+                if (!seen.add(o.getID())) continue;
+                ds.reloadAttribute(o);
+                open.addAll(o.getChildren());
+            }
+        } catch (Exception e) {
+            logger.warn("Could not refresh report {} before an on-demand run", report.getID(), e);
         }
     }
 
