@@ -35,6 +35,8 @@ export const router = createRouter({
         { path: 'corrections', name: 'corrections', component: () => import('./views/CorrectionsView.vue') },
         { path: 'alarms', name: 'alarms', component: () => import('./views/AlarmsView.vue') },
         { path: 'reports', name: 'reports', component: () => import('./views/ReportsView.vue') },
+        /* tender point 07: "Bericht bearbeiten" */
+        { path: 'reports/:id(\\d+)/edit', name: 'reportEdit', meta: { navParent: 'reports' }, component: () => import('./views/ReportEditView.vue'), props: (r) => ({ id: Number(r.params.id) }) },
         { path: 'contracts', name: 'contracts', component: () => import('./views/ContractsView.vue') },
         { path: 'costs', name: 'costs', component: () => import('./views/CostsView.vue') },
         { path: 'invoices', name: 'invoices', component: () => import('./views/InvoicesView.vue') },

@@ -149,7 +149,7 @@ const tip = (text: string) => (props.rail ? text : undefined)
         </button>
         <ul v-show="isOpen(g.id)" :id="'nav-group-' + g.id" class="group-list">
           <li v-for="m in g.modules" :key="m.key">
-            <RouterLink :to="{ name: m.route }" class="module-item" @click="emit('navigate')">
+            <RouterLink :to="{ name: m.route }" class="module-item" :class="{ 'router-link-active': route.meta?.navParent === m.route }" @click="emit('navigate')">
               <span class="label">{{ label(m) }}</span>
               <template v-if="m.page" />
               <span v-else-if="m.key === 'alarms' || m.open > 0" class="module-count" :class="{ 'is-alert': m.open > 0 }" :title="openText(m)">
@@ -162,7 +162,7 @@ const tip = (text: string) => (props.rail ? text : undefined)
         </ul>
       </li>
       <li v-for="m in singles" :key="m.key">
-        <RouterLink :to="{ name: m.route }" class="nav-link" :title="tip(label(m))" @click="emit('navigate')">
+        <RouterLink :to="{ name: m.route }" class="nav-link" :class="{ 'router-link-exact-active': route.meta?.navParent === m.route }" :title="tip(label(m))" @click="emit('navigate')">
           <NavIcon name="reports" /><span class="label">{{ label(m) }}</span>
           <span v-if="!rail" class="module-count">{{ m.count }}</span>
         </RouterLink>

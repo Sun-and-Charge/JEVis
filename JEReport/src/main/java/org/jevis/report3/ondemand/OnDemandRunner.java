@@ -38,6 +38,10 @@ import java.util.function.Function;
  * "On Demand Request" at the report ({@code {id, start, requestedBy, requestedByName, mail}}); every
  * {@value #POLL_SECONDS} s this runner renders the open ones ({@link ReportExecutor#executeOnDemand}) and writes their
  * progress as samples of "On Demand Status" ({@code {id, status RUNNING|DONE|FAILED, message, xlsx, pdf, docx, at}}).
+ * <p>
+ * Tender point 07 "Jetzt ausführen": a request {@code {id, kind: "NOW", requestedBy, requestedByName}} (no start) runs
+ * the last complete period of the schedule as a scheduled run ({@link ReportExecutor#executeNow}: outputs to "Last
+ * Report*", mail through the report's notification); its status is {@code {id, status, message, at}}.
  */
 public final class OnDemandRunner {
 
@@ -47,6 +51,8 @@ public final class OnDemandRunner {
     public static final String DONE = "DONE";
     public static final String FAILED = "FAILED";
     public static final int POLL_SECONDS = 30;
+    /** kind of a run-now request (tender point 07); requests without kind are on-demand requests with a start */
+    public static final String KIND_NOW = "NOW";
     /** requests older than this are not run any more */
     static final int MAX_AGE_DAYS = 7;
     /** a run still RUNNING after this time was interrupted (service restart) */
@@ -66,20 +72,28 @@ public final class OnDemandRunner {
     /** a request as stored */
     public static final class Request {
         public final String id;
+        /** null for a run-now request */
         public final DateTime start;
+        /** {@value #KIND_NOW} or null (on demand) */
+        public final String kind;
         public final Long requestedBy;
         public final boolean mail;
         /** addresses of the requesting user, resolved by the web service (the service user may not read users) */
         public final List<String> mailTo;
         public final DateTime requestedAt;
 
-        Request(String id, DateTime start, Long requestedBy, boolean mail, List<String> mailTo, DateTime requestedAt) {
+        Request(String id, DateTime start, String kind, Long requestedBy, boolean mail, List<String> mailTo, DateTime requestedAt) {
             this.id = id;
             this.start = start;
+            this.kind = kind;
             this.requestedBy = requestedBy;
             this.mail = mail;
             this.mailTo = mailTo;
             this.requestedAt = requestedAt;
+        }
+
+        public boolean isNow() {
+            return KIND_NOW.equals(kind);
         }
     }
 
@@ -87,13 +101,18 @@ public final class OnDemandRunner {
     static Request request(String json, DateTime sampleTime) {
         try {
             JsonNode node = MAPPER.readTree(json);
-            if (node == null || !node.hasNonNull("id") || !node.hasNonNull("start")) return null;
+            if (node == null || !node.hasNonNull("id")) return null;
+            Long requestedBy = node.hasNonNull("requestedBy") ? node.get("requestedBy").asLong() : null;
+            if (KIND_NOW.equals(node.path("kind").asText(null))) {
+                /* the report's notification mails it, not the requesting user */
+                return new Request(node.get("id").asText(), null, KIND_NOW, requestedBy, false, Collections.emptyList(), sampleTime);
+            }
+            if (!node.hasNonNull("start")) return null;
             List<String> mailTo = new ArrayList<>();
             for (JsonNode address : node.path("mailTo")) {
                 if (address.isTextual() && address.asText().contains("@")) mailTo.add(address.asText());
             }
-            return new Request(node.get("id").asText(), new DateTime(node.get("start").asText()),
-                    node.hasNonNull("requestedBy") ? node.get("requestedBy").asLong() : null,
+            return new Request(node.get("id").asText(), new DateTime(node.get("start").asText()), null, requestedBy,
                     node.path("mail").asBoolean(false), mailTo, sampleTime);
         } catch (Exception e) {
             return null;
@@ -164,6 +183,10 @@ public final class OnDemandRunner {
     }
 
     private void run(JEVisObject report, JEVisAttribute statuses, Request request) {
+        if (request.isNow()) {
+            runNow(report, statuses, request);
+            return;
+        }
         logger.info("On-demand run {} of report {} from {}", request.id, report.getID(), request.start);
         status(statuses, request.id, RUNNING, null, null);
         try {
@@ -174,6 +197,28 @@ public final class OnDemandRunner {
             logger.error("On-demand run {} of report {} failed", request.id, report.getID(), e);
             status(statuses, request.id, FAILED, e.getMessage() != null ? e.getMessage() : e.toString(), null);
         }
+    }
+
+    /** tender point 07: the last complete period as a scheduled run */
+    private void runNow(JEVisObject report, JEVisAttribute statuses, Request request) {
+        logger.info("Run now {} of report {}", request.id, report.getID());
+        status(statuses, request.id, RUNNING, null, null);
+        try {
+            ReportExecutor.NowResult result = executors.apply(report).executeNow(request.id);
+            String message = nowMessage(result);
+            status(statuses, request.id, result.mailed ? DONE : FAILED, message, null);
+        } catch (Exception e) {
+            logger.error("Run now {} of report {} failed", request.id, report.getID(), e);
+            status(statuses, request.id, FAILED, e.getMessage() != null ? e.getMessage() : e.toString(), null);
+        }
+    }
+
+    /** the status message of a finished run now: the rows without data and a failed mail */
+    static String nowMessage(ReportExecutor.NowResult result) {
+        List<String> parts = new ArrayList<>();
+        if (!result.mailed) parts.add("The report was written, but the e-mail could not be sent");
+        if (result.message != null) parts.add(result.message);
+        return parts.isEmpty() ? null : String.join("; ", parts);
     }
 
     private void status(JEVisAttribute statuses, String id, String status, String message, ReportExecutor.OnDemandFiles files) {

@@ -179,6 +179,13 @@
             <groupId>org.apache.poi</groupId>
             <artifactId>poi</artifactId>
         </dependency>
+        <!-- XSSF for the standard report template (report.template). Optional so it is not pulled into every
+             service/driver fat jar; JEReport, JEWebService and the Control Center declare it themselves. -->
+        <dependency>
+            <groupId>org.apache.poi</groupId>
+            <artifactId>poi-ooxml</artifactId>
+            <optional>true</optional>
+        </dependency>
         <dependency>
             <groupId>com.google.code.gson</groupId>
             <artifactId>gson</artifactId>

@@ -36,6 +36,8 @@ function api(list: Answer<ReportList>, files: Record<number, Answer<ReportFiles>
   }
   const get = vi.fn(async (path: string) => {
     if (path === '/web/reports') return resolve(list)
+    /* tender point 07: folders for "Neuer Bericht" (none: no button) */
+    if (path === '/web/reports/directories') return []
     /* R04 report on demand section of the details */
     const od = /^\/web\/reports\/(\d+)\/on-demand$/.exec(path)
     if (od) return { id: Number(od[1]), name: 'R', schedule: null, timeZone: 'Europe/Berlin', canRequest: false, reason: 'schedule', periods: [], requests: [] }
@@ -104,7 +106,7 @@ describe('reports view (mocked API)', () => {
     expect(empty.attributes('disabled')).toBeDefined()
     expect(empty.text()).toContain('Noch kein Bericht')
     expect(w.find('.rep-placeholder').exists()).toBe(true)
-    expect(client.get).toHaveBeenCalledTimes(1)
+    expect(client.get.mock.calls.map((c) => (c as unknown[])[0])).toEqual(['/web/reports', '/web/reports/directories'])
     expect(client.getBlob).not.toHaveBeenCalled()
     w.unmount()
   })
@@ -212,7 +214,7 @@ describe('reports view (mocked API)', () => {
     const { wrapper: w } = await mountView(client, { id: '23803' })
     expect(w.find('.rep-detail').text()).toContain('noch keine Ausgabe')
     /* the list and the on-demand section, no files */
-    expect(client.get.mock.calls.map((c) => (c as unknown[])[0])).toEqual(['/web/reports', '/web/reports/23803/on-demand'])
+    expect(client.get.mock.calls.map((c) => (c as unknown[])[0])).toEqual(['/web/reports', '/web/reports/directories', '/web/reports/23803/on-demand'])
     expect(client.getBlob).not.toHaveBeenCalled()
     w.unmount()
   })

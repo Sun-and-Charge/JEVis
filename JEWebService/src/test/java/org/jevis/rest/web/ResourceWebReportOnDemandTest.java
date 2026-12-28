@@ -301,4 +301,65 @@ public class ResourceWebReportOnDemandTest {
         assertEquals("schedule", state.get("reason"));
         assertEquals(Collections.emptyList(), state.get("periods"));
     }
+    @Test
+    @SuppressWarnings("unchecked")
+    public void runNowRendersTheLastCompletePeriod() throws Exception {
+        Fake fake = new Fake();
+        fake.latest.put("Start Record", "2026-10-01T00:00:00.000+02:00");
+        Map<String, Object> answer = ResourceWebReportOnDemand.runNow(fake, 42, NOW);
+        assertEquals("NOW", answer.get("kind"));
+        assertEquals("PENDING", answer.get("status"));
+        assertEquals("2026-10-01T00:00:00.000+02:00", answer.get("start"));
+        assertEquals("2026-11-01T00:00:00.000+01:00", answer.get("end"));
+        JsonNode stored = MAPPER.readTree(fake.samples.get("On Demand Request").get(0).getValue());
+        assertEquals("NOW", stored.get("kind").asText());
+        assertFalse(stored.has("start"));
+        assertEquals(7, stored.get("requestedBy").asLong());
+        /* the open run-now request is listed with kind NOW and without a period */
+        List<Map<String, Object>> requests = (List<Map<String, Object>>) ResourceWebReportOnDemand.state(fake, 42, NOW.plusSeconds(5)).get("requests");
+        assertEquals(1, requests.size());
+        assertEquals("NOW", requests.get(0).get("kind"));
+        assertNull(requests.get(0).get("start"));
+        /* a second one while the first is open */
+        try {
+            ResourceWebReportOnDemand.runNow(fake, 42, NOW.plusSeconds(10));
+            fail();
+        } catch (Exception e) {
+            assertEquals(409, status(e));
+        }
+    }
+
+    @Test
+    public void runNowRefused() throws Exception {
+        Fake fake = new Fake();
+        fake.canWrite = false;
+        try {
+            ResourceWebReportOnDemand.runNow(fake, 42, NOW);
+            fail();
+        } catch (Exception e) {
+            assertEquals(403, status(e));
+        }
+        fake.canWrite = true;
+        fake.latest.put("Schedule", "CUSTOM");
+        try {
+            ResourceWebReportOnDemand.runNow(fake, 42, NOW);
+            fail();
+        } catch (Exception e) {
+            assertEquals(400, status(e));
+        }
+        fake.latest.put("Schedule", "MONTHLY");
+        fake.latest.remove("Start Record");
+        try {
+            ResourceWebReportOnDemand.runNow(fake, 42, NOW);
+            fail();
+        } catch (Exception e) {
+            assertEquals(400, status(e));
+        }
+        try {
+            ResourceWebReportOnDemand.runNow(fake, 43, NOW);
+            fail();
+        } catch (Exception e) {
+            assertEquals(404, status(e));
+        }
+    }
 }

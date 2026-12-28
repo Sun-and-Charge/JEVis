@@ -1305,7 +1305,8 @@
       "loading": "Loading outputs …",
       "error": "The outputs could not be loaded.",
       "notFound": "The report cannot be read.",
-      "noOutput": "No output has been created for this report yet."
+      "noOutput": "No output has been created for this report yet.",
+      "lastRun": "Last run"
     },
     "download": {
       "pdf": "Download PDF",
@@ -1364,6 +1365,164 @@
         "FAILED": "Failed",
         "EXPIRED": "Expired"
       }
+    },
+    "edit": "Edit",
+    "status": {
+      "ok": "OK",
+      "waiting": "Waiting",
+      "skipped": "Skipped",
+      "failed": "Failed",
+      "running": "Running",
+      "unknown": "Unknown",
+      "none": "No run yet",
+      "period": "Period {from} – {to}",
+      "at": "Run {time}",
+      "atNow": "Run now {time}"
+    },
+    "runNow": {
+      "button": "Run now",
+      "title": "Run “{name}” now",
+      "question": "Period {period}. The report is saved as the latest report and sent to {n} recipients.",
+      "questionNoMail": "Period {period}. The report is saved as the latest report; sending by e-mail is switched off.",
+      "confirm": "Run now",
+      "sent": "Requested. The report is created in about a minute; the progress is shown under “Report on demand”.",
+      "lastPeriod": "Last complete period",
+      "badge": "Run now",
+      "noSchedule": "“Run now” is only available for reports with a daily to yearly schedule.",
+      "error": {
+        "open": "A run of this report is already in progress.",
+        "schedule": "This report cannot be run now with its schedule."
+      }
+    },
+    "create": {
+      "button": "New report",
+      "title": "New report",
+      "folder": "Report folder",
+      "name": "Name",
+      "namePlaceholder": "e.g. Monthly report Musterwerk",
+      "hint": "The report is created disabled with a monthly schedule. Set up rows, recipients and template afterwards.",
+      "submit": "Create",
+      "exists": "The folder already contains a report “{name}”."
+    }
+  },
+  "reportEdit": {
+    "back": "Back to the reports",
+    "title": "Edit report: {name}",
+    "titlePlain": "Edit report",
+    "loading": "Loading report …",
+    "readOnly": "View only – you may not edit this report.",
+    "saved": "Saved.",
+    "discarded": "The changes were discarded.",
+    "discard": "Discard",
+    "deleteTitle": "Delete report",
+    "section": {
+      "general": "General",
+      "rows": "Data rows",
+      "recipients": "Recipients",
+      "template": "Template"
+    },
+    "general": {
+      "name": "Name",
+      "schedule": "Schedule",
+      "scheduleHint": "The report is created for every completed period of this schedule.",
+      "custom": "Custom calendar",
+      "customNamed": "Custom calendar (“{name}”)",
+      "startRecord": "Next period from",
+      "startRecordHint": "Start of the next report period, in the time zone of the report ({zone}).",
+      "timeZone": "Time zone",
+      "enabled": "Active",
+      "pdf": "Create PDF",
+      "lastReport": "Latest report"
+    },
+    "rows": {
+      "hint": "The order is the order in the template.",
+      "empty": "No data rows yet.",
+      "title": "Title",
+      "object": "Data row",
+      "aggregation": "Aggregation",
+      "manipulation": "Manipulation",
+      "period": "Period",
+      "previousYear": "Previous year",
+      "optional": "Optional",
+      "actions": "Actions",
+      "titleLabel": "Title of row {n}",
+      "variable": "Variable {name}",
+      "changeObject": "Change data row “{name}”",
+      "aggregationLabel": "Aggregation of row {n}",
+      "manipulationLabel": "Manipulation of row {n}",
+      "periodLabel": "Period of row {n}",
+      "fixedLabel": "Length of the period of row {n}",
+      "previousYearLabel": "Previous year of “{name}”",
+      "optionalLabel": "“{name}” optional",
+      "up": "Move “{name}” up",
+      "down": "Move “{name}” down",
+      "remove": "Remove “{name}”",
+      "add": "Add data rows",
+      "pickTitle": "Add data rows",
+      "changeTitle": "Choose data row"
+    },
+    "periods": {
+      "CURRENT": "Report period",
+      "LAST": "Previous period",
+      "ALL": "All values",
+      "FIXED": "Fixed period",
+      "FIXED_TO_REPORT_END": "Fixed to report end",
+      "RELATIVE": "Relative"
+    },
+    "fixed": {
+      "QUARTER_HOUR": "Quarter hour",
+      "HOUR": "Hour",
+      "DAY": "Day",
+      "WEEK": "Week",
+      "MONTH": "Month",
+      "QUARTER": "Quarter",
+      "YEAR": "Year",
+      "THREEYEARS": "3 years",
+      "FIVEYEARS": "5 years",
+      "TENYEARS": "10 years"
+    },
+    "recipients": {
+      "enabled": "Send the report by e-mail",
+      "noPeople": "Users and groups are loaded with the report; only the chosen ones are listed here."
+    },
+    "template": {
+      "mode": "Kind of template",
+      "standard": "Standard template",
+      "own": "Own template (XLSX)",
+      "standardHint": "The standard template is generated from the data rows and recreated on save: an overview with sum, mean, minimum, maximum and previous year, and one sheet per data row.",
+      "ownHint": "An own Excel template is uploaded right away and checked against the saved data rows.",
+      "uploadXlsx": "Upload Excel template",
+      "uploadDocx": "Upload Word template (optional)",
+      "docxHint": "The Word template refers to cells of the Excel template; only whether it opens is checked.",
+      "xlsx": "Excel template",
+      "docx": "Word template",
+      "noXlsx": "No template – it is generated on save.",
+      "noDocx": "None",
+      "download": "Download",
+      "removeDocx": "Remove",
+      "check": "Template check",
+      "checkSaved": "The check refers to the saved data rows.",
+      "checkOk": "All placeholders match the data rows.",
+      "unknown": "Placeholders without a data row:",
+      "unused": "Data rows the template does not use:",
+      "wrongType": "Please choose a {type} file.",
+      "uploaded": "“{name}” was uploaded.",
+      "wordRemoved": "The Word template was removed.",
+      "restored": "The standard template was generated.",
+      "restoreTitle": "Use the standard template",
+      "restoreQuestion": "The uploaded Excel template is replaced by the standard template. Continue?",
+      "restoreConfirm": "Generate standard template"
+    },
+    "problem": {
+      "schedule": "Please choose a schedule from daily to yearly.",
+      "startRecord": "Please enter date and time.",
+      "tooManyRows": "At most {max} data rows.",
+      "rowObject": "Please choose a data row.",
+      "rowTitle": "Please enter a title.",
+      "rowTitleLength": "At most {max} characters.",
+      "mails": "No valid e-mail addresses: {list}",
+      "subjectLength": "At most {max} characters.",
+      "messageLength": "At most {max} characters."
     }
   },
   "contracts": {

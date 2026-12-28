@@ -1305,7 +1305,8 @@
       "loading": "Ausgaben werden geladen …",
       "error": "Die Ausgaben konnten nicht geladen werden.",
       "notFound": "Der Bericht ist nicht lesbar.",
-      "noOutput": "Für diesen Bericht wurde noch keine Ausgabe erzeugt."
+      "noOutput": "Für diesen Bericht wurde noch keine Ausgabe erzeugt.",
+      "lastRun": "Letzter Lauf"
     },
     "download": {
       "pdf": "PDF herunterladen",
@@ -1364,6 +1365,164 @@
         "FAILED": "Fehlgeschlagen",
         "EXPIRED": "Abgelaufen"
       }
+    },
+    "edit": "Bearbeiten",
+    "status": {
+      "ok": "OK",
+      "waiting": "Wartet",
+      "skipped": "Übersprungen",
+      "failed": "Fehler",
+      "running": "Läuft",
+      "unknown": "Unbekannt",
+      "none": "Noch kein Lauf",
+      "period": "Zeitraum {from} – {to}",
+      "at": "Lauf {time}",
+      "atNow": "Jetzt ausgeführt {time}"
+    },
+    "runNow": {
+      "button": "Jetzt ausführen",
+      "title": "„{name}“ jetzt ausführen",
+      "question": "Zeitraum {period}. Der Bericht wird als neuester Bericht gespeichert und an {n} Empfänger gesendet.",
+      "questionNoMail": "Zeitraum {period}. Der Bericht wird als neuester Bericht gespeichert; der E-Mail-Versand ist ausgeschaltet.",
+      "confirm": "Jetzt ausführen",
+      "sent": "Angefordert. Der Bericht wird in etwa einer Minute erstellt; der Fortschritt steht unter „Bericht auf Anforderung“.",
+      "lastPeriod": "Letzter abgeschlossener Zeitraum",
+      "badge": "Jetzt ausführen",
+      "noSchedule": "„Jetzt ausführen“ gibt es nur für Berichte mit täglichem bis jährlichem Rhythmus.",
+      "error": {
+        "open": "Für diesen Bericht läuft bereits eine Ausführung.",
+        "schedule": "Dieser Bericht kann mit seinem Rhythmus nicht jetzt ausgeführt werden."
+      }
+    },
+    "create": {
+      "button": "Neuer Bericht",
+      "title": "Neuer Bericht",
+      "folder": "Berichtsordner",
+      "name": "Name",
+      "namePlaceholder": "z. B. Monatsbericht Musterwerk",
+      "hint": "Der Bericht wird deaktiviert und mit monatlichem Rhythmus angelegt. Datenreihen, Empfänger und Vorlage richten Sie danach ein.",
+      "submit": "Anlegen",
+      "exists": "Im Ordner gibt es bereits einen Bericht „{name}“."
+    }
+  },
+  "reportEdit": {
+    "back": "Zurück zu den Berichten",
+    "title": "Bericht bearbeiten: {name}",
+    "titlePlain": "Bericht bearbeiten",
+    "loading": "Bericht wird geladen …",
+    "readOnly": "Nur Ansicht – Sie dürfen diesen Bericht nicht bearbeiten.",
+    "saved": "Gespeichert.",
+    "discarded": "Die Änderungen wurden verworfen.",
+    "discard": "Verwerfen",
+    "deleteTitle": "Bericht löschen",
+    "section": {
+      "general": "Allgemein",
+      "rows": "Datenreihen",
+      "recipients": "Empfänger",
+      "template": "Vorlage"
+    },
+    "general": {
+      "name": "Name",
+      "schedule": "Rhythmus",
+      "scheduleHint": "Der Bericht wird für jeden abgeschlossenen Zeitraum dieses Rhythmus erstellt.",
+      "custom": "Eigener Kalender",
+      "customNamed": "Eigener Kalender („{name}“)",
+      "startRecord": "Nächster Zeitraum ab",
+      "startRecordHint": "Beginn des nächsten Berichtszeitraums, in der Zeitzone des Berichts ({zone}).",
+      "timeZone": "Zeitzone",
+      "enabled": "Aktiv",
+      "pdf": "PDF erzeugen",
+      "lastReport": "Neuester Bericht"
+    },
+    "rows": {
+      "hint": "Die Reihenfolge ist die Reihenfolge in der Vorlage.",
+      "empty": "Noch keine Datenreihen.",
+      "title": "Titel",
+      "object": "Datenreihe",
+      "aggregation": "Verdichtung",
+      "manipulation": "Bearbeitung",
+      "period": "Zeitraum",
+      "previousYear": "Vorjahr",
+      "optional": "Optional",
+      "actions": "Aktionen",
+      "titleLabel": "Titel der Zeile {n}",
+      "variable": "Variable {name}",
+      "changeObject": "Datenreihe „{name}“ ändern",
+      "aggregationLabel": "Verdichtung der Zeile {n}",
+      "manipulationLabel": "Bearbeitung der Zeile {n}",
+      "periodLabel": "Zeitraum der Zeile {n}",
+      "fixedLabel": "Länge des Zeitraums der Zeile {n}",
+      "previousYearLabel": "Vorjahr zu „{name}“",
+      "optionalLabel": "„{name}“ optional",
+      "up": "„{name}“ nach oben",
+      "down": "„{name}“ nach unten",
+      "remove": "„{name}“ entfernen",
+      "add": "Datenreihen hinzufügen",
+      "pickTitle": "Datenreihen hinzufügen",
+      "changeTitle": "Datenreihe wählen"
+    },
+    "periods": {
+      "CURRENT": "Berichtszeitraum",
+      "LAST": "Vorheriger Zeitraum",
+      "ALL": "Alle Werte",
+      "FIXED": "Fester Zeitraum",
+      "FIXED_TO_REPORT_END": "Fest bis Berichtsende",
+      "RELATIVE": "Relativ"
+    },
+    "fixed": {
+      "QUARTER_HOUR": "Viertelstunde",
+      "HOUR": "Stunde",
+      "DAY": "Tag",
+      "WEEK": "Woche",
+      "MONTH": "Monat",
+      "QUARTER": "Quartal",
+      "YEAR": "Jahr",
+      "THREEYEARS": "3 Jahre",
+      "FIVEYEARS": "5 Jahre",
+      "TENYEARS": "10 Jahre"
+    },
+    "recipients": {
+      "enabled": "Bericht per E-Mail versenden",
+      "noPeople": "Benutzer und Gruppen werden mit dem Bericht geladen; hier stehen nur die bereits gewählten."
+    },
+    "template": {
+      "mode": "Art der Vorlage",
+      "standard": "Standardvorlage",
+      "own": "Eigene Vorlage (XLSX)",
+      "standardHint": "Die Standardvorlage wird aus den Datenreihen erzeugt und beim Speichern neu erstellt: Übersicht mit Summe, Mittelwert, Minimum, Maximum und Vorjahr, dazu ein Blatt je Datenreihe.",
+      "ownHint": "Eine eigene Excel-Vorlage wird sofort hochgeladen und gegen die gespeicherten Datenreihen geprüft.",
+      "uploadXlsx": "Excel-Vorlage hochladen",
+      "uploadDocx": "Word-Vorlage hochladen (optional)",
+      "docxHint": "Die Word-Vorlage verweist auf Zellen der Excel-Vorlage; geprüft wird nur, ob sie sich öffnen lässt.",
+      "xlsx": "Excel-Vorlage",
+      "docx": "Word-Vorlage",
+      "noXlsx": "Keine Vorlage – sie wird beim Speichern erzeugt.",
+      "noDocx": "Keine",
+      "download": "Herunterladen",
+      "removeDocx": "Entfernen",
+      "check": "Prüfung der Vorlage",
+      "checkSaved": "Die Prüfung bezieht sich auf die gespeicherten Datenreihen.",
+      "checkOk": "Alle Platzhalter passen zu den Datenreihen.",
+      "unknown": "Platzhalter ohne Datenreihe:",
+      "unused": "Datenreihen, die die Vorlage nicht verwendet:",
+      "wrongType": "Bitte eine {type}-Datei wählen.",
+      "uploaded": "„{name}“ wurde hochgeladen.",
+      "wordRemoved": "Die Word-Vorlage wurde entfernt.",
+      "restored": "Die Standardvorlage wurde erzeugt.",
+      "restoreTitle": "Standardvorlage verwenden",
+      "restoreQuestion": "Die hochgeladene Excel-Vorlage wird durch die Standardvorlage ersetzt. Fortfahren?",
+      "restoreConfirm": "Standardvorlage erzeugen"
+    },
+    "problem": {
+      "schedule": "Bitte einen Rhythmus von täglich bis jährlich wählen.",
+      "startRecord": "Bitte Datum und Uhrzeit angeben.",
+      "tooManyRows": "Höchstens {max} Datenreihen.",
+      "rowObject": "Bitte eine Datenreihe wählen.",
+      "rowTitle": "Bitte einen Titel angeben.",
+      "rowTitleLength": "Höchstens {max} Zeichen.",
+      "mails": "Keine gültigen E-Mail-Adressen: {list}",
+      "subjectLength": "Höchstens {max} Zeichen.",
+      "messageLength": "Höchstens {max} Zeichen."
     }
   },
   "contracts": {

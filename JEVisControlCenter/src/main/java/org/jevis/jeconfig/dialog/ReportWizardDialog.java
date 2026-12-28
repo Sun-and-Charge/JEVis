@@ -56,6 +56,8 @@ import org.jevis.commons.dataprocessing.FixedPeriod;
 import org.jevis.commons.dataprocessing.ManipulationMode;
 import org.jevis.commons.i18n.I18n;
 import org.jevis.commons.report.*;
+import org.jevis.commons.report.template.StandardReportTemplate;
+import org.jevis.commons.report.template.TemplateCheck;
 import org.jevis.commons.utils.CommonMethods;
 import org.jevis.commons.utils.NameFormatter;
 import org.jevis.jeconfig.Icon;
@@ -100,6 +102,10 @@ public class ReportWizardDialog {
     private Integer maxColumnIndex = 0;
     private Integer maxRowIndex = 0;
     private Result result;
+    /** tender point 07: the report has no template yet or the generated standard template, so it is regenerated */
+    private boolean standardTemplate = false;
+    /** standard template: the report's links in template order, shown as rows */
+    private final List<JEVisObject> standardLinkObjects = new ArrayList<>();
 
     public ReportWizardDialog(JEVisObject newObject, String wizardType) {
         this.wizardType = wizardType;
@@ -113,8 +119,13 @@ public class ReportWizardDialog {
             for (JEVisObject object : listDirectory) {
                 listReportLinkObjects.addAll(object.getChildren(reportLinkClass, false));
             }
-            if ((newObject.getAttribute("Template").hasSample())) {
-                JEVisFile templateFile = newObject.getAttribute("Template").getLatestSample().getValueAsFile();
+            JEVisAttribute templateAttribute = newObject.getAttribute("Template");
+            JEVisSample latestTemplate = templateAttribute != null ? templateAttribute.getLatestSample() : null;
+            standardTemplate = ReportTemplateRows.isStandard(latestTemplate != null, latestTemplate != null ? latestTemplate.getNote() : null);
+            if (standardTemplate) {
+                loadStandardLinks(latestTemplate, listReportLinkObjects);
+            } else if (latestTemplate != null) {
+                JEVisFile templateFile = latestTemplate.getValueAsFile();
                 loadTemplate(templateFile, listReportLinkObjects);
             }
         } catch (Exception ex) {
@@ -201,14 +212,9 @@ public class ReportWizardDialog {
     }
 
     private void onWizardClose(JEVisObject newObject, String wizardTyp, JEVisClass finalReportLinkClass, JEVisClass finalReportAttributeClass, JEVisClass finalReportPeriodConfigurationClass) {
+        /* tender point 07: rows of the standard template, built before the links are written in the background */
+        List<StandardReportTemplate.Row> templateRows = null;
         try {
-            if (wizardTyp.equals(ReportWizardDialog.NEW)) {
-                createStandardTemplate();
-                //JEVisAttribute templateAttribute = newObject.getAttribute("Template");
-                //JEVisSample templateSample = templateAttribute.buildSample(new DateTime(), template);
-                //templateSample.commit();
-            }
-
             List<ReportLink> allLinks = new ArrayList<>();
             for (Tab tab : tabPane.getTabs()) {
                 ReportSheet reportSheet = (ReportSheet) tab;
@@ -220,9 +226,17 @@ public class ReportWizardDialog {
             List<ReportLink> deleteList = allLinks.stream().filter(reportLink -> reportLink.getLinkStatus().equals(ReportLink.Status.DELETE)).collect(Collectors.toList());
             List<ReportLink> newList = allLinks.stream().filter(reportLink -> reportLink.getLinkStatus().equals(ReportLink.Status.NEW)).collect(Collectors.toList());
             List<ReportLink> updateList = allLinks.stream().filter(reportLink -> reportLink.getLinkStatus().equals(ReportLink.Status.UPDATE)).collect(Collectors.toList());
+            Map<ReportLink, String> linkNames = new HashMap<>();
+            if (standardTemplate) {
+                templateRows = prepareStandardLinks(allLinks, linkNames);
+            }
             Task updateTask = getUpdateTask(updateList);
             JEConfig.getStatusBar().addTask(ReportWizardDialog.class.getName(), updateTask, taskImage, true);
-            delete(deleteList);
+            if (standardTemplate) {
+                deleteLinkObjects(deleteList);
+            } else {
+                delete(deleteList);
+            }
             for (ReportLink reportLink : newList) {
                 if (newObject.getChildren().size() > 1) {
                     if (reportLinkDirectory != null) {
@@ -233,7 +247,7 @@ public class ReportWizardDialog {
                                     try {
                                         String variableName = reportLink.getTemplateVariableName();
 
-                                        JEVisObject object = reportLinkDirectory.buildObject(variableName, finalReportLinkClass);
+                                        JEVisObject object = reportLinkDirectory.buildObject(linkNames.getOrDefault(reportLink, variableName), finalReportLinkClass);
                                         object.commit();
 
                                         JEVisAttribute jeVis_id = object.getAttribute("JEVis ID");
@@ -281,6 +295,12 @@ public class ReportWizardDialog {
                                             JEVisAttribute fixedPeriodAttribute = reportPeriodConfiguration.getAttribute("Fixed Period");
                                             JEVisSample fixedPeriodSample = fixedPeriodAttribute.buildSample(new DateTime(), reportLink.getReportAttribute().getReportPeriodConfiguration().getFixedPeriod().toString());
                                             fixedPeriodSample.commit();
+
+                                            /* as the web report editor: JEReport reads "Override Schedule" for RELATIVE periods and fails without a value */
+                                            JEVisAttribute overrideAttribute = reportPeriodConfiguration.getAttribute("Override Schedule");
+                                            if (overrideAttribute != null) {
+                                                overrideAttribute.buildSample(new DateTime(), "NONE").commit();
+                                            }
                                         }
                                     } catch (Exception e) {
                                         e.printStackTrace();
@@ -298,13 +318,19 @@ public class ReportWizardDialog {
                     }
                 }
             }
-            addData(newList);
+            if (!standardTemplate) {
+                addData(newList);
+            }
 
         } catch (Exception e) {
             logger.error(e);
         }
 
-        if (workbook != null) {
+        if (standardTemplate) {
+            if (templateRows != null) {
+                writeStandardTemplate(newObject, templateRows);
+            }
+        } else if (workbook != null) {
             try {
                 JEVisFile template = writeTemplate(newObject.getName());
                 JEVisAttribute jeVisAttribute = newObject.getAttribute("Template");
@@ -313,6 +339,95 @@ public class ReportWizardDialog {
             } catch (Exception e) {
                 logger.error(e);
             }
+        }
+    }
+
+    /**
+     * Tender point 07: shows the links of a report with the standard template as rows, in the order of the template
+     * (companion {@code _vj} links are normal rows).
+     */
+    private void loadStandardLinks(JEVisSample latestTemplate, List<JEVisObject> linkObjects) {
+        List<String> variables = new ArrayList<>();
+        for (JEVisObject linkObject : linkObjects) {
+            variables.add(storedVariable(linkObject));
+        }
+        List<String> order = new ArrayList<>();
+        if (latestTemplate != null) {
+            try {
+                order = TemplateCheck.variablesInOrder(latestTemplate.getValueAsFile().getBytes());
+            } catch (Exception e) {
+                logger.debug("Standard template not readable", e);
+            }
+        }
+        standardLinkObjects.addAll(ReportTemplateRows.inTemplateOrder(linkObjects, variables, order));
+    }
+
+    /** the "Template Variable Name" as stored (the wizard changes the variable of a row in memory) */
+    private static String storedVariable(JEVisObject linkObject) {
+        try {
+            JEVisAttribute attribute = linkObject.getAttribute(JC.ReportLink.a_TemplateVariableName);
+            JEVisSample sample = attribute != null ? attribute.getLatestSample() : null;
+            return sample != null ? sample.getValueAsString() : null;
+        } catch (Exception e) {
+            logger.error("Could not read the variable of report link {}", linkObject.getID(), e);
+            return null;
+        }
+    }
+
+    /**
+     * Tender point 07: gives the new rows the next free variables {@code r<n>} and their titles as object names (as
+     * the web report editor) and returns the rows of the standard template from all rows that stay.
+     */
+    private List<StandardReportTemplate.Row> prepareStandardLinks(List<ReportLink> allLinks, Map<ReportLink, String> linkNames) {
+        Set<String> used = new HashSet<>();
+        Map<ReportLink, String> stored = new HashMap<>();
+        for (ReportLink link : allLinks) {
+            if (link.getLinkStatus() == ReportLink.Status.NEW || link.getJeVisObject() == null) continue;
+            String variable = storedVariable(link.getJeVisObject());
+            stored.put(link, variable);
+            if (variable != null) used.add(variable.trim());
+        }
+        List<ReportTemplateRows.Link> rows = new ArrayList<>();
+        for (ReportLink link : allLinks) {
+            if (link.getLinkStatus() == ReportLink.Status.DELETE) continue;
+            if (link.getLinkStatus() == ReportLink.Status.NEW) {
+                if (link.getJeVisObject() != null) continue;
+                String variable = ReportTemplateRows.nextVariable(used);
+                link.setTemplateVariableName(variable);
+                String title = link.getName() != null && !link.getName().trim().isEmpty() ? link.getName().trim() : variable;
+                linkNames.put(link, title);
+                rows.add(new ReportTemplateRows.Link(variable, title));
+            } else if (link.getJeVisObject() != null) {
+                rows.add(new ReportTemplateRows.Link(stored.get(link), link.getJeVisObject().getName()));
+            }
+        }
+        return ReportTemplateRows.rows(rows);
+    }
+
+    private void deleteLinkObjects(List<ReportLink> deleteList) {
+        for (ReportLink reportLink : deleteList) {
+            try {
+                if (reportLink.getJeVisObject() != null) {
+                    reportLink.getJeVisObject().delete();
+                }
+            } catch (Exception e) {
+                logger.error(e);
+            }
+        }
+    }
+
+    /** Tender point 07: writes the standard template with the note the web report editor uses */
+    private void writeStandardTemplate(JEVisObject report, List<StandardReportTemplate.Row> rows) {
+        try {
+            Locale locale = I18n.getInstance().getLocale();
+            byte[] xlsx = StandardReportTemplate.build(report.getName(), rows,
+                    locale != null && "de".equals(locale.getLanguage()) ? Locale.GERMAN : Locale.ENGLISH);
+            JEVisFile template = new JEVisFileImp(ReportTemplateRows.fileName(report.getName()), xlsx);
+            JEVisSample templateSample = report.getAttribute("Template").buildSample(new DateTime(), template, StandardReportTemplate.NOTE);
+            templateSample.commit();
+        } catch (Exception e) {
+            logger.error("Could not write the standard template of report {}", report.getID(), e);
+            org.jevis.jeconfig.application.ui.Notify.error(I18n.getInstance().getString("plugin.object.report.dialog.wizard.error.template.header") + " (" + e.getMessage() + ")");
         }
     }
 
@@ -436,12 +551,6 @@ public class ReportWizardDialog {
 
     }
 
-    private void createEmptyReportSheet(XSSFWorkbook workbook) {
-        Sheet sheet = workbook.createSheet(I18n.getInstance().getString("plugin.object.report.dialog.report.titlepage"));
-        sheet.setDefaultColumnWidth(3);
-    }
-
-
     private void init() {
         reportWizardDialog = new org.jevis.jeconfig.application.ui.SucDialog<>(I18n.getInstance().getString("plugin.configuration.reportwizard.title"), I18n.getInstance().getString("plugin.configuration.reportwizard.header"), org.jevis.jeconfig.application.ui.SucDialog.Size.L);
         Stage stage = (Stage) reportWizardDialog.getDialogPane().getScene().getWindow();
@@ -507,7 +616,21 @@ public class ReportWizardDialog {
     }
 
     private void updateTabPane() {
-        if (cellJevisMap != null && !cellJevisMap.isEmpty()) {
+        if (standardTemplate) {
+            /* tender point 07: the rows of the standard template, 15 per tab as the wizard fills them */
+            int number = 0;
+            for (List<JEVisObject> part : Lists.partition(standardLinkObjects, 15)) {
+                ReportSheet reportSheet = new ReportSheet(ds, this);
+                reportSheet.setText("Data " + number++);
+                reportSheet.loadReportLinks(part);
+                tabPane.getTabs().add(reportSheet);
+            }
+            if (tabPane.getTabs().isEmpty()) {
+                ReportSheet firstSheet = new ReportSheet(ds, this);
+                firstSheet.setText("Data 0");
+                tabPane.getTabs().add(firstSheet);
+            }
+        } else if (cellJevisMap != null && !cellJevisMap.isEmpty()) {
             for (Map.Entry<String, Map<CellAddress, JEVisObject>> entry : cellJevisMap.entrySet()) {
                 String s = entry.getKey();
                 Map<CellAddress, JEVisObject> cellAddressJEVisObjectMap = entry.getValue();
@@ -721,20 +844,6 @@ public class ReportWizardDialog {
         } else {
             return null;
         }
-    }
-
-    public void createStandardTemplate() {
-
-        workbook = new XSSFWorkbook();
-        XSSFDataFormat dataFormatDates = workbook.createDataFormat();
-        dataFormatDates.putFormat((short) 165, "YYYY-MM-dd HH:MM:ss");
-        CellStyle cellStyleDates = workbook.createCellStyle();
-        cellStyleDates.setDataFormat((short) 165);
-
-        CellStyle cellStyleValues = workbook.createCellStyle();
-        cellStyleValues.setDataFormat((short) 4);
-
-        createEmptyReportSheet(workbook);
     }
 
     private JEVisFile createAllAttributesTemplate(String templateName) throws IOException, JEVisException {
@@ -1056,6 +1165,11 @@ public class ReportWizardDialog {
 
     public String getWizardType() {
         return wizardType;
+    }
+
+    /** tender point 07: the report's template is the generated standard template */
+    public boolean isStandardTemplate() {
+        return standardTemplate;
     }
 
     public ReportType getReportType() {
