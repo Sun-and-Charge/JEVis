@@ -121,7 +121,7 @@ public final class StandardReportTemplate {
         try (XSSFWorkbook workbook = new XSSFWorkbook(); ByteArrayOutputStream out = new ByteArrayOutputStream()) {
             if (title != null) workbook.getProperties().getCoreProperties().setTitle(title);
             workbook.getProperties().getCoreProperties().setCreator(AUTHOR);
-            Styles styles = new Styles(workbook, locale);
+            Styles styles = new Styles(workbook);
             overview(workbook, texts, rows, styles);
             Set<String> used = new HashSet<>();
             used.add(texts.overview.toLowerCase(Locale.ROOT));
@@ -262,11 +262,11 @@ public final class StandardReportTemplate {
         final XSSFCellStyle date;
 
         /**
-         * @param locale the number formats carry its language ({@code [$-407]} German, else {@code [$-409]}), so the
-         *               server's LibreOffice writes "1.234,56" in the PDF whatever its own language is
+         * The number and date formats carry no language: JEReport renders the PDF in the locale of the report's site
+         * ("Locale" of the Building or Organization, else the System language), so "#,##0.00" prints "1.234,56" for
+         * de-DE and "1,234.56" for en-GB.
          */
-        Styles(XSSFWorkbook workbook, Locale locale) {
-            String lang = locale != null && "de".equals(locale.getLanguage()) ? "[$-407]" : "[$-409]";
+        Styles(XSSFWorkbook workbook) {
             DataFormat format = workbook.createDataFormat();
             XSSFFont titleFont = workbook.createFont();
             titleFont.setBold(true);
@@ -293,11 +293,11 @@ public final class StandardReportTemplate {
             center = bordered(workbook);
             center.setAlignment(HorizontalAlignment.CENTER);
             number = bordered(workbook);
-            number.setDataFormat(format.getFormat(lang + "#,##0.00"));
+            number.setDataFormat(format.getFormat("#,##0.00"));
             percent = bordered(workbook);
-            percent.setDataFormat(format.getFormat(lang + "0.0%"));
+            percent.setDataFormat(format.getFormat("0.0%"));
             date = bordered(workbook);
-            date.setDataFormat(format.getFormat(lang + "dd.MM.yyyy HH:mm"));
+            date.setDataFormat(format.getFormat("dd.MM.yyyy HH:mm"));
             date.setAlignment(HorizontalAlignment.LEFT);
         }
 

@@ -2689,6 +2689,7 @@ public interface JC {
             String a_Timezone = "Timezone";
             String a_Holidays = "Holidays";
             String a_CustomHolidays = "Custom Holidays";
+            String a_Locale = "Locale";
         }
     }
 
@@ -2725,6 +2726,7 @@ public interface JC {
         String a_Members = "Members";
         String a_Phone = "Phone";
         String a_WorkingOrOpeningTime = "Working or Opening Time";
+        String a_Locale = "Locale";
     }
 
     interface Output {

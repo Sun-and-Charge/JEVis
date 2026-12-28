@@ -509,11 +509,13 @@ public final class ReportTemplates {
             wrap = style(base, null, null);
             wrap.setWrapText(true);
             bold = style(strong, null, null);
-            number0 = style(base, "[$-407]#,##0", null);
-            number2 = style(base, "[$-407]#,##0.00", null);
-            boldNumber0 = style(strong, "[$-407]#,##0", null);
-            boldNumber2 = style(strong, "[$-407]#,##0.00", null);
-            percent = style(base, "[$-407]+0.0%;-0.0%;0.0%", null);
+            number0 = style(base, "#,##0", null);
+            number2 = style(base, "#,##0.00", null);
+            boldNumber0 = style(strong, "#,##0", null);
+            boldNumber2 = style(strong, "#,##0.00", null);
+            percent = style(base, "+0.0%;-0.0%;0.0%", null);
+            /* numbers without language: the PDF follows the site's "Locale"; the month names stay German ([$-407])
+               because the texts of these templates are German */
             month = style(strong, "[$-407]MMMM yyyy", null);
             month.setAlignment(HorizontalAlignment.LEFT);
             monthCell = style(base, "[$-407]MMM yyyy", null);

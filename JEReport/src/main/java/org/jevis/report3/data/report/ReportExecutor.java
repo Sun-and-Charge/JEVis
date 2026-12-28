@@ -41,6 +41,7 @@ import org.jevis.jenotifier.notifier.Email.EmailServiceProperty;
 import org.jevis.jenotifier.notifier.Notification;
 import org.jevis.jenotifier.notifier.NotificationDriver;
 import org.jevis.report3.PdfConverter;
+import org.jevis.report3.locale.ReportLocale;
 import org.jevis.report3.PdfFileSplitter;
 import org.jevis.report3.context.ContextBuilder;
 import org.jevis.report3.data.notification.ReportNotification;
@@ -60,6 +61,7 @@ import java.io.File;
 import java.io.IOException;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.Objects;
 import java.util.concurrent.ConcurrentHashMap;
@@ -375,15 +377,17 @@ public class ReportExecutor {
     }
 
     /**
-     * The PDF: from the Word report if there is one, else from the workbook (cut to "PDF Pages" as before).
+     * The PDF: from the Word report if there is one, else from the workbook (cut to "PDF Pages" as before). Numbers
+     * and dates without a language are written in the locale of the report's site ({@link ReportLocale}).
      */
     private static File pdf(String reportName, byte[] workbook, byte[] word, ReportProperty property) throws Exception {
+        Locale locale = ReportLocale.of(property.getReportObject());
         if (word != null) {
-            File pdf = new PdfConverter(reportName, word, ".docx").runPdfConverter();
+            File pdf = new PdfConverter(reportName, word, ".docx", locale).runPdfConverter();
             pdf.deleteOnExit();
             return pdf;
         }
-        File wholePdf = new PdfConverter(reportName, workbook).runPdfConverter();
+        File wholePdf = new PdfConverter(reportName, workbook, ".xlsx", locale).runPdfConverter();
         wholePdf.deleteOnExit();
         PdfFileSplitter splitter = new PdfFileSplitter(property.getNrOfPdfPages(), wholePdf);
         splitter.splitPDF();

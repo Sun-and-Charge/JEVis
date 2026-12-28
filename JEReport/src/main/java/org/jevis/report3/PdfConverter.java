@@ -21,6 +21,7 @@ package org.jevis.report3;
 
 import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
+import org.jevis.report3.locale.OfficeProfiles;
 import org.jodconverter.core.office.OfficeException;
 import org.jodconverter.core.office.OfficeUtils;
 import org.jodconverter.local.JodConverter;
@@ -43,15 +44,27 @@ public class PdfConverter {
 
     private File xlsFile;
     private File pdfFile;
+    /** locale of numbers and dates without a language in the PDF, null: LibreOffice's own default */
+    private final Locale locale;
 
     public PdfConverter(String filePrefix, byte[] fileContent) {
-        this(filePrefix, fileContent, ".xlsx");
+        this(filePrefix, fileContent, ".xlsx", null);
     }
 
     /**
      * @param suffix type of the content, ".xlsx" (workbook) or ".docx" (Word report, R04)
      */
     public PdfConverter(String filePrefix, byte[] fileContent, String suffix) {
+        this(filePrefix, fileContent, suffix, null);
+    }
+
+    /**
+     * @param suffix type of the content, ".xlsx" (workbook) or ".docx" (Word report, R04)
+     * @param locale the locale ("Gebietsschema") LibreOffice writes numbers and dates in, e.g. the site's
+     *               ({@link org.jevis.report3.locale.ReportLocale}); null for LibreOffice's own default
+     */
+    public PdfConverter(String filePrefix, byte[] fileContent, String suffix, Locale locale) {
+        this.locale = locale;
         try {
             Path xlsFilePath = Files.createTempFile(filePrefix, suffix);
             xlsFile = xlsFilePath.toFile();
@@ -68,12 +81,17 @@ public class PdfConverter {
 
     public File runPdfConverter() {
 
-        final LocalOfficeManager officeManager = LocalOfficeManager.builder()
+        LocalOfficeManager.Builder builder = LocalOfficeManager.builder()
                 .processTimeout(900000L)
                 .taskExecutionTimeout(900000L)
                 .taskQueueTimeout(1200000L)
-                .install()
-                .build();
+                .install();
+        Path profile = OfficeProfiles.templateProfile(locale);
+        if (profile != null) {
+            builder.templateProfileDir(profile.toFile());
+            logger.info("Converting to PDF with locale {}", locale.toLanguageTag());
+        }
+        final LocalOfficeManager officeManager = builder.build();
 
         try {
             officeManager.start();
