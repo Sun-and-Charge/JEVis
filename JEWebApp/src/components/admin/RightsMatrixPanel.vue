@@ -1,28 +1,29 @@
 <!-- SPDX-License-Identifier: GPL-3.0-only · Copyright (C) 2026 Sun and Charge Germany GmbH -->
 <script setup lang="ts">
-import { linkSite } from '../nav/useLinkedSite'
+import { linkSite } from '../../nav/useLinkedSite'
 import { computed, onMounted, ref, shallowRef, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { loadRightsMatrix, type RightsMatrix } from '../api/admin'
-import { AREA_KEYS, sortByName } from '../admin/admin'
-import { cellText, matrixGrid, matrixRows } from '../admin/rightsMatrix'
-import { buildXlsxGrid } from '../analysis/fileExport'
-import { fileName } from '../analysis/table'
-import { compareCsv } from '../co2/compare'
-import { writeErrorText } from '../edit/edit'
-import { saveBlob } from '../iso/download'
-import { useAdminStore } from '../stores/admin'
-import { useAuthStore } from '../stores/auth'
-import '../styles/modules.css'
-import '../styles/edit.css'
-import '../styles/admin.css'
+import { loadRightsMatrix, type RightsMatrix } from '../../api/admin'
+import { AREA_KEYS, sortByName } from '../../admin/admin'
+import { cellText, matrixGrid, matrixRows } from '../../admin/rightsMatrix'
+import { buildXlsxGrid } from '../../analysis/fileExport'
+import { fileName } from '../../analysis/table'
+import { compareCsv } from '../../co2/compare'
+import { writeErrorText } from '../../edit/edit'
+import { saveBlob } from '../../iso/download'
+import { useAdminStore } from '../../stores/admin'
+import { useAuthStore } from '../../stores/auth'
+import '../../styles/modules.css'
+import '../../styles/edit.css'
+import '../../styles/admin.css'
 
 /*
- * Tender point 15 "Rechteübersicht" (Verwaltung, site managers and Sys Admins): all accounts of a site against the six
- * areas (GET /web/admin/sites/{id}/rights-matrix), read-only. Changes are made on "Freigaben"; one object or one user
- * in detail on "Wer darf was?".
+ * Tab "Standort" of the page "Rechte" (tender point 15, site managers and Sys Admins): all accounts of a site against
+ * the six areas (GET /web/admin/sites/{id}/rights-matrix), read-only. Changes are made on "Freigaben"; a click on an
+ * account opens the tab "Benutzer" with that account (event "user").
  */
 
+const emit = defineEmits<{ user: [id: number] }>()
 const { t, locale } = useI18n()
 const auth = useAuthStore()
 const admin = useAdminStore()
@@ -76,7 +77,7 @@ async function fetchMatrix() {
 }
 watch(site, () => void fetchMatrix(), { immediate: true })
 
-const baseName = computed(() => fileName(`${t('admin.nav.adminRightsMatrix')} - ${matrix.value?.site?.name ?? ''}`))
+const baseName = computed(() => fileName(`${t('admin.rightsMatrix.sheet')} - ${matrix.value?.site?.name ?? ''}`))
 
 /** the groups in one line; the site prefix ("Musterwerk – ") is left out because the site is chosen above */
 function groupList(groups: string[], site: string): string {
@@ -96,10 +97,7 @@ function exportXlsx() {
 </script>
 
 <template>
-  <section class="admin-page" aria-labelledby="adm-matrix-title">
-    <div class="mod-head">
-      <h1 id="adm-matrix-title">{{ t('admin.nav.adminRightsMatrix') }}</h1>
-    </div>
+  <div class="adm-matrix-panel">
     <p class="muted adm-hint">{{ t('admin.rightsMatrix.intro') }}</p>
     <p class="muted adm-hint">{{ t('admin.sharing.levels') }}</p>
 
@@ -143,7 +141,7 @@ function exportXlsx() {
             <tbody>
               <tr v-for="r in rows" :key="r.id" class="mod-row">
                 <th scope="row">
-                  {{ r.account }}
+                  <button type="button" class="btn-link adm-matrix-user" :title="t('admin.rightsMatrix.openUser')" @click="emit('user', r.id)">{{ r.account }}</button>
                   <span v-if="r.name && r.name !== r.account" class="adm-block muted">{{ r.name }}</span>
                 </th>
                 <td v-for="k in AREA_KEYS" :key="k" :class="['adm-matrix-cell', 'is-' + r.cells[k].level.toLowerCase(), { 'is-implied': r.cells[k].implied }]">
@@ -160,7 +158,7 @@ function exportXlsx() {
         <p class="muted adm-hint">{{ t('admin.sharing.impliedHint') }} {{ t('admin.rightsMatrix.sysAdmins') }}</p>
       </template>
     </template>
-  </section>
+  </div>
 </template>
 
 <style scoped>

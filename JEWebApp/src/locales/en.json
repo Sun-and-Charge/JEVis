@@ -3401,7 +3401,7 @@
       "adminUsers": "Users",
       "adminGroups": "Groups",
       "adminSharing": "Sharing",
-      "adminRights": "Who may do what?",
+      "adminRights": "Rights",
       "adminRightsMatrix": "Rights overview",
       "adminObjects": "Objects",
       "adminDataSources": "Data sources",
@@ -3533,7 +3533,8 @@
       "deleteHasMembers": "Only groups without members can be deleted."
     },
     "rightsMatrix": {
-      "intro": "All accounts with access to the site and what they may do per area. Change it on “Sharing”; “Who may do what?” shows one object or account in detail.",
+      "intro": "All accounts with access to the site and what they may do per area. Change it on “Sharing”; a click on an account shows its groups and roles.",
+      "openUser": "Show the groups and roles of this account",
       "manage": "Manage",
       "groups": "Through groups",
       "yes": "yes",
@@ -3548,6 +3549,7 @@
     "sharing": {
       "areasIntro": "The site is divided into areas. For each area you set what a user may do. Every area has its own group; whoever may do something in an area also sees the site itself (\"Access\").",
       "levels": "View: read · Edit: read, change, create · Edit incl. delete: also delete · Manage: users, groups and sharing of the site, without rights on contents",
+      "areasNew": "The site is not shared yet. Add users and set their areas; applying creates the area groups.",
       "areasFromPresets": "The site still uses presets. The table shows the areas your presets result in; applying moves the users to areas.",
       "backToPresets": "Back to the presets",
       "areaGroups": "Groups of the areas",
@@ -3642,7 +3644,8 @@
       }
     },
     "rightsView": {
-      "hint": "Shows who has which rights on an object and where they come from, or the groups and roles of a user.",
+      "hint": "Who may do what: per site all accounts by area, per user the groups and roles, per object the rights and where they come from.",
+      "site": "Site",
       "by": "Show for",
       "object": "Object",
       "user": "User",
