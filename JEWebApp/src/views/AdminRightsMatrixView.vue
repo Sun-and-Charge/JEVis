@@ -78,6 +78,12 @@ watch(site, () => void fetchMatrix(), { immediate: true })
 
 const baseName = computed(() => fileName(`${t('admin.nav.adminRightsMatrix')} - ${matrix.value?.site?.name ?? ''}`))
 
+/** the groups in one line; the site prefix ("Musterwerk – ") is left out because the site is chosen above */
+function groupList(groups: string[], site: string): string {
+  const prefix = site + ' – '
+  return groups.map((g) => (g.startsWith(prefix) ? g.slice(prefix.length) : g)).join(', ')
+}
+
 function exportCsv() {
   saveBlob(new Blob([compareCsv(matrixGrid(rows.value, t), locale.value)], { type: 'text/csv;charset=utf-8' }), baseName.value + '.csv')
 }
@@ -145,7 +151,7 @@ function exportXlsx() {
                 </td>
                 <td>{{ r.manage ? t('admin.rightsMatrix.yes') : '–' }}</td>
                 <td class="adm-matrix-groups">
-                  <span v-for="g in r.groups" :key="g" class="adm-block">{{ g }}</span>
+                  {{ groupList(r.groups, matrix.site.name) }}
                 </td>
               </tr>
             </tbody>
@@ -187,6 +193,7 @@ function exportXlsx() {
   font-style: italic;
 }
 .adm-matrix-groups {
+  min-width: 16rem;
   font-size: 0.8rem;
   color: var(--muted);
 }
