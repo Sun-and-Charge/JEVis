@@ -554,6 +554,8 @@ public class ReportWizardDialog {
     private void init() {
         reportWizardDialog = new org.jevis.jeconfig.application.ui.SucDialog<>(I18n.getInstance().getString("plugin.configuration.reportwizard.title"), I18n.getInstance().getString("plugin.configuration.reportwizard.header"), org.jevis.jeconfig.application.ui.SucDialog.Size.L);
         Stage stage = (Stage) reportWizardDialog.getDialogPane().getScene().getWindow();
+        /* the row table has nine columns: the standard width of a large dialog cuts the names and choices */
+        reportWizardDialog.getDialogPane().setPrefWidth(Math.min(1440, javafx.stage.Screen.getPrimary().getVisualBounds().getWidth() - 80));
 
         Node header = DialogHeader.getDialogHeader(JEConfig.getSVGImage(Icon.WIZARD_HAT, 32, 32), I18n.getInstance().getString("plugin.object.report.dialog.header"));
 
@@ -610,6 +612,9 @@ public class ReportWizardDialog {
         vBox.getChildren().add(addMultiple);
         vBox.getChildren().add(separator);
 
+        /* the dialog takes its height from the content: without a height only the header row of the rows is visible */
+        tabPane.setMinHeight(240);
+        tabPane.setPrefHeight(460);
         VBox.setVgrow(tabPane, Priority.ALWAYS);
 
         reportWizardDialog.getDialogPane().setContent(vBox);
