@@ -79,8 +79,8 @@ public class StandardReportTemplateTest {
             assertEquals("${r1.max}", text(sheet, "F8"));
             assertEquals("${r1_vj.sum}", text(sheet, "G8"));
             assertEquals("=IF(OR(G8=\"\",G8=0),\"\",C8/G8-1)", text(sheet, "H8"));
-            assertEquals("0.0%", sheet.getRow(7).getCell(7).getCellStyle().getDataFormatString());
-            assertEquals("#,##0.00", sheet.getRow(7).getCell(2).getCellStyle().getDataFormatString());
+            assertEquals("[$-407]0.0%", sheet.getRow(7).getCell(7).getCellStyle().getDataFormatString());
+            assertEquals("[$-407]#,##0.00", sheet.getRow(7).getCell(2).getCellStyle().getDataFormatString());
             assertEquals("${r2.sum}", text(sheet, "C9"));
             assertEquals("\u2013", text(sheet, "G9"));
             assertEquals("\u2013", text(sheet, "H9"));
@@ -97,7 +97,7 @@ public class StandardReportTemplateTest {
             assertEquals("jx:area(lastCell=\"C3\")", comment(first, "A1"));
             assertEquals("Datum", text(first, "A2"));
             assertEquals("${data.timestamp}", text(first, "A3"));
-            assertEquals("dd.MM.yyyy HH:mm", first.getRow(2).getCell(0).getCellStyle().getDataFormatString());
+            assertEquals("[$-407]dd.MM.yyyy HH:mm", first.getRow(2).getCell(0).getCellStyle().getDataFormatString());
             assertEquals("${data.value}", text(first, "B3"));
             assertEquals("${data.unit}", text(first, "C3"));
             assertEquals("jx:each(items=\"r1.value\" var=\"data\" lastCell=\"C3\")", comment(first, "A3"));
