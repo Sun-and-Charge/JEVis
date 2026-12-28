@@ -790,6 +790,43 @@ public class ResourceWebEditAnalysisTest {
     }
 
     @Test
+    public void rowTreeResolvesLinks() throws Exception {
+        FakeEditStore store = store();
+        store.add(obj(30, "Kostenstellen", DIRECTORY, 1),
+                obj(31, "Strom Verwaltung", "Link", 30),
+                obj(32, "Alle Zähler", "Link", 30),
+                obj(33, "Versteckt", "Link", 30),
+                obj(34, "Weg", "Link", 30));
+        store.links.put(31L, 21L);
+        store.links.put(32L, 20L);
+        store.links.put(33L, 23L);
+        JsonNode children = FakeEditStore.json(WebEdit.call(store, s -> ResourceWebEditAnalysis.tree(s, "30", null, "de")));
+        Map<String, JsonNode> byName = new HashMap<>();
+        for (JsonNode child : children) byName.put(child.get("name").asText(), child);
+        /* a link to a row: the row itself (stored id = the real row), with the link's name */
+        JsonNode row = byName.get("Strom Verwaltung");
+        assertEquals(21, row.get("id").asLong());
+        assertEquals(31, row.get("link").asLong());
+        assertEquals("Data", row.get("class").asText());
+        assertTrue(row.get("selectable").asBoolean());
+        assertEquals("kWh", row.get("unit").asText());
+        /* a link to a folder: expanding it lists the target's children */
+        JsonNode folder = byName.get("Alle Zähler");
+        assertEquals(20, folder.get("id").asLong());
+        assertTrue(folder.get("hasChildren").asBoolean());
+        assertFalse(folder.get("selectable").asBoolean());
+        /* unreadable or missing targets */
+        assertTrue(byName.get("Versteckt").get("missing").asBoolean());
+        assertEquals(33, byName.get("Versteckt").get("id").asLong());
+        assertFalse(byName.get("Weg").get("selectable").asBoolean());
+        /* search finds the link by its name and answers the target */
+        JsonNode hits = FakeEditStore.json(WebEdit.call(store, s -> ResourceWebEditAnalysis.tree(s, null, "verwaltung", "de")));
+        assertEquals(1, hits.size());
+        assertEquals(21, hits.get(0).get("id").asLong());
+        assertEquals("Musterwerk / Kostenstellen", hits.get(0).get("path").asText());
+    }
+
+    @Test
     public void rowTreeAndSearch() throws Exception {
         FakeEditStore store = store();
         JsonNode roots = FakeEditStore.json(WebEdit.call(store, s -> ResourceWebEditAnalysis.tree(s, null, null, "de")));

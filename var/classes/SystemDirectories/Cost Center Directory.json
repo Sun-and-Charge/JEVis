@@ -1,0 +1,33 @@
+{
+  "name": "Cost Center Directory",
+  "description": "Directory of the cost centres of an organisation or building (tender point 15).",
+  "unique": false,
+  "relationships": [
+    {
+      "start": "Cost Center Directory",
+      "end": "Directory",
+      "type": 0
+    },
+    {
+      "start": "Cost Center Directory",
+      "end": "Organization",
+      "type": 3
+    },
+    {
+      "start": "Cost Center Directory",
+      "end": "Building",
+      "type": 3
+    },
+    {
+      "start": "Cost Center Directory",
+      "end": "Cost Center Directory",
+      "type": 3
+    },
+    {
+      "start": "Cost Center",
+      "end": "Cost Center Directory",
+      "type": 3
+    }
+  ],
+  "types": []
+}

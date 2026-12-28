@@ -285,22 +285,31 @@ async function doDelete() {
 
 /* ---------- drag and drop ---------- */
 
-const dropAsk = shallowRef<{ source: number; sourceName: string; target: TreeNode } | null>(null)
+/* tender point 15: a drop moves the object or links it here (a link needs the create right on the target) */
+const dropAsk = shallowRef<{ source: number; sourceNode: TreeNode; sourceName: string; target: TreeNode; canMove: boolean; canLink: boolean } | null>(null)
+const dropMode = ref<'move' | 'link'>('move')
 const dropError = ref<string | null>(null)
 
 function onDrop(source: number, target: TreeNode) {
   const node = tree.value?.findNode(source)
-  if (!node || !node.canDelete) return
+  if (!node) return
+  const canMove = !!node.canDelete
+  const canLink = !!target.canCreate && !target.isLink
+  if (!canMove && !canLink) return
   dropError.value = null
-  dropAsk.value = { source, sourceName: nodeName(node), target }
+  dropMode.value = canMove ? 'move' : 'link'
+  dropAsk.value = { source, sourceNode: node, sourceName: nodeName(node), target, canMove, canLink }
 }
 
-async function confirmDropMove() {
+async function confirmDropAction() {
   const ask = dropAsk.value
   if (!ask) return
   await run(async () => {
     try {
-      await doMove(ask.source, ask.target)
+      if (dropMode.value === 'link') {
+        await doLink(ask.sourceNode, ask.target, ask.sourceName)
+        dropAsk.value = null
+      } else await doMove(ask.source, ask.target)
     } catch (e) {
       dropError.value = objectErrorText(e, t)
     }
@@ -404,14 +413,21 @@ const forbidden = computed(() => admin.loaded && !admin.visible && !nav.configur
     />
     <ConfirmDialog
       v-if="dropAsk"
-      :title="t('objects.move')"
-      :message="t('objects.moveQuestion', { name: dropAsk.sourceName, target: nodeName(dropAsk.target) })"
-      :confirm-label="t('objects.move')"
+      :title="t(dropMode === 'link' ? 'objects.dropLinkTitle' : 'objects.move')"
+      :message="t(dropMode === 'link' ? 'objects.linkQuestion' : 'objects.moveQuestion', { name: dropAsk.sourceName, target: nodeName(dropAsk.target) })"
+      :confirm-label="t(dropMode === 'link' ? 'objects.dropLink' : 'objects.move')"
       :busy="busy"
       :error="dropError"
-      @confirm="confirmDropMove"
+      @confirm="confirmDropAction"
       @cancel="dropAsk = null"
-    />
+    >
+      <fieldset v-if="dropAsk.canMove && dropAsk.canLink" class="obj-drop-mode">
+        <legend>{{ t('objects.dropMode') }}</legend>
+        <label><input v-model="dropMode" type="radio" name="obj-drop-mode" value="move" /> {{ t('objects.move') }}</label>
+        <label><input v-model="dropMode" type="radio" name="obj-drop-mode" value="link" /> {{ t('objects.dropLink') }}</label>
+        <p class="edit-hint">{{ t('objects.dropLinkHint') }}</p>
+      </fieldset>
+    </ConfirmDialog>
     <ConfirmDialog
       v-if="leaveAsk"
       :title="t('registerEdit.leave.title')"
@@ -423,3 +439,19 @@ const forbidden = computed(() => admin.loaded && !admin.visible && !nav.configur
     />
   </section>
 </template>
+
+<style scoped>
+.obj-drop-mode {
+  display: flex;
+  flex-direction: column;
+  gap: 0.3rem;
+  margin: 0.5rem 0 0;
+  padding: 0.5rem 0.75rem;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+}
+.obj-drop-mode legend {
+  font-weight: 600;
+  padding: 0 0.25rem;
+}
+</style>

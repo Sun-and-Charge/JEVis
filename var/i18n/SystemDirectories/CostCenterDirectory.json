@@ -1,0 +1,12 @@
+{
+  "jevisclass": "Cost Center Directory",
+  "names": {
+    "de": "Kostenstellen",
+    "en": "Cost Centers"
+  },
+  "descriptions": {
+    "de": "Verzeichnis der Kostenstellen einer Organisation oder eines Gebäudes",
+    "en": "Directory of the cost centres of an organisation or building"
+  },
+  "types": []
+}

@@ -1,0 +1,51 @@
+{
+  "name": "Cost Center",
+  "description": "A cost centre; data rows are linked below it, its totals add the linked rows (tender point 15).",
+  "unique": false,
+  "relationships": [
+    {
+      "start": "Cost Center",
+      "end": "Cost Center Directory",
+      "type": 3
+    },
+    {
+      "start": "Cost Center",
+      "end": "Cost Center",
+      "type": 3
+    },
+    {
+      "start": "Link",
+      "end": "Cost Center",
+      "type": 3
+    }
+  ],
+  "types": [
+    {
+      "name": "Number",
+      "primitiveType": 0,
+      "guiType": "Text",
+      "guiposition": 0,
+      "validity": 0,
+      "inherited": false,
+      "jevisClass": "Cost Center"
+    },
+    {
+      "name": "Responsible",
+      "primitiveType": 0,
+      "guiType": "Text",
+      "guiposition": 1,
+      "validity": 0,
+      "inherited": false,
+      "jevisClass": "Cost Center"
+    },
+    {
+      "name": "Description",
+      "primitiveType": 0,
+      "guiType": "Text Area",
+      "guiposition": 2,
+      "validity": 0,
+      "inherited": false,
+      "jevisClass": "Cost Center"
+    }
+  ]
+}

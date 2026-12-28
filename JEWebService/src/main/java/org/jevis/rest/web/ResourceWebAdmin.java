@@ -209,6 +209,13 @@ public class ResourceWebAdmin {
         return run(headers, "convert site " + id + " to areas", env -> WebAdmin.convertApply(env, id, body));
     }
 
+    @GET
+    @Path("sites/{id}/rights-matrix")
+    @Produces(MediaType.APPLICATION_JSON)
+    public Response rightsMatrix(@Context HttpHeaders headers, @PathParam("id") long id) {
+        return run(headers, "read the rights overview of site " + id, env -> WebEdit.Reply.ok(WebAdmin.rightsMatrix(env, id)));
+    }
+
     // ---------------------------------------------------------------- who may do what
 
     @GET

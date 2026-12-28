@@ -2707,6 +2707,8 @@
       "collapse": "{name} zuklappen",
       "attribute": "Attribut von {name}",
       "present": "bereits im Diagramm",
+      "linked": "verknüpft",
+      "linkMissing": "Verknüpfung ohne lesbares Ziel",
       "add": "Übernehmen ({n})",
       "selected": "{n} ausgewählt",
       "choose": "Übernehmen"
@@ -3400,6 +3402,7 @@
       "adminGroups": "Gruppen",
       "adminSharing": "Freigaben",
       "adminRights": "Wer darf was?",
+      "adminRightsMatrix": "Rechteübersicht",
       "adminObjects": "Objekte",
       "adminDataSources": "Datenquellen",
       "adminImport": "CSV-Import",
@@ -3528,6 +3531,19 @@
       "delete": "Gruppe löschen",
       "deleteQuestion": "Die Gruppe „{name}“ in den Papierkorb verschieben?",
       "deleteHasMembers": "Nur Gruppen ohne Mitglieder können gelöscht werden."
+    },
+    "rightsMatrix": {
+      "intro": "Alle Konten mit Zugang zum Standort und was sie je Bereich dürfen. Ändern lässt sich das unter „Freigaben“; ein einzelnes Objekt oder Konto im Detail zeigt „Wer darf was?“.",
+      "manage": "Verwalten",
+      "groups": "Über Gruppen",
+      "yes": "ja",
+      "empty": "Noch hat niemand Zugang zu diesem Standort.",
+      "fromPresets": "Der Standort nutzt noch Vorlagen; die Bereiche ergeben sich aus den Vorlagen.",
+      "sysAdmins": "Sys Admins stehen nicht in der Liste, sie dürfen alles.",
+      "caption": "Rechte je Bereich am Standort {site}",
+      "csv": "Rechteübersicht als CSV herunterladen",
+      "xlsx": "Rechteübersicht als Excel-Datei herunterladen",
+      "sheet": "Rechteübersicht"
     },
     "sharing": {
       "areasIntro": "Der Standort ist in Bereiche gegliedert. Je Bereich legen Sie fest, was ein Benutzer darf. Jeder Bereich hat eine eigene Gruppe; wer in einem Bereich etwas darf, sieht auch den Standort selbst („Zugang“).",
@@ -3868,6 +3884,11 @@
     "moveHint": "Wählen Sie das Ziel. Angeboten werden nur Objekte, in denen Sie anlegen dürfen.",
     "move": "Verschieben",
     "moveQuestion": "„{name}“ mit allem darunter nach „{target}“ verschieben?",
+    "linkQuestion": "„{name}“ unter „{target}“ verknüpfen? Das Objekt bleibt an seinem Ort, unter „{target}“ entsteht eine Verknüpfung.",
+    "dropLinkTitle": "Hier verknüpfen",
+    "dropLink": "Hier verknüpfen",
+    "dropMode": "Was soll geschehen?",
+    "dropLinkHint": "Eine Verknüpfung zeigt dieselbe Datenreihe an einer weiteren Stelle, z. B. unter einer Kostenstelle – ohne Kopie. Summen von Kostenstellen, Sichten und Anlagen zählen verknüpfte Reihen mit, Standort- und Gebäudesummen nicht.",
     "moved": "„{name}“ wurde nach „{target}“ verschoben.",
     "linkTitle": "Verknüpfung auf „{name}“",
     "linkHint": "Wählen Sie, wo die Verknüpfung angelegt wird.",
@@ -4922,14 +4943,15 @@
     }
   },
   "compare": {
-    "hint": "Ist, Vorjahr und Ziel je Monat für eine Datenreihe oder die Summe eines Standorts (nur Zeilen mit „Zählt zur Summe“).",
+    "hint": "Ist, Vorjahr und Ziel je Monat für eine Datenreihe, die Summe eines Standorts (nur Zeilen mit „Zählt zur Summe“) oder die Summe einer Kostenstelle, Sicht oder Anlage (mit ihren verknüpften Zeilen).",
     "object": "Objekt",
     "site": "Standort",
     "noSite": "– Datenreihe statt Standort –",
-    "chooseRow": "Datenreihe wählen …",
-    "rowPickerTitle": "Datenreihe für den Zielvergleich",
+    "chooseRow": "Datenreihe oder Objekt wählen …",
+    "rowPickerTitle": "Datenreihe oder Objekt (z. B. Kostenstelle) für den Zielvergleich",
     "normalisedPickerTitle": "Bereinigte Zeile wählen",
     "chosenRow": "Datenreihe: {name}",
+    "chosenObject": "Summe von: {name}",
     "clear": "Entfernen",
     "kind": "Art",
     "kinds": {
@@ -4937,7 +4959,7 @@
       "CO2": "CO₂"
     },
     "medium": "Medium",
-    "mediumHint": "Für die Verbrauchssumme eines Standorts nötig (keine Summe aus kWh und m³).",
+    "mediumHint": "Für die Verbrauchssumme eines Standorts oder Objekts nötig (keine Summe aus kWh und m³).",
     "chooseMedium": "Medium wählen",
     "year": "Jahr",
     "normalised": "Bereinigte Zeile (optional)",

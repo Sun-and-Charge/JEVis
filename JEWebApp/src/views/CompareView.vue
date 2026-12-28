@@ -34,7 +34,7 @@ const nav = useNavigationStore()
 const prefs = useNavPrefsStore()
 const route = useRoute()
 
-type Picked = { id: number; name: string }
+type Picked = { id: number; name: string; object?: boolean }
 
 const sites = computed(() => siteChoices(nav.data, locale.value))
 const siteId = ref<string>('')
@@ -71,7 +71,9 @@ watch(
 const isSite = computed(() => siteId.value !== '' && row.value === null)
 const objectId = computed<number | null>(() => (row.value ? row.value.id : siteId.value ? Number(siteId.value) : null))
 const objectName = computed(() => (row.value ? row.value.name : (sites.value.find((s) => String(s.id) === siteId.value)?.name ?? '')))
-const needsMedium = computed(() => isSite.value && kind.value === 'CONSUMPTION')
+/* tender point 15: a picked object (cost centre, view, plant, building …) is a total like a site */
+const isTotal = computed(() => isSite.value || !!row.value?.object)
+const needsMedium = computed(() => isTotal.value && kind.value === 'CONSUMPTION')
 
 function onSite() {
   if (siteId.value) {
@@ -88,7 +90,8 @@ function onPick(list: PickedRow[]) {
   const picked = { id: p.node.id, name: p.node.name }
   if (target === 'normalised') normalised.value = picked
   else {
-    row.value = picked
+    row.value = { ...picked, object: !p.node.selectable }
+    normalised.value = null
     siteId.value = ''
   }
 }
@@ -125,7 +128,7 @@ async function show() {
     kind: kind.value,
     year: year.value,
     medium: needsMedium.value ? medium.value : undefined,
-    normalisedRowId: row.value && normalised.value ? normalised.value.id : undefined,
+    normalisedRowId: row.value && !row.value.object && normalised.value ? normalised.value.id : undefined,
   }
   try {
     const answer = await compare(auth.http, request, locale.value)
@@ -232,7 +235,7 @@ const est = (v: number | null) => estimatedText(v, locale.value, t)
           </select>
         </div>
         <p class="compare-row-line">
-          <span v-if="row" class="compare-row-name">{{ t('compare.chosenRow', { name: row.name }) }}</span>
+          <span v-if="row" class="compare-row-name">{{ t(row.object ? 'compare.chosenObject' : 'compare.chosenRow', { name: row.name }) }}</span>
           <button type="button" class="edit-btn is-small compare-pick-row" @click="picker = 'row'">{{ t('compare.chooseRow') }}</button>
           <button v-if="row" type="button" class="edit-btn is-small" @click="clearRow">{{ t('compare.clear') }}</button>
         </p>
@@ -260,7 +263,7 @@ const est = (v: number | null) => estimatedText(v, locale.value, t)
         </select>
       </div>
 
-      <div v-if="row" class="edit-field compare-normalised">
+      <div v-if="row && !row.object" class="edit-field compare-normalised">
         <span class="compare-label">{{ t('compare.normalised') }}</span>
         <p class="compare-row-line">
           <span v-if="normalised" class="compare-normalised-name">{{ normalised.name }}</span>
@@ -369,6 +372,7 @@ const est = (v: number | null) => estimatedText(v, locale.value, t)
       v-if="picker"
       :present="[]"
       single
+      :objects="picker === 'row'"
       :title="picker === 'normalised' ? t('compare.normalisedPickerTitle') : t('compare.rowPickerTitle')"
       @add="onPick"
       @close="picker = null"

@@ -150,6 +150,37 @@ public class SiteAreasTest {
     }
 
     @Test
+    public void costCentresBelongToFinanceAndViewsToAnalyses() {
+        /* tender point 15 (user 2026-12-28): an existing site with areas gets "Kostenstellen" and "Sichten" later */
+        PlanSimulator.apply(model, areas().plan(assign(
+                40, new UserAreas().level(Area.FINANCE, Level.EDIT).level(Area.ANALYSIS, Level.VIEW)), true));
+        add(model, 50, "Kostenstellen", "Cost Center Directory", 20L);
+        add(model, 51, "KST 100", "Cost Center", 50L);
+        add(model, 52, "Meter 1", "Link", 51L);
+        add(model, 53, "Sichten", "View Directory", 20L);
+        add(model, 54, "Strom", "View Directory", 53L);
+        SiteAreas areas = areas();
+        assertEquals(Area.FINANCE, areas.areaOfDirectory(50));
+        assertEquals(Area.ANALYSIS, areas.areaOfDirectory(53));
+        assertNull("a view inside a view is no area directory of its own", areas.areaOfDirectory(54));
+        assertTrue(areas.getDirectories(Area.FINANCE).stream().anyMatch(n -> n.id == 50));
+        assertEquals(2, areas.getDirectories(Area.ANALYSIS).size());
+
+        /* the preview without changes (completeness check) adds the missing owners, with the contents */
+        RightsPlan check = areas.plan(new LinkedHashMap<>(), true);
+        RightsModel.Node finance = areas.getGroup(Area.FINANCE);
+        RightsModel.Node analysis = areas.getGroup(Area.ANALYSIS);
+        assertTrue(check.count(RightsPlan.ActionType.ADD_RELATIONSHIP, RightsPlan.Category.AREA_OWNER) >= 5);
+        PlanSimulator.apply(model, check);
+        assertTrue(model.has(50, finance.id, OWNER));
+        assertTrue(model.has(52, finance.id, OWNER));
+        assertTrue(model.has(53, analysis.id, OWNER));
+        assertTrue(model.has(54, analysis.id, OWNER));
+        assertFalse(model.has(50, analysis.id, OWNER));
+        assertTrue(areas().plan(new LinkedHashMap<>(), true).isEmpty());
+    }
+
+    @Test
     public void missingAreasStayAndImpliedViewGoesWithItsSource() {
         PlanSimulator.apply(model, areas().plan(assign(41, new UserAreas().level(Area.ANALYSIS, Level.EDIT).level(Area.ISO, Level.VIEW)), false));
         /* only ISO changes: analyses and the implied data view stay */

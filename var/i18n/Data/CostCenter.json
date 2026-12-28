@@ -1,0 +1,46 @@
+{
+  "jevisclass": "Cost Center",
+  "names": {
+    "de": "Kostenstelle",
+    "en": "Cost Center"
+  },
+  "descriptions": {
+    "de": "Kostenstelle; Datenreihen werden darunter verknüpft, ihre Summen zählen die verknüpften Reihen",
+    "en": "Cost centre; data rows are linked below it, its totals add the linked rows"
+  },
+  "types": [
+    {
+      "type": "Number",
+      "descriptions": {
+        "de": "Nummer der Kostenstelle",
+        "en": "Number of the cost centre"
+      },
+      "names": {
+        "de": "Kostenstellennummer",
+        "en": "Number"
+      }
+    },
+    {
+      "type": "Responsible",
+      "descriptions": {
+        "de": "Verantwortliche Person",
+        "en": "Responsible person"
+      },
+      "names": {
+        "de": "Verantwortlich",
+        "en": "Responsible"
+      }
+    },
+    {
+      "type": "Description",
+      "descriptions": {
+        "de": "Beschreibung der Kostenstelle",
+        "en": "Description of the cost centre"
+      },
+      "names": {
+        "de": "Beschreibung",
+        "en": "Description"
+      }
+    }
+  ]
+}

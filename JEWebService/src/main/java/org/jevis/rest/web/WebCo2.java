@@ -130,6 +130,8 @@ final class WebCo2 {
         String unit;
         Double kwhFactor;
         boolean counts;
+        /** tender point 15: the row is the direct target of a link in the view scope asked for, so it counts there */
+        boolean linked;
         EmissionFactors.Resolution resolution;
         Calc calc;
         String status;
@@ -336,8 +338,21 @@ final class WebCo2 {
         List<Row> rows(long below) throws Exception {
             List<Row> rows = new ArrayList<>();
             List<JsonObject> cleans = new ArrayList<>();
+            /* tender point 15: a view scope (cost centre, view, plant) also holds the rows its links point to */
+            Set<Long> roots = new HashSet<>();
+            roots.add(below);
+            JsonObject scope = env.object(below);
+            Set<Long> direct = new HashSet<>();
+            if (scope != null && WebObjects.followsLinks(ctx, scope.getJevisClass())) {
+                direct.addAll(WebObjects.linkedTargets(env, below));
+                if (WebObjects.CLASS_LINK.equals(scope.getJevisClass())) {
+                    Long target = env.linkTarget(below);
+                    if (target != null) direct.add(target);
+                }
+                roots.addAll(direct);
+            }
             for (JsonObject object : readableOfClass(WebObjects.CLASS_CLEAN_DATA)) {
-                if (!WebObjects.atOrBelow(env, object.getId(), below) || isCo2Row(object.getId())) continue;
+                if (!WebObjects.atOrBelowAny(env, object.getId(), roots) || isCo2Row(object.getId())) continue;
                 /* a Clean Data row below another one (e.g. "Stundendaten") is a second view of the same consumption */
                 Long parent = env.parent(object.getId());
                 JsonObject p = parent != null ? env.object(parent) : null;
@@ -350,6 +365,8 @@ final class WebCo2 {
                 rows.add(new Row(clean, dataOf(clean)));
             }
             fill(rows);
+            /* a row a link points to directly was placed in the view on purpose: it counts there without "Counts to Total" */
+            for (Row r : rows) r.linked = direct.contains(r.clean.getId()) || (r.data != null && direct.contains(r.data.getId()));
             /* by the folders above the row, then its name (as in the tree) */
             Map<Long, List<String>> paths = new HashMap<>();
             for (Row r : rows) {

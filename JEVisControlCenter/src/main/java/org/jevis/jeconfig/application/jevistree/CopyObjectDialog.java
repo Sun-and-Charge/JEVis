@@ -37,8 +37,10 @@ import javafx.stage.Stage;
 import javafx.stage.StageStyle;
 import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
+import org.jevis.api.JEVisClass;
 import org.jevis.api.JEVisException;
 import org.jevis.api.JEVisObject;
+import org.jevis.commons.CommonClasses;
 import org.jevis.commons.i18n.I18n;
 import org.jevis.jeconfig.Icon;
 import org.jevis.jeconfig.JEConfig;
@@ -88,6 +90,8 @@ public class CopyObjectDialog extends org.jevis.jeconfig.application.ui.SucDialo
         try {
 
             boolean recursionForAll = true;
+            /* a row may be linked where it may not be moved or copied (cost centre, view, plant; tender point 15) */
+            boolean linkAllowed = isLinkAllowedUnder(newParent);
 
             for (JEVisObject object : objects) {
                 if (!object.getDataSource().getCurrentUser().canCreate(object.getID())) {
@@ -95,7 +99,7 @@ public class CopyObjectDialog extends org.jevis.jeconfig.application.ui.SucDialo
                     this.response = Response.CANCEL;
                 }
 
-                if (!object.getJEVisClassName().equals("Link") && !object.isAllowedUnder(newParent)) {
+                if (!object.getJEVisClassName().equals("Link") && !linkAllowed && !object.isAllowedUnder(newParent)) {
                     showError(I18n.getInstance().getString("jevistree.dialog.copy.rules.error"),
                             String.format(I18n.getInstance().getString("jevistree.dialog.copy.rules.error.message"), object.getJEVisClass().getName(),
                                     newParent.getJEVisClass().getName()));
@@ -428,6 +432,16 @@ public class CopyObjectDialog extends org.jevis.jeconfig.application.ui.SucDialo
 
     private void checkName(Button okButton) {
         okButton.setDisable(this.nameField.getText() == null || this.nameField.getText().isEmpty());
+    }
+
+    /** whether the class "Link" may be created below the object (valid parents include their heirs) */
+    static boolean isLinkAllowedUnder(JEVisObject parent) {
+        try {
+            JEVisClass linkClass = parent.getDataSource().getJEVisClass(CommonClasses.LINK.NAME);
+            return linkClass != null && linkClass.isAllowedUnder(parent.getJEVisClass());
+        } catch (Exception e) {
+            return false;
+        }
     }
 
     private void showError(String titleLong, String message) {

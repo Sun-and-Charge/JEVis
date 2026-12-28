@@ -22,6 +22,16 @@
       "start": "View Directory",
       "end": "Link",
       "type": 3
+    },
+    {
+      "start": "Link",
+      "end": "Cost Center",
+      "type": 3
+    },
+    {
+      "start": "Link",
+      "end": "Building Equipment",
+      "type": 3
     }
   ]
 }

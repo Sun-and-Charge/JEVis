@@ -102,7 +102,7 @@ onBeforeUnmount(() => {
   if (searchTimer) clearTimeout(searchTimer)
 })
 
-const canPick = (node: RowTreeNode) => node.selectable || !!props.objects
+const canPick = (node: RowTreeNode) => !node.missing && (node.selectable || !!props.objects)
 const attributesOf = (node: RowTreeNode) => (node.attributes && node.attributes.length ? node.attributes : ['Value'])
 const attributeOf = (node: RowTreeNode) => selected.value.get(node.id)?.attribute ?? attributesOf(node)[0]
 const isPresent = (node: RowTreeNode, attribute = attributeOf(node)) => props.present.includes(`${node.id}|${attribute}`)
@@ -170,7 +170,7 @@ const statusOf = (node: RowTreeNode) => (expanded.value.has(node.id) ? children[
         <p v-else-if="hits === 'error'" class="rp-status ae-error" role="alert">{{ t('analysisEdit.picker.error') }}</p>
         <p v-else-if="!hits.length" class="rp-status">{{ t('analysisEdit.picker.noHits') }}</p>
         <ul v-else class="rp-list rp-hits">
-          <li v-for="node in hits" :key="'h' + node.id">
+          <li v-for="node in hits" :key="'h' + (node.link ?? node.id)">
             <div class="rp-node">
               <label v-if="canPick(node)">
                 <input
@@ -183,12 +183,14 @@ const statusOf = (node: RowTreeNode) => (expanded.value.has(node.id) ? children[
                 <span>
                   <span class="rp-name">{{ node.name }}</span>
                   <span v-if="node.unit" class="rp-meta"> [{{ node.unit }}]</span>
+                  <span v-if="node.link" class="rp-link">{{ t('analysisEdit.picker.linked') }}</span>
                   <span v-if="isPresent(node)" class="rp-meta"> – {{ t('analysisEdit.picker.present') }}</span>
                   <span v-if="node.path" class="rp-path">{{ node.path }}</span>
                 </span>
               </label>
               <span v-else class="rp-dir">
                 {{ node.name }}
+                <span v-if="node.link" class="rp-link">{{ t(node.missing ? 'analysisEdit.picker.linkMissing' : 'analysisEdit.picker.linked') }}</span>
                 <span v-if="node.path" class="rp-path">{{ node.path }}</span>
               </span>
               <select
@@ -214,7 +216,7 @@ const statusOf = (node: RowTreeNode) => (expanded.value.has(node.id) ? children[
         </p>
         <p v-else-if="!roots.length" class="rp-status">{{ t('analysisEdit.picker.empty') }}</p>
         <ul v-else class="rp-list rp-tree">
-          <li v-for="{ node, level } in lines" :key="'n' + node.id + '-' + level" :style="{ paddingLeft: level * 1.1 + 'rem' }">
+          <li v-for="{ node, level } in lines" :key="'n' + (node.link ? 'l' + node.link : node.id) + '-' + level" :style="{ paddingLeft: level * 1.1 + 'rem' }">
             <div class="rp-node">
               <button
                 v-if="node.hasChildren"
@@ -238,10 +240,14 @@ const statusOf = (node: RowTreeNode) => (expanded.value.has(node.id) ? children[
                 <span>
                   <span class="rp-name">{{ node.name }}</span>
                   <span v-if="node.unit" class="rp-meta"> [{{ node.unit }}]</span>
+                  <span v-if="node.link" class="rp-link">{{ t('analysisEdit.picker.linked') }}</span>
                   <span v-if="isPresent(node)" class="rp-meta"> – {{ t('analysisEdit.picker.present') }}</span>
                 </span>
               </label>
-              <span v-else class="rp-dir">{{ node.name }}</span>
+              <span v-else class="rp-dir">
+                {{ node.name }}
+                <span v-if="node.link" class="rp-link">{{ t(node.missing ? 'analysisEdit.picker.linkMissing' : 'analysisEdit.picker.linked') }}</span>
+              </span>
               <select
                 v-if="node.selectable && attributesOf(node).length > 1"
                 :value="attributeOf(node)"
