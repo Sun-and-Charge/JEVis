@@ -190,6 +190,17 @@
         "de": "Längengrad",
         "en": "Longitude"
       }
+    },
+    {
+      "type": "Locale",
+      "descriptions": {
+        "de": "BCP-47-Kennung wie de-DE oder en-GB; gilt für Zahlen und Datumsangaben in Bericht-PDFs (leer: die der Organisation, sonst die Systemsprache)",
+        "en": "BCP-47 tag such as de-DE or en-GB; used for numbers and dates in report PDFs (empty: the organisation's, else the system language)"
+      },
+      "names": {
+        "de": "Gebietsschema (Berichte)",
+        "en": "Locale (reports)"
+      }
     }
   ]
 }

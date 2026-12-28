@@ -149,6 +149,16 @@
       "validity": 0,
       "inherited": false,
       "jevisClass": "Organization"
+    },
+    {
+      "name": "Locale",
+      "primitiveType": 0,
+      "guiType": "Text",
+      "guiposition": 0,
+      "validity": 0,
+      "description": "BCP-47 tag such as de-DE or en-GB; used for numbers and dates in report PDFs (empty: the organisation's, else the system language)",
+      "inherited": false,
+      "jevisClass": "Organization"
     }
   ]
 }
