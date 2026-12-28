@@ -1324,6 +1324,20 @@ public class WebObjectsTest {
     }
 
     @Test
+    public void areaDirectoriesAreNotShownDeletable() throws Exception {
+        areaSite(org.jevis.commons.permission.SiteAreas.Level.EDIT);
+        env.deletable.add(DATA_DIR);
+        Map<String, Object> dir = null;
+        for (Map<String, Object> r : WebObjects.tree(ctx, ORG)) if (Long.valueOf(DATA_DIR).equals(r.get("id"))) dir = r;
+        assertNotNull(dir);
+        assertEquals(Boolean.FALSE, dir.get("canDelete"));
+        assertEquals(Boolean.FALSE, WebObjects.object(ctx, DATA_DIR).get("canDelete"));
+        /* without areas the object right counts */
+        env.areaRules = null;
+        assertEquals(Boolean.TRUE, WebObjects.object(ctx, DATA_DIR).get("canDelete"));
+    }
+
+    @Test
     public void configEditIsEnoughForTheSettingsOfARow() throws Exception {
         areaSite(org.jevis.commons.permission.SiteAreas.Level.EDIT);
         WebObjects.setValue(ctx, METER, "Period", json("value", "PT1H"));

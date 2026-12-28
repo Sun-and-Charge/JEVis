@@ -688,7 +688,7 @@ final class WebObjects {
         json.put("hasChildren", !readableChildren(env, object.getId()).isEmpty());
         json.put("canWrite", env.canWrite(object));
         json.put("canCreate", env.canCreate(object, null));
-        json.put("canDelete", env.canDelete(object));
+        json.put("canDelete", deletable(env, object));
         return json;
     }
 
@@ -863,7 +863,7 @@ final class WebObjects {
         result.put("attributesOf", form != object ? WebAdmin.ref(form) : null);
         result.put("version", objectVersion(env, object));
         result.put("canWrite", env.canWrite(object));
-        result.put("canDelete", env.canDelete(object));
+        result.put("canDelete", deletable(env, object));
         result.put("canCreate", env.canCreate(object, null));
         /* E10.3: calculation output and progress of data rows */
         WebDataSettings.addBlocks(ctx, form, result);
@@ -1308,6 +1308,13 @@ final class WebObjects {
      */
     static boolean canWriteSettings(Env env, JsonObject object, String attribute) {
         return env.canWrite(object) || settingsGrant(env, object, attribute);
+    }
+
+    /** the delete right as the tree and the form show it: area directories of a site are deleted by Sys Admins only */
+    static boolean deletable(Env env, JsonObject object) {
+        if (!env.canDelete(object)) return false;
+        AreaRules rules = env.areaRules();
+        return rules == null || rules.protectedDirectory(object) == null;
     }
 
     /** like {@link #canWriteSettings} for deleting samples ({@link AreaRules#settingsDeleteGrant}) */
