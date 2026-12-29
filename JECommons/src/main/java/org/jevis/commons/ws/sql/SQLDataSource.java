@@ -472,6 +472,31 @@ public class SQLDataSource {
         this.user = user;
     }
 
+    /**
+     * Background jobs of the web service (scheduled exports, tender point 16): a data source with the rights of the
+     * given user, without a login. The caller has checked that the job may run as this user.
+     *
+     * @return the data source, the caller closes it
+     * @throws AuthenticationException if the user does not exist or is disabled
+     */
+    public static SQLDataSource runAs(long userId) throws AuthenticationException, JEVisException {
+        SQLDataSource ds = new SQLDataSource(name -> null, false);
+        try {
+            JEVisUserSQL found = CachedAccessControl.getInstance(ds, true).getUserById(userId);
+            if (found == null || !found.isEnabled()) throw new AuthenticationException("User " + userId + " is unknown or disabled");
+            ds.user = found;
+            ds.authMethod = AuthMethod.BACKGROUND;
+            ds.um = new UserRightManagerForWS(ds, true);
+            return ds;
+        } catch (AuthenticationException e) {
+            ds.disconnect();
+            throw e;
+        } catch (Exception e) {
+            ds.disconnect();
+            throw new JEVisException("Could not run as user " + userId, 5440, e);
+        }
+    }
+
     private void jevisLogin(RequestHeaders headers) throws AuthenticationException {
 
         String session = headers.first("session");
@@ -556,7 +581,11 @@ public class SQLDataSource {
         /**
          * deprecated HTTP Basic auth
          */
-        BASIC
+        BASIC,
+        /**
+         * background job of the web service with the rights of a user ({@link #runAs(long)})
+         */
+        BACKGROUND
     }
 
     /**

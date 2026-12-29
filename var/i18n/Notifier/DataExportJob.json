@@ -1,0 +1,427 @@
+{
+  "jevisclass": "Data Export Job",
+  "names": {
+    "de": "Datenexport-Auftrag",
+    "ru": "",
+    "uk": "",
+    "th": "",
+    "en": "Data Export Job"
+  },
+  "descriptions": {
+    "de": "Geplanter Export eines Standorts in einen Server-Ordner, per SFTP oder E-Mail (Einstellung in der Web-App unter Verwaltung → Export)",
+    "ru": "",
+    "uk": "",
+    "th": "",
+    "en": "Scheduled export of a site to a server folder, SFTP or e-mail (configured in the web app under Administration → Export)"
+  },
+  "types": [
+    {
+      "type": "Enabled",
+      "names": {
+        "de": "Aktiv",
+        "ru": "",
+        "uk": "",
+        "th": "",
+        "en": "Enabled"
+      },
+      "descriptions": {
+        "de": "Der Export läuft nach Zeitplan",
+        "ru": "",
+        "uk": "",
+        "th": "",
+        "en": "The export runs on its schedule"
+      }
+    },
+    {
+      "type": "Scope",
+      "names": {
+        "de": "Bereich",
+        "ru": "",
+        "uk": "",
+        "th": "",
+        "en": "Scope"
+      },
+      "descriptions": {
+        "de": "Id des Standorts (Organisation/Gebäude); leer = nächster Standort darüber",
+        "ru": "",
+        "uk": "",
+        "th": "",
+        "en": "Id of the site (organisation/building); empty = nearest site above"
+      }
+    },
+    {
+      "type": "Parts",
+      "names": {
+        "de": "Bestandteile",
+        "ru": "",
+        "uk": "",
+        "th": "",
+        "en": "Parts"
+      },
+      "descriptions": {
+        "de": "Kommagetrennte Teile oder Vorlage, z. B. values-raw,metadata oder data",
+        "ru": "",
+        "uk": "",
+        "th": "",
+        "en": "Comma separated parts or a preset, e.g. values-raw,metadata or data"
+      }
+    },
+    {
+      "type": "Period",
+      "names": {
+        "de": "Zeitraum",
+        "ru": "",
+        "uk": "",
+        "th": "",
+        "en": "Period"
+      },
+      "descriptions": {
+        "de": "LAST_DAY, LAST_WEEK, LAST_MONTH oder LAST_YEAR",
+        "ru": "",
+        "uk": "",
+        "th": "",
+        "en": "LAST_DAY, LAST_WEEK, LAST_MONTH or LAST_YEAR"
+      }
+    },
+    {
+      "type": "Aggregation",
+      "names": {
+        "de": "Verdichtung",
+        "ru": "",
+        "uk": "",
+        "th": "",
+        "en": "Aggregation"
+      },
+      "descriptions": {
+        "de": "NONE, QUARTER_HOUR, HOUR, DAY, MONTH oder YEAR",
+        "ru": "",
+        "uk": "",
+        "th": "",
+        "en": "NONE, QUARTER_HOUR, HOUR, DAY, MONTH or YEAR"
+      }
+    },
+    {
+      "type": "Excel",
+      "names": {
+        "de": "Excel",
+        "ru": "",
+        "uk": "",
+        "th": "",
+        "en": "Excel"
+      },
+      "descriptions": {
+        "de": "Zusätzlich XLSX-Dateien erzeugen",
+        "ru": "",
+        "uk": "",
+        "th": "",
+        "en": "Also write XLSX files"
+      }
+    },
+    {
+      "type": "Language",
+      "names": {
+        "de": "Sprache",
+        "ru": "",
+        "uk": "",
+        "th": "",
+        "en": "Language"
+      },
+      "descriptions": {
+        "de": "de oder en (README, Namen)",
+        "ru": "",
+        "uk": "",
+        "th": "",
+        "en": "de or en (README, names)"
+      }
+    },
+    {
+      "type": "Time Zone",
+      "names": {
+        "de": "Zeitzone",
+        "ru": "",
+        "uk": "",
+        "th": "",
+        "en": "Time Zone"
+      },
+      "descriptions": {
+        "de": "z. B. Europe/Berlin",
+        "ru": "",
+        "uk": "",
+        "th": "",
+        "en": "e.g. Europe/Berlin"
+      }
+    },
+    {
+      "type": "Schedule",
+      "names": {
+        "de": "Rhythmus",
+        "ru": "",
+        "uk": "",
+        "th": "",
+        "en": "Schedule"
+      },
+      "descriptions": {
+        "de": "DAILY, WEEKLY oder MONTHLY",
+        "ru": "",
+        "uk": "",
+        "th": "",
+        "en": "DAILY, WEEKLY or MONTHLY"
+      }
+    },
+    {
+      "type": "Time",
+      "names": {
+        "de": "Uhrzeit",
+        "ru": "",
+        "uk": "",
+        "th": "",
+        "en": "Time"
+      },
+      "descriptions": {
+        "de": "Startzeit HH:mm",
+        "ru": "",
+        "uk": "",
+        "th": "",
+        "en": "Start time HH:mm"
+      }
+    },
+    {
+      "type": "Day",
+      "names": {
+        "de": "Tag",
+        "ru": "",
+        "uk": "",
+        "th": "",
+        "en": "Day"
+      },
+      "descriptions": {
+        "de": "Wochentag 1–7 (Mo–So) oder Monatstag 1–28",
+        "ru": "",
+        "uk": "",
+        "th": "",
+        "en": "Day of week 1–7 (Mon–Sun) or day of month 1–28"
+      }
+    },
+    {
+      "type": "Target",
+      "names": {
+        "de": "Ziel",
+        "ru": "",
+        "uk": "",
+        "th": "",
+        "en": "Target"
+      },
+      "descriptions": {
+        "de": "FOLDER, SFTP oder EMAIL",
+        "ru": "",
+        "uk": "",
+        "th": "",
+        "en": "FOLDER, SFTP or EMAIL"
+      }
+    },
+    {
+      "type": "Folder",
+      "names": {
+        "de": "Ordner",
+        "ru": "",
+        "uk": "",
+        "th": "",
+        "en": "Folder"
+      },
+      "descriptions": {
+        "de": "Unterordner unter webservice.export.targetroot des Servers",
+        "ru": "",
+        "uk": "",
+        "th": "",
+        "en": "Subfolder below the server's webservice.export.targetroot"
+      }
+    },
+    {
+      "type": "SFTP Host",
+      "names": {
+        "de": "SFTP-Server",
+        "ru": "",
+        "uk": "",
+        "th": "",
+        "en": "SFTP Host"
+      },
+      "descriptions": {
+        "de": "Name oder Adresse des SFTP-Servers",
+        "ru": "",
+        "uk": "",
+        "th": "",
+        "en": "Name or address of the SFTP server"
+      }
+    },
+    {
+      "type": "SFTP Port",
+      "names": {
+        "de": "SFTP-Port",
+        "ru": "",
+        "uk": "",
+        "th": "",
+        "en": "SFTP Port"
+      },
+      "descriptions": {
+        "de": "Standard 22",
+        "ru": "",
+        "uk": "",
+        "th": "",
+        "en": "Default 22"
+      }
+    },
+    {
+      "type": "SFTP User",
+      "names": {
+        "de": "SFTP-Benutzer",
+        "ru": "",
+        "uk": "",
+        "th": "",
+        "en": "SFTP User"
+      },
+      "descriptions": {
+        "de": "Benutzername am SFTP-Server",
+        "ru": "",
+        "uk": "",
+        "th": "",
+        "en": "User name on the SFTP server"
+      }
+    },
+    {
+      "type": "SFTP Password",
+      "names": {
+        "de": "SFTP-Passwort",
+        "ru": "",
+        "uk": "",
+        "th": "",
+        "en": "SFTP Password"
+      },
+      "descriptions": {
+        "de": "Passwort (oder privater Schlüssel)",
+        "ru": "",
+        "uk": "",
+        "th": "",
+        "en": "Password (or private key)"
+      }
+    },
+    {
+      "type": "SFTP Private Key",
+      "names": {
+        "de": "SFTP-Schlüssel",
+        "ru": "",
+        "uk": "",
+        "th": "",
+        "en": "SFTP Private Key"
+      },
+      "descriptions": {
+        "de": "Privater Schlüssel (PEM/OpenSSH, ohne Passphrase)",
+        "ru": "",
+        "uk": "",
+        "th": "",
+        "en": "Private key (PEM/OpenSSH, without passphrase)"
+      }
+    },
+    {
+      "type": "SFTP Directory",
+      "names": {
+        "de": "SFTP-Verzeichnis",
+        "ru": "",
+        "uk": "",
+        "th": "",
+        "en": "SFTP Directory"
+      },
+      "descriptions": {
+        "de": "Zielverzeichnis am SFTP-Server",
+        "ru": "",
+        "uk": "",
+        "th": "",
+        "en": "Target directory on the SFTP server"
+      }
+    },
+    {
+      "type": "SFTP Host Key",
+      "names": {
+        "de": "SFTP-Serverschlüssel",
+        "ru": "",
+        "uk": "",
+        "th": "",
+        "en": "SFTP Host Key"
+      },
+      "descriptions": {
+        "de": "Fingerabdruck des Serverschlüssels; beim ersten Lauf gespeichert, danach geprüft",
+        "ru": "",
+        "uk": "",
+        "th": "",
+        "en": "Fingerprint of the server key; stored on the first run, checked afterwards"
+      }
+    },
+    {
+      "type": "E-Mail Recipients",
+      "names": {
+        "de": "E-Mail-Empfänger",
+        "ru": "",
+        "uk": "",
+        "th": "",
+        "en": "E-Mail Recipients"
+      },
+      "descriptions": {
+        "de": "Adressen, durch ; getrennt",
+        "ru": "",
+        "uk": "",
+        "th": "",
+        "en": "Addresses separated by ;"
+      }
+    },
+    {
+      "type": "Run As",
+      "names": {
+        "de": "Ausführen als",
+        "ru": "",
+        "uk": "",
+        "th": "",
+        "en": "Run As"
+      },
+      "descriptions": {
+        "de": "Vom Server signierter Benutzer, mit dessen Rechten exportiert wird (wird beim Speichern in der Web-App gesetzt)",
+        "ru": "",
+        "uk": "",
+        "th": "",
+        "en": "User signed by the server whose rights the export uses (set when saved in the web app)"
+      }
+    },
+    {
+      "type": "Last Run",
+      "names": {
+        "de": "Letzter Lauf",
+        "ru": "",
+        "uk": "",
+        "th": "",
+        "en": "Last Run"
+      },
+      "descriptions": {
+        "de": "Geplanter Zeitpunkt des letzten Laufs",
+        "ru": "",
+        "uk": "",
+        "th": "",
+        "en": "Planned time of the last run"
+      }
+    },
+    {
+      "type": "Last Status",
+      "names": {
+        "de": "Letzter Status",
+        "ru": "",
+        "uk": "",
+        "th": "",
+        "en": "Last Status"
+      },
+      "descriptions": {
+        "de": "Ergebnis des letzten Laufs (JSON)",
+        "ru": "",
+        "uk": "",
+        "th": "",
+        "en": "Result of the last run (JSON)"
+      }
+    }
+  ]
+}

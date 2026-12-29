@@ -329,6 +329,8 @@ public class Main {
         UserLogService.startDailyCleanup(Config.getUserLogRetentionDays());
         /* daily export and deletion of old samples, disabled by default (OpenJEVis #1440) */
         ArchiveService.startDailyArchive(Config.getArchiveSettings());
+        /* export jobs and scheduled exports (tender point 16) */
+        org.jevis.rest.web.ResourceWebExports.startServices();
 
         try {
             logger.info("{} is now running", VERSION);

@@ -108,7 +108,7 @@ describe('navigation group "Verwaltung"', () => {
     const get = api({ '/web/admin/scope': scopeAnswer, '/web/analyses/directories': [] })
     const auth = useAuthStore()
     Object.assign(auth.http, { get })
-    const router = createRouter({ history: createMemoryHistory(), routes: [{ path: '/:p(.*)*', name: 'home', component: Stub }, ...['adminUsers', 'adminGroups', 'adminSharing', 'adminRights', 'adminRightsMatrix', 'adminObjects', 'adminDataSources', 'adminImport', 'adminServices', 'adminCo2', 'adminApiKeys', 'dashboard'].map((n) => ({ path: '/' + n, name: n, component: Stub }))] })
+    const router = createRouter({ history: createMemoryHistory(), routes: [{ path: '/:p(.*)*', name: 'home', component: Stub }, ...['adminUsers', 'adminGroups', 'adminSharing', 'adminRights', 'adminRightsMatrix', 'adminObjects', 'adminDataSources', 'adminImport', 'adminServices', 'adminCo2', 'adminExport', 'adminApiKeys', 'dashboard'].map((n) => ({ path: '/' + n, name: n, component: Stub }))] })
     await router.push('/')
     const w = mount(SideNav, { props: { rail: false }, global: { plugins: [router, i18n] } })
     mounted.push(w)
@@ -122,7 +122,7 @@ describe('navigation group "Verwaltung"', () => {
     expect(btn.exists()).toBe(true)
     await btn.trigger('click')
     const items = w.findAll('#nav-group-admin a').map((a) => a.text())
-    expect(items).toEqual(['Benutzer', 'Gruppen', 'Freigaben', 'Rechte', 'Objekte', 'Datenquellen', 'CSV-Import', 'Dienste', 'CO₂-Faktoren'])
+    expect(items).toEqual(['Benutzer', 'Gruppen', 'Freigaben', 'Rechte', 'Objekte', 'Datenquellen', 'CSV-Import', 'Dienste', 'CO₂-Faktoren', 'Export'])
   })
 
   it('offers API keys to Sys Admins', async () => {
@@ -534,7 +534,7 @@ describe('sidebar: overdue readouts', () => {
     const auth = useAuthStore()
     Object.assign(auth.http, { get })
     useNavigationStore().data = { user: { id: SELF, name: 'demo-user', sysAdmin: false }, sites: [], other: { analyses: [], dashboards: [] }, ...nav }
-    const router = createRouter({ history: createMemoryHistory(), routes: [{ path: '/:p(.*)*', name: 'home', component: Stub }, ...['adminUsers', 'adminGroups', 'adminSharing', 'adminRights', 'adminRightsMatrix', 'adminObjects', 'adminDataSources', 'adminImport', 'adminServices', 'adminCo2', 'adminApiKeys', 'dashboard'].map((n) => ({ path: '/' + n, name: n, component: Stub }))] })
+    const router = createRouter({ history: createMemoryHistory(), routes: [{ path: '/:p(.*)*', name: 'home', component: Stub }, ...['adminUsers', 'adminGroups', 'adminSharing', 'adminRights', 'adminRightsMatrix', 'adminObjects', 'adminDataSources', 'adminImport', 'adminServices', 'adminCo2', 'adminExport', 'adminApiKeys', 'dashboard'].map((n) => ({ path: '/' + n, name: n, component: Stub }))] })
     await router.push('/')
     const w = mount(SideNav, { props: { rail: false }, global: { plugins: [router, i18n] } })
     mounted.push(w)

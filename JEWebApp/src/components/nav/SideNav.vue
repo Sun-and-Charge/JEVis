@@ -44,7 +44,8 @@ const groups = computed(() =>
     .filter((g) => g.modules.length),
 )
 const singles = computed(() => singleModules(nav.modules, nav.siteModules))
-const admins = computed(() => adminPages(admin.visible, admin.sysAdmin, nav.configures))
+/* tender point 16: "Export" also for users who only read a site (when the app has the page) */
+const admins = computed(() => adminPages(admin.visible, admin.sysAdmin, nav.configures, (nav.data?.sites?.length ?? 0) > 0).filter((p) => p !== 'adminExport' || !!router?.hasRoute(p)))
 /* finer site roles: overdue readouts (the site picker adds up the counts per site) */
 const readouts = computed(() => (admin.loaded ? readoutsEntry(nav.readouts, admin.visible || nav.configures, nav.siteReadouts.open) : null))
 const readoutsText = (n: number) => t('nav.readoutsOpen', n)

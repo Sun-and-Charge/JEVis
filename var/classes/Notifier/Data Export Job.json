@@ -1,0 +1,226 @@
+{
+  "name": "Data Export Job",
+  "description": "Scheduled export of a site to a server folder, SFTP or e-mail (configured in the web app under Administration → Export)",
+  "unique": false,
+  "relationships": [
+    {
+      "start": "Data Export Job",
+      "end": "Organization",
+      "type": 3
+    },
+    {
+      "start": "Data Export Job",
+      "end": "Building",
+      "type": 3
+    },
+    {
+      "start": "Data Export Job",
+      "end": "Administration Directory",
+      "type": 3
+    },
+    {
+      "start": "Data Export Job",
+      "end": "Export Directory",
+      "type": 3
+    }
+  ],
+  "types": [
+    {
+      "name": "Enabled",
+      "primitiveType": 4,
+      "guiType": "Check Box",
+      "guiposition": 0,
+      "validity": 0,
+      "inherited": false,
+      "jevisClass": "Data Export Job"
+    },
+    {
+      "name": "Scope",
+      "primitiveType": 0,
+      "guiposition": 1,
+      "validity": 0,
+      "inherited": false,
+      "jevisClass": "Data Export Job"
+    },
+    {
+      "name": "Parts",
+      "primitiveType": 0,
+      "guiposition": 2,
+      "validity": 0,
+      "inherited": false,
+      "jevisClass": "Data Export Job"
+    },
+    {
+      "name": "Period",
+      "primitiveType": 0,
+      "guiposition": 3,
+      "validity": 0,
+      "inherited": false,
+      "jevisClass": "Data Export Job"
+    },
+    {
+      "name": "Aggregation",
+      "primitiveType": 0,
+      "guiposition": 4,
+      "validity": 0,
+      "inherited": false,
+      "jevisClass": "Data Export Job"
+    },
+    {
+      "name": "Excel",
+      "primitiveType": 4,
+      "guiType": "Check Box",
+      "guiposition": 5,
+      "validity": 0,
+      "inherited": false,
+      "jevisClass": "Data Export Job"
+    },
+    {
+      "name": "Language",
+      "primitiveType": 0,
+      "guiposition": 6,
+      "validity": 0,
+      "inherited": false,
+      "jevisClass": "Data Export Job"
+    },
+    {
+      "name": "Time Zone",
+      "primitiveType": 0,
+      "guiposition": 7,
+      "validity": 0,
+      "inherited": false,
+      "jevisClass": "Data Export Job"
+    },
+    {
+      "name": "Schedule",
+      "primitiveType": 0,
+      "guiposition": 8,
+      "validity": 0,
+      "inherited": false,
+      "jevisClass": "Data Export Job"
+    },
+    {
+      "name": "Time",
+      "primitiveType": 0,
+      "guiposition": 9,
+      "validity": 0,
+      "inherited": false,
+      "jevisClass": "Data Export Job"
+    },
+    {
+      "name": "Day",
+      "primitiveType": 1,
+      "guiposition": 10,
+      "validity": 0,
+      "inherited": false,
+      "jevisClass": "Data Export Job"
+    },
+    {
+      "name": "Target",
+      "primitiveType": 0,
+      "guiposition": 11,
+      "validity": 0,
+      "inherited": false,
+      "jevisClass": "Data Export Job"
+    },
+    {
+      "name": "Folder",
+      "primitiveType": 0,
+      "guiposition": 12,
+      "validity": 0,
+      "inherited": false,
+      "jevisClass": "Data Export Job"
+    },
+    {
+      "name": "SFTP Host",
+      "primitiveType": 0,
+      "guiposition": 13,
+      "validity": 0,
+      "inherited": false,
+      "jevisClass": "Data Export Job"
+    },
+    {
+      "name": "SFTP Port",
+      "primitiveType": 1,
+      "guiposition": 14,
+      "validity": 0,
+      "inherited": false,
+      "jevisClass": "Data Export Job"
+    },
+    {
+      "name": "SFTP User",
+      "primitiveType": 0,
+      "guiposition": 15,
+      "validity": 0,
+      "inherited": false,
+      "jevisClass": "Data Export Job"
+    },
+    {
+      "name": "SFTP Password",
+      "primitiveType": 0,
+      "guiType": "Password",
+      "guiposition": 16,
+      "validity": 0,
+      "inherited": false,
+      "jevisClass": "Data Export Job"
+    },
+    {
+      "name": "SFTP Private Key",
+      "primitiveType": 0,
+      "guiType": "Password",
+      "guiposition": 17,
+      "validity": 0,
+      "inherited": false,
+      "jevisClass": "Data Export Job"
+    },
+    {
+      "name": "SFTP Directory",
+      "primitiveType": 0,
+      "guiposition": 18,
+      "validity": 0,
+      "inherited": false,
+      "jevisClass": "Data Export Job"
+    },
+    {
+      "name": "SFTP Host Key",
+      "primitiveType": 0,
+      "guiposition": 19,
+      "validity": 0,
+      "inherited": false,
+      "jevisClass": "Data Export Job"
+    },
+    {
+      "name": "E-Mail Recipients",
+      "primitiveType": 0,
+      "guiposition": 20,
+      "validity": 0,
+      "inherited": false,
+      "jevisClass": "Data Export Job"
+    },
+    {
+      "name": "Run As",
+      "primitiveType": 0,
+      "guiType": "Password",
+      "guiposition": 21,
+      "validity": 0,
+      "inherited": false,
+      "jevisClass": "Data Export Job"
+    },
+    {
+      "name": "Last Run",
+      "primitiveType": 0,
+      "guiposition": 22,
+      "validity": 0,
+      "inherited": false,
+      "jevisClass": "Data Export Job"
+    },
+    {
+      "name": "Last Status",
+      "primitiveType": 0,
+      "guiposition": 23,
+      "validity": 0,
+      "inherited": false,
+      "jevisClass": "Data Export Job"
+    }
+  ]
+}

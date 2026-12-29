@@ -444,6 +444,18 @@ public class ObjectTable {
      * The subtree that a delete or purge of {@code rootId} affects. Children that also hang below a live parent outside the
      * subtree stay out, they are still visible there.
      */
+    /**
+     * @return the ids that {@link #deleteObjectFromDB} would delete for the object (tender point 16: checked against the
+     * organisation's subtree before a purge)
+     */
+    public Set<Long> subtreeForDelete(long rootId) throws JEVisException {
+        try {
+            return subtreeForDelete(loadTree(), rootId, true);
+        } catch (SQLException e) {
+            throw new JEVisException("Could not read the subtree of " + rootId, 5441, e);
+        }
+    }
+
     private Set<Long> subtreeForDelete(Tree tree, long rootId, boolean followDeletedParents) {
         Set<Long> excluded = new HashSet<>();
         Set<Long> subtree = reach(tree, rootId, followDeletedParents, false, excluded);

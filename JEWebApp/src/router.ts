@@ -64,6 +64,8 @@ export const router = createRouter({
         { path: 'admin/import', name: 'adminImport', component: () => import('./views/AdminImportView.vue') },
         { path: 'admin/services', name: 'adminServices', component: () => import('./views/AdminServicesView.vue') },
         { path: 'admin/co2', name: 'adminCo2', component: () => import('./views/AdminCo2View.vue') },
+        /* tender point 16: exports, handover package, scheduled exports, delete organisation (?tab=) */
+        { path: 'admin/export', name: 'adminExport', component: () => import('./views/AdminExportView.vue') },
         { path: 'admin/apikeys', name: 'adminApiKeys', component: () => import('./views/AdminApiKeysView.vue') },
         { path: ':pathMatch(.*)*', name: 'notFound', component: () => import('./views/NotFoundView.vue') },
       ],
