@@ -138,20 +138,27 @@ export type AdminPageKey =
   | 'adminImport'
   | 'adminServices'
   | 'adminCo2'
+  | 'adminExport'
   | 'adminApiKeys'
 /* R17: "CO₂-Faktoren" (factor table, CO₂ rows, "Zählt zur Summe") for the same users */
 /* tender point 15: "Rechteübersicht" (accounts × areas of a site) next to "Wer darf was?" */
-export const ADMIN_PAGES: readonly AdminPageKey[] = ['adminUsers', 'adminGroups', 'adminSharing', 'adminRights', 'adminObjects', 'adminDataSources', 'adminImport', 'adminServices', 'adminCo2', 'adminApiKeys']
+/* tender point 16: "Export" (exports, handover package, scheduled exports; "Organisation löschen" for Sys Admins) for
+ * every user who reads a site: the server only exports what the user may read */
+export const ADMIN_PAGES: readonly AdminPageKey[] = ['adminUsers', 'adminGroups', 'adminSharing', 'adminRights', 'adminObjects', 'adminDataSources', 'adminImport', 'adminServices', 'adminCo2', 'adminExport', 'adminApiKeys']
 
 /* finer site roles: the pages of "Konfiguration" (edit) users without administration */
 export const CONFIG_PAGES: readonly AdminPageKey[] = ['adminObjects', 'adminDataSources', 'adminImport']
 
 /**
  * The administration pages the user gets: none without administration (except the {@link CONFIG_PAGES} for
- * "Konfiguration" users), API keys only for Sys Admins.
+ * "Konfiguration" users and "Export" for users who read a site, `exports`), API keys only for Sys Admins.
  */
-export function adminPages(visible: boolean, sysAdmin: boolean, configures = false): AdminPageKey[] {
-  if (!visible) return configures ? [...CONFIG_PAGES] : []
+export function adminPages(visible: boolean, sysAdmin: boolean, configures = false, exports = false): AdminPageKey[] {
+  if (!visible) {
+    const pages: AdminPageKey[] = configures ? [...CONFIG_PAGES] : []
+    if (exports) pages.push('adminExport')
+    return pages
+  }
   return ADMIN_PAGES.filter((p) => p !== 'adminApiKeys' || sysAdmin)
 }
 

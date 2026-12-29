@@ -388,6 +388,7 @@ public class Config {
                     }
                     pushCredentials = getParameter(config, "webservice.push.fcm.credentials", "").trim();
                     archiveSettings = readArchiveSettings(config, homeDir);
+                    readExportSettings(config, homeDir);
                     AuthConfig.read(config);
 
                     fileIsLoaded = true;
@@ -431,6 +432,50 @@ public class Config {
     /** @return settings of the old data archive (OpenJEVis #1440) */
     public static ArchiveSettings getArchiveSettings() {
         return archiveSettings;
+    }
+
+    /** exports and handover package (tender point 16, docs/EXPORT-HANDOVER.md section 6) */
+    private static File exportDir;
+    private static int exportThreads = 2;
+    private static int exportKeepDays = 7;
+    private static long exportMaxBytes = 20L * 1024 * 1024 * 1024;
+    private static String exportTargetRoot = "";
+    private static boolean exportSchedules = true;
+
+    private static void readExportSettings(XMLConfiguration config, String homeDir) {
+        exportDir = new File(getParameter(config, "webservice.export.dir", homeDir + "/jevis/var/exports/").trim());
+        exportThreads = (int) Math.max(1, Math.min(8, getParameter(config, "webservice.export.threads", 2L)));
+        exportKeepDays = (int) Math.max(1, getParameter(config, "webservice.export.keepdays", 7L));
+        exportMaxBytes = Math.max(1024L * 1024, getParameter(config, "webservice.export.maxbytes", 20L * 1024 * 1024 * 1024));
+        exportTargetRoot = getParameter(config, "webservice.export.targetroot", "").trim();
+        exportSchedules = Boolean.parseBoolean(getParameter(config, "webservice.export.schedules", "true").trim());
+    }
+
+    /** @return the folder of export jobs and deletion records */
+    public static File getExportDir() {
+        if (exportDir == null) exportDir = new File(System.getProperty("user.home") + "/jevis/var/exports/");
+        return exportDir;
+    }
+
+    public static int getExportThreads() {
+        return exportThreads;
+    }
+
+    public static int getExportKeepDays() {
+        return exportKeepDays;
+    }
+
+    public static long getExportMaxBytes() {
+        return exportMaxBytes;
+    }
+
+    /** @return the folder below which scheduled exports may write, empty = folder target off */
+    public static String getExportTargetRoot() {
+        return exportTargetRoot;
+    }
+
+    public static boolean isExportSchedulesEnabled() {
+        return exportSchedules;
     }
 
     /** @return days the user activity log is kept, {@code <= 0} keeps it forever (OpenJEVis #2341). */

@@ -194,10 +194,13 @@ describe('scope', () => {
     expect(userDirectories(scope).map((d) => d.directory)).toEqual([30])
     expect(groupDirectories({ sysAdmin: false, sites: [{ ...scope.sites[0], groupDirectory: 21 }] }).map((d) => d.directory)).toEqual([21])
     expect(adminPages(false, true)).toEqual([])
-    expect(adminPages(true, false)).toEqual(['adminUsers', 'adminGroups', 'adminSharing', 'adminRights', 'adminObjects', 'adminDataSources', 'adminImport', 'adminServices', 'adminCo2'])
+    expect(adminPages(true, false)).toEqual(['adminUsers', 'adminGroups', 'adminSharing', 'adminRights', 'adminObjects', 'adminDataSources', 'adminImport', 'adminServices', 'adminCo2', 'adminExport'])
     expect(adminPages(true, true)).toContain('adminApiKeys')
     /* finer site roles: "Konfiguration" (edit) without administration */
     expect(adminPages(false, false, true)).toEqual(['adminObjects', 'adminDataSources', 'adminImport'])
+    /* tender point 16: "Export" for users who read a site, without administration */
+    expect(adminPages(false, false, false, true)).toEqual(['adminExport'])
+    expect(adminPages(false, false, true, true)).toEqual(['adminObjects', 'adminDataSources', 'adminImport', 'adminExport'])
     expect(adminPages(true, false, true)).toContain('adminUsers')
     expect(groupOfRoute('adminGroups')).toBe('admin')
     expect(refName({ id: 1, name: 'Musterwerk' })).toBe('Musterwerk')

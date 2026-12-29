@@ -1,0 +1,262 @@
+/* SPDX-License-Identifier: GPL-3.0-only
+ * Copyright (C) 2026 Sun and Charge Germany GmbH */
+
+/* "Verwaltung → Export" (tender point 16); builds on modules.css, edit.css and admin.css. */
+
+.exp-tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35rem;
+  margin: 0 0 1rem;
+  border-bottom: 2px solid var(--line);
+}
+
+.exp-tab {
+  font: inherit;
+  font-size: 0.9rem;
+  font-weight: 600;
+  color: var(--ink);
+  padding: 0.45rem 0.75rem;
+  margin-bottom: -2px;
+  border: none;
+  border-bottom: 3px solid transparent;
+  background: transparent;
+  cursor: pointer;
+}
+
+.exp-tab:hover {
+  color: var(--blueberry);
+}
+
+.exp-tab[aria-selected='true'] {
+  border-bottom-color: var(--sun);
+  color: var(--blueberry);
+}
+
+.exp-tab.is-danger[aria-selected='true'] {
+  border-bottom-color: var(--error);
+  color: var(--error);
+}
+
+.exp-tab:focus-visible,
+.exp-panel:focus-visible {
+  outline: 3px solid var(--sun);
+  outline-offset: -3px;
+}
+
+.exp-section {
+  margin: 0 0 1.75rem;
+}
+
+.exp-form {
+  display: grid;
+  gap: 0.9rem;
+  max-width: 60rem;
+}
+
+.exp-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem 1.25rem;
+  align-items: flex-end;
+}
+
+.exp-row > .edit-field {
+  min-width: 12rem;
+  flex: 0 1 auto;
+}
+
+.exp-row > .edit-field.is-wide {
+  flex: 1 1 20rem;
+}
+
+/* ---------- parts with their descriptions ---------- */
+.exp-parts {
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  padding: 0.6rem 0.9rem 0.8rem;
+  margin: 0;
+}
+
+.exp-parts legend {
+  font-weight: 600;
+  padding: 0 0.3rem;
+}
+
+.exp-presets {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  margin: 0.25rem 0 0.75rem;
+}
+
+.exp-preset[aria-pressed='true'] {
+  background: var(--blueberry);
+  color: var(--sun);
+  border-color: var(--blueberry);
+}
+
+.exp-part-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 0.15rem;
+}
+
+.exp-part {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: 0.1rem 0.6rem;
+  padding: 0.45rem 0.4rem;
+  border-radius: var(--radius);
+}
+
+.exp-part:hover {
+  background: var(--bg);
+}
+
+.exp-part input[type='checkbox'] {
+  margin-top: 0.2rem;
+  width: 1.05rem;
+  height: 1.05rem;
+}
+
+.exp-part-name {
+  font-weight: 600;
+}
+
+.exp-part-desc {
+  grid-column: 2;
+  color: var(--muted);
+  font-size: 0.88rem;
+  line-height: 1.4;
+}
+
+.exp-part-tags {
+  grid-column: 2;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35rem;
+}
+
+.exp-part.is-locked .exp-part-name,
+.exp-part.is-locked .exp-part-desc {
+  opacity: 0.6;
+}
+
+/* ---------- jobs ---------- */
+/* row headers carry name, path and the list of parts: they wrap instead of pushing state and actions off screen */
+.exp-jobs tbody th,
+.exp-schedules tbody th,
+.exp-purges tbody th {
+  white-space: normal;
+  font-weight: normal;
+  font-size: inherit;
+  color: inherit;
+  min-width: 16rem;
+}
+
+.exp-progress {
+  display: block;
+  font-size: 0.8rem;
+  color: var(--muted);
+}
+
+.exp-sha {
+  font-family: ui-monospace, SFMono-Regular, Consolas, monospace;
+  font-size: 0.82rem;
+}
+
+.exp-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35rem;
+  justify-content: flex-end;
+}
+
+.exp-error-line {
+  display: block;
+  color: var(--error);
+  font-size: 0.82rem;
+}
+
+/* ---------- schedules ---------- */
+.exp-secret {
+  display: grid;
+  gap: 0.35rem;
+}
+
+.exp-secret .mod-seg {
+  flex-wrap: wrap;
+}
+
+.exp-fingerprint {
+  font-family: ui-monospace, SFMono-Regular, Consolas, monospace;
+  font-size: 0.82rem;
+  word-break: break-all;
+}
+
+/* ---------- delete organisation ---------- */
+.exp-danger {
+  border: 2px solid var(--error);
+  border-radius: var(--radius);
+  background: var(--error-bg);
+  padding: 0.9rem 1.1rem;
+  margin: 0 0 1rem;
+}
+
+.exp-danger h2,
+.exp-danger h3 {
+  color: var(--error);
+  margin: 0 0 0.4rem;
+}
+
+.exp-danger p {
+  margin: 0.3rem 0;
+}
+
+.exp-counts {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(11rem, 1fr));
+  gap: 0.5rem;
+  list-style: none;
+  margin: 0 0 1rem;
+  padding: 0;
+}
+
+.exp-counts li {
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: var(--surface);
+  padding: 0.5rem 0.7rem;
+}
+
+.exp-count-value {
+  display: block;
+  font-size: 1.25rem;
+  font-weight: 700;
+}
+
+.exp-count-label {
+  display: block;
+  font-size: 0.82rem;
+  color: var(--muted);
+}
+
+.exp-confirm-name {
+  font-family: ui-monospace, SFMono-Regular, Consolas, monospace;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 4px;
+  padding: 0 0.3rem;
+}
+
+.exp-record {
+  margin: 0 0 1rem;
+}
+
+/* the target fields follow the target buttons */
+.exp-targets {
+  margin-bottom: 0.75rem;
+}

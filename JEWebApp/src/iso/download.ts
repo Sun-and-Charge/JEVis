@@ -25,3 +25,22 @@ export function saveBlob(blob: Blob, name: string): void {
     setTimeout(() => URL.revokeObjectURL(url), 30_000)
   }
 }
+
+/**
+ * Lets the browser download a same-origin URL itself (streamed to disk, nothing in memory): a hidden anchor, the
+ * server answers with Content-Disposition attachment so the page stays. Only relative URLs of the web service.
+ */
+export function openDownload(url: string, name?: string | null): void {
+  if (!url.startsWith('/') || url.startsWith('//')) throw new Error('unexpected download URL')
+  const a = document.createElement('a')
+  a.href = url
+  a.download = safeFileName(name)
+  a.rel = 'noopener'
+  a.style.display = 'none'
+  document.body.appendChild(a)
+  try {
+    a.click()
+  } finally {
+    a.remove()
+  }
+}

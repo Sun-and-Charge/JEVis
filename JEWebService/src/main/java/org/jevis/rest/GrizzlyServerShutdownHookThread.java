@@ -63,6 +63,7 @@ public class GrizzlyServerShutdownHookThread extends Thread {
 
         logger.info("Server stopped.");
         ArchiveService.shutdown();
+        org.jevis.rest.web.ResourceWebExports.stopServices();
         try {
             /* write the queued user log entries */
             UserLogService.shutdown();
