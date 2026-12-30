@@ -278,11 +278,20 @@ public class ResourceWebExports {
                     .header("Content-Length", length)
                     .header("Content-Range", "bytes " + span[0] + "-" + span[1] + "/" + size);
         }
+        return zipHeaders(builder, job.fileName, job.sha256).build();
+    }
+
+    /**
+     * The headers of every ZIP answer. The ZIP is compressed already; "identity" keeps Jersey's EncodingFilter from
+     * gzipping the body while Content-Length gives the file size (behind nginx the download broke off).
+     */
+    static Response.ResponseBuilder zipHeaders(Response.ResponseBuilder builder, String fileName, String sha256) {
         return builder
-                .header("Content-Disposition", ResourceWebIso.contentDisposition(job.fileName))
+                .header("Content-Encoding", "identity")
+                .header("Content-Disposition", ResourceWebIso.contentDisposition(fileName))
                 .header("Accept-Ranges", "bytes")
-                .header("X-Checksum-SHA256", job.sha256)
-                .header("Cache-Control", "no-store").build();
+                .header("X-Checksum-SHA256", sha256)
+                .header("Cache-Control", "no-store");
     }
 
     /**

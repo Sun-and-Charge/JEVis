@@ -18,6 +18,7 @@
  */
 package org.jevis.rest.web;
 
+import jakarta.ws.rs.core.Response;
 import org.junit.Test;
 
 import java.nio.charset.StandardCharsets;
@@ -90,5 +91,16 @@ public class ExportLinksTest {
         assertArrayEquals(new long[]{50, 99}, ResourceWebExports.range("bytes=50-500", 100));
         assertEquals(0, ResourceWebExports.range("bytes=100-", 100).length);
         assertEquals(0, ResourceWebExports.range("bytes=20-10", 100).length);
+    }
+
+    /** the ZIP is sent as it is: Jersey must not gzip it, Content-Length is the file size */
+    @Test
+    public void zipIsNotCompressedAgain() {
+        Response r = ResourceWebExports.zipHeaders(Response.ok("x", "application/zip").header("Content-Length", 1),
+                "Übergabe.zip", "abc").build();
+        assertEquals("identity", r.getHeaderString("Content-Encoding"));
+        assertEquals("abc", r.getHeaderString("X-Checksum-SHA256"));
+        assertEquals("bytes", r.getHeaderString("Accept-Ranges"));
+        assertTrue(r.getHeaderString("Content-Disposition").contains("filename*=UTF-8''%C3%9Cbergabe.zip"));
     }
 }
