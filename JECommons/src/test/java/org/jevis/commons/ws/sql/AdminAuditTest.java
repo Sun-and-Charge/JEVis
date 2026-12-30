@@ -41,4 +41,24 @@ public class AdminAuditTest {
         }
         assertTrue(SQLDataSource.logsActionsOf(false, null));
     }
+
+    /** value writes of service logins are not logged for any account; everything else as before */
+    @Test
+    public void serviceValueWritesAreNotLogged() {
+        for (boolean admin : new boolean[]{false, true}) {
+            for (SQLDataSource.AuthMethod service : new SQLDataSource.AuthMethod[]{SQLDataSource.AuthMethod.API_KEY, SQLDataSource.AuthMethod.BASIC}) {
+                assertFalse(SQLDataSource.logsActionsOf(admin, service, SQLDataSource.LOG_EVENT.CREATE_SAMPLE));
+                assertFalse(SQLDataSource.logsActionsOf(admin, service, SQLDataSource.LOG_EVENT.DELETE_SAMPLE));
+            }
+        }
+        assertTrue(SQLDataSource.logsActionsOf(false, SQLDataSource.AuthMethod.API_KEY, SQLDataSource.LOG_EVENT.CREATE_OBJECT));
+        assertTrue(SQLDataSource.logsActionsOf(false, SQLDataSource.AuthMethod.BASIC, SQLDataSource.LOG_EVENT.USER_LOGIN));
+        assertFalse(SQLDataSource.logsActionsOf(true, SQLDataSource.AuthMethod.API_KEY, SQLDataSource.LOG_EVENT.CREATE_OBJECT));
+        for (SQLDataSource.AuthMethod person : new SQLDataSource.AuthMethod[]{SQLDataSource.AuthMethod.ACCESS_TOKEN,
+                SQLDataSource.AuthMethod.SESSION, SQLDataSource.AuthMethod.BACKGROUND, null}) {
+            assertTrue(SQLDataSource.logsActionsOf(false, person, SQLDataSource.LOG_EVENT.CREATE_SAMPLE));
+            assertTrue(SQLDataSource.logsActionsOf(false, person, SQLDataSource.LOG_EVENT.DELETE_SAMPLE));
+        }
+        assertTrue(SQLDataSource.logsActionsOf(true, SQLDataSource.AuthMethod.ACCESS_TOKEN, SQLDataSource.LOG_EVENT.DELETE_SAMPLE));
+    }
 }

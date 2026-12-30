@@ -221,8 +221,8 @@ public class SQLDataSource {
      * @param msg   a human-readable description of the action
      */
     public void logUserAction(LOG_EVENT event, String msg) {
-        if (!logsActionsOf(getCurrentUser().isSysAdmin(), authMethod)) {
-            /* services (API key, Basic) of Sys Admins write a huge number of events; people are always logged */
+        if (!logsActionsOf(getCurrentUser().isSysAdmin(), authMethod, event)) {
+            /* services (API key, Basic) write a huge number of events; people are always logged */
             return;
         }
         logger.debug("Event '{}'| {}: {} ", getCurrentUser().getAccountName(), event, msg);
@@ -236,6 +236,18 @@ public class SQLDataSource {
     static boolean logsActionsOf(boolean sysAdmin, AuthMethod authMethod) {
         if (!sysAdmin) return true;
         return authMethod == AuthMethod.ACCESS_TOKEN || authMethod == AuthMethod.SESSION;
+    }
+
+    /**
+     * Like {@link #logsActionsOf(boolean, AuthMethod)}, and value writes and deletes of service logins (API key, Basic)
+     * are never logged, whoever the account is: the jobs write and rewrite values all the time (on a live server about
+     * 230,000 entries a day for one site), which is no audit trail; value changes by people are logged and kept in the
+     * correction history.
+     */
+    static boolean logsActionsOf(boolean sysAdmin, AuthMethod authMethod, LOG_EVENT event) {
+        boolean service = authMethod == AuthMethod.API_KEY || authMethod == AuthMethod.BASIC;
+        if (service && (event == LOG_EVENT.CREATE_SAMPLE || event == LOG_EVENT.DELETE_SAMPLE)) return false;
+        return logsActionsOf(sysAdmin, authMethod);
     }
 
     /**

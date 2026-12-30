@@ -7,6 +7,7 @@
 #      correction history and stored files,
 #   2. removes samples, attributes and relationships of objects that no longer exist,
 #   3. optionally purges the binary logs and rebuilds the sample table to give the disk space back.
+# With --service-log only the user log is handled instead (see below).
 #
 # Everything is deleted in small batches (no error 1206 "lock table size"); progress is printed as it goes.
 # Without --apply nothing is changed (dry run).
@@ -19,6 +20,11 @@
 #   --purge-binlogs      purge the binary logs up to now (skipped when replicas are connected)
 #   --optimize           rebuild the sample table afterwards (needs free space about the size of the table)
 #   --batch N            rows per delete statement (default: 50000)
+#   --service-log        only the user log: count the value write entries (CREATE_SAMPLE/DELETE_SAMPLE) per account,
+#                        marked whether the account has an API key; nothing else is done
+#   --service-log=IDS    the same and, with --apply, delete those entries of the given service accounts (comma
+#                        separated user ids); since 2026-12-30 the web service no longer writes them for API key/Basic
+#                        logins. Other actions (logins, object changes) of these accounts stay.
 #   -h, --help
 # MySQL login: ~/.my.cnf, or MYSQL_OPTS="-u jevis -p" (then the password is asked for every statement).
 
@@ -31,6 +37,7 @@ FILEDIR=/home/jevis/jevis/var/files
 PURGE=0
 OPTIMIZE=0
 BATCH=50000
+SVCLOG=""
 
 while [ $# -gt 0 ]; do
     case "$1" in
@@ -41,12 +48,17 @@ while [ $# -gt 0 ]; do
         --purge-binlogs) PURGE=1 ;;
         --optimize) OPTIMIZE=1 ;;
         --batch) BATCH="$2"; shift ;;
-        -h|--help) sed -n '2,24p' "$0" | sed 's/^# \{0,1\}//'; exit 0 ;;
+        --service-log) SVCLOG=list ;;
+        --service-log=*) SVCLOG="${1#--service-log=}" ;;
+        -h|--help) sed -n '2,30p' "$0" | sed 's/^# \{0,1\}//'; exit 0 ;;
         *) echo "Unknown option: $1" >&2; exit 2 ;;
     esac
     shift
 done
 case "$DAYS$BATCH" in *[!0-9]*) echo "--older-than and --batch need whole numbers" >&2; exit 2 ;; esac
+if [ -n "$SVCLOG" ] && [ "$SVCLOG" != list ]; then
+    case "$SVCLOG" in *[!0-9,]*|,*|*,|*,,*) echo "--service-log=IDS needs user ids separated by commas" >&2; exit 2 ;; esac
+fi
 
 # shellcheck disable=SC2206
 MYSQL=(mysql ${MYSQL_OPTS:-} -N -B "$DB")
@@ -97,6 +109,41 @@ if [ "$APPLY" -eq 1 ]; then
     else
         say "Note: no right to switch off the binary log for this session; the deletes are logged there too"
     fi
+fi
+
+# ------------------------------------------------------------------ user log: value writes of service accounts
+if [ -n "$SVCLOG" ]; then
+    [ "$(q "SELECT COUNT(*) FROM information_schema.tables WHERE table_schema = DATABASE() AND table_name = 'user_log'")" -eq 1 ] \
+        || die "no user_log table (migration V14 missing)"
+    say "User log: $(num "$(q "SELECT COUNT(*) FROM user_log")") entries, $(table_size user_log) GB"
+    say "Value write entries per account (largest first; 'API key' = the account has an API key):"
+    # grouping keeps only one row per account and action in memory: no sort of the entries themselves
+    q "SELECT l.user_id, l.action, COUNT(*), IF(EXISTS(SELECT 1 FROM api_key k WHERE k.user_id = l.user_id), 'API key', '')
+       FROM user_log l WHERE l.action IN ('CREATE_SAMPLE', 'DELETE_SAMPLE') GROUP BY l.user_id, l.action" \
+        | sort -t$'\t' -k3,3nr | head -30 \
+        | while IFS=$'\t' read -r uid action n key; do printf '    user %-10s %-14s %15s  %s\n' "$uid" "$action" "$(num "$n")" "$key"; done
+    if [ "$SVCLOG" = list ]; then
+        say "Nothing deleted. Delete the entries of service accounts with --service-log=ID[,ID...] --apply"
+        say "Done."
+        exit 0
+    fi
+    for uid in ${SVCLOG//,/ }; do
+        [ "$(q "SELECT COUNT(*) FROM object WHERE id = $uid AND type = 'User'")" -eq 1 ] || die "$uid is not a user, nothing deleted"
+    done
+    for uid in ${SVCLOG//,/ }; do
+        for action in CREATE_SAMPLE DELETE_SAMPLE; do
+            n=$(q "SELECT COUNT(*) FROM user_log WHERE user_id = $uid AND action = '$action'")
+            if [ "$APPLY" -eq 1 ]; then
+                batched_delete "user $uid $action" "DELETE FROM user_log WHERE user_id = $uid AND action = '$action'"
+                say "    user $uid $action: $(num "$(cat "$TMPCOUNT")") deleted"
+            else
+                say "    user $uid $action: $(num "$n") would be deleted"
+            fi
+        done
+    done
+    say "User log now: $(num "$(q "SELECT COUNT(*) FROM user_log")") entries (the file shrinks only with OPTIMIZE TABLE user_log)"
+    say "Done."
+    exit 0
 fi
 
 # ------------------------------------------------------------------ 1. recycle bin
