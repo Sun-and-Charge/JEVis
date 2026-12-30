@@ -69,8 +69,16 @@ public interface ExportSource {
      */
     List<SampleHistory.Entry> corrections(Collection<Long> rows, long changedFrom, long changedUntil) throws Exception;
 
-    /** @return the user log entries within the bounds (milliseconds, inclusive), oldest first */
-    List<JsonUserLogEntry> userLog(long from, long until) throws Exception;
+    /** Receives user log entries one by one. */
+    interface UserLogSink {
+        void accept(JsonUserLogEntry entry) throws Exception;
+    }
+
+    /**
+     * Hands every user log entry within the bounds (milliseconds, inclusive) to the sink, oldest first; the log of a
+     * server can be very large, so it is streamed and never returned as a list.
+     */
+    void userLog(long from, long until, UserLogSink sink) throws Exception;
 
     /**
      * @return the ids of all rows that are the output of a calculation (also of calculations outside the scope), null

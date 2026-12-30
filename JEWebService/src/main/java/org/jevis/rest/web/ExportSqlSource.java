@@ -36,7 +36,6 @@ import java.util.function.BooleanSupplier;
 final class ExportSqlSource implements ExportSource {
 
     private static final Logger logger = LogManager.getLogger(ExportSqlSource.class);
-    static final int MAX_USER_LOG = 2_000_000;
     private static final int CORRECTION_CHUNK = 1000;
 
     private final SQLDataSource ds;
@@ -117,11 +116,8 @@ final class ExportSqlSource implements ExportSource {
     }
 
     @Override
-    public List<JsonUserLogEntry> userLog(long from, long until) throws Exception {
-        List<JsonUserLogEntry> list = new ArrayList<>(UserLogService.read(ds, null, from, until == Long.MAX_VALUE ? null : until, 0, MAX_USER_LOG));
-        if (list.size() >= MAX_USER_LOG) logger.warn("User log export cut at {} entries", MAX_USER_LOG);
-        Collections.reverse(list);
-        return list;
+    public void userLog(long from, long until, UserLogSink sink) throws Exception {
+        UserLogService.stream(ds, from <= 0 ? null : from, until == Long.MAX_VALUE ? null : until, sink::accept);
     }
 
     @Override
