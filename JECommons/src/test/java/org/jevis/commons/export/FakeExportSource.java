@@ -325,9 +325,7 @@ class FakeExportSource implements ExportSource {
     }
 
     @Override
-    public List<JsonUserLogEntry> userLog(long from, long until) {
-        List<JsonUserLogEntry> result = new ArrayList<>();
-        for (JsonUserLogEntry e : userLog) if (e.getTimestamp() >= from && e.getTimestamp() <= until) result.add(e);
-        return result;
+    public void userLog(long from, long until, UserLogSink sink) throws Exception {
+        for (JsonUserLogEntry e : userLog) if (e.getTimestamp() >= from && e.getTimestamp() <= until) sink.accept(e);
     }
 }

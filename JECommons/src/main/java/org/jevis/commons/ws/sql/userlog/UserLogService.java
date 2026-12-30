@@ -34,6 +34,7 @@ import java.sql.Connection;
 import java.sql.SQLException;
 import java.util.Collections;
 import java.util.List;
+import java.util.Map;
 import java.util.concurrent.Executors;
 import java.util.concurrent.ScheduledExecutorService;
 import java.util.concurrent.TimeUnit;
@@ -85,6 +86,46 @@ public final class UserLogService {
         newSample.setValue(String.format("%s|%s|%s", entry.getUserName(), entry.getAction(), entry.getDetails()));
         ds.getSampleTable().insertSamples(entry.getUserId(), UserLogUtil.LEGACY_ATTRIBUTE, JEVisConstants.PrimitiveType.STRING,
                 Collections.singletonList(newSample));
+    }
+
+    /** Receives the entries of {@link #stream} one by one. */
+    public interface EntrySink {
+        void accept(JsonUserLogEntry entry) throws Exception;
+    }
+
+    static final int STREAM_BLOCK = 10_000;
+
+    /**
+     * Hands every entry within the bounds to the sink, for long reads such as the export: first the old samples
+     * (from before the table) user by user in time order, then the table in id order. Both are read in blocks along
+     * their primary keys, so the database needs no sort or temporary file and nobody holds the whole log in memory.
+     *
+     * @param from  inclusive start in ms, or {@code null}
+     * @param until inclusive end in ms, or {@code null}
+     */
+    public static void stream(SQLDataSource ds, Long from, Long until, EntrySink sink) throws Exception {
+        stream(new UserLogStore(ds.getConnection()), from, until, STREAM_BLOCK, sink);
+    }
+
+    static void stream(UserLogStore store, Long from, Long until, int block, EntrySink sink) throws Exception {
+        long start = from != null ? from - 1 : -1;
+        for (Map.Entry<Long, String> user : store.users().entrySet()) {
+            long after = start;
+            for (; ; ) {
+                List<JsonUserLogEntry> part = store.queryLegacyAfter(user.getKey(), user.getValue(), after, until, block);
+                for (JsonUserLogEntry e : part) sink.accept(e);
+                if (part.size() < block) break;
+                after = part.get(part.size() - 1).getTimestamp();
+            }
+        }
+        if (!store.isSchemaAvailable()) return;
+        long afterId = 0;
+        for (; ; ) {
+            List<JsonUserLogEntry> part = store.queryAfterId(afterId, from, until, block);
+            for (JsonUserLogEntry e : part) sink.accept(e);
+            if (part.size() < block) break;
+            afterId = part.get(part.size() - 1).getId();
+        }
     }
 
     /**

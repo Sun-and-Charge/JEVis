@@ -25,7 +25,9 @@ import org.jevis.commons.ws.json.JsonUserLogEntry;
 
 import java.sql.*;
 import java.util.ArrayList;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
 
 /**
  * Database access for the table {@code user_log} of migration {@code V14__User_Log.sql} and for the old samples of
@@ -160,6 +162,92 @@ public class UserLogStore {
             }
         }
         return result;
+    }
+
+    /**
+     * One block of the table in id order for long reads such as the export: the primary key gives the order, so
+     * the database needs no sort and no temporary file however large the table is.
+     *
+     * @param afterId only entries with a larger id (0 for the first block)
+     * @param from    inclusive start in ms, or {@code null}
+     * @param until   inclusive end in ms, or {@code null}
+     */
+    public List<JsonUserLogEntry> queryAfterId(long afterId, Long from, Long until, int limit) throws SQLException {
+        StringBuilder sql = new StringBuilder("SELECT id, user_id, user_name, ts, action, object_id, details FROM user_log WHERE id > ?");
+        if (from != null) sql.append(" AND ts >= ?");
+        if (until != null) sql.append(" AND ts <= ?");
+        sql.append(" ORDER BY id LIMIT ?");
+        List<JsonUserLogEntry> result = new ArrayList<>();
+        try (PreparedStatement ps = connection.prepareStatement(sql.toString())) {
+            int p = 0;
+            ps.setLong(++p, afterId);
+            p = bindRange(ps, p, null, from, until);
+            ps.setInt(++p, limit);
+            try (ResultSet rs = ps.executeQuery()) {
+                while (rs.next()) {
+                    JsonUserLogEntry entry = new JsonUserLogEntry();
+                    entry.setId(rs.getLong("id"));
+                    entry.setUserId(rs.getLong("user_id"));
+                    entry.setUserName(rs.getString("user_name"));
+                    entry.setTimestamp(rs.getTimestamp("ts").getTime());
+                    entry.setAction(rs.getString("action"));
+                    long objectId = rs.getLong("object_id");
+                    entry.setObjectId(rs.wasNull() ? null : objectId);
+                    entry.setDetails(rs.getString("details"));
+                    entry.setSource(JsonUserLogEntry.SOURCE_LOG);
+                    result.add(entry);
+                }
+            }
+        }
+        return result;
+    }
+
+    /**
+     * @return id and name of every user object (for reading the old samples user by user)
+     */
+    public Map<Long, String> users() throws SQLException {
+        Map<Long, String> result = new LinkedHashMap<>();
+        try (PreparedStatement ps = connection.prepareStatement("SELECT id, name FROM object WHERE type = 'User' ORDER BY id");
+             ResultSet rs = ps.executeQuery()) {
+            while (rs.next()) result.put(rs.getLong("id"), rs.getString("name"));
+        }
+        return result;
+    }
+
+    /**
+     * One block of the old samples of one user in time order. Object, attribute and timestamp are the primary key of
+     * the sample table, so this reads along the key without a sort; timestamps are unique per user.
+     *
+     * @param afterMs only samples after this time (exclusive)
+     * @param until   inclusive end in ms, or {@code null}
+     */
+    public List<JsonUserLogEntry> queryLegacyAfter(long userId, String userName, long afterMs, Long until, int limit) throws SQLException {
+        StringBuilder sql = new StringBuilder("SELECT timestamp, value FROM sample WHERE object = ? AND attribute = '"
+                + UserLogUtil.LEGACY_ATTRIBUTE + "' AND timestamp > ?");
+        if (until != null) sql.append(" AND timestamp <= ?");
+        sql.append(" ORDER BY timestamp LIMIT ?");
+        List<JsonUserLogEntry> result = new ArrayList<>();
+        try (PreparedStatement ps = connection.prepareStatement(sql.toString())) {
+            int p = 0;
+            ps.setLong(++p, userId);
+            ps.setTimestamp(++p, new Timestamp(afterMs));
+            if (until != null) ps.setTimestamp(++p, new Timestamp(until));
+            ps.setInt(++p, limit);
+            try (ResultSet rs = ps.executeQuery()) {
+                while (rs.next()) {
+                    result.add(UserLogUtil.fromLegacySample(userId, userName, rs.getTimestamp("timestamp").getTime(),
+                            rs.getString("value")));
+                }
+            }
+        }
+        return result;
+    }
+
+    private static int bindRange(PreparedStatement ps, int p, Long userId, Long from, Long until) throws SQLException {
+        if (userId != null) ps.setLong(++p, userId);
+        if (from != null) ps.setTimestamp(++p, new Timestamp(from));
+        if (until != null) ps.setTimestamp(++p, new Timestamp(until));
+        return p;
     }
 
     private static int bindRange(PreparedStatement ps, Long userId, Long from, Long until) throws SQLException {

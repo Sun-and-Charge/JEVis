@@ -527,6 +527,8 @@ final class DataParts {
     static final List<String> USER_LOG_COLUMNS = Arrays.asList("id", "timestamp", "user_id", "user_name", "action",
             "object_id", "object_path", "details");
 
+    static final int USER_LOG_CHECK = 10_000;
+
     static void userLog(ExportContext ctx) throws Exception {
         String path = "user-log/user-log.csv";
         Set<Long> users = new HashSet<>();
@@ -534,14 +536,17 @@ final class DataParts {
         long from = ctx.from() != null ? ctx.from().getMillis() : 0;
         long until = ctx.until() != null ? ctx.until().getMillis() : Long.MAX_VALUE;
         try (ExportTable table = ctx.table(path, ExportPart.USER_LOG, USER_LOG_COLUMNS, "id", "user_id", "object_id")) {
-            for (JsonUserLogEntry e : ctx.source.userLog(from, until)) {
+            /* the whole log of the server is streamed (it can hold millions of entries) and filtered here */
+            long[] seen = {0};
+            ctx.source.userLog(from, until, e -> {
+                if (++seen[0] % USER_LOG_CHECK == 0) ctx.checkCancelled();
                 boolean object = e.getObjectId() != null && ctx.ids.contains(e.getObjectId());
                 boolean user = e.getUserId() != null && users.contains(e.getUserId());
-                if (!object && !user) continue;
+                if (!object && !user) return;
                 table.row(e.getId(), e.getTimestamp() != null ? ctx.time(e.getTimestamp()) : null, e.getUserId(),
                         e.getUserName(), e.getAction(), e.getObjectId(), object ? ctx.paths.path(e.getObjectId()) : null,
                         e.getDetails());
-            }
+            });
             ctx.count("userLog", table.rows());
             ctx.finish(table, path, ExportPart.USER_LOG.name(ctx.request.language));
         }
