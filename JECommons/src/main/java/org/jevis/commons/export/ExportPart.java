@@ -72,7 +72,7 @@ public enum ExportPart {
             "Logged user actions on objects of the scope or by users of the scope within the period (site managers and Sys Admins only).",
             "user-log/user-log.csv"),
     OPERATIONS("operations", true, true, false,
-            "Bedienprotokoll", "Operation log",
+            "Steuerungsprotokoll", "Operation log",
             "Befehle an Geräte über die Steuerungen des Bereichs im Zeitraum (wer, wann, welcher Wert, alter und rückgemeldeter Wert, Status, Meldung; nur Standortverwalter und Systemadministratoren).",
             "Commands to devices through the control points of the scope within the period (who, when, which value, old and read-back value, status, message; site managers and Sys Admins only).",
             "operations/commands.csv"),

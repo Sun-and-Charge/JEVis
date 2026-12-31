@@ -9,7 +9,7 @@ type Translate = (key: string, values?: Record<string, unknown>) => string
 
 /**
  * Sending a command to a control point and following it (tender point 14): POST, then GET every second until the
- * command is final; "Abbrechen" while PENDING. Used by the cards of "Bedienung" and the dashboard input widgets.
+ * command is final; "Abbrechen" while PENDING. Used by the cards of "Steuerung" and the dashboard input widgets.
  * A refusal keeps the parsed error (`refusal`, e.g. OPEN_COMMAND with the open command, which is then followed).
  */
 export function useCommand(options: {

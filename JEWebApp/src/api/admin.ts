@@ -107,7 +107,7 @@ export interface GroupMember {
 }
 
 /* Finer site roles (areas per site, docs/WEB-API.md "Finer site roles: areas per site") */
-/* tender point 14: OPERATION ("Bedienung", control points) is the seventh area */
+/* tender point 14: OPERATION ("Steuerung", control points) is the seventh area */
 export type AreaKey = 'ISO' | 'OPERATIONS' | 'DATA' | 'ANALYSIS' | 'CONFIG' | 'FINANCE' | 'OPERATION'
 /**
  * level of a user in an area: none, view (read), operate (read + execute, only in OPERATION), edit (read, write,

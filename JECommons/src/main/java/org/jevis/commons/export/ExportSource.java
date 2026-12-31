@@ -81,7 +81,7 @@ public interface ExportSource {
     void userLog(long from, long until, UserLogSink sink) throws Exception;
 
     /**
-     * Tender point 14: the commands to devices ("Bedienprotokoll") whose control point or site is one of the objects,
+     * Tender point 14: the commands to devices ("Steuerungsprotokoll") whose control point or site is one of the objects,
      * requested within the bounds (milliseconds, inclusive); empty if the table does not exist.
      */
     default List<org.jevis.commons.ws.sql.operation.DeviceCommand> deviceCommands(Collection<Long> objects, long from, long until) throws Exception {

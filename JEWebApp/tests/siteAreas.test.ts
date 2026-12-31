@@ -115,7 +115,7 @@ describe('area rows and assignments', () => {
     expect(rows[1].wanted).toEqual({ manage: true, areas: allAreas('EDIT') })
     expect(rows[2].current).toEqual({ manage: false, areas: allAreas('NONE') })
     expect(rows[2].wanted.areas).toEqual(allAreas('EDIT'))
-    /* tender point 14: "Bedienung" is not part of a preset, so it is not sent (unchanged NONE) */
+    /* tender point 14: "Steuerung" is not part of a preset, so it is not sent (unchanged NONE) */
     const { OPERATION: _v, ...view } = allAreas('VIEW')
     const { OPERATION: _e, ...edit } = allAreas('EDIT')
     expect(changedAreaAssignments(rows)).toEqual({ '5': { areas: view }, '6': { areas: edit }, '7': { areas: edit } })

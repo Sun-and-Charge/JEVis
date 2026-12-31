@@ -1144,7 +1144,7 @@ final class WebAdmin {
         }
         if (Boolean.TRUE.equals(levels.manage)) return SiteSharing.Preset.MANAGE.name();
         Set<SiteAreas.Level> found = EnumSet.noneOf(SiteAreas.Level.class);
-        /* "Bedienung" is granted on its own and is not part of a preset (tender point 14) */
+        /* "Steuerung" is granted on its own and is not part of a preset (tender point 14) */
         for (SiteAreas.Area area : SiteAreas.Area.values()) if (area.coveredByPresets()) found.add(levels.effective(area));
         if (found.size() == 1) {
             SiteAreas.Level level = found.iterator().next();

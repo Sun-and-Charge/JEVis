@@ -236,7 +236,7 @@ describe('menu', () => {
     const groups = menuGroups(none as never, true)
     /* R17: "Analysen und Kennzahlen → Zielvergleich" is such a page too; tender point 06: "Anlagen → Karte" */
     expect(groups.map((g) => g.id)).toEqual(['operations', 'assets', 'analytics'])
-    /* tender point 14: "Bedienung" only with readable control points, placed after "Alarme" */
+    /* tender point 14: "Steuerung" only with readable control points, placed after "Alarme" */
     expect(groups[0].modules).toEqual([{ key: 'corrections', route: 'corrections', count: 0, open: 0, page: true }])
     expect(menuGroups({ ...none, alarms: 2, operation: 1 } as never, true)[0].modules.map((m) => m.key)).toEqual(['alarms', 'operation', 'corrections'])
     expect(groupOfRoute('corrections')).toBe('operations')

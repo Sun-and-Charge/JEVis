@@ -384,7 +384,7 @@ public class SiteAreas {
         else if (needManage) manageRef = plan.create(dir.groupDir(), SiteSharing.groupName(name, SiteSharing.Preset.MANAGE), RightsModel.CLASS_GROUP,
                 SiteSharing.groupLocalNames(name, SiteSharing.Preset.MANAGE), RightsPlan.Category.GROUP);
 
-        /* tender point 14: the site gets its directory "Steuerungen" with the first "Bedienung" group */
+        /* tender point 14: the site gets its directory "Steuerungen" with the first "Steuerung" group */
         Map<Area, List<RightsPlan.Ref>> createdDirectories = new EnumMap<>(Area.class);
         if (areaRefs.containsKey(Area.OPERATION) && directories.getOrDefault(Area.OPERATION, Collections.emptyList()).isEmpty()) {
             Map<String, String> dirNames = new LinkedHashMap<>();
@@ -601,7 +601,7 @@ public class SiteAreas {
          * do not touch it (operating devices is granted on purpose only), the area setup creates its directory
          * "Steuerungen" below the site when the area group is first needed.
          */
-        OPERATION("Bedienung", "Operation", CLASS_CONTROL_POINT_DIRECTORY);
+        OPERATION("Steuerung", "Operation", CLASS_CONTROL_POINT_DIRECTORY);
 
         public final String german;
         public final String english;
@@ -655,7 +655,7 @@ public class SiteAreas {
         NONE(0),
         VIEW(Rights.READ),
         /**
-         * "Bedienen" (tender point 14): read and execute, only in {@link Area#OPERATION}; operating a control point
+         * "Steuern" (tender point 14): read and execute, only in {@link Area#OPERATION}; operating a control point
          * needs the execute right on it.
          */
         OPERATE(Rights.READ | Rights.EXECUTE),
@@ -740,7 +740,7 @@ public class SiteAreas {
             UserAreas result = new UserAreas();
             Level level = preset == SiteSharing.Preset.VIEW ? Level.VIEW
                     : preset == SiteSharing.Preset.EDIT || preset == SiteSharing.Preset.MANAGE ? Level.EDIT : Level.NONE;
-            /* "Bedienung" stays as it is: operating devices is never granted by a preset */
+            /* "Steuerung" stays as it is: operating devices is never granted by a preset */
             for (Area area : Area.values()) if (area.coveredByPresets()) result.levels.put(area, level);
             result.manage = preset == SiteSharing.Preset.MANAGE;
             return result;

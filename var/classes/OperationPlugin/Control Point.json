@@ -1,6 +1,6 @@
 {
   "name": "Control Point",
-  "description": "A value (setpoint, on/off) that users write to a device through JENotifier (OPC UA, MQTT, Modbus TCP); every command is kept in the Bedienprotokoll (tender point 14).",
+  "description": "A value (setpoint, on/off) that users write to a device through JENotifier (OPC UA, MQTT, Modbus TCP); every command is kept in the Steuerungsprotokoll (tender point 14).",
   "unique": false,
   "relationships": [
     {

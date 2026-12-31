@@ -3,8 +3,8 @@
 import type { HttpClient } from './http'
 
 /*
- * Tender point 14 "Bedienung" (docs/WRITE-BACK.md section 4): control points ("Steuerungen") of a site, commands that
- * write a value to the device through a JENotifier instance, the audit "Bedienprotokoll" and the connections for the
+ * Tender point 14 "Steuerung" (docs/WRITE-BACK.md section 4): control points ("Steuerungen") of a site, commands that
+ * write a value to the device through a JENotifier instance, the audit "Steuerungsprotokoll" and the connections for the
  * control point form. Error answers carry `{code, message}` (and `command` for OPEN_COMMAND / NOT_CANCELLABLE).
  */
 
@@ -20,7 +20,7 @@ export interface TimedValue {
   ts: string
 }
 
-/** One command (also an entry of the Bedienprotokoll with `pointName` / `pointPath`). */
+/** One command (also an entry of the Steuerungsprotokoll with `pointName` / `pointPath`). */
 export interface DeviceCommand {
   id: number
   point: number
@@ -70,7 +70,7 @@ export interface ControlPoint {
   canOperate: boolean
   /** write right on the point (configure) */
   canEdit: boolean
-  /** may change the direct release "Bedienen" (Sys Admin, site manager, Bedienung ≥ Bearbeiten) */
+  /** may change the direct release "Steuern" (Sys Admin, site manager, Steuerung ≥ Bearbeiten) */
   canRelease: boolean
   connection: number | null
   notifier: number | null
@@ -96,7 +96,7 @@ export interface ControlPointList {
   directoryName: string | null
 }
 
-/** A user of the release dialog; `level` (OPERATE, EDIT, DELETE) for the users of the area "Bedienung". */
+/** A user of the release dialog; `level` (OPERATE, EDIT, DELETE) for the users of the area "Steuerung". */
 export interface ReleaseUser {
   id: number
   account: string
@@ -108,12 +108,12 @@ export interface ReleaseUser {
 export interface PointRelease {
   point: { id: number; name: string } | null
   site: { id: number; name: string } | null
-  /** the group "<point> – Bedienen", null until the first release */
+  /** the group "<point> – Steuern", null until the first release */
   group: { id: number; name: string } | null
   canChange: boolean
   /** released directly on this point */
   users: ReleaseUser[]
-  /** operate through the area "Bedienung" of the site (read-only here) */
+  /** operate through the area "Steuerung" of the site (read-only here) */
   viaArea: ReleaseUser[]
   /** users that can be released */
   candidates: ReleaseUser[]
@@ -169,7 +169,7 @@ export function cancelCommand(http: Pick<HttpClient, 'delete'>, id: number): Pro
   return http.delete<DeviceCommand>(`/web/operation/commands/${id}`)
 }
 
-/** One page of the Bedienprotokoll; `query` from operationLogQuery (without "?"). */
+/** One page of the Steuerungsprotokoll; `query` from operationLogQuery (without "?"). */
 export function loadOperationLog(http: Get, query: string): Promise<OperationLog> {
   return http.get<OperationLog>('/web/operation/log' + (query ? '?' + query : ''))
 }
@@ -179,7 +179,7 @@ export function downloadOperationLog(http: Pick<HttpClient, 'getBlob'>, path: st
   return http.getBlob(path)
 }
 
-/** Direct release and the users who operate via the area (Sys Admins, site managers, Bedienung ≥ Bearbeiten). */
+/** Direct release and the users who operate via the area (Sys Admins, site managers, Steuerung ≥ Bearbeiten). */
 export function loadRelease(http: Get, point: number): Promise<PointRelease> {
   return http.get<PointRelease>(`/web/operation/${point}/release`)
 }

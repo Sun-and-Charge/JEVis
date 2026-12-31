@@ -8,11 +8,11 @@
     "en": "Control Point"
   },
   "descriptions": {
-    "de": "Ein Wert (Sollwert, Ein/Aus), den Benutzer über den JENotifier auf ein Gerät schreiben (OPC UA, MQTT, Modbus TCP); jeder Befehl steht im Bedienprotokoll",
+    "de": "Ein Wert (Sollwert, Ein/Aus), den Benutzer über den JENotifier auf ein Gerät schreiben (OPC UA, MQTT, Modbus TCP); jeder Befehl steht im Steuerungsprotokoll",
     "ru": "",
     "uk": "",
     "th": "",
-    "en": "A value (setpoint, on/off) that users write to a device through JENotifier (OPC UA, MQTT, Modbus TCP); every command is kept in the Bedienprotokoll"
+    "en": "A value (setpoint, on/off) that users write to a device through JENotifier (OPC UA, MQTT, Modbus TCP); every command is kept in the Steuerungsprotokoll"
   },
   "types": [
     {
@@ -364,7 +364,7 @@
         "en": "Enabled"
       },
       "descriptions": {
-        "de": "Nur aktive Steuerungen können bedient werden (Standard ein)",
+        "de": "Nur mit aktiven Steuerungen kann geschaltet werden (Standard ein)",
         "ru": "",
         "uk": "",
         "th": "",

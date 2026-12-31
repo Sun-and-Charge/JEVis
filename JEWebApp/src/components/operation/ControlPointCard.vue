@@ -23,11 +23,11 @@ import OperationDialog from './OperationDialog.vue'
 import ReleaseDialog from './ReleaseDialog.vue'
 
 /*
- * One control point on "Bedienung" (tender point 14): Ist (read back; "nicht sichtbar" without read right on that
+ * One control point on "Steuerung" (tender point 14): Ist (read back; "nicht sichtbar" without read right on that
  * row), Soll (latest setpoint), unit, last action; NUMBER with ± step buttons and "Setzen", BOOLEAN as a switch with
  * the point's labels. With "Bestätigen" set on the point a dialog asks first (old → new value, optional reason).
  * Without the execute right, or while the point is disabled / its JENotifier unreachable, it is read-only.
- * "Freigeben" (Sys Admins, site managers, Bedienung ≥ Bearbeiten: `canRelease`) releases "Bedienen" on this point for
+ * "Freigeben" (Sys Admins, site managers, Steuerung ≥ Bearbeiten: `canRelease`) releases "Steuern" on this point for
  * single users.
  */
 

@@ -44,10 +44,10 @@ import '../styles/admin.css'
 
 /*
  * "Freigaben" (E10.1, wizard "Zugriff einrichten" of the Control Center). Sites with areas (finer site roles): a table
- * users × seven areas (ISO 50001, Betrieb, Daten, Auswertungen, Konfiguration, Finanzen, Bedienung) with a level per
- * cell (Keine, Ansehen, Bearbeiten, Bearbeiten inkl. Löschen; "Bedienung" also "Bedienen" = read + execute, the levels
+ * users × seven areas (ISO 50001, Betrieb, Daten, Auswertungen, Konfiguration, Finanzen, Steuerung) with a level per
+ * cell (Keine, Ansehen, Bearbeiten, Bearbeiten inkl. Löschen; "Steuerung" also "Steuern" = read + execute, the levels
  * come from the server's `levels`), "Verwalten" (users, groups, sharing) and row shortcuts (they and the presets leave
- * areas with `presets: false`, i.e. "Bedienung", as they are: operating devices is granted on purpose); "Daten" shows
+ * areas with `presets: false`, i.e. "Steuerung", as they are: operating devices is granted on purpose); "Daten" shows
  * "inbegriffen" when "Auswertungen" or "Finanzen" imply its view. Sites without areas (old preset groups Ansehen,
  * Bearbeiten, Verwalten, or no sharing yet) get the same table, prefilled with the levels of their presets: every
  * account is sent, so the first "Übernehmen" creates the area groups and moves the accounts out of the preset groups

@@ -1,7 +1,7 @@
 /* SPDX-License-Identifier: GPL-3.0-only
  * Copyright (C) 2026 Sun and Charge Germany GmbH */
 
-/* Tender point 14 "Bedienung": control point cards, command state, Bedienprotokoll */
+/* Tender point 14 "Steuerung": control point cards, command state, Steuerungsprotokoll */
 
 .op-head-actions {
   display: flex;
@@ -359,7 +359,7 @@ input.op-input {
   gap: 0.4rem;
 }
 
-/* release "Bedienen" on a single control point */
+/* release "Steuern" on a single control point */
 .op-release-list {
   display: grid;
   gap: 0.25rem;

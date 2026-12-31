@@ -23,7 +23,7 @@
     {
       "type": "Default",
       "descriptions": {
-        "de": "Standardinstanz: versendet Exporte und E-Mails (Termine, Wartung, Ableserunden, Zertifikate) und bedient die Steuerungen ohne eigene JENotifier-Zuordnung. Bei mehreren Instanzen nur bei einer setzen; ohne Angabe gilt die Instanz als Standard",
+        "de": "Standardinstanz: versendet Exporte und E-Mails (Termine, Wartung, Ableserunden, Zertifikate) und führt die Befehle der Steuerungen ohne eigene JENotifier-Zuordnung aus. Bei mehreren Instanzen nur bei einer setzen; ohne Angabe gilt die Instanz als Standard",
         "en": "Default instance: sends the exports and mails (appointments, maintenance, reading rounds, certificates) and serves the control points without an own JENotifier. With several instances set it on one only; empty means default"
       },
       "names": {

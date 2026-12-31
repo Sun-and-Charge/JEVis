@@ -4,7 +4,7 @@ import type { AreaKey, AreaLevel, RightsMatrix, RightsMatrixCell, RightsMatrixUs
 import { AREA_KEYS, AREA_LEVELS, areaLevel } from './admin'
 
 /*
- * Tender point 15 "Rechteübersicht": every account of a site against the seven areas (tender point 14: "Bedienung"). The server answer is read
+ * Tender point 15 "Rechteübersicht": every account of a site against the seven areas (tender point 14: "Steuerung"). The server answer is read
  * defensively (unknown levels = NONE), the cells get a text ("Bearbeiten inkl. Löschen", "Ansehen (inbegriffen)", "–")
  * and the table can be exported (CSV/Excel) with the same texts.
  */
@@ -23,7 +23,7 @@ export interface MatrixRow {
 
 function cellOf(raw: unknown, key: AreaKey): RightsMatrixCell {
   const c = (raw ?? {}) as Partial<RightsMatrixCell>
-  /* tender point 14: OPERATE ("Bedienen") only in "Bedienung" */
+  /* tender point 14: OPERATE ("Steuern") only in "Steuerung" */
   const l = areaLevel(c.level, key)
   return { level: l, implied: l !== 'NONE' && c.implied === true }
 }

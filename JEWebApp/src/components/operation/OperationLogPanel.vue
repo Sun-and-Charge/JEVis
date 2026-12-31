@@ -22,7 +22,7 @@ import {
 import { useAuthStore } from '../../stores/auth'
 
 /*
- * Tab "Bedienprotokoll" of "Bedienung" (tender point 14): every command of the readable control points of the site
+ * Tab "Steuerungsprotokoll" of "Steuerung" (tender point 14): every command of the readable control points of the site
  * (also of points in the recycle bin), newest first, filtered by point, period and status; 500 per page with "Mehr
  * laden" (keyset paging), CSV / Excel of the whole matching range.
  */

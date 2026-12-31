@@ -17,7 +17,7 @@ import { useAuthStore } from '../src/stores/auth'
 import { httpError } from './fixtures/edit'
 
 /*
- * Tender point 14 follow-ups: "Freigeben" (Bedienen on a single control point), the connection picker of the control
+ * Tender point 14 follow-ups: "Freigeben" (Steuern on a single control point), the connection picker of the control
  * point form, the directory for "Neue Steuerung" and the widget points from the view configuration (neutral data).
  */
 
@@ -78,8 +78,8 @@ const release = (over: Record<string, unknown> = {}) => ({
 
 describe('release helpers', () => {
   it('reads the release answer defensively', () => {
-    const r = releaseOf(release({ users: [{ id: 203, account: 'erika', name: 'Erika Muster' }, { account: 'no id' }], group: { id: 7, name: 'Heizung – Bedienen' } }))
-    expect(r.group).toEqual({ id: 7, name: 'Heizung – Bedienen' })
+    const r = releaseOf(release({ users: [{ id: 203, account: 'erika', name: 'Erika Muster' }, { account: 'no id' }], group: { id: 7, name: 'Heizung – Steuern' } }))
+    expect(r.group).toEqual({ id: 7, name: 'Heizung – Steuern' })
     expect(r.users.map((u) => u.id)).toEqual([203])
     expect(r.viaArea[0].level).toBe('OPERATE')
     expect(releaseOf(null)).toEqual({ point: null, site: null, group: null, canChange: false, users: [], viaArea: [], candidates: [] })
@@ -150,7 +150,7 @@ describe('"Freigeben" on the control point card', () => {
   it('lists direct releases and the users of the area, adds and removes users and saves the list', async () => {
     const get = vi.fn(async () => release({ users: [{ id: 203, account: 'erika', name: 'Erika Muster' }], candidates: [{ id: 202, account: 'max', name: 'max' }] }))
     const put = vi.fn(async (_p: string, body: { users: number[] }) =>
-      release({ group: { id: 7, name: 'Heizung Verwaltung – Sollwert – Bedienen' }, users: body.users.map((id) => (id === 202 ? { id, account: 'max', name: 'max' } : { id, account: 'erika', name: 'Erika Muster' })), candidates: [] }),
+      release({ group: { id: 7, name: 'Heizung Verwaltung – Sollwert – Steuern' }, users: body.users.map((id) => (id === 202 ? { id, account: 'max', name: 'max' } : { id, account: 'erika', name: 'Erika Muster' })), candidates: [] }),
     )
     const w = await mountCard(rawPoint(), { get, put })
     await w.find('.op-release-open').trigger('click')
@@ -162,7 +162,7 @@ describe('"Freigeben" on the control point card', () => {
     /* the area users: read-only with their level */
     const area = d.querySelector('.op-release-area')!
     expect(area.textContent).toContain('Vera Walter (demo-verwalter)')
-    expect(area.textContent).toContain('Bedienen')
+    expect(area.textContent).toContain('Steuern')
     expect(area.querySelector('button')).toBeNull()
     const save = d.querySelector<HTMLButtonElement>('.op-release-save')!
     expect(save.disabled).toBe(true)

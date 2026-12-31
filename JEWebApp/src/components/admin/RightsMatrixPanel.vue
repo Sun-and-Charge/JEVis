@@ -19,7 +19,7 @@ import '../../styles/admin.css'
 
 /*
  * Tab "Standort" of the page "Rechte" (tender point 15, site managers and Sys Admins): all accounts of a site against
- * the seven areas (GET /web/admin/sites/{id}/rights-matrix; tender point 14: "Bedienung" with "Bedienen"), read-only. Changes are made on "Freigaben"; a click on an
+ * the seven areas (GET /web/admin/sites/{id}/rights-matrix; tender point 14: "Steuerung" with "Steuern"), read-only. Changes are made on "Freigaben"; a click on an
  * account opens the tab "Benutzer" with that account (event "user").
  */
 

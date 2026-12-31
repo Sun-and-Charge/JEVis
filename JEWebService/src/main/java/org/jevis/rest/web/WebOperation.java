@@ -37,8 +37,8 @@ import java.math.BigDecimal;
 import java.util.*;
 
 /**
- * Tender point 14 "Bedienung" (docs/WRITE-BACK.md section 4): control points ("Steuerungen") of a site, commands to
- * write their value to a device, the audit "Bedienprotokoll", and the side of the JENotifier instances (claim, result,
+ * Tender point 14 "Steuerung" (docs/WRITE-BACK.md section 4): control points ("Steuerungen") of a site, commands to
+ * write their value to a device, the audit "Steuerungsprotokoll", and the side of the JENotifier instances (claim, result,
  * heartbeat). The data access is {@link WebObjects.Env} (objects, rights, samples) and {@link Ops} (commands, user
  * log, the server-side writes of the setpoint row), so that the rules are tested without a database.
  */
@@ -100,7 +100,7 @@ final class WebOperation {
 
         NotifierRegistry notifiers();
 
-        /** whether the caller may change the direct release "Bedienen" of the point ({@link OperationRelease}) */
+        /** whether the caller may change the direct release "Steuern" of the point ({@link OperationRelease}) */
         default boolean canRelease(JsonObject point) {
             return false;
         }
@@ -460,7 +460,7 @@ final class WebOperation {
 
     /**
      * The navigation count (docs/WEB-API.md point 14): {@code operation} = number of readable control points outside the
-     * recycle bin; the web app hides "Bedienung" when it is 0 for the chosen scope.
+     * recycle bin; the web app hides "Steuerung" when it is 0 for the chosen scope.
      */
     static Map<String, Object> moduleCounts(Collection<JsonObject> readable) {
         int count = 0;
@@ -618,7 +618,7 @@ final class WebOperation {
         return WebEdit.Reply.ok(commandJson(cancelled));
     }
 
-    /** the query of the Bedienprotokoll */
+    /** the query of the Steuerungsprotokoll */
     static final class LogQuery {
         Long site;
         Long point;

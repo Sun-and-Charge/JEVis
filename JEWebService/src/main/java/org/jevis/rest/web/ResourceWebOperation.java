@@ -45,7 +45,7 @@ import java.nio.charset.StandardCharsets;
 import java.util.*;
 
 /**
- * Tender point 14 "Bedienung" for people (docs/WRITE-BACK.md section 4): control points, commands, Bedienprotokoll,
+ * Tender point 14 "Steuerung" for people (docs/WRITE-BACK.md section 4): control points, commands, Steuerungsprotokoll,
  * connections, and the log entry of the CC's direct OPC UA writes. The rules are in {@link WebOperation}.
  */
 @Path("/JEWebService/v1/web/operation")
@@ -258,7 +258,7 @@ public class ResourceWebOperation {
         if (!f.equals("json") && !f.equals("csv") && !f.equals("xlsx")) {
             return Response.status(400).entity("format must be json, csv or xlsx").type(MediaType.TEXT_PLAIN).build();
         }
-        return run(headers, lang, "read the Bedienprotokoll", (ds, ctx, ops) -> {
+        return run(headers, lang, "read the Steuerungsprotokoll", (ds, ctx, ops) -> {
             WebOperation.LogQuery query = WebOperation.logQuery(site, point, from, until, status, f.equals("json") ? before : null);
             if (f.equals("json")) return WebEdit.Reply.ok(WebOperation.log(ctx, ops, query));
             List<DeviceCommand> entries = WebOperation.exportEntries(ctx, ops, query);
@@ -266,10 +266,10 @@ public class ResourceWebOperation {
         });
     }
 
-    /** CSV or XLSX of the Bedienprotokoll */
+    /** CSV or XLSX of the Steuerungsprotokoll */
     static Response file(WebObjects.Ctx ctx, List<DeviceCommand> entries, boolean xlsx) throws Exception {
         byte[] bytes = xlsx ? xlsx(ctx, entries) : csv(ctx, entries).getBytes(StandardCharsets.UTF_8);
-        String name = ("de".equals(ctx.lang) ? "Bedienprotokoll" : "Operation_log") + "_" + DateTime.now().toString("yyyy-MM-dd")
+        String name = ("de".equals(ctx.lang) ? "Steuerungsprotokoll" : "Operation_log") + "_" + DateTime.now().toString("yyyy-MM-dd")
                 + (xlsx ? ".xlsx" : ".csv");
         return Response.ok(bytes)
                 .type(xlsx ? "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" : "text/csv; charset=UTF-8")
@@ -305,7 +305,7 @@ public class ResourceWebOperation {
     static byte[] xlsx(WebObjects.Ctx ctx, List<DeviceCommand> entries) throws Exception {
         boolean de = "de".equals(ctx.lang);
         try (SXSSFWorkbook workbook = new SXSSFWorkbook(200); ByteArrayOutputStream out = new ByteArrayOutputStream()) {
-            Sheet sheet = workbook.createSheet(de ? "Bedienprotokoll" : "Operation log");
+            Sheet sheet = workbook.createSheet(de ? "Steuerungsprotokoll" : "Operation log");
             Font bold = workbook.createFont();
             bold.setBold(true);
             CellStyle header = workbook.createCellStyle();

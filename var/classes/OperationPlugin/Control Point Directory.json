@@ -1,6 +1,6 @@
 {
   "name": "Control Point Directory",
-  "description": "Directory of the control points of an organisation or building (site area \"Bedienung\", tender point 14).",
+  "description": "Directory of the control points of an organisation or building (site area \"Steuerung\", tender point 14).",
   "unique": false,
   "relationships": [
     {
