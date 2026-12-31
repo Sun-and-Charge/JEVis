@@ -124,7 +124,7 @@ public class P14SetupTest {
 
         /* only the rights hint, nothing changed there */
         assertEquals(1, plan.manual.size());
-        assertTrue(plan.manual.get(0).contains("demo-verwalter") && plan.manual.get(0).contains("Bedienen")
+        assertTrue(plan.manual.get(0).contains("demo-verwalter") && plan.manual.get(0).contains("Steuern")
                 && plan.manual.get(0).contains("Freigaben"));
     }
 

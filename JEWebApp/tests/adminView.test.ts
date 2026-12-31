@@ -348,7 +348,7 @@ describe('Freigaben', () => {
     expect(w.text()).toContain('nutzt noch Vorlagen')
     expect(w.find('.adm-convert').exists()).toBe(false)
     const levels = (id: number) => w.findAll(`tbody tr[data-id="${id}"] td[data-area] select`).map((x) => (x.element as HTMLSelectElement).value)
-    /* tender point 14: the presets never set "Bedienung" */
+    /* tender point 14: the presets never set "Steuerung" */
     expect(levels(501)).toEqual(['EDIT', 'EDIT', 'EDIT', 'EDIT', 'EDIT', 'EDIT', 'NONE'])
     expect(levels(502)).toEqual(['EDIT', 'EDIT', 'EDIT', 'EDIT', 'EDIT', 'EDIT', 'NONE'])
     expect((w.find('tbody tr[data-id="502"] input[type="checkbox"]').element as HTMLInputElement).checked).toBe(true)
@@ -425,7 +425,7 @@ describe('Freigaben mit Bereichen', () => {
     expect(w.find('.adm-area-groups').text()).toContain('Daten: Musterwerk – Daten')
     expect(w.find('.adm-area-groups').text()).toContain('Ordner: Messwerte')
     expect(w.find('.adm-area-groups').text()).toContain('Zugang: Musterwerk – Zugang')
-    expect(w.findAll('thead th').map((th) => th.text())).toEqual(['Benutzer', 'ISO 50001', 'Betrieb', 'Daten', 'Auswertungen', 'Konfiguration', 'Finanzen', 'Bedienung', 'Verwalten', 'Schnellauswahl'])
+    expect(w.findAll('thead th').map((th) => th.text())).toEqual(['Benutzer', 'ISO 50001', 'Betrieb', 'Daten', 'Auswertungen', 'Konfiguration', 'Finanzen', 'Steuerung', 'Verwalten', 'Schnellauswahl'])
     expect(cell(w, 'DATA').find('select').attributes('aria-label')).toBe('Daten für emuster')
     expect(cell(w, 'DATA').find('select').element.value).toBe('EDIT')
     expect(w.find('tr.adm-changed').exists()).toBe(false)

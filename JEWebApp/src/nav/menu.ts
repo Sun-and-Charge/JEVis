@@ -35,7 +35,7 @@ export type GroupPageKey = 'operation' | 'corrections' | 'compare' | 'groupCompa
 /* tender point 06: "Anlagen → Karte"; R15: "Anlagen → Lastgang-Kennzahlen"; R19: "Gruppenvergleich" and "Umlagen" */
 export const GROUP_PAGES: Readonly<Partial<Record<GroupId, readonly GroupPageKey[]>>> = {
   assets: ['loadFigures', 'map'],
-  /* tender point 14: "Bedienung" (control points) placed after "Alarme" (PAGE_AFTER), only with control points (PAGE_COUNT) */
+  /* tender point 14: "Steuerung" (control points) placed after "Alarme" (PAGE_AFTER), only with control points (PAGE_COUNT) */
   operations: ['operation', 'corrections'],
   analytics: ['compare', 'groupCompare', 'allocations'],
 }
@@ -49,7 +49,7 @@ export const PAGE_OF_MODULE: Readonly<Partial<Record<GroupPageKey, ModuleKey>>> 
 }
 
 /*
- * Tender point 14: a page placed after a module of its group ("Bedienung" after "Alarme") without depending on it:
+ * Tender point 14: a page placed after a module of its group ("Steuerung" after "Alarme") without depending on it:
  * when the module is hidden, the page goes before the next visible module of the group (else to the end).
  */
 export const PAGE_AFTER: Readonly<Partial<Record<GroupPageKey, ModuleKey>>> = {
@@ -58,7 +58,7 @@ export const PAGE_AFTER: Readonly<Partial<Record<GroupPageKey, ModuleKey>>> = {
 
 /*
  * Tender point 14: a page shown only when the navigation counts entries for it in the scope of the top bar (the site
- * chosen there, else all sites): "Bedienung" needs readable control points.
+ * chosen there, else all sites): "Steuerung" needs readable control points.
  */
 export const PAGE_COUNT: Readonly<Partial<Record<GroupPageKey, keyof ModuleCounts>>> = {
   operation: 'operation',

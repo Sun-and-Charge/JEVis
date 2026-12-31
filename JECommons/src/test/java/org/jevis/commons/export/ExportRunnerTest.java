@@ -352,7 +352,7 @@ public class ExportRunnerTest {
         assertEquals("WRITTEN", log.get(1).get(7));
         assertEquals("3", log.get(3).get(0));
         assertTrue(zip.containsKey("operations/commands.xlsx"));
-        assertTrue(new String(zip.get("README.md"), StandardCharsets.UTF_8).contains("Bedienprotokoll (`operations`) | ja"));
+        assertTrue(new String(zip.get("README.md"), StandardCharsets.UTF_8).contains("Steuerungsprotokoll (`operations`) | ja"));
         try {
             run(new FakeExportSource(), request(EnumSet.of(ExportPart.OPERATIONS)), false);
             fail("expected PART_RIGHTS");

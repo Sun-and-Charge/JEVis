@@ -18,7 +18,7 @@ import OperationView from '../src/views/OperationView.vue'
 import { widget } from './fixtures/dashboard'
 import { httpError } from './fixtures/edit'
 
-/* Tender point 14 "Bedienung" in the views: cards, confirmation, polling, log, widgets, rights, services (neutral data) */
+/* Tender point 14 "Steuerung" in the views: cards, confirmation, polling, log, widgets, rights, services (neutral data) */
 
 type Fn = ReturnType<typeof vi.fn>
 const Stub = defineComponent({ render: () => h('div') })
@@ -82,13 +82,13 @@ afterEach(() => {
   vi.useRealTimers()
 })
 
-describe('Bedienung: Steuerungen', () => {
+describe('Steuerung: Steuerungen', () => {
   it('shows the points with Ist, Soll, last action and the reasons they cannot be operated', async () => {
     const list = { site: null, available: true, points: [point(), fan(), point({ id: 9003, name: 'Kessel – Sollwert', canOperate: false, canEdit: false }), point({ id: 9004, name: 'Pumpe – Sollwert', unavailable: 'NOTIFIER_UNREACHABLE' })] }
     const get = vi.fn(async (p: string) => (p.startsWith('/web/operation') ? list : []))
     const { w } = await mountWith(OperationView, { get })
     expect(get).toHaveBeenCalledWith('/web/operation?lang=de')
-    expect(w.find('h1').text()).toBe('Bedienung')
+    expect(w.find('h1').text()).toBe('Steuerung')
     const cards = w.findAll('.op-card')
     expect(cards).toHaveLength(4)
     expect(cards[0].find('.op-actual').text()).toBe('20,5 °C')
@@ -210,7 +210,7 @@ describe('Bedienung: Steuerungen', () => {
   })
 })
 
-describe('Bedienung: Bedienprotokoll', () => {
+describe('Steuerung: Steuerungsprotokoll', () => {
   it('lists the commands with filters, loads more pages and exports', async () => {
     const page1 = { commands: [cmd({ status: 'WRITTEN', final: true, oldValue: '21', readbackValue: '21.5', pointName: 'Heizung Verwaltung – Sollwert', pointPath: 'Musterwerk / Steuerungen', reason: 'Test' })], next: 4711 }
     const page2 = { commands: [cmd({ id: 4700, status: 'FAILED', final: true, message: 'BadNotWritable', source: 'web-widget' })], next: null }
@@ -305,7 +305,7 @@ describe('dashboard input widgets with "Auf Anlage schreiben"', () => {
 })
 
 describe('rights and services', () => {
-  it('Freigaben: "Bedienung" with its levels, untouched by the row shortcuts', async () => {
+  it('Freigaben: "Steuerung" with its levels, untouched by the row shortcuts', async () => {
     const levels = ['NONE', 'VIEW', 'EDIT', 'DELETE']
     const sharing = {
       groups: { VIEW: null, EDIT: null, MANAGE: null },
@@ -313,7 +313,7 @@ describe('rights and services', () => {
       access: { id: 61, name: 'Musterwerk – Zugang' },
       areas: [
         ...['ISO', 'OPERATIONS', 'DATA', 'ANALYSIS', 'CONFIG', 'FINANCE'].map((key) => ({ key, name: key, levels, presets: true, group: null, directories: [] })),
-        { key: 'OPERATION', name: 'Bedienung', levels: ['NONE', 'VIEW', 'OPERATE', 'EDIT', 'DELETE'], presets: false, group: { id: 66, name: 'Musterwerk – Bedienung' }, directories: [{ id: 300, name: 'Steuerungen', className: 'Control Point Directory' }] },
+        { key: 'OPERATION', name: 'Steuerung', levels: ['NONE', 'VIEW', 'OPERATE', 'EDIT', 'DELETE'], presets: false, group: { id: 66, name: 'Musterwerk – Steuerung' }, directories: [{ id: 300, name: 'Steuerungen', className: 'Control Point Directory' }] },
       ],
       users: [{ id: 501, account: 'demo-verwalter', name: 'Demo Verwalter', preset: 'CUSTOM', areas: { DATA: 'VIEW', OPERATION: 'OPERATE' }, implied: [], manage: false }],
     }
@@ -322,11 +322,11 @@ describe('rights and services', () => {
     const post = vi.fn(async () => ({ actions: [], warnings: [] }))
     const { w } = await mountWith(AdminSharingView, { get, post })
     const cell = (k: string) => w.find(`tbody tr[data-id="501"] td[data-area="${k}"] select`)
-    expect(w.findAll('thead th').map((th) => th.text())).toContain('Bedienung')
-    expect(w.find('.adm-area-groups').text()).toContain('Bedienung: Musterwerk – Bedienung')
-    expect(cell('OPERATION').findAll('option').map((o) => o.text())).toEqual(['Keine', 'Ansehen', 'Bedienen', 'Bearbeiten', 'Bearbeiten inkl. Löschen'])
+    expect(w.findAll('thead th').map((th) => th.text())).toContain('Steuerung')
+    expect(w.find('.adm-area-groups').text()).toContain('Steuerung: Musterwerk – Steuerung')
+    expect(cell('OPERATION').findAll('option').map((o) => o.text())).toEqual(['Keine', 'Ansehen', 'Steuern', 'Bearbeiten', 'Bearbeiten inkl. Löschen'])
     expect((cell('OPERATION').element as HTMLSelectElement).value).toBe('OPERATE')
-    expect(cell('DATA').findAll('option').map((o) => o.text())).not.toContain('Bedienen')
+    expect(cell('DATA').findAll('option').map((o) => o.text())).not.toContain('Steuern')
     await w.find('select[aria-label="Schnellauswahl für demo-verwalter"]').setValue('NONE')
     expect((cell('OPERATION').element as HTMLSelectElement).value).toBe('OPERATE')
     expect((cell('DATA').element as HTMLSelectElement).value).toBe('NONE')

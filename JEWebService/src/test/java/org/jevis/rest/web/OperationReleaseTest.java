@@ -30,8 +30,8 @@ import java.util.*;
 import static org.junit.Assert.*;
 
 /**
- * Tender point 14: "Bedienen" released on a single control point ({@link OperationRelease}): who may change it, the
- * group "&lt;point&gt; – Bedienen" (created once, next to the area groups), adding and removing users, the access group.
+ * Tender point 14: "Steuern" released on a single control point ({@link OperationRelease}): who may change it, the
+ * group "&lt;point&gt; – Steuern" (created once, next to the area groups), adding and removing users, the access group.
  */
 public class OperationReleaseTest {
 
@@ -61,7 +61,7 @@ public class OperationReleaseTest {
         env.add(GROUP_DIR, "Gruppen", "Group Directory", ADMIN_DIR);
         env.add(USER_DIR, "Benutzer", "User Directory", ADMIN_DIR);
         env.add(MANAGE, "Musterwerk – Verwalten", "Group", GROUP_DIR);
-        env.add(OPERATION, "Musterwerk – Bedienung", "Group", GROUP_DIR);
+        env.add(OPERATION, "Musterwerk – Steuerung", "Group", GROUP_DIR);
         env.add(ACCESS, "Musterwerk – Zugang", "Group", GROUP_DIR);
         env.add(DIR, "Steuerungen", "Control Point Directory", ORG);
         env.add(HEATING, "Heizung – Sollwert", JC.ControlPoint.name, DIR);
@@ -117,7 +117,7 @@ public class OperationReleaseTest {
 
     private List<JsonObject> releaseGroups() {
         List<JsonObject> groups = new ArrayList<>();
-        for (JsonObject o : env.objects()) if ("Group".equals(o.getJevisClass()) && o.getName().endsWith("– Bedienen")) groups.add(o);
+        for (JsonObject o : env.objects()) if ("Group".equals(o.getJevisClass()) && o.getName().endsWith("– Steuern")) groups.add(o);
         return groups;
     }
 
@@ -142,7 +142,7 @@ public class OperationReleaseTest {
         List<JsonObject> groups = releaseGroups();
         assertEquals(1, groups.size());
         JsonObject group = groups.get(0);
-        assertEquals("Heizung – Sollwert – Bedienen", group.getName());
+        assertEquals("Heizung – Sollwert – Steuern", group.getName());
         assertEquals("next to the area groups", Long.valueOf(GROUP_DIR), env.parent(group.getId()));
         assertTrue("the group owns the point", env.has(HEATING, group.getId(), ObjectRelationship.OWNER));
         assertTrue("managed by Verwalten", env.has(group.getId(), MANAGE, ObjectRelationship.OWNER));
@@ -192,7 +192,7 @@ public class OperationReleaseTest {
 
     @Test
     public void onlySysAdminsManagersAndOperationEditorsWhoOperateMayChange() throws Exception {
-        /* Erika: only "Bedienen" via the area */
+        /* Erika: only "Steuern" via the area */
         env.me = ERIKA;
         executable.add(HEATING);
         assertEquals(OperationRelease.CODE_RIGHTS, code(put(HEATING, "[" + MAX + "]")));
@@ -204,7 +204,7 @@ public class OperationReleaseTest {
         }
         assertTrue(releaseGroups().isEmpty());
 
-        /* Max with "Bedienung" = "Bearbeiten": may release when he operates the point himself */
+        /* Max with "Steuerung" = "Bearbeiten": may release when he operates the point himself */
         env.me = MAX;
         member(MAX, OPERATION, ObjectRelationship.MEMBER_READ, ObjectRelationship.MEMBER_WRITE, ObjectRelationship.MEMBER_EXECUTE,
                 ObjectRelationship.MEMBER_CREATE);
@@ -246,11 +246,11 @@ public class OperationReleaseTest {
 
     @Test
     public void releaseGroupNames() {
-        assertTrue(OperationRelease.isReleaseGroupName("Heizung – Bedienen"));
+        assertTrue(OperationRelease.isReleaseGroupName("Heizung – Steuern"));
         assertTrue(OperationRelease.isReleaseGroupName("Heating - Operate"));
-        assertFalse(OperationRelease.isReleaseGroupName("Musterwerk – Bedienung"));
+        assertFalse(OperationRelease.isReleaseGroupName("Musterwerk – Steuerung"));
         assertFalse(OperationRelease.isReleaseGroupName(null));
         /* not an area group: the manager rule of E10.0 does not apply to it */
-        assertNull(org.jevis.commons.permission.SiteAreas.areaOfGroupName("Heizung – Bedienen"));
+        assertNull(org.jevis.commons.permission.SiteAreas.areaOfGroupName("Heizung – Steuern"));
     }
 }

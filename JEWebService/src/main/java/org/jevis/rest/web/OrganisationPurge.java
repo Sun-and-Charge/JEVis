@@ -115,7 +115,7 @@ final class OrganisationPurge {
         long corrections = SampleHistory.isAvailable(ds.getConnection())
                 ? count(ds, "SELECT COUNT(*) FROM " + SampleHistory.TABLE + " WHERE object IN ", all) : 0;
         long[] files = files(all);
-        /* tender point 14: the commands of the control points and of the sites (Bedienprotokoll) */
+        /* tender point 14: the commands of the control points and of the sites (Steuerungsprotokoll) */
         DeviceCommandSqlStore commandStore = new DeviceCommandSqlStore(ds.getConnection());
         long deviceCommands = commandStore.isAvailable() ? commandStore.countForObjects(all) : 0;
         Map<String, Long> counts = new LinkedHashMap<>();

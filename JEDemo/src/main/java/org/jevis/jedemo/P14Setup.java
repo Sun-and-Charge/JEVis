@@ -55,8 +55,8 @@ import java.util.Map;
  *     writing into two new Data rows (with Clean Data if the existing demo channels' rows have one) next to the rows of
  *     the existing demo channels; these rows are the "Read Back Row" of the points.</li>
  * </ul>
- * Rights and site areas are not changed: "Bedienung = Bedienen" for demo-verwalter is a manual step on the web page
- * "Freigaben" (the area setup creates the group "Musterwerk – Bedienung" there). Each step looks up its result by
+ * Rights and site areas are not changed: "Steuerung = Steuern" for demo-verwalter is a manual step on the web page
+ * "Freigaben" (the area setup creates the group "Musterwerk – Steuerung" there). Each step looks up its result by
  * name (channels by topic) first, so a second run does nothing; the dry run only reports.
  */
 public final class P14Setup {
@@ -411,7 +411,7 @@ public final class P14Setup {
                     + rowFolder.name + "\" [" + rowFolder.id + "] without Clean Data");
         }
 
-        /* the directory of the site area Bedienung */
+        /* the directory of the site area Steuerung */
         Node directory = child(site, CLASS_DIRECTORY, DIRECTORY);
         if (directory == null) directory = firstChild(site, CLASS_DIRECTORY);
         Integer directoryStep = null;
@@ -503,9 +503,9 @@ public final class P14Setup {
             plan.create(setpoint, "row \"" + JC.ControlPoint.SETPOINT_ROW + "\" below \"" + d.name + "\"");
         }
 
-        plan.manual("rights (not changed by this setup): \"" + OPERATOR + "\" needs Bedienung = Bedienen on " + site.name
-                + ": web app > Verwaltung > Freigaben > " + site.name + " > " + OPERATOR + " > Bedienung: Bedienen > Vorschau > Übernehmen"
-                + " (creates the group \"" + site.name + " – Bedienung\"); the read-only demo account stays without Bedienen");
+        plan.manual("rights (not changed by this setup): \"" + OPERATOR + "\" needs Steuerung = Steuern on " + site.name
+                + ": web app > Verwaltung > Freigaben > " + site.name + " > " + OPERATOR + " > Steuerung: Steuern > Vorschau > Übernehmen"
+                + " (creates the group \"" + site.name + " – Steuerung\"); the read-only demo account stays without Steuern");
         return plan;
     }
 

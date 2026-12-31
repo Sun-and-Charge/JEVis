@@ -9,9 +9,9 @@ import EditDialog from '../edit/EditDialog.vue'
 import '../../styles/admin.css'
 
 /*
- * Tender point 14 "Freigeben": "Bedienen" on this one control point for single users (GET/PUT
+ * Tender point 14 "Freigeben": "Steuern" on this one control point for single users (GET/PUT
  * /web/operation/{id}/release). The direct releases can be added (user picker as on the group page) and removed;
- * the users who operate through the area "Bedienung" of the site are listed read-only.
+ * the users who operate through the area "Steuerung" of the site are listed read-only.
  */
 
 const props = defineProps<{ point: Pick<ControlPoint, 'id' | 'name'> }>()

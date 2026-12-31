@@ -35,18 +35,18 @@ import java.util.*;
 import java.util.function.Predicate;
 
 /**
- * Tender point 14: "Bedienen" released on a single control point ("Steuerung") for single users (docs/WRITE-BACK.md
- * section 2). Every point gets, when it is first released, its own group "&lt;point&gt; – Bedienen" next to the area
+ * Tender point 14: "Steuern" released on a single control point ("Steuerung") for single users (docs/WRITE-BACK.md
+ * section 2). Every point gets, when it is first released, its own group "&lt;point&gt; – Steuern" next to the area
  * groups of its site; the group owns the point and the released users are members with READ + EXECUTE (and READ in
  * the access group "– Zugang" of the site, so that they see the site).
  * <p>
- * Who may change the release: Sys Admins, the managers of the site ("Verwalten") and users with "Bedienung" ≥
+ * Who may change the release: Sys Admins, the managers of the site ("Verwalten") and users with "Steuerung" ≥
  * "Bearbeiten" on the site who may operate the point themselves (the E10.0 grant rule: only rights one holds). As for
  * the area levels, only Sys Admins change their own release.
  */
 final class OperationRelease {
 
-    static final String WORD_DE = "Bedienen";
+    static final String WORD_DE = "Steuern";
     static final String WORD_EN = "Operate";
     static final String SEPARATOR = " – ";
     static final List<String> SEPARATORS = Collections.unmodifiableList(Arrays.asList(" – ", " - ", " — "));
@@ -127,7 +127,7 @@ final class OperationRelease {
         return manage != null && (ctx.heldBits(manage.id) & Rights.bitOfMemberType(RelationshipGrant.MANAGER_RIGHT)) != 0;
     }
 
-    /** whether the caller has "Bedienung" ≥ "Bearbeiten" on the site */
+    /** whether the caller has "Steuerung" ≥ "Bearbeiten" on the site */
     static boolean editsOperation(Ctx ctx, SiteAreas areas) {
         RightsModel.Node group = areas != null ? areas.getGroup(SiteAreas.Area.OPERATION) : null;
         if (group == null) return false;
@@ -157,7 +157,7 @@ final class OperationRelease {
         return false;
     }
 
-    /** the release group of the point: a group "… – Bedienen" that owns it, null if none */
+    /** the release group of the point: a group "… – Steuern" that owns it, null if none */
     static JsonObject group(WebAdmin.Env env, long point) {
         for (JsonRelationship rel : env.relationships()) {
             if (rel.getFrom() != point || rel.getType() != ObjectRelationship.OWNER) continue;
@@ -181,7 +181,7 @@ final class OperationRelease {
         return result;
     }
 
-    /** user id → level ≥ "Bedienen" of the "Bedienung" group of the site */
+    /** user id → level ≥ "Steuern" of the "Steuerung" group of the site */
     static Map<Long, SiteAreas.Level> viaArea(Ctx ctx, SiteAreas areas) {
         Map<Long, SiteAreas.Level> result = new LinkedHashMap<>();
         RightsModel.Node group = areas != null ? areas.getGroup(SiteAreas.Area.OPERATION) : null;
@@ -235,7 +235,7 @@ final class OperationRelease {
 
     /**
      * {@code GET /web/operation/{id}/release}: {@code point, site, group, canChange, users} (direct release),
-     * {@code viaArea} (users who may operate through the area "Bedienung", read-only, with {@code level}) and
+     * {@code viaArea} (users who may operate through the area "Steuerung", read-only, with {@code level}) and
      * {@code candidates} (users who can be released). Only for callers who may change the release ({@code 403} else).
      */
     static Map<String, Object> get(Ctx ctx, long id) throws Exception {
@@ -273,13 +273,13 @@ final class OperationRelease {
     }
 
     private static WebEdit.Stop rightsStop() {
-        return WebAdmin.stop(403, CODE_RIGHTS, "Only Sys Admins, site managers and users with Bedienung ≥ Bearbeiten who may operate"
+        return WebAdmin.stop(403, CODE_RIGHTS, "Only Sys Admins, site managers and users with Steuerung ≥ Bearbeiten who may operate"
                 + " the control point can release it");
     }
 
     /**
      * {@code PUT /web/operation/{id}/release {users: [ids]}}: replaces the direct release list. Creates the group
-     * "&lt;point&gt; – Bedienen" when the first user is released (once; it stays when the list becomes empty).
+     * "&lt;point&gt; – Steuern" when the first user is released (once; it stays when the list becomes empty).
      */
     static WebEdit.Reply put(Ctx ctx, long id, JsonNode body) throws Exception {
         if (!ctx.env.interactive()) throw new WebEdit.Stop(WebEdit.Reply.forbidden("Not allowed for API keys"));
@@ -343,7 +343,7 @@ final class OperationRelease {
     }
 
     /**
-     * The group "&lt;point&gt; – Bedienen" in the directory of the site's area groups ("Bedienung", else "Zugang",
+     * The group "&lt;point&gt; – Steuern" in the directory of the site's area groups ("Steuerung", else "Zugang",
      * "Verwalten" or another area group); it owns the point and is owned by "– Verwalten".
      */
     static JsonObject createGroup(Ctx ctx, JsonObject point, SiteAreas areas) throws Exception {

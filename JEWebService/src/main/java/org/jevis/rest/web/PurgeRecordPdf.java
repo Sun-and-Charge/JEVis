@@ -162,9 +162,9 @@ final class PurgeRecordPdf {
             case "corrections":
                 return "Korrektureinträge / Correction entries";
             case "deviceCommands":
-                return "Bedienprotokoll-Einträge / Operation log entries";
+                return "Steuerungsprotokoll-Einträge / Operation log entries";
             case "deviceCommandsDeleted":
-                return "Davon Bedienprotokoll gelöscht / Operation log entries deleted";
+                return "Davon Steuerungsprotokoll gelöscht / Operation log entries deleted";
             case "users":
                 return "Benutzer / Users";
             case "groups":

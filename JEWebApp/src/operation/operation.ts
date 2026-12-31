@@ -5,9 +5,9 @@ import { HttpError } from '../api/http'
 import { isoWithOffset } from '../edit/edit'
 
 /*
- * Tender point 14 "Bedienung" (docs/WRITE-BACK.md): reading the server answers defensively, the value rules of a
+ * Tender point 14 "Steuerung" (docs/WRITE-BACK.md): reading the server answers defensively, the value rules of a
  * control point as the server checks them (min/max, step counted from min or 0), the ± step buttons, polling a command
- * until it is final, the readable texts of the refusals, the filters of the Bedienprotokoll and the dashboard widget
+ * until it is final, the readable texts of the refusals, the filters of the Steuerungsprotokoll and the dashboard widget
  * setting "Auf Anlage schreiben" (widget key `controlPoint`).
  */
 
@@ -130,7 +130,7 @@ export function pointListOf(answer: unknown, de = true): ControlPointList {
   }
 }
 
-/* ---------- release "Bedienen" on a single point ---------- */
+/* ---------- release "Steuern" on a single point ---------- */
 
 function releaseUsers(v: unknown): ReleaseUser[] {
   if (!Array.isArray(v)) return []
@@ -429,7 +429,7 @@ export async function pollCommand(get: (id: number) => Promise<unknown>, start: 
   return current
 }
 
-/* ---------- Bedienprotokoll ---------- */
+/* ---------- Steuerungsprotokoll ---------- */
 
 export interface LogFilter {
   site: number | 'all'

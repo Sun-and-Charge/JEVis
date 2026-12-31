@@ -50,7 +50,7 @@ import {
 } from '../src/operation/operation'
 import { httpError } from './fixtures/edit'
 
-/* Tender point 14 "Bedienung": helpers, value rules, polling, error texts, widget setting, 7th area (neutral data) */
+/* Tender point 14 "Steuerung": helpers, value rules, polling, error texts, widget setting, 7th area (neutral data) */
 
 const t = (key: string, values?: Record<string, unknown>) => (values ? `${key} ${JSON.stringify(values)}` : key)
 
@@ -280,7 +280,7 @@ describe('error texts', () => {
   })
 })
 
-describe('Bedienprotokoll filters', () => {
+describe('Steuerungsprotokoll filters', () => {
   it('builds the query with keyset paging and the export path', () => {
     const f = { ...defaultLogFilter(100, Date.UTC(2026, 11, 31, 12)), point: 9001, status: 'FAILED' as const }
     const q = new URLSearchParams(operationLogQuery(f, 'de', 4711))
@@ -335,7 +335,7 @@ describe('dashboard widget setting "Auf Anlage schreiben"', () => {
   })
 })
 
-describe('seventh area "Bedienung"', () => {
+describe('seventh area "Steuerung"', () => {
   const serverAreas = [
     { key: 'DATA', levels: ['NONE', 'VIEW', 'EDIT', 'DELETE'], presets: true },
     { key: 'OPERATION', levels: ['NONE', 'VIEW', 'OPERATE', 'EDIT', 'DELETE'], presets: false },
@@ -358,30 +358,30 @@ describe('seventh area "Bedienung"', () => {
     expect(presetAreaKeys()).toEqual(['ISO', 'OPERATIONS', 'DATA', 'ANALYSIS', 'CONFIG', 'FINANCE'])
   })
 
-  it('reads OPERATE only in "Bedienung"', () => {
+  it('reads OPERATE only in "Steuerung"', () => {
     expect(areaLevel('OPERATE', 'OPERATION')).toBe('OPERATE')
     expect(areaLevel('OPERATE', 'DATA')).toBe('NONE')
     expect(areaLevelsOf({ OPERATION: 'OPERATE', DATA: 'OPERATE', ISO: 'EDIT' })).toMatchObject({ OPERATION: 'OPERATE', DATA: 'NONE', ISO: 'EDIT' })
     const rows = matrixRows({ users: [{ id: 1, account: 'demo-verwalter', name: 'Demo', preset: null, manage: false, groups: [], areas: { OPERATION: { level: 'OPERATE', implied: false }, DATA: { level: 'OPERATE', implied: false } } }] }, 'de')
     expect(rows[0].cells.OPERATION.level).toBe('OPERATE')
     expect(rows[0].cells.DATA.level).toBe('NONE')
-    expect(areaOfGroupName('Musterwerk – Bedienung')).toBe('OPERATION')
+    expect(areaOfGroupName('Musterwerk – Steuerung')).toBe('OPERATION')
     expect(areaOfGroupName('Musterwerk - Operation')).toBe('OPERATION')
   })
 
-  it('leaves "Bedienung" alone in presets and row shortcuts', () => {
+  it('leaves "Steuerung" alone in presets and row shortcuts', () => {
     expect(allAreas('VIEW').OPERATION).toBe('NONE')
     expect(presetAreaState('EDIT').areas.OPERATION).toBe('NONE')
     const state = { manage: false, areas: { ...allAreas('NONE'), OPERATION: 'OPERATE' as const } }
     expect(withAllAreas(state, 'EDIT').areas).toMatchObject({ ISO: 'EDIT', FINANCE: 'EDIT', OPERATION: 'OPERATE' })
     expect(withAllAreas(state, 'NONE').areas.OPERATION).toBe('OPERATE')
-    /* a site without areas: the presets prefill the table, a stored "Bedienung" level stays */
+    /* a site without areas: the presets prefill the table, a stored "Steuerung" level stays */
     const rows = areaRows({ groups: { VIEW: null, EDIT: null, MANAGE: null }, areas: serverAreas as never, users: [{ id: 5, account: 'demo-user', name: null, preset: 'EDIT', areas: {}, implied: [] }] }, true)
     expect(rows[0].wanted.areas.OPERATION).toBe('NONE')
     expect(rows[0].wanted.areas.DATA).toBe('EDIT')
     const assigned = changedAreaAssignments(rows)
     expect(assigned['5'].areas).not.toHaveProperty('OPERATION')
-    /* granting "Bedienen" on purpose is sent */
+    /* granting "Steuern" on purpose is sent */
     rows[0].wanted = { ...rows[0].wanted, areas: { ...rows[0].wanted.areas, OPERATION: 'OPERATE' } }
     expect(changedAreaAssignments(rows)['5'].areas?.OPERATION).toBe('OPERATE')
   })
@@ -390,7 +390,7 @@ describe('seventh area "Bedienung"', () => {
 describe('menu and services', () => {
   const none = { appointments: 0, maintenance: 0, readings: 0, readingsReview: 0, actionPlans: 0, nonconformities: 0, legal: 0, meters: 0, basedata: 0, equipment: 0, notes: 0, alarms: 0, alarmsOpen: 0, reports: 0, contracts: 0, invoices: 0, costs: 0, certificates: 0 }
 
-  it('places "Bedienung" right after "Alarme" in "Betrieb"', () => {
+  it('places "Steuerung" right after "Alarme" in "Betrieb"', () => {
     const keys = (counts: Record<string, number>) => menuGroups({ ...none, ...counts } as never, true).find((g) => g.id === 'operations')!.modules.map((m) => m.key)
     expect(keys({ alarms: 1, notes: 2, readings: 1, operation: 2 })).toEqual(['readings', 'alarms', 'operation', 'notes', 'corrections'])
     expect(keys({ notes: 2, operation: 1 })).toEqual(['operation', 'notes', 'corrections'])
@@ -398,7 +398,7 @@ describe('menu and services', () => {
     expect(groupOfRoute('operation')).toBe('operations')
   })
 
-  it('hides "Bedienung" without control points in the scope of the top bar', () => {
+  it('hides "Steuerung" without control points in the scope of the top bar', () => {
     const keys = (counts: Record<string, number>, shown: Record<string, number>) =>
       menuGroups({ ...none, ...counts } as never, true, { ...none, ...shown } as never).find((g) => g.id === 'operations')!.modules.map((m) => m.key)
     expect(keys({ notes: 2 }, { notes: 2 })).toEqual(['notes', 'corrections'])

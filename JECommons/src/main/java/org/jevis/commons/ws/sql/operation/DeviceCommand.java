@@ -22,7 +22,7 @@ package org.jevis.commons.ws.sql.operation;
 import java.util.*;
 
 /**
- * One command to write a value to a device and its audit record ("Bedienprotokoll", tender point 14,
+ * One command to write a value to a device and its audit record ("Steuerungsprotokoll", tender point 14,
  * docs/WRITE-BACK.md section 3): a row of the table {@code device_command}. Times are milliseconds (UTC).
  */
 public class DeviceCommand {

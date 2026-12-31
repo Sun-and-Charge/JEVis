@@ -60,7 +60,7 @@ describe('rights overview logic', () => {
     expect(countAtLeast(rows, 'DATA', 'VIEW')).toBe(2)
     expect(countAtLeast(rows, 'FINANCE', 'EDIT')).toBe(1)
     const grid = matrixGrid(rows, t)
-    /* tender point 14: seven areas ("Bedienung" last) */
+    /* tender point 14: seven areas ("Steuerung" last) */
     expect(grid.header).toHaveLength(11)
     expect(grid.rows[0]).toEqual([
       'demo-finanzen',

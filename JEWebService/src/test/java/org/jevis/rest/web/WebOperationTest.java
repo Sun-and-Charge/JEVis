@@ -37,8 +37,8 @@ import static org.jevis.rest.web.WebObjectsTest.*;
 import static org.junit.Assert.*;
 
 /**
- * Tender point 14 "Bedienung": rights, value checks, open commands, disabled points, the JENotifier claim with its
- * assignment, results (also late ones), timeouts, cancel, the Bedienprotokoll and the setpoint row.
+ * Tender point 14 "Steuerung": rights, value checks, open commands, disabled points, the JENotifier claim with its
+ * assignment, results (also late ones), timeouts, cancel, the Steuerungsprotokoll and the setpoint row.
  */
 public class WebOperationTest {
 
@@ -564,7 +564,7 @@ public class WebOperationTest {
                 org.jevis.commons.permission.SiteSharing.Preset.EDIT);
         edit.levels.put(org.jevis.commons.permission.SiteAreas.Area.OPERATION, org.jevis.commons.permission.SiteAreas.Level.OPERATE);
         edit.manage = false;
-        assertEquals("Bedienung is not part of a preset", "EDIT", WebAdmin.derivedPreset(edit, null));
+        assertEquals("Steuerung is not part of a preset", "EDIT", WebAdmin.derivedPreset(edit, null));
     }
 
     @Test

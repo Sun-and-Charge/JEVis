@@ -27,7 +27,7 @@ import java.util.*;
 
 /**
  * Logic of the area table of the sharing dialog (finer site roles, same rules as the web "Freigaben"): the state of a
- * user (seven area levels and "Verwalten"; "Bedienung" with the extra level "Bedienen" and never set by presets or
+ * user (seven area levels and "Verwalten"; "Steuerung" with the extra level "Steuern" and never set by presets or
  * the row shortcuts), the view of "Daten" that "Auswertungen" and "Finanzen" imply, the changed
  * cells and the assignments sent to {@link SiteAreas#plan}. No JavaFX, so that it is tested on its own.
  */
@@ -58,7 +58,7 @@ public final class AreaTable {
         }
 
         /**
-         * all areas the presets cover at one level ("Bedienung" stays {@link Level#NONE}: operating devices is granted
+         * all areas the presets cover at one level ("Steuerung" stays {@link Level#NONE}: operating devices is granted
          * on purpose only, docs/WRITE-BACK.md section 12), "Verwalten" as given
          */
         public static State all(Level level, boolean manage) {
@@ -74,7 +74,7 @@ public final class AreaTable {
 
         /**
          * what an old preset stands for (the conversion): VIEW/EDIT → all preset areas, MANAGE → manage + all EDIT;
-         * "Bedienung" stays {@link Level#NONE}
+         * "Steuerung" stays {@link Level#NONE}
          */
         public static State ofPreset(SiteSharing.Preset preset) {
             if (preset == SiteSharing.Preset.MANAGE) return all(Level.EDIT, true);
@@ -110,7 +110,7 @@ public final class AreaTable {
         }
 
         /**
-         * row shortcuts "Alle ansehen" / "Alle bearbeiten" / "Keine" for the areas the presets cover; "Bedienung" and
+         * row shortcuts "Alle ansehen" / "Alle bearbeiten" / "Keine" for the areas the presets cover; "Steuerung" and
          * "Verwalten" stay as they are
          */
         public State withAll(Level level) {
@@ -145,7 +145,7 @@ public final class AreaTable {
     /**
      * The wanted state of a row when the area table is opened: the current state, or for a site without areas
      * ({@code fromPresets}) and a user without area levels the state of his preset, as the conversion would set it
-     * (never "Bedienung").
+     * (never "Steuerung").
      */
     public static State initialWanted(State current, SiteSharing.Preset preset, boolean fromPresets) {
         if (fromPresets && !current.anyLevel()) {
@@ -184,7 +184,7 @@ public final class AreaTable {
         return result;
     }
 
-    /** the levels the cell of this area offers ("Bedienen" only in "Bedienung") */
+    /** the levels the cell of this area offers ("Steuern" only in "Steuerung") */
     public static List<Level> choices(Area area) {
         return area.levels();
     }

@@ -19,10 +19,10 @@ import '../styles/edit.css'
 import '../styles/operation.css'
 
 /*
- * "Betrieb → Bedienung" (tender point 14, docs/WRITE-BACK.md section 6) with two tabs (?tab=):
+ * "Betrieb → Steuerung" (tender point 14, docs/WRITE-BACK.md section 6) with two tabs (?tab=):
  * - "Steuerungen": the control points of the site chosen in the top bar (all readable ones with "Alle") as cards; a
  *   value is set on the card and followed until the JENotifier reports it. `?id=<point>` scrolls to a point.
- * - "Bedienprotokoll": the commands with filters and CSV / Excel (`?point=` preselects a point).
+ * - "Steuerungsprotokoll": the commands with filters and CSV / Excel (`?point=` preselects a point).
  * "Neue Steuerung" opens the generic "Neu" dialog in the site's directory "Steuerungen" (`directory` of GET
  * /web/operation: create right there); the attributes (connection, address, limits …) are then filled in on
  * "Verwaltung → Objekte".

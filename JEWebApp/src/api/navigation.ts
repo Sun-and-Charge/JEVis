@@ -117,7 +117,7 @@ export interface ModuleCounts {
   readings: number
   /** E8.5: contradictory readings to review (menu badge of "Ablesung", not a module of its own) */
   readingsReview: number
-  /** tender point 14: readable control points ("Steuerungen"); the page "Bedienung" is hidden when 0 */
+  /** tender point 14: readable control points ("Steuerungen"); the page "Steuerung" is hidden when 0 */
   operation: number
 }
 

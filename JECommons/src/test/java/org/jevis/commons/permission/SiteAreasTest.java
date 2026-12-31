@@ -332,7 +332,7 @@ public class SiteAreasTest {
         assertEquals(Level.VIEW, Level.ofMask(Rights.READ | Rights.EXECUTE));
         assertEquals(Level.EDIT, Level.ofMask(Area.OPERATION, Level.EDIT.mask));
         assertEquals(Level.DELETE, Level.ofMask(Area.OPERATION, Rights.ALL));
-        assertEquals(Area.OPERATION, SiteAreas.areaOfGroupName("Site A – Bedienung"));
+        assertEquals(Area.OPERATION, SiteAreas.areaOfGroupName("Site A – Steuerung"));
         assertEquals(Area.OPERATION, SiteAreas.areaOfGroupName("Site A - Operation"));
         assertEquals(Area.OPERATIONS, SiteAreas.areaOfGroupName("Site A – Betrieb"));
         assertEquals(Area.OPERATIONS, SiteAreas.areaOfGroupName("Site A - Operations"));
@@ -350,7 +350,7 @@ public class SiteAreasTest {
         PlanSimulator.apply(model, plan);
         SiteAreas areas = areas();
         RightsModel.Node group = areas.getGroup(Area.OPERATION);
-        assertEquals("Site A – Bedienung", group.name);
+        assertEquals("Site A – Steuerung", group.name);
         assertEquals(1, areas.getDirectories(Area.OPERATION).size());
         RightsModel.Node directory = areas.getDirectories(Area.OPERATION).get(0);
         assertEquals("Steuerungen", directory.name);
@@ -373,9 +373,9 @@ public class SiteAreasTest {
         PlanSimulator.apply(model, areas().convert(true));
         SiteAreas areas = areas();
         assertNotNull(areas.getGroup(Area.DATA));
-        assertNull("conversion creates no Bedienung group", areas.getGroup(Area.OPERATION));
+        assertNull("conversion creates no Steuerung group", areas.getGroup(Area.OPERATION));
         assertTrue(areas.getDirectories(Area.OPERATION).isEmpty());
-        /* a preset shorthand keeps an explicit Bedienung level */
+        /* a preset shorthand keeps an explicit Steuerung level */
         PlanSimulator.apply(model, areas.plan(assign(41, new UserAreas().level(Area.OPERATION, Level.OPERATE)), false));
         PlanSimulator.apply(model, areas().plan(assign(41, SiteAreas.presetLevels(SiteSharing.Preset.VIEW)), false));
         assertEquals(Level.OPERATE, areas().current().get(41L).levels.get(Area.OPERATION));
