@@ -31,8 +31,26 @@ export interface Service {
   lastReport?: string | null
   /** the service writes "running" at the start of every run */
   perRun?: boolean | null
+  /**
+   * tender point 14: JENotifier instances only, the last heartbeat of the command loop (in memory of the web service);
+   * null while the instance has not reported since the web service started
+   */
+  notifier?: NotifierHeartbeat | null
   /** latest sample times of the writable fields (Sys Admins only) */
   versions?: { Enable?: string | null; 'Cycle Time'?: string | null } | null
+}
+
+/** Heartbeat of a JENotifier instance (POST /web/notifier/{id}/heartbeat). */
+export interface NotifierHeartbeat {
+  lastSeen?: string | null
+  /** seen within the last two minutes */
+  reachable?: boolean | null
+  /** the instance for control points without their own JENotifier (and for the mail jobs) */
+  default?: boolean | null
+  host?: string | null
+  /** Sys Admins only */
+  version?: string | null
+  drivers?: string[] | null
 }
 
 /** A file store of the web service host. */

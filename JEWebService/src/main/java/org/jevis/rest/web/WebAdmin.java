@@ -984,6 +984,9 @@ final class WebAdmin {
             Map<String, Object> json = new LinkedHashMap<>();
             json.put("key", area.name());
             json.put("name", area.german);
+            /* selectable levels: OPERATE only in OPERATION; presets do not cover OPERATION (tender point 14) */
+            json.put("levels", levelNames(area));
+            json.put("presets", area.coveredByPresets());
             json.put("group", nodeRef(siteAreas.getGroup(area)));
             List<Map<String, Object>> directories = new ArrayList<>();
             for (RightsModel.Node directory : siteAreas.getDirectories(area)) {
@@ -1033,8 +1036,8 @@ final class WebAdmin {
 
     /**
      * Tender point 15 {@code GET /web/admin/sites/{id}/rights-matrix} ("Rechteübersicht"): every account with access to
-     * the site (members of its area, access, "Verwalten" and preset groups) against the six areas, with the level per
-     * area ({@code NONE|VIEW|EDIT|DELETE}, {@code implied} when only another area gives it), "Verwalten" and the site
+     * the site (members of its area, access, "Verwalten" and preset groups) against the seven areas, with the level per
+     * area ({@code NONE|VIEW|OPERATE|EDIT|DELETE}, OPERATE only in OPERATION, {@code implied} when only another area gives it), "Verwalten" and the site
      * groups the rights come from. Site managers (write right on the site) and Sys Admins only; Sys Admins are not
      * listed (they hold every right).
      */
@@ -1104,6 +1107,8 @@ final class WebAdmin {
             json.put("key", area.name());
             json.put("name", area.german);
             json.put("nameEn", area.english);
+            json.put("levels", levelNames(area));
+            json.put("presets", area.coveredByPresets());
             areas.add(json);
         }
         Map<String, Object> result = new LinkedHashMap<>();
@@ -1139,7 +1144,8 @@ final class WebAdmin {
         }
         if (Boolean.TRUE.equals(levels.manage)) return SiteSharing.Preset.MANAGE.name();
         Set<SiteAreas.Level> found = EnumSet.noneOf(SiteAreas.Level.class);
-        for (SiteAreas.Area area : SiteAreas.Area.values()) found.add(levels.effective(area));
+        /* "Bedienung" is granted on its own and is not part of a preset (tender point 14) */
+        for (SiteAreas.Area area : SiteAreas.Area.values()) if (area.coveredByPresets()) found.add(levels.effective(area));
         if (found.size() == 1) {
             SiteAreas.Level level = found.iterator().next();
             if (level == SiteAreas.Level.VIEW) return SiteSharing.Preset.VIEW.name();
@@ -1199,6 +1205,7 @@ final class WebAdmin {
                         throw WebEdit.Stop.badRequest("Invalid level " + field.getValue());
                     }
                 }
+                if (!level.validFor(area)) throw WebEdit.Stop.badRequest("Level " + level + " is not valid in area " + area);
                 result.levels.put(area, level);
             }
         }
@@ -1503,5 +1510,11 @@ final class WebAdmin {
             }
             return false;
         }
+    }
+
+    private static List<String> levelNames(SiteAreas.Area area) {
+        List<String> names = new ArrayList<>();
+        for (SiteAreas.Level level : area.levels()) names.add(level.name());
+        return names;
     }
 }

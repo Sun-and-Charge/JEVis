@@ -27,7 +27,8 @@ import java.util.*;
 
 /**
  * Logic of the area table of the sharing dialog (finer site roles, same rules as the web "Freigaben"): the state of a
- * user (six area levels and "Verwalten"), the view of "Daten" that "Auswertungen" and "Finanzen" imply, the changed
+ * user (seven area levels and "Verwalten"; "Bedienung" with the extra level "Bedienen" and never set by presets or
+ * the row shortcuts), the view of "Daten" that "Auswertungen" and "Finanzen" imply, the changed
  * cells and the assignments sent to {@link SiteAreas#plan}. No JavaFX, so that it is tested on its own.
  */
 public final class AreaTable {
@@ -36,7 +37,7 @@ public final class AreaTable {
     }
 
     /**
-     * Levels of the six areas (all present) and "Verwalten"; immutable, every change makes a new state.
+     * Levels of the seven areas (all present) and "Verwalten"; immutable, every change makes a new state.
      */
     public static final class State {
         private final Map<Area, Level> levels;
@@ -56,10 +57,13 @@ public final class AreaTable {
             return new State(null, false);
         }
 
-        /** all six areas at one level, "Verwalten" as given */
+        /**
+         * all areas the presets cover at one level ("Bedienung" stays {@link Level#NONE}: operating devices is granted
+         * on purpose only, docs/WRITE-BACK.md section 12), "Verwalten" as given
+         */
         public static State all(Level level, boolean manage) {
             Map<Area, Level> levels = new EnumMap<>(Area.class);
-            for (Area area : Area.values()) levels.put(area, level);
+            for (Area area : Area.values()) if (area.coveredByPresets()) levels.put(area, level);
             return new State(levels, manage);
         }
 
@@ -68,7 +72,10 @@ public final class AreaTable {
             return user == null ? none() : new State(user.levels, Boolean.TRUE.equals(user.manage));
         }
 
-        /** what an old preset stands for (the conversion): VIEW/EDIT → all areas, MANAGE → manage + all EDIT */
+        /**
+         * what an old preset stands for (the conversion): VIEW/EDIT → all preset areas, MANAGE → manage + all EDIT;
+         * "Bedienung" stays {@link Level#NONE}
+         */
         public static State ofPreset(SiteSharing.Preset preset) {
             if (preset == SiteSharing.Preset.MANAGE) return all(Level.EDIT, true);
             if (preset == SiteSharing.Preset.EDIT) return all(Level.EDIT, false);
@@ -93,15 +100,23 @@ public final class AreaTable {
             return false;
         }
 
+        /** this state with one area changed; a level the area does not offer is ignored */
         public State with(Area area, Level level) {
+            Level wanted = level == null ? Level.NONE : level;
+            if (!wanted.validFor(area)) return this;
             Map<Area, Level> copy = new EnumMap<>(levels);
-            copy.put(area, level == null ? Level.NONE : level);
+            copy.put(area, wanted);
             return new State(copy, manage);
         }
 
-        /** row shortcuts "Alle ansehen" / "Alle bearbeiten" / "Keine"; "Verwalten" stays as it is */
+        /**
+         * row shortcuts "Alle ansehen" / "Alle bearbeiten" / "Keine" for the areas the presets cover; "Bedienung" and
+         * "Verwalten" stay as they are
+         */
         public State withAll(Level level) {
-            return all(level, manage);
+            Map<Area, Level> copy = new EnumMap<>(levels);
+            for (Area area : Area.values()) if (area.coveredByPresets()) copy.put(area, level == null ? Level.NONE : level);
+            return new State(copy, manage);
         }
 
         public State withManage(boolean manage) {
@@ -129,7 +144,8 @@ public final class AreaTable {
 
     /**
      * The wanted state of a row when the area table is opened: the current state, or for a site without areas
-     * ({@code fromPresets}) and a user without area levels the state of his preset, as the conversion would set it.
+     * ({@code fromPresets}) and a user without area levels the state of his preset, as the conversion would set it
+     * (never "Bedienung").
      */
     public static State initialWanted(State current, SiteSharing.Preset preset, boolean fromPresets) {
         if (fromPresets && !current.anyLevel()) {
@@ -166,6 +182,11 @@ public final class AreaTable {
         List<Area> result = new ArrayList<>();
         for (Area by : Area.implying(area)) if (state.level(by) != Level.NONE) result.add(by);
         return result;
+    }
+
+    /** the levels the cell of this area offers ("Bedienen" only in "Bedienung") */
+    public static List<Level> choices(Area area) {
+        return area.levels();
     }
 
     public static boolean cellChanged(State current, State wanted, Area area) {

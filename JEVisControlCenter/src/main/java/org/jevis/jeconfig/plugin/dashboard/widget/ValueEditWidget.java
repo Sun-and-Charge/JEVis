@@ -48,6 +48,11 @@ import org.jevis.jeconfig.plugin.dashboard.DashboardControl;
 import org.jevis.jeconfig.plugin.dashboard.config2.*;
 import org.jevis.jeconfig.plugin.dashboard.datahandler.DataModelDataHandler;
 import org.jevis.jeconfig.plugin.dashboard.datahandler.DataModelWidget;
+import org.jevis.jeconfig.plugin.operation.ControlPoint;
+import org.jevis.jeconfig.plugin.operation.ControlPointBinding;
+import org.jevis.jeconfig.plugin.operation.ControlPointValues;
+import org.jevis.jeconfig.plugin.operation.ControlPointWrite;
+import org.jevis.jeconfig.plugin.operation.OperationCommand;
 import org.joda.time.DateTime;
 import org.joda.time.Interval;
 import org.joda.time.format.DateTimeFormat;
@@ -75,10 +80,13 @@ public class ValueEditWidget extends Widget implements DataModelWidget {
     private final boolean forceLastValue = true;
     private JEVisSample lastSample = null;
     private Boolean customWorkday = true;
+    /** "Auf Anlage schreiben" (tender point 14): with a control point a click sets the value on the device */
+    private final ControlPointBinding controlPoint;
 
 
     public ValueEditWidget(DashboardControl control, WidgetPojo config) {
         super(control, config);
+        controlPoint = new ControlPointBinding(config);
     }
 
 
@@ -98,6 +106,11 @@ public class ValueEditWidget extends Widget implements DataModelWidget {
     public void updateData(Interval interval) {
         logger.debug("Value.Update: {}", interval);
         lastInterval = interval;
+        if (controlPoint.isActive()) {
+            /* the value of the device: the setpoint of the control point */
+            controlPoint.load(getDataSource(), this::showControlPoint);
+            return;
+        }
         //setCurrentInterval(interval);
 
         Platform.runLater(() -> {
@@ -211,6 +224,7 @@ public class ValueEditWidget extends Widget implements DataModelWidget {
         if (limit != null) {
             widgetConfigDialog.addTab(limit.getConfigTab());
         }
+        widgetConfigDialog.addTab(controlPoint.configTab(getDataSource()));
         widgetConfigDialog.requestFirstTabFocus();
 
         Optional<ButtonType> result = widgetConfigDialog.showAndWait();
@@ -300,7 +314,19 @@ public class ValueEditWidget extends Widget implements DataModelWidget {
         });
 
         labelValue.setOnMouseClicked(event -> {
-            if (event.getButton() == MouseButton.PRIMARY) {
+            if (event.getButton() == MouseButton.PRIMARY && controlPoint.isActive()) {
+                controlPoint.askAndWrite(getDataSource(), new ControlPointWrite.Listener() {
+                    @Override
+                    public void busy(boolean busy) {
+                        showProgressIndicator(busy);
+                    }
+
+                    @Override
+                    public void done(boolean written, ControlPoint point, OperationCommand command) {
+                        controlPoint.load(getDataSource(), ValueEditWidget.this::showControlPoint);
+                    }
+                });
+            } else if (event.getButton() == MouseButton.PRIMARY) {
                 enterDataDialog.show();
             }
 
@@ -320,6 +346,7 @@ public class ValueEditWidget extends Widget implements DataModelWidget {
         ObjectNode dashBoardNode = super.createDefaultNode();
         dashBoardNode
                 .set(JsonNames.Widget.DATA_HANDLER_NODE, this.sampleHandler.toJsonNode());
+        controlPoint.toJson(dashBoardNode);
 
         return dashBoardNode;
     }
@@ -329,6 +356,22 @@ public class ValueEditWidget extends Widget implements DataModelWidget {
         return JEConfig.getImage(Icon.PNG_GAUGE, this.previewSize.getHeight(), this.previewSize.getWidth());
     }
 
+
+    /** the setpoint of the control point as value, the time of the last command as time stamp */
+    private void showControlPoint(ControlPoint point) {
+        if (point == null) {
+            labelValue.setText("-");
+            labelTimeStamp.setText("-");
+            showAlertOverview(true, I18n.getInstance().getString("plugin.operation.error.notfound"));
+            return;
+        }
+        showAlertOverview(false, "");
+        Double setpoint = point.setpointNumber();
+        displayedSample.set(setpoint != null ? setpoint : Double.NaN);
+        labelValue.setText(ControlPointValues.display(point, point.setpoint, I18n.getInstance().getLocale()));
+        labelTimeStamp.setText(point.name != null ? point.name : "");
+        labelValue.setEditable(false);
+    }
 
     public DoubleProperty getDisplayedSampleProperty() {
         return displayedSample;

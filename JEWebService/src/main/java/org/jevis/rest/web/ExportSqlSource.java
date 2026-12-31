@@ -24,6 +24,8 @@ import org.jevis.commons.export.ExportSource;
 import org.jevis.commons.ws.json.*;
 import org.jevis.commons.ws.sql.SQLDataSource;
 import org.jevis.commons.ws.sql.SampleHistory;
+import org.jevis.commons.ws.sql.operation.DeviceCommand;
+import org.jevis.commons.ws.sql.operation.DeviceCommandSqlStore;
 import org.jevis.commons.ws.sql.userlog.UserLogService;
 import org.joda.time.DateTime;
 
@@ -118,6 +120,27 @@ final class ExportSqlSource implements ExportSource {
     @Override
     public void userLog(long from, long until, UserLogSink sink) throws Exception {
         UserLogService.stream(ds, from <= 0 ? null : from, until == Long.MAX_VALUE ? null : until, sink::accept);
+    }
+
+    @Override
+    public List<DeviceCommand> deviceCommands(Collection<Long> objects, long from, long until) throws Exception {
+        DeviceCommandSqlStore store = new DeviceCommandSqlStore(ds.getConnection());
+        if (!store.isAvailable() || objects.isEmpty()) return Collections.emptyList();
+        Map<Long, DeviceCommand> found = new TreeMap<>();
+        List<Long> list = new ArrayList<>(objects);
+        for (int i = 0; i < list.size(); i += CORRECTION_CHUNK) {
+            List<Long> chunk = list.subList(i, Math.min(list.size(), i + CORRECTION_CHUNK));
+            for (int pass = 0; pass < 2; pass++) {
+                DeviceCommand.Filter filter = new DeviceCommand.Filter();
+                if (pass == 0) filter.points = chunk;
+                else filter.sites = chunk;
+                filter.from = from == Long.MIN_VALUE ? null : from;
+                filter.until = until == Long.MAX_VALUE ? null : until;
+                filter.limit = Integer.MAX_VALUE;
+                for (DeviceCommand c : store.query(filter)) found.put(c.id, c);
+            }
+        }
+        return new ArrayList<>(found.values());
     }
 
     @Override

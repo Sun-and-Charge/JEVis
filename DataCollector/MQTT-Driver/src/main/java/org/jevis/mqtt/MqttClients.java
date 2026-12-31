@@ -84,6 +84,16 @@ public final class MqttClients {
         CompletableFuture<Void> unsubscribe(List<String> filters);
 
         CompletableFuture<Void> disconnect();
+
+        /**
+         * Publishes one message (used by the JENotifier write driver); the future completes when the broker
+         * acknowledged it (QoS 1 and 2) or when it was sent (QoS 0) and fails if the broker refused it.
+         */
+        default CompletableFuture<Void> publish(String topic, byte[] payload, int qos, boolean retain) {
+            CompletableFuture<Void> f = new CompletableFuture<>();
+            f.completeExceptionally(new UnsupportedOperationException("publish"));
+            return f;
+        }
     }
 
     /**
@@ -133,6 +143,18 @@ public final class MqttClients {
 
     private static MqttQos qos(int qos) {
         return qos >= 1 ? MqttQos.AT_LEAST_ONCE : MqttQos.AT_MOST_ONCE;
+    }
+
+    /** QoS 0, 1 or 2 of a published message (values outside = 1) */
+    static MqttQos publishQos(int qos) {
+        switch (qos) {
+            case 0:
+                return MqttQos.AT_MOST_ONCE;
+            case 2:
+                return MqttQos.EXACTLY_ONCE;
+            default:
+                return MqttQos.AT_LEAST_ONCE;
+        }
     }
 
     private static List<MqttTopicFilter> topicFilters(List<String> filters) {
@@ -188,6 +210,16 @@ public final class MqttClients {
         }
 
         @Override
+        public CompletableFuture<Void> publish(String topic, byte[] payload, int qos, boolean retain) {
+            return client.publishWith().topic(topic).payload(payload).qos(publishQos(qos)).retain(retain).send()
+                    .thenAccept(result -> {
+                        if (result.getError().isPresent()) {
+                            throw new IllegalStateException("The broker refused the message on " + topic + ": " + result.getError().get().getMessage(), result.getError().get());
+                        }
+                    });
+        }
+
+        @Override
         public CompletableFuture<Void> disconnect() {
             return client.disconnect();
         }
@@ -230,6 +262,13 @@ public final class MqttClients {
         @Override
         public CompletableFuture<Void> unsubscribe(List<String> filters) {
             return client.unsubscribe(Mqtt3Unsubscribe.builder().addTopicFilters(topicFilters(filters)).build());
+        }
+
+        @Override
+        public CompletableFuture<Void> publish(String topic, byte[] payload, int qos, boolean retain) {
+            /* MQTT 3: a refused or lost message completes the future exceptionally */
+            return client.publishWith().topic(topic).payload(payload).qos(publishQos(qos)).retain(retain).send()
+                    .thenApply(published -> null);
         }
 
         @Override

@@ -23,7 +23,7 @@ import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
 import org.jevis.api.*;
 import org.jevis.commons.utils.PrettyError;
-import org.jevis.jenotifier.config.JENotifierConfig;
+import org.jevis.jenotifier.NotifierContext;
 import org.joda.time.DateTime;
 import org.joda.time.DateTimeZone;
 import org.joda.time.format.DateTimeFormat;
@@ -94,8 +94,8 @@ public class CSVExport extends Export {
     private final List<ExportEvent> exportEventList = new ArrayList<>();
     private final List<ExportLink> exportLinkList = new ArrayList<>();
 
-    public CSVExport(JENotifierConfig jeNotifierConfig, JEVisObject object) {
-        super(jeNotifierConfig, object);
+    public CSVExport(NotifierContext context, JEVisObject object) {
+        super(context, object);
         super.init();
     }
 

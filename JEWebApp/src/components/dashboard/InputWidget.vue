@@ -10,46 +10,99 @@ import type { WidgetContext } from '../../dashboard/context'
 import { num, widgetDecimals, widgetRows } from '../../dashboard/values'
 import { writeErrorText } from '../../edit/edit'
 import { useAuthStore } from '../../stores/auth'
+import { canSend, currentValue, valueText, widgetCommandValue } from '../../operation/operation'
+import { useCommand } from '../../operation/useCommand'
+import CommandState from '../operation/CommandState.vue'
+import OperationDialog from '../operation/OperationDialog.vue'
 import InputValueDialog from './InputValueDialog.vue'
+import '../../styles/operation.css'
 
 /*
  * Value Editor, Toggle Switch, Slider and PlusMinus: the current value. With `canEnter` (E4) they can be used as in
  * the Control Center and write via POST /web/dashboards/{id}/widgets/{uuid}/value (the Value Editor opens the manual
  * entry); without, and while the dashboard is edited, they are read-only.
+ * Tender point 14 "Auf Anlage schreiben" (widget key `controlPoint`): the widget shows the control point's value
+ * (read back, else setpoint), takes min/max/step and the labels from the point and sends a command (source
+ * `web-widget`, with the confirmation of the point) instead of storing a sample; the state is shown below.
  */
 const props = defineProps<{ widget: WidgetConfig; data: WidgetData | undefined; ctx: WidgetContext }>()
 const emit = defineEmits<{ written: [data: WidgetData] }>()
 const { t } = useI18n()
 const auth = useAuthStore()
 
+/* ---- tender point 14: control point ---- */
+const pointId = computed(() => props.ctx.operation?.byWidget.get(String(props.widget.uuid)) ?? null)
+/** undefined: no control point set; null: set but not readable (or not loaded yet) */
+const point = computed(() => (pointId.value == null ? undefined : (props.ctx.operation?.points.get(pointId.value) ?? null)))
+const device = computed(() => pointId.value != null)
+const cmd = useCommand({ http: auth.http, t, locale: () => props.ctx.locale, onFinal: () => props.ctx.operation?.reload() })
+const pointValue = computed(() => (point.value ? currentValue(point.value) : null))
+const pointUsable = computed(() => !!point.value && canSend(point.value) && !props.ctx.editing && !cmd.open.value && !cmd.sending.value)
+const asking = ref<{ value: number | boolean | null } | null>(null)
+watch(
+  () => point.value?.openCommand?.id,
+  () => cmd.watchOpen(point.value?.openCommand),
+  { immediate: true },
+)
+
+function request(value: number | boolean | null) {
+  const p = point.value
+  if (!p || !pointUsable.value) return
+  /* Value Editor (no value yet) always asks; the others only when the point wants a confirmation */
+  if (value == null || p.confirm) {
+    asking.value = { value }
+    return
+  }
+  void cmd.send(p, { value, source: 'web-widget' })
+}
+function confirmed(e: { value: number | boolean; reason: string }) {
+  const p = point.value
+  asking.value = null
+  if (p) void cmd.send(p, { value: e.value, source: 'web-widget', ...(e.reason ? { reason: e.reason } : {}) })
+}
+function deviceAction(action: { toggle?: true; direction?: 1 | -1; value?: number }) {
+  if (!point.value) return
+  const v = widgetCommandValue(props.widget.type, point.value, { ...action, increment: num(props.widget.config?.increment, 0) })
+  if (v != null) request(v)
+}
+
 const row = computed(() => widgetRows(props.widget, props.data)[0])
 const value = computed(() => row.value?.value ?? (row.value?.text != null && row.value.text.trim() !== '' && !Number.isNaN(Number(row.value.text)) ? Number(row.value.text) : null))
 const text = computed(() => {
+  if (device.value) {
+    if (!point.value) return props.ctx.operation?.loaded === false ? '…' : t('dashboard.input.pointUnavailable')
+    return valueText(point.value, pointValue.value, props.ctx.locale)
+  }
   if (row.value?.state === 'NO_PERMISSION') return t('analysis.state.noPermission')
   if (value.value != null) return formatNumber(value.value, props.ctx.locale, widgetDecimals(props.widget, row.value?.config)) + (row.value?.unit ? ' ' + row.value.unit : '')
   return row.value?.text ?? '–'
 })
 const on = computed(() => {
+  if (device.value) return pointValue.value === true
   if (value.value != null) return value.value !== 0
   return /^(true|on|1)$/i.test(row.value?.text ?? '')
 })
-const min = computed(() => num(props.widget.config?.minimum, 0))
-const max = computed(() => num(props.widget.config?.maximum, 100))
+const min = computed(() => point.value?.min ?? num(props.widget.config?.minimum, 0))
+const max = computed(() => point.value?.max ?? num(props.widget.config?.maximum, 100))
 const step = computed(() => {
+  if (point.value?.step && point.value.step > 0) return point.value.step
   const d = Math.max(0, Math.min(6, Math.round(num(props.widget.decimals, 0))))
   return d ? Math.pow(10, -d) : 1
 })
 
-/** usable: write right, a row, not in edit mode */
-const usable = computed(() => props.widget.canEnter === true && !props.ctx.editing && !!props.widget.rows?.length && row.value?.state !== 'NO_PERMISSION')
+/** usable: write right, a row, not in edit mode; with a control point: execute right, point available, no open command */
+const usable = computed(() =>
+  device.value ? pointUsable.value : props.widget.canEnter === true && !props.ctx.editing && !!props.widget.rows?.length && row.value?.state !== 'NO_PERMISSION',
+)
 const name = computed(() => props.widget.title || props.widget.type)
 const label = computed(() => (usable.value ? `${name.value}: ${text.value}` : `${name.value}: ${text.value} (${t('dashboard.readOnly')})`))
 
 const busy = ref(false)
 const error = ref<string | null>(null)
-const slider = ref<number>(value.value ?? min.value)
-watch(value, (v) => {
-  if (!busy.value) slider.value = v ?? min.value
+const sliderStart = () => (device.value ? (typeof pointValue.value === 'number' ? pointValue.value : min.value) : (value.value ?? min.value))
+const slider = ref<number>(sliderStart())
+watch([value, pointValue], () => {
+  if (!busy.value && !cmd.open.value) slider.value = sliderStart()
 })
 
 async function write(body: WidgetValue): Promise<void> {
@@ -69,18 +122,28 @@ async function write(body: WidgetValue): Promise<void> {
 }
 
 function toggle() {
+  if (device.value) return deviceAction({ toggle: true })
   void write({ value: !on.value })
 }
 function onSlide(e: Event) {
   const n = Number((e.target as HTMLInputElement).value)
   if (Number.isFinite(n)) {
     slider.value = n
+    if (device.value) return deviceAction({ value: n })
     void write({ value: n })
   }
 }
+function plusMinus(direction: 1 | -1) {
+  if (device.value) return deviceAction({ direction })
+  void write({ value: direction > 0 ? 'plus' : 'minus' })
+}
 
-/* Value Editor: manual entry dialog */
+/* Value Editor: manual entry dialog (with a control point: the command dialog) */
 const entry = ref(false)
+function openEntry() {
+  if (device.value) return request(null)
+  entry.value = true
+}
 function entrySaved(answer: WidgetData) {
   entry.value = false
   emit('written', answer)
@@ -88,7 +151,7 @@ function entrySaved(answer: WidgetData) {
 </script>
 
 <template>
-  <div class="input" :class="{ usable, busy }" :title="usable ? widget.tooltip || undefined : t('dashboard.readOnly')" :aria-busy="busy ? 'true' : undefined">
+  <div class="input" :class="{ usable, busy: busy || cmd.open.value || cmd.sending.value }" :title="usable ? widget.tooltip || undefined : t('dashboard.readOnly')" :aria-busy="busy ? 'true' : undefined">
     <template v-if="widget.type === 'Toggle Switch'">
       <button v-if="usable" type="button" role="switch" class="switch-btn" :aria-checked="on" :aria-label="label" :disabled="busy" @click="toggle">
         <span class="track" :class="{ on }" aria-hidden="true"><span class="thumb" /></span>
@@ -100,14 +163,14 @@ function entrySaved(answer: WidgetData) {
     </template>
     <template v-else-if="widget.type === 'Slider'">
       <input v-if="usable" type="range" :min="min" :max="max" :step="step" :value="slider" :disabled="busy" :aria-label="label" @change="onSlide" />
-      <input v-else type="range" :min="min" :max="max" :value="value ?? min" disabled :aria-label="label" />
+      <input v-else type="range" :min="min" :max="max" :value="device ? slider : (value ?? min)" disabled :aria-label="label" />
       <output>{{ text }}</output>
     </template>
     <div v-else-if="widget.type === 'PlusMinus'" class="plusminus">
       <template v-if="usable">
-        <button type="button" class="pm-minus" :disabled="busy" :aria-label="t('dashboard.input.minus', { name })" @click="write({ value: 'minus' })">−</button>
+        <button type="button" class="pm-minus" :disabled="busy" :aria-label="t('dashboard.input.minus', { name })" @click="plusMinus(-1)">−</button>
         <output aria-live="polite">{{ text }}</output>
-        <button type="button" class="pm-plus" :disabled="busy" :aria-label="t('dashboard.input.plus', { name })" @click="write({ value: 'plus' })">+</button>
+        <button type="button" class="pm-plus" :disabled="busy" :aria-label="t('dashboard.input.plus', { name })" @click="plusMinus(1)">+</button>
       </template>
       <template v-else>
         <button type="button" disabled aria-hidden="true" tabindex="-1">−</button>
@@ -115,9 +178,21 @@ function entrySaved(answer: WidgetData) {
         <button type="button" disabled aria-hidden="true" tabindex="-1">+</button>
       </template>
     </div>
-    <button v-else-if="usable" type="button" class="field field-btn" :aria-label="t('dashboard.input.enter', { name, value: text })" @click="entry = true">{{ text }}</button>
+    <button v-else-if="usable" type="button" class="field field-btn" :aria-label="t('dashboard.input.enter', { name, value: text })" @click="openEntry">{{ text }}</button>
     <input v-else type="text" class="field" :value="text" readonly disabled :aria-label="label" />
     <p v-if="error" class="err" role="alert">{{ error }}</p>
+    <div v-if="device && point && (cmd.command.value || cmd.error.value)" class="op-widget-state">
+      <CommandState :point="point" :command="cmd.command.value" :error="cmd.error.value" :cancelling="cmd.cancelling.value" compact @cancel="cmd.cancel()" />
+    </div>
+    <OperationDialog
+      v-if="asking && point"
+      :point="point"
+      :value="asking.value"
+      :old="pointValue"
+      :busy="cmd.sending.value"
+      @cancel="asking = null"
+      @confirm="confirmed"
+    />
     <InputValueDialog
       v-if="entry"
       :dashboard-id="ctx.dashboardId"
@@ -266,6 +341,13 @@ input[type='range'] {
 .switch input:checked + .track .thumb,
 .track.on .thumb {
   left: 1.35em;
+}
+
+.op-widget-state {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
 }
 
 .err {

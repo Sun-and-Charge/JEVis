@@ -1,0 +1,199 @@
+{
+  "name": "Control Point",
+  "description": "A value (setpoint, on/off) that users write to a device through JENotifier (OPC UA, MQTT, Modbus TCP); every command is kept in the Bedienprotokoll (tender point 14).",
+  "unique": false,
+  "relationships": [
+    {
+      "start": "Control Point",
+      "end": "Control Point Directory",
+      "type": 3
+    },
+    {
+      "start": "Data",
+      "end": "Control Point",
+      "type": 3
+    }
+  ],
+  "types": [
+    {
+      "name": "Connection",
+      "primitiveType": 0,
+      "guiType": "Object Target",
+      "guiposition": 0,
+      "validity": 0,
+      "inherited": false,
+      "jevisClass": "Control Point"
+    },
+    {
+      "name": "Address",
+      "primitiveType": 0,
+      "guiType": "Text",
+      "guiposition": 1,
+      "validity": 0,
+      "inherited": false,
+      "jevisClass": "Control Point"
+    },
+    {
+      "name": "Value Type",
+      "primitiveType": 0,
+      "guiType": "Dynamic Enum",
+      "guiposition": 2,
+      "validity": 0,
+      "inherited": false,
+      "jevisClass": "Control Point"
+    },
+    {
+      "name": "Data Type",
+      "primitiveType": 0,
+      "guiType": "Text",
+      "guiposition": 3,
+      "validity": 0,
+      "inherited": false,
+      "jevisClass": "Control Point"
+    },
+    {
+      "name": "Payload",
+      "primitiveType": 0,
+      "guiType": "Text",
+      "guiposition": 4,
+      "validity": 0,
+      "inherited": false,
+      "jevisClass": "Control Point"
+    },
+    {
+      "name": "Boolean As Number",
+      "primitiveType": 4,
+      "guiType": "Check Box",
+      "guiposition": 5,
+      "validity": 0,
+      "inherited": false,
+      "jevisClass": "Control Point"
+    },
+    {
+      "name": "Retain",
+      "primitiveType": 4,
+      "guiType": "Check Box",
+      "guiposition": 6,
+      "validity": 0,
+      "inherited": false,
+      "jevisClass": "Control Point"
+    },
+    {
+      "name": "QoS",
+      "primitiveType": 2,
+      "guiType": "Number",
+      "guiposition": 7,
+      "validity": 0,
+      "inherited": false,
+      "jevisClass": "Control Point"
+    },
+    {
+      "name": "Minimum",
+      "primitiveType": 1,
+      "guiType": "Number",
+      "guiposition": 8,
+      "validity": 0,
+      "inherited": false,
+      "jevisClass": "Control Point"
+    },
+    {
+      "name": "Maximum",
+      "primitiveType": 1,
+      "guiType": "Number",
+      "guiposition": 9,
+      "validity": 0,
+      "inherited": false,
+      "jevisClass": "Control Point"
+    },
+    {
+      "name": "Step",
+      "primitiveType": 1,
+      "guiType": "Number",
+      "guiposition": 10,
+      "validity": 0,
+      "inherited": false,
+      "jevisClass": "Control Point"
+    },
+    {
+      "name": "Unit",
+      "primitiveType": 0,
+      "guiType": "Text",
+      "guiposition": 11,
+      "validity": 0,
+      "inherited": false,
+      "jevisClass": "Control Point"
+    },
+    {
+      "name": "Label On",
+      "primitiveType": 0,
+      "guiType": "Text",
+      "guiposition": 12,
+      "validity": 0,
+      "inherited": false,
+      "jevisClass": "Control Point"
+    },
+    {
+      "name": "Label Off",
+      "primitiveType": 0,
+      "guiType": "Text",
+      "guiposition": 13,
+      "validity": 0,
+      "inherited": false,
+      "jevisClass": "Control Point"
+    },
+    {
+      "name": "Read Back Row",
+      "primitiveType": 0,
+      "guiType": "Object Target",
+      "guiposition": 14,
+      "validity": 0,
+      "inherited": false,
+      "jevisClass": "Control Point"
+    },
+    {
+      "name": "Read Back Topic",
+      "primitiveType": 0,
+      "guiType": "Text",
+      "guiposition": 15,
+      "validity": 0,
+      "inherited": false,
+      "jevisClass": "Control Point"
+    },
+    {
+      "name": "JENotifier",
+      "primitiveType": 0,
+      "guiType": "Object Target",
+      "guiposition": 16,
+      "validity": 0,
+      "inherited": false,
+      "jevisClass": "Control Point"
+    },
+    {
+      "name": "Timeout",
+      "primitiveType": 2,
+      "guiType": "Number",
+      "guiposition": 17,
+      "validity": 0,
+      "inherited": false,
+      "jevisClass": "Control Point"
+    },
+    {
+      "name": "Confirm",
+      "primitiveType": 4,
+      "guiType": "Check Box",
+      "guiposition": 18,
+      "validity": 0,
+      "inherited": false,
+      "jevisClass": "Control Point"
+    },
+    {
+      "name": "Enabled",
+      "primitiveType": 4,
+      "guiType": "Check Box",
+      "guiposition": 19,
+      "validity": 0,
+      "inherited": false,
+      "jevisClass": "Control Point"
+    }
+  ]
+}

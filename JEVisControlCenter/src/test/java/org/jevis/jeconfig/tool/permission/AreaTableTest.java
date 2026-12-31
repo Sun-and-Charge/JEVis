@@ -89,8 +89,39 @@ public class AreaTableTest {
     public void shortcutsKeepManage() {
         AreaTable.State state = AreaTable.State.none().withManage(true).withAll(Level.EDIT);
         assertTrue(state.manage());
-        for (Area area : Area.values()) assertEquals(Level.EDIT, state.level(area));
+        for (Area area : Area.values()) {
+            assertEquals(area.coveredByPresets() ? Level.EDIT : Level.NONE, state.level(area));
+        }
         assertFalse(state.withAll(Level.NONE).anyLevel());
+    }
+
+    @Test
+    public void operationIsNeverSetByPresetsOrShortcuts() {
+        for (SiteSharing.Preset preset : SiteSharing.Preset.values()) {
+            assertEquals(Level.NONE, AreaTable.State.ofPreset(preset).level(Area.OPERATION));
+            assertEquals(Level.NONE, AreaTable.initialWanted(AreaTable.State.none(), preset, true).level(Area.OPERATION));
+        }
+        assertEquals(Level.NONE, AreaTable.State.all(Level.EDIT, true).level(Area.OPERATION));
+        /* the shortcuts keep an explicit "Bedienen" */
+        AreaTable.State operate = AreaTable.State.none().with(Area.OPERATION, Level.OPERATE);
+        assertEquals(Level.OPERATE, operate.withAll(Level.EDIT).level(Area.OPERATION));
+        assertEquals(Level.OPERATE, operate.withAll(Level.NONE).level(Area.OPERATION));
+        assertTrue(operate.withAll(Level.NONE).anyLevel());
+    }
+
+    @Test
+    public void operateOnlyInOperation() {
+        assertEquals(Arrays.asList(Level.NONE, Level.VIEW, Level.OPERATE, Level.EDIT, Level.DELETE),
+                AreaTable.choices(Area.OPERATION));
+        for (Area area : Area.values()) {
+            if (area != Area.OPERATION) assertFalse(AreaTable.choices(area).contains(Level.OPERATE));
+        }
+        AreaTable.State none = AreaTable.State.none();
+        assertEquals("OPERATE is ignored outside Bedienung", none, none.with(Area.DATA, Level.OPERATE));
+        AreaTable.State operate = none.with(Area.OPERATION, Level.OPERATE);
+        SiteAreas.UserAreas assignment = AreaTable.assignment(none, operate);
+        assertNotNull(assignment);
+        assertEquals(Collections.singletonMap(Area.OPERATION, Level.OPERATE), assignment.levels);
     }
 
     @Test
@@ -101,7 +132,9 @@ public class AreaTableTest {
         rows.put(2L, new AreaTable.State[]{AreaTable.State.none(), view});
         Map<Long, SiteAreas.UserAreas> result = AreaTable.assignments(rows);
         assertEquals(Collections.singleton(2L), result.keySet());
-        assertEquals(Area.values().length, result.get(2L).levels.size());
+        /* all areas the presets cover, "Bedienung" stays unchanged */
+        assertEquals(Area.values().length - 1, result.get(2L).levels.size());
+        assertFalse(result.get(2L).levels.containsKey(Area.OPERATION));
     }
 
     @Test

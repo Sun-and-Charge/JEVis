@@ -321,6 +321,75 @@ public class SiteAreasTest {
     }
 
     @Test
+    public void operationIsTheSeventhAreaWithItsOwnLevel() {
+        assertEquals(7, Area.values().length);
+        assertEquals(Area.OPERATION, Area.ofDirectoryClass(SiteAreas.CLASS_CONTROL_POINT_DIRECTORY));
+        assertTrue(Level.OPERATE.validFor(Area.OPERATION));
+        assertFalse(Level.OPERATE.validFor(Area.DATA));
+        assertEquals(Integer.valueOf(Rights.READ | Rights.EXECUTE), Integer.valueOf(Level.OPERATE.mask));
+        assertEquals(Level.OPERATE, Level.ofMask(Area.OPERATION, Rights.READ | Rights.EXECUTE));
+        assertEquals("other areas know no OPERATE", Level.VIEW, Level.ofMask(Area.DATA, Rights.READ | Rights.EXECUTE));
+        assertEquals(Level.VIEW, Level.ofMask(Rights.READ | Rights.EXECUTE));
+        assertEquals(Level.EDIT, Level.ofMask(Area.OPERATION, Level.EDIT.mask));
+        assertEquals(Level.DELETE, Level.ofMask(Area.OPERATION, Rights.ALL));
+        assertEquals(Area.OPERATION, SiteAreas.areaOfGroupName("Site A – Bedienung"));
+        assertEquals(Area.OPERATION, SiteAreas.areaOfGroupName("Site A - Operation"));
+        assertEquals(Area.OPERATIONS, SiteAreas.areaOfGroupName("Site A – Betrieb"));
+        assertEquals(Area.OPERATIONS, SiteAreas.areaOfGroupName("Site A - Operations"));
+        assertTrue(Area.implying(Area.OPERATION).isEmpty());
+        for (SiteSharing.Preset preset : SiteSharing.Preset.values()) {
+            assertFalse("presets never grant operating devices", SiteAreas.presetLevels(preset).levels.containsKey(Area.OPERATION));
+        }
+    }
+
+    @Test
+    public void operateCreatesGroupAndDirectoryOnce() {
+        RightsPlan plan = areas().plan(assign(40, new UserAreas().level(Area.OPERATION, Level.OPERATE)), true);
+        assertEquals(1, plan.getActions().stream().filter(a -> a.getType() == RightsPlan.ActionType.CREATE_OBJECT
+                && SiteAreas.CLASS_CONTROL_POINT_DIRECTORY.equals(a.getObject().getClassName())).count());
+        PlanSimulator.apply(model, plan);
+        SiteAreas areas = areas();
+        RightsModel.Node group = areas.getGroup(Area.OPERATION);
+        assertEquals("Site A – Bedienung", group.name);
+        assertEquals(1, areas.getDirectories(Area.OPERATION).size());
+        RightsModel.Node directory = areas.getDirectories(Area.OPERATION).get(0);
+        assertEquals("Steuerungen", directory.name);
+        assertEquals(SiteAreas.CLASS_CONTROL_POINT_DIRECTORY, directory.className);
+        assertEquals("Control Points", directory.localNames.get("en"));
+        assertTrue(model.has(directory.id, group.id, OWNER));
+        assertEquals(Integer.valueOf(Rights.READ | Rights.EXECUTE), membership(40, group));
+        assertEquals(Level.OPERATE, areas.current().get(40L).levels.get(Area.OPERATION));
+        assertEquals(Integer.valueOf(Rights.READ), membership(40, areas.getAccessGroup()));
+        assertTrue("nothing planned the second time", areas.plan(assign(40, new UserAreas().level(Area.OPERATION, Level.OPERATE)), true).getActions().isEmpty());
+
+        PlanSimulator.apply(model, areas.plan(assign(41, new UserAreas().level(Area.OPERATION, Level.EDIT)), true));
+        assertEquals("no second directory", 1, areas().getDirectories(Area.OPERATION).size());
+        assertEquals(Level.EDIT, areas().current().get(41L).levels.get(Area.OPERATION));
+    }
+
+    @Test
+    public void presetsAndConversionLeaveOperationAlone() {
+        PlanSimulator.apply(model, new SiteSharing(model, 20, null).plan(sharing(41, SiteSharing.Preset.EDIT), true));
+        PlanSimulator.apply(model, areas().convert(true));
+        SiteAreas areas = areas();
+        assertNotNull(areas.getGroup(Area.DATA));
+        assertNull("conversion creates no Bedienung group", areas.getGroup(Area.OPERATION));
+        assertTrue(areas.getDirectories(Area.OPERATION).isEmpty());
+        /* a preset shorthand keeps an explicit Bedienung level */
+        PlanSimulator.apply(model, areas.plan(assign(41, new UserAreas().level(Area.OPERATION, Level.OPERATE)), false));
+        PlanSimulator.apply(model, areas().plan(assign(41, SiteAreas.presetLevels(SiteSharing.Preset.VIEW)), false));
+        assertEquals(Level.OPERATE, areas().current().get(41L).levels.get(Area.OPERATION));
+        assertEquals(Level.VIEW, areas().current().get(41L).effective(Area.DATA));
+    }
+
+    @Test
+    public void operateOutsideOperationIsNotPlanned() {
+        RightsPlan plan = areas().plan(assign(40, new UserAreas().level(Area.DATA, Level.OPERATE)), false);
+        assertFalse(plan.getWarnings().isEmpty());
+        assertNull(plan.getActions().stream().filter(a -> a.getCategory() == RightsPlan.Category.AREA_MEMBERSHIP).findAny().orElse(null));
+    }
+
+    @Test
     public void groupNames() {
         assertEquals(Area.DATA, SiteAreas.areaOfGroupName("Site A – Daten"));
         assertEquals(Area.DATA, SiteAreas.areaOfGroupName("Site A - data"));

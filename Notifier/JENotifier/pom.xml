@@ -17,29 +17,13 @@
     <name>JENotifier</name>
     <url>http://maven.apache.org</url>
     <build>
-        <!--
-        <plugins>
-            <plugin>
-                <groupId>org.apache.maven.plugins</groupId>
-                <artifactId>maven-jar-plugin</artifactId>
-                <version>3.5.1</version>
-                <configuration>
-                    <archive>
-                        <manifest>
-                            <mainClass>org.jevis.jenotifier.Main</mainClass>
-                        </manifest>
-                    </archive>
-                </configuration>
-            </plugin>
-        </plugins>
--->
         <plugins>
             <plugin>
                 <artifactId>maven-assembly-plugin</artifactId>
                 <configuration>
                     <archive>
                         <manifest>
-                            <mainClass>org.jevis.jenotifier.ExporterLauncher</mainClass>
+                            <mainClass>org.jevis.jenotifier.JENotifierLauncher</mainClass>
                         </manifest>
                     </archive>
                     <descriptorRefs>
@@ -77,6 +61,21 @@
             <artifactId>Notifier</artifactId>
         </dependency>
 
+        <!-- outbound drivers of the device commands (docs/WRITE-BACK.md §5): the connection code of the data
+             collector drivers (OPC UA via the Go bridge, HiveMQ MQTT client and jlibmodbus, all Apache 2.0) -->
+        <dependency>
+            <groupId>org.jevis.jeopc</groupId>
+            <artifactId>OPCUA-Driver</artifactId>
+        </dependency>
+        <dependency>
+            <groupId>org.jevis</groupId>
+            <artifactId>MQTT-Driver</artifactId>
+        </dependency>
+        <dependency>
+            <groupId>org.jevis</groupId>
+            <artifactId>ModbusDataSource</artifactId>
+        </dependency>
+
         <!-- SFTP channel of the energy certificate transfer (BA-07); versions in the root pom -->
         <dependency>
             <groupId>org.apache.sshd</groupId>
@@ -99,6 +98,64 @@
             <groupId>junit</groupId>
             <artifactId>junit</artifactId>
             <scope>test</scope>
+        </dependency>
+        <!-- embedded broker for the MQTT write driver test (Apache 2.0), exclusions as in the MQTT driver -->
+        <dependency>
+            <groupId>io.moquette</groupId>
+            <artifactId>moquette-broker</artifactId>
+            <scope>test</scope>
+            <exclusions>
+                <exclusion>
+                    <groupId>com.bugsnag</groupId>
+                    <artifactId>bugsnag</artifactId>
+                </exclusion>
+                <exclusion>
+                    <groupId>com.librato.metrics</groupId>
+                    <artifactId>metrics-librato</artifactId>
+                </exclusion>
+                <exclusion>
+                    <groupId>com.librato.metrics</groupId>
+                    <artifactId>librato-java</artifactId>
+                </exclusion>
+                <exclusion>
+                    <groupId>io.netty</groupId>
+                    <artifactId>netty-tcnative-boringssl-static</artifactId>
+                </exclusion>
+                <exclusion>
+                    <groupId>org.slf4j</groupId>
+                    <artifactId>slf4j-reload4j</artifactId>
+                </exclusion>
+                <!-- the netty core comes from the HiveMQ client (newer); without these the test dependency would
+                     lower the netty version of the service jar -->
+                <exclusion>
+                    <groupId>io.netty</groupId>
+                    <artifactId>netty-common</artifactId>
+                </exclusion>
+                <exclusion>
+                    <groupId>io.netty</groupId>
+                    <artifactId>netty-buffer</artifactId>
+                </exclusion>
+                <exclusion>
+                    <groupId>io.netty</groupId>
+                    <artifactId>netty-transport</artifactId>
+                </exclusion>
+                <exclusion>
+                    <groupId>io.netty</groupId>
+                    <artifactId>netty-resolver</artifactId>
+                </exclusion>
+                <exclusion>
+                    <groupId>io.netty</groupId>
+                    <artifactId>netty-handler</artifactId>
+                </exclusion>
+                <exclusion>
+                    <groupId>io.netty</groupId>
+                    <artifactId>netty-codec</artifactId>
+                </exclusion>
+                <exclusion>
+                    <groupId>io.netty</groupId>
+                    <artifactId>netty-transport-native-unix-common</artifactId>
+                </exclusion>
+            </exclusions>
         </dependency>
 
 

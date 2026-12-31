@@ -413,9 +413,10 @@ describe('dashboard view: edit mode (E4)', () => {
     await flushPromises()
     expect(dialog()?.textContent).toContain('Dashboard wurde geändert')
     const sources = () => http.get.mock.calls.filter((c) => c[0] === '/web/dashboards/7/source').length
-    expect(sources()).toBe(1)
+    /* tender point 14: the view reads the source once as well (control points of the input widgets) */
+    const before = sources()
     await clickIn('.db-conflict-reload')
-    expect(sources()).toBe(2)
+    expect(sources()).toBe(before + 1)
     expect(panel(w).exists()).toBe(true)
     expect(panel(w).find('.ae-state').text()).toBe('Keine Änderungen')
     expect(w.find('.db-edit-result').text()).toContain('neu geladen')
@@ -527,10 +528,13 @@ describe('"Neues Dashboard" while another dashboard is open (E3 lesson)', () => 
     http.put.mockResolvedValue(created)
     const { w, router } = await mountView(http)
     expect(w.find('h1').text()).toBe('Dashboard A (de)')
+    /* tender point 14: the view of dashboard 7 reads its source for the control points of the input widgets */
+    const sources7 = () => http.get.mock.calls.filter((c) => c[0] === '/web/dashboards/7/source').length
+    const viewed = sources7()
     await router.push({ name: 'dashboard', params: { id: 8 }, query: { edit: '1' } })
     await flushPromises()
     expect(panel(w).exists()).toBe(true)
-    expect(http.get).not.toHaveBeenCalledWith('/web/dashboards/7/source')
+    expect(sources7()).toBe(viewed)
     expect(field(w, 'Name').element.value).toBe('Neues Musterdashboard')
     expect(w.findAll('.dbe-box')).toHaveLength(0)
     expect(router.currentRoute.value.query.edit).toBeUndefined()

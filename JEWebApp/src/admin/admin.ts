@@ -251,13 +251,44 @@ export function changedAssignments(rows: readonly SharingRow[]): Record<string, 
 
 /* ---------- site sharing with areas (finer site roles) ---------- */
 
-/** The six areas in table order. */
-export const AREA_KEYS: readonly AreaKey[] = ['ISO', 'OPERATIONS', 'DATA', 'ANALYSIS', 'CONFIG', 'FINANCE']
-/** The levels in ascending order. */
-export const AREA_LEVELS: readonly AreaLevel[] = ['NONE', 'VIEW', 'EDIT', 'DELETE']
+/** The seven areas in table order (tender point 14: "Bedienung" last). */
+export const AREA_KEYS: readonly AreaKey[] = ['ISO', 'OPERATIONS', 'DATA', 'ANALYSIS', 'CONFIG', 'FINANCE', 'OPERATION']
+/** The levels in ascending order (OPERATE = read + execute, only in OPERATION). */
+export const AREA_LEVELS: readonly AreaLevel[] = ['NONE', 'VIEW', 'OPERATE', 'EDIT', 'DELETE']
 
 /** Areas whose level ≥ VIEW implies VIEW in the key area ("Auswertungen" and "Finanzen" read "Daten"). */
 export const AREA_IMPLIED_BY: Readonly<Partial<Record<AreaKey, readonly AreaKey[]>>> = { DATA: ['ANALYSIS', 'FINANCE'] }
+
+/** What the server says about an area (GET sharing / rights-matrix `areas`): its levels and whether presets set it. */
+export interface AreaInfo {
+  key: AreaKey | string
+  levels?: readonly string[] | null
+  presets?: boolean | null
+}
+
+/** The levels of an area without server information: OPERATE only in "Bedienung". */
+export function defaultAreaLevels(key: AreaKey): readonly AreaLevel[] {
+  return key === 'OPERATION' ? AREA_LEVELS : AREA_LEVELS.filter((l) => l !== 'OPERATE')
+}
+
+/** The selectable levels of an area: the server's `levels` (known ones, NONE always first), else the defaults. */
+export function areaLevelsFor(key: AreaKey, areas?: readonly AreaInfo[] | null): readonly AreaLevel[] {
+  const info = areas?.find((a) => a.key === key)
+  const given = Array.isArray(info?.levels) ? AREA_LEVELS.filter((l) => info!.levels!.includes(l)) : []
+  if (!given.length) return defaultAreaLevels(key)
+  return given.includes('NONE') ? given : ['NONE', ...given]
+}
+
+/** Whether the presets and the row shortcuts set the area (server `presets`, default: all but "Bedienung"). */
+export function coveredByPresets(key: AreaKey, areas?: readonly AreaInfo[] | null): boolean {
+  const info = areas?.find((a) => a.key === key)
+  return typeof info?.presets === 'boolean' ? info.presets : key !== 'OPERATION'
+}
+
+/** The areas the presets and row shortcuts set. */
+export function presetAreaKeys(areas?: readonly AreaInfo[] | null): AreaKey[] {
+  return AREA_KEYS.filter((k) => coveredByPresets(k, areas))
+}
 
 export type AreaLevels = Record<AreaKey, AreaLevel>
 
@@ -276,26 +307,29 @@ export interface AreaRow {
   wanted: AreaState
 }
 
-export function areaLevel(value: unknown): AreaLevel {
-  return typeof value === 'string' && (AREA_LEVELS as readonly string[]).includes(value) ? (value as AreaLevel) : 'NONE'
+/** A level of a server answer; unknown values and levels the area does not offer (OPERATE outside "Bedienung") = NONE. */
+export function areaLevel(value: unknown, key?: AreaKey): AreaLevel {
+  if (typeof value !== 'string' || !(AREA_LEVELS as readonly string[]).includes(value)) return 'NONE'
+  const level = value as AreaLevel
+  return key && !defaultAreaLevels(key).includes(level) ? 'NONE' : level
 }
 
-/** All six areas at one level. */
-export function allAreas(level: AreaLevel): AreaLevels {
-  return Object.fromEntries(AREA_KEYS.map((k) => [k, level])) as AreaLevels
+/** The preset areas at one level, the others (presets: false, "Bedienung") NONE. */
+export function allAreas(level: AreaLevel, presetKeys: readonly AreaKey[] = presetAreaKeys()): AreaLevels {
+  return Object.fromEntries(AREA_KEYS.map((k) => [k, presetKeys.includes(k) ? level : 'NONE'])) as AreaLevels
 }
 
-/** The six explicit levels of a server answer (missing or unknown = NONE). */
+/** The seven explicit levels of a server answer (missing or unknown = NONE). */
 export function areaLevelsOf(value: Partial<Record<AreaKey, unknown>> | null | undefined): AreaLevels {
-  return Object.fromEntries(AREA_KEYS.map((k) => [k, areaLevel(value?.[k])])) as AreaLevels
+  return Object.fromEntries(AREA_KEYS.map((k) => [k, areaLevel(value?.[k], k)])) as AreaLevels
 }
 
 /** The area state an old preset stands for (the conversion): VIEW/EDIT → all areas, MANAGE → manage + all EDIT. */
-export function presetAreaState(preset: unknown): AreaState {
-  if (preset === 'MANAGE') return { manage: true, areas: allAreas('EDIT') }
-  if (preset === 'EDIT') return { manage: false, areas: allAreas('EDIT') }
-  if (preset === 'VIEW') return { manage: false, areas: allAreas('VIEW') }
-  return { manage: false, areas: allAreas('NONE') }
+export function presetAreaState(preset: unknown, presetKeys: readonly AreaKey[] = presetAreaKeys()): AreaState {
+  if (preset === 'MANAGE') return { manage: true, areas: allAreas('EDIT', presetKeys) }
+  if (preset === 'EDIT') return { manage: false, areas: allAreas('EDIT', presetKeys) }
+  if (preset === 'VIEW') return { manage: false, areas: allAreas('VIEW', presetKeys) }
+  return { manage: false, areas: allAreas('NONE', presetKeys) }
 }
 
 /**
@@ -305,8 +339,11 @@ export function presetAreaState(preset: unknown): AreaState {
 export function areaRows(sharing: SiteSharing | null | undefined, fromPresets = false): AreaRow[] {
   return (sharing?.users ?? []).map((u) => {
     const current: AreaState = { manage: u.manage === true, areas: areaLevelsOf(u.areas) }
-    const preset = fromPresets && !AREA_KEYS.some((k) => current.areas[k] !== 'NONE') ? presetAreaState(u.preset) : null
-    const wanted: AreaState = preset ? { manage: current.manage || preset.manage, areas: preset.areas } : { manage: current.manage, areas: { ...current.areas } }
+    const presetKeys = presetAreaKeys(sharing?.areas)
+    const preset = fromPresets && !AREA_KEYS.some((k) => current.areas[k] !== 'NONE') ? presetAreaState(u.preset, presetKeys) : null
+    /* areas the presets do not cover ("Bedienung") keep their stored level */
+    const fromPreset = preset ? (Object.fromEntries(AREA_KEYS.map((k) => [k, presetKeys.includes(k) ? preset.areas[k] : current.areas[k]])) as AreaLevels) : null
+    const wanted: AreaState = preset && fromPreset ? { manage: current.manage || preset.manage, areas: fromPreset } : { manage: current.manage, areas: { ...current.areas } }
     return { id: u.id, account: u.account, name: u.name || u.account, current, wanted }
   })
 }
@@ -335,9 +372,14 @@ export function areaRowChanged(row: AreaRow): boolean {
   return row.current.manage !== row.wanted.manage || AREA_KEYS.some((k) => areaCellChanged(row, k))
 }
 
-/** Row shortcuts: "Alle ansehen" (VIEW), "Alle bearbeiten" (EDIT), "Keine" (NONE); "Verwalten" stays as it is. */
-export function withAllAreas(state: AreaState, level: AreaLevel): AreaState {
-  return { manage: state.manage, areas: allAreas(level) }
+/**
+ * Row shortcuts: "Alle ansehen" (VIEW), "Alle bearbeiten" (EDIT), "Keine" (NONE) for the preset areas; "Verwalten" and
+ * the areas without presets ("Bedienung", granted on purpose only) stay as they are.
+ */
+export function withAllAreas(state: AreaState, level: AreaLevel, presetKeys: readonly AreaKey[] = presetAreaKeys()): AreaState {
+  const areas = { ...state.areas }
+  for (const k of presetKeys) areas[k] = level
+  return { manage: state.manage, areas }
 }
 
 export function withAreaLevel(state: AreaState, key: AreaKey, level: AreaLevel): AreaState {
@@ -378,6 +420,7 @@ const AREA_GROUP_WORDS: Record<AreaKey | 'ACCESS', readonly string[]> = {
   ANALYSIS: ['auswertungen', 'analyses'],
   CONFIG: ['konfiguration', 'configuration'],
   FINANCE: ['finanzen', 'finance'],
+  OPERATION: ['bedienung', 'operation'],
   ACCESS: ['zugang', 'access'],
 }
 

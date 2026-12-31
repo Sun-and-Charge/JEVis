@@ -175,7 +175,8 @@ public class ConfigManager {
             ArrayNode widgetArray = dashBoardNode.putArray(WIDGET_NODE);
             for (Widget widget : widgets) {
                 try {
-                    ObjectNode widgetObjectNode = widget.toNode();
+                    /* keys of the web app editor (and of later versions) survive a save in the Control Center */
+                    ObjectNode widgetObjectNode = WidgetJson.keepUnknown(widget.toNode(), widget.getConfig().getJsonNode());
                     if (widgetObjectNode != null) {
                         widgetArray.add(widgetObjectNode);
                     }

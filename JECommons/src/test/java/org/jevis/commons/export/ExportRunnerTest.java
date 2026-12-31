@@ -312,6 +312,57 @@ public class ExportRunnerTest {
         }
     }
 
+    private static org.jevis.commons.ws.sql.operation.DeviceCommand command(long id, long point, Long site, DateTime at, String status) {
+        org.jevis.commons.ws.sql.operation.DeviceCommand c = new org.jevis.commons.ws.sql.operation.DeviceCommand();
+        c.id = id;
+        c.writePoint = point;
+        c.site = site;
+        c.value = "21.5";
+        c.requestedBy = 22;
+        c.requestedName = "max";
+        c.requestedAt = at.getMillis();
+        c.source = "web";
+        c.status = status;
+        c.notifier = 50L;
+        c.finishedAt = at.plusSeconds(2).getMillis();
+        c.oldValue = "20";
+        c.readbackValue = "21.5";
+        c.target = "8800:demo/set";
+        return c;
+    }
+
+    @Test
+    public void operationLogOfTheScopeForManagers() throws Exception {
+        FakeExportSource source = new FakeExportSource();
+        source.cls("Control Point", null);
+        source.object(27, 1L, "Heizung – Sollwert", "Control Point");
+        DateTime at = FakeExportSource.DAY.plusHours(2);
+        source.deviceCommands.add(command(2, 27, 1L, at.plusMinutes(5), "FAILED"));
+        source.deviceCommands.add(command(1, 27, 1L, at, "WRITTEN"));
+        /* a point deleted since: still part of the site's log */
+        source.deviceCommands.add(command(3, 999, 1L, at.plusMinutes(10), "TIMEOUT"));
+        source.deviceCommands.add(command(4, 101, 100L, at, "WRITTEN"));
+        source.deviceCommands.add(command(5, 27, 1L, FakeExportSource.DAY.minusDays(3), "WRITTEN"));
+        Map<String, byte[]> zip = run(source, request(EnumSet.of(ExportPart.OPERATIONS)), true);
+        List<List<String>> log = csv(zip.get("operations/commands.csv"));
+        assertEquals("header + 3 commands of the period and scope", 4, log.size());
+        assertEquals("id", log.get(0).get(0));
+        assertEquals("oldest first", "1", log.get(1).get(0));
+        assertTrue(log.get(1).get(3).startsWith("Musterwerk"));
+        assertEquals("WRITTEN", log.get(1).get(7));
+        assertEquals("3", log.get(3).get(0));
+        assertTrue(zip.containsKey("operations/commands.xlsx"));
+        assertTrue(new String(zip.get("README.md"), StandardCharsets.UTF_8).contains("Bedienprotokoll (`operations`) | ja"));
+        try {
+            run(new FakeExportSource(), request(EnumSet.of(ExportPart.OPERATIONS)), false);
+            fail("expected PART_RIGHTS");
+        } catch (ExportRequest.Invalid e) {
+            assertEquals("PART_RIGHTS", e.code);
+        }
+        assertTrue(ExportPart.Preset.HANDOVER.parts().contains(ExportPart.OPERATIONS));
+        assertFalse(ExportPart.Preset.DOCUMENTATION.parts().contains(ExportPart.OPERATIONS));
+    }
+
     @Test
     public void userLogOnlyOfTheScope() throws Exception {
         Map<String, byte[]> zip = run(new FakeExportSource(), request(EnumSet.of(ExportPart.USER_LOG)), true);

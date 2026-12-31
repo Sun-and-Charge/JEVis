@@ -29,6 +29,7 @@ export const noModules: ModuleCounts = {
   certificates: 0,
   readings: 0,
   readingsReview: 0,
+  operation: 0,
 }
 
 export function navigation(overrides: Partial<Navigation> = {}): Navigation {

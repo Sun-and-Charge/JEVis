@@ -65,6 +65,10 @@ import java.util.TreeMap;
  * <p>
  * {@code -sm single -jid <organisation id> -o p15Setup=dryrun|apply} sets up the tender point 15 demo (cost centres,
  * views and plants with links, manual steps for the five role accounts; {@link P15Setup}).
+ * <p>
+ * {@code -sm single -jid <organisation id> -o p14Setup=dryrun|apply [-o p14Broker=<id>]} sets up the tender point 14
+ * demo (control points, read-back channels and rows; {@link P14Setup}). In service mode the demo control device runs
+ * when "MQTT Publications" has {@code "controlDevice": true} ({@link ControlDeviceRunner}).
  */
 public class Launcher extends AbstractCliApp {
 
@@ -80,6 +84,8 @@ public class Launcher extends AbstractCliApp {
     static final String OPTION_COST_SETUP_ONLY = "costSetupOnly";
     static final String OPTION_R19_SETUP = "r19Setup";
     static final String OPTION_P15_SETUP = "p15Setup";
+    static final String OPTION_P14_SETUP = "p14Setup";
+    static final String OPTION_P14_BROKER = "p14Broker";
     static final String OPTION_R19_RESET_DEPENDENTS = "r19ResetDependents";
     private static final DateTimeFormatter STAMP = DateTimeFormatter.ofPattern("yyyyMMdd-HHmmss");
     private static final int DEFAULT_CYCLE_TIME = 3600000;
@@ -97,6 +103,9 @@ public class Launcher extends AbstractCliApp {
      */
     private String r19Setup;
     private String p15Setup;
+    private String p14Setup;
+    /** tender point 14: the demo control device (service mode, "controlDevice" in "MQTT Publications") */
+    private final ControlDeviceRunner controlDevice = new ControlDeviceRunner();
 
     private Launcher(String[] args, String appname) {
         super(args, appname);
@@ -147,6 +156,8 @@ public class Launcher extends AbstractCliApp {
         if (r19 != null && !r19.trim().isEmpty()) r19Setup = r19.trim().toLowerCase(Locale.ROOT);
         String p15 = settings.options.get(OPTION_P15_SETUP);
         if (p15 != null && !p15.trim().isEmpty()) p15Setup = p15.trim().toLowerCase(Locale.ROOT);
+        String p14 = settings.options.get(OPTION_P14_SETUP);
+        if (p14 != null && !p14.trim().isEmpty()) p14Setup = p14.trim().toLowerCase(Locale.ROOT);
     }
 
     /** @return row id -> day of "23682@2026-11-06;23674@2026-11-06", null if a part is invalid */
@@ -251,6 +262,47 @@ public class Launcher extends AbstractCliApp {
         }
     }
 
+    private void runP14Setup(List<Long> ids) {
+        if (!P14Setup.DRY_RUN.equals(p14Setup) && !P14Setup.APPLY.equals(p14Setup)) {
+            logger.error("Invalid option {}={} (expected {} or {}), nothing done", OPTION_P14_SETUP, p14Setup, P14Setup.DRY_RUN, P14Setup.APPLY);
+            return;
+        }
+        if (ids == null || ids.size() != 1) {
+            logger.error("{} needs exactly one organisation: -sm single -jid <organisation id>", OPTION_P14_SETUP);
+            return;
+        }
+        Long broker = null;
+        String brokerText = settings.options.get(OPTION_P14_BROKER);
+        if (brokerText != null && !brokerText.trim().isEmpty()) {
+            try {
+                broker = Long.parseLong(brokerText.trim());
+            } catch (NumberFormatException e) {
+                logger.error("Invalid option {}={} (expected an object id), nothing done", OPTION_P14_BROKER, brokerText);
+                return;
+            }
+        }
+        boolean apply = P14Setup.APPLY.equals(p14Setup) && !dryRun;
+        String stamp = STAMP.format(LocalDateTime.now(ReplayPlanner.ZONE));
+        Path reportDir = Paths.get(settings.options.getOrDefault(OPTION_COST_SETUP_REPORT, "var/log").trim());
+        try {
+            P14Setup setup = new P14Setup(ds, apply);
+            setup.setBroker(broker);
+            JEVisObject service = null;
+            try {
+                service = serviceObject();
+            } catch (Exception e) {
+                logger.warn("JEDemo service object not readable, the control device switch is not checked: {}", e.getMessage());
+            }
+            setup.run(ids.get(0), service);
+            Path file = setup.write(reportDir, "p14-setup-" + (apply ? "apply" : "dryrun") + "-" + stamp);
+            logger.info("Tender point 14 demo setup: {} problem(s), report {}", setup.getProblems(), file.toAbsolutePath());
+            int i = 1;
+            for (String step : setup.getManualSteps()) logger.info("Manual step {}: {}", i++, step);
+        } catch (Exception e) {
+            logger.error("Tender point 14 demo setup failed", e);
+        }
+    }
+
     private JEVisObject serviceObject() throws JEVisException {
         return ServiceObjects.resolve(ds, APP_SERVICE_CLASS_NAME);
     }
@@ -279,12 +331,16 @@ public class Launcher extends AbstractCliApp {
             runP15Setup(ids);
             return;
         }
+        if (p14Setup != null) {
+            runP14Setup(ids);
+            return;
+        }
         cycle(ids);
     }
 
     @Override
     protected void runComplete() {
-        if (costSetup != null || r19Setup != null || p15Setup != null) {
+        if (costSetup != null || r19Setup != null || p15Setup != null || p14Setup != null) {
             logger.error("{} only runs with -sm single -jid <organisation id>, nothing done", OPTION_COST_SETUP);
             return;
         }
@@ -293,7 +349,7 @@ public class Launcher extends AbstractCliApp {
 
     @Override
     protected void runServiceHelp() {
-        if (costSetup != null || r19Setup != null || p15Setup != null) {
+        if (costSetup != null || r19Setup != null || p15Setup != null || p14Setup != null) {
             logger.error("{} only runs with -sm single -jid <organisation id>, the service is not started", OPTION_COST_SETUP);
             System.exit(2);
         }
@@ -303,8 +359,15 @@ public class Launcher extends AbstractCliApp {
                 setServiceStatus(APP_SERVICE_CLASS_NAME, 2L);
                 cycle(null);
                 setServiceStatus(APP_SERVICE_CLASS_NAME, 1L);
+                /* tender point 14: the demo control device keeps its own connection between the cycles */
+                try {
+                    controlDevice.sync(serviceObject(), dryRun);
+                } catch (Exception e) {
+                    logger.error("Control demo device: {}", e.getMessage());
+                }
             } else {
                 logger.info("Service is disabled.");
+                controlDevice.stop();
             }
         }
         sleep();

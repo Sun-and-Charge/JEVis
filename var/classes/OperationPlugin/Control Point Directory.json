@@ -1,0 +1,33 @@
+{
+  "name": "Control Point Directory",
+  "description": "Directory of the control points of an organisation or building (site area \"Bedienung\", tender point 14).",
+  "unique": false,
+  "relationships": [
+    {
+      "start": "Control Point Directory",
+      "end": "Directory",
+      "type": 0
+    },
+    {
+      "start": "Control Point Directory",
+      "end": "Organization",
+      "type": 3
+    },
+    {
+      "start": "Control Point Directory",
+      "end": "Building",
+      "type": 3
+    },
+    {
+      "start": "Control Point Directory",
+      "end": "Control Point Directory",
+      "type": 3
+    },
+    {
+      "start": "Control Point",
+      "end": "Control Point Directory",
+      "type": 3
+    }
+  ],
+  "types": []
+}

@@ -79,6 +79,8 @@ public final class MqttPlan {
         /** "5" (default) or "3.1.1" */
         public String version;
         public String clientId = "jedemo";
+        /** tender point 14: run the demo control device on this broker ({@link ControlDeviceRunner}, service mode only) */
+        public boolean controlDevice;
         public List<Publication> publications = new ArrayList<>();
 
         public boolean isEmpty() {

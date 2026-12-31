@@ -8,7 +8,7 @@ import type { ModuleCounts } from '../api/navigation'
  * The route name of a module is its key.
  */
 
-export type ModuleKey = Exclude<keyof ModuleCounts, 'alarmsOpen' | 'readingsReview'>
+export type ModuleKey = Exclude<keyof ModuleCounts, 'alarmsOpen' | 'readingsReview' | 'operation'>
 export type GroupId = 'iso' | 'operations' | 'assets' | 'finance' | 'analytics' | 'admin'
 
 export type NavIconName = GroupId | 'home' | 'dashboard' | 'analysis' | 'reports' | 'collapse' | 'expand' | 'search' | 'star' | 'chevron' | 'site' | 'user'
@@ -31,11 +31,12 @@ export const MENU_GROUPS: readonly MenuGroupDef[] = [
  * R11: pages of a group shown to everyone (not counted modules): "Betrieb → Korrekturen"; R17: "Analysen und
  * Kennzahlen → Zielvergleich". The route name is the key.
  */
-export type GroupPageKey = 'corrections' | 'compare' | 'groupCompare' | 'allocations' | 'map' | 'loadFigures'
+export type GroupPageKey = 'operation' | 'corrections' | 'compare' | 'groupCompare' | 'allocations' | 'map' | 'loadFigures'
 /* tender point 06: "Anlagen → Karte"; R15: "Anlagen → Lastgang-Kennzahlen"; R19: "Gruppenvergleich" and "Umlagen" */
 export const GROUP_PAGES: Readonly<Partial<Record<GroupId, readonly GroupPageKey[]>>> = {
   assets: ['loadFigures', 'map'],
-  operations: ['corrections'],
+  /* tender point 14: "Bedienung" (control points) placed after "Alarme" (PAGE_AFTER), only with control points (PAGE_COUNT) */
+  operations: ['operation', 'corrections'],
   analytics: ['compare', 'groupCompare', 'allocations'],
 }
 
@@ -45,6 +46,22 @@ export const GROUP_PAGES: Readonly<Partial<Record<GroupId, readonly GroupPageKey
  */
 export const PAGE_OF_MODULE: Readonly<Partial<Record<GroupPageKey, ModuleKey>>> = {
   loadFigures: 'meters',
+}
+
+/*
+ * Tender point 14: a page placed after a module of its group ("Bedienung" after "Alarme") without depending on it:
+ * when the module is hidden, the page goes before the next visible module of the group (else to the end).
+ */
+export const PAGE_AFTER: Readonly<Partial<Record<GroupPageKey, ModuleKey>>> = {
+  operation: 'alarms',
+}
+
+/*
+ * Tender point 14: a page shown only when the navigation counts entries for it in the scope of the top bar (the site
+ * chosen there, else all sites): "Bedienung" needs readable control points.
+ */
+export const PAGE_COUNT: Readonly<Partial<Record<GroupPageKey, keyof ModuleCounts>>> = {
+  operation: 'operation',
 }
 
 /** Modules outside the groups (own sidebar entry). */
@@ -79,9 +96,16 @@ function groupPage(key: GroupPageKey): MenuModule {
   return { key, route: key, count: 0, open: 0, page: true }
 }
 
-/** The pages of the groups with their group (search). */
-export function groupPages(): { key: GroupPageKey; group: GroupId }[] {
-  return MENU_GROUPS.flatMap((g) => (GROUP_PAGES[g.id] ?? []).map((key) => ({ key, group: g.id })))
+/** The pages of the groups with their group (search); with `counts` the counted pages without entries are left out. */
+export function groupPages(counts?: ModuleCounts): { key: GroupPageKey; group: GroupId }[] {
+  return MENU_GROUPS.flatMap((g) =>
+    (GROUP_PAGES[g.id] ?? [])
+      .filter((key) => {
+        const counted = PAGE_COUNT[key]
+        return !counts || !counted || counts[counted] > 0
+      })
+      .map((key) => ({ key, group: g.id })),
+  )
 }
 
 /** Open items of a module (warning badge): unconfirmed alarms, readings to review. */
@@ -99,6 +123,16 @@ export function menuGroups(counts: ModuleCounts, withPages = false, shown: Modul
     if (withPages) {
       for (const key of GROUP_PAGES[def.id] ?? []) {
         const owner = PAGE_OF_MODULE[key]
+        const after = PAGE_AFTER[key]
+        const counted = PAGE_COUNT[key]
+        if (counted && !(shown[counted] > 0)) continue
+        if (after) {
+          const order = def.modules.indexOf(after)
+          const at = modules.findIndex((m) => !m.page && def.modules.indexOf(m.key as ModuleKey) > order)
+          if (at >= 0) modules.splice(at, 0, groupPage(key))
+          else modules.push(groupPage(key))
+          continue
+        }
         if (!owner) {
           modules.push(groupPage(key))
           continue

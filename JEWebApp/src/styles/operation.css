@@ -1,0 +1,379 @@
+/* SPDX-License-Identifier: GPL-3.0-only
+ * Copyright (C) 2026 Sun and Charge Germany GmbH */
+
+/* Tender point 14 "Bedienung": control point cards, command state, Bedienprotokoll */
+
+.op-head-actions {
+  display: flex;
+  gap: 0.5rem;
+  align-items: center;
+}
+
+.op-tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35rem;
+  margin: 0 0 1rem;
+  border-bottom: 2px solid var(--line);
+}
+
+.op-tab {
+  font: inherit;
+  font-size: 0.9rem;
+  font-weight: 600;
+  color: var(--ink);
+  padding: 0.45rem 0.75rem;
+  margin-bottom: -2px;
+  border: none;
+  border-bottom: 3px solid transparent;
+  background: transparent;
+  cursor: pointer;
+}
+
+.op-tab:hover {
+  color: var(--blueberry);
+}
+
+.op-tab[aria-selected='true'] {
+  border-bottom-color: var(--sun);
+  color: var(--blueberry);
+}
+
+.op-tab:focus-visible {
+  outline: 3px solid var(--sun);
+  outline-offset: -3px;
+}
+
+.op-cards {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+  gap: 1rem;
+}
+
+.op-card {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  padding: 0.9rem 1rem;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+}
+
+.op-card:focus-visible {
+  outline: 3px solid var(--sun);
+  outline-offset: 2px;
+}
+
+.op-card.is-highlighted {
+  border-color: var(--blueberry);
+  box-shadow: 0 0 0 2px var(--sun);
+}
+
+.op-card.is-unavailable {
+  background: var(--bg);
+}
+
+.op-card.is-unavailable .op-values,
+.op-card.is-unavailable .op-controls {
+  opacity: 0.6;
+}
+
+.op-card-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0.25rem 0.5rem;
+}
+
+.op-card-name {
+  margin: 0;
+  font-size: 1rem;
+  font-weight: 600;
+}
+
+.op-card-path {
+  display: block;
+  width: 100%;
+  font-size: 0.8rem;
+  color: var(--muted);
+}
+
+.op-unavailable {
+  background: var(--error-bg);
+  color: var(--error);
+}
+
+.op-readonly {
+  background: var(--bg);
+  color: var(--muted);
+}
+
+.op-values {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0.5rem;
+  margin: 0;
+}
+
+.op-values dt {
+  font-size: 0.75rem;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.03em;
+  color: var(--muted);
+}
+
+.op-values dd {
+  margin: 0;
+  font-size: 1.35rem;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+.op-last {
+  margin: 0;
+  font-size: 0.85rem;
+}
+
+.op-controls {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.op-number {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.35rem;
+}
+
+/* input.op-input: beats the global input[type="text"] { width: 100% } */
+input.op-input {
+  width: 6.5rem;
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+
+.op-minus,
+.op-plus {
+  min-width: 2.2rem;
+  font-weight: 700;
+}
+
+.op-unit {
+  color: var(--muted);
+}
+
+.op-limits {
+  margin: 0;
+}
+
+.op-bool-label {
+  color: var(--muted);
+}
+
+.op-bool-label.is-active {
+  color: var(--ink);
+  font-weight: 600;
+}
+
+.op-switch {
+  padding: 0;
+  border: none;
+  background: none;
+  cursor: pointer;
+  border-radius: 0.8rem;
+}
+
+.op-switch:disabled {
+  cursor: not-allowed;
+  opacity: 0.6;
+}
+
+.op-switch:focus-visible {
+  outline: 3px solid var(--sun);
+  outline-offset: 2px;
+}
+
+.op-track {
+  display: block;
+  position: relative;
+  width: 3rem;
+  height: 1.6rem;
+  border-radius: 0.8rem;
+  background: #b9c0cc;
+}
+
+.op-track.on {
+  background: var(--ok);
+}
+
+.op-thumb {
+  position: absolute;
+  top: 0.2rem;
+  left: 0.2rem;
+  width: 1.2rem;
+  height: 1.2rem;
+  border-radius: 50%;
+  background: #fff;
+  transition: left 0.15s;
+}
+
+.op-track.on .op-thumb {
+  left: 1.6rem;
+}
+
+.op-card-foot {
+  display: flex;
+  gap: 1rem;
+  margin-top: auto;
+  padding-top: 0.25rem;
+  font-size: 0.85rem;
+}
+
+/* command state */
+.op-state-line {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.4rem;
+  margin: 0;
+  padding: 0.4rem 0.6rem;
+  border-radius: var(--radius);
+  font-size: 0.9rem;
+  background: var(--bg);
+}
+
+.op-state-line.is-ok {
+  background: var(--ok-bg);
+  color: var(--ok);
+}
+
+.op-state-line.is-error {
+  background: var(--error-bg);
+  color: var(--error);
+}
+
+.op-state-line.is-warn {
+  background: #fff4e5;
+  color: #8a4b00;
+}
+
+.op-state-msg {
+  flex-basis: 100%;
+  font-size: 0.8rem;
+}
+
+.op-state.is-compact .op-state-line {
+  padding: 0.1rem 0.3rem;
+  font-size: 0.7rem;
+}
+
+.op-spinner {
+  display: inline-block;
+  width: 0.9em;
+  height: 0.9em;
+  border: 2px solid currentColor;
+  border-right-color: transparent;
+  border-radius: 50%;
+  animation: op-spin 0.8s linear infinite;
+}
+
+@keyframes op-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .op-spinner {
+    animation-duration: 2.4s;
+  }
+}
+
+/* status badges */
+.op-status.is-ok {
+  background: var(--ok-bg);
+  color: var(--ok);
+}
+
+.op-status.is-error {
+  background: var(--error-bg);
+  color: var(--error);
+}
+
+.op-status.is-warn {
+  background: #fff4e5;
+  color: #8a4b00;
+}
+
+.op-status.is-open,
+.op-status.is-muted {
+  background: var(--bg);
+  color: var(--muted);
+}
+
+/* dialog */
+.op-dialog {
+  display: grid;
+  gap: 0.4rem;
+}
+
+.op-label {
+  font-weight: 600;
+  font-size: 0.9rem;
+}
+
+.op-question {
+  font-weight: 600;
+}
+
+/* log */
+.op-log-actions {
+  display: flex;
+  gap: 0.5rem;
+  justify-content: flex-end;
+  margin-bottom: 0.5rem;
+}
+
+.op-log-msg {
+  max-width: 24rem;
+}
+
+.op-log-reason {
+  display: block;
+  font-size: 0.8rem;
+  color: var(--muted);
+}
+
+.op-log-more {
+  margin-top: 0.75rem;
+}
+
+/* widget setting */
+.op-widget-setting {
+  display: grid;
+  gap: 0.4rem;
+}
+
+/* release "Bedienen" on a single control point */
+.op-release-list {
+  display: grid;
+  gap: 0.25rem;
+  margin: 0 0 0.5rem;
+  padding: 0;
+  list-style: none;
+}
+
+.op-release-user {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  padding: 0.3rem 0.5rem;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+}

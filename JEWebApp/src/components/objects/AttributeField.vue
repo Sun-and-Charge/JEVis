@@ -49,6 +49,11 @@ const props = defineProps<{
   valueUnit?: string | null
   /** a field of an object being created (E10.4 new channel): no history, units, "gültig ab" or time of the value */
   create?: boolean
+  /**
+   * tender point 14: a fixed choice list for an object target (the "Connection" of a control point: GET
+   * /web/operation/connections); a current value outside the list stays selectable
+   */
+  choices?: { value: string; label: string }[] | null
 }>()
 
 const emit = defineEmits<{
@@ -64,6 +69,12 @@ const uid = `obj-f-${Math.random().toString(36).slice(2, 9)}`
 const id = (s = 'v') => `${uid}-${s}`
 
 const f = computed(() => props.field)
+/* tender point 14: the choices plus the current value when it is not one of them */
+const choiceList = computed(() => {
+  const list = props.choices ?? []
+  const current = text.value.trim()
+  return current && !list.some((c) => c.value === current) ? [...list, { value: current, label: current }] : list
+})
 const ro = computed(() => props.disabled || f.value.readOnly === true)
 const text = computed(() => (typeof props.draft === 'string' ? props.draft : ''))
 const options = computed(() => f.value.options ?? [])
@@ -333,10 +344,17 @@ function removeInput(index: number) {
 
     <!-- targets -->
     <div v-else-if="f.editor === 'objectTarget' || f.editor === 'attributeTarget'" class="obj-target">
-      <div class="obj-inline">
+      <div v-if="choices" class="obj-inline">
+        <select :id="id()" class="obj-choices" :value="text.trim()" :disabled="ro" :aria-describedby="describedBy" @change="setText">
+          <option value="">{{ t('objects.noChoice') }}</option>
+          <option v-for="c in choiceList" :key="c.value" :value="c.value">{{ c.label }}</option>
+        </select>
+      </div>
+      <div v-else class="obj-inline">
         <input :id="id()" type="text" :value="text" :placeholder="f.editor === 'attributeTarget' ? '123:Value' : '123'" :readonly="ro" :aria-describedby="describedBy" @input="setText" />
         <button v-if="!ro" type="button" class="edit-btn is-small" @click="picking = { kind: 'field' }">{{ t('objects.choose') }}</button>
       </div>
+      <p v-if="choices && !choices.length" class="muted">{{ t('operation.noConnections') }}</p>
       <ul v-if="targetNames.length" class="obj-target-names muted">
         <li v-for="(x, i) in targetNames" :key="i">
           <RouterLink

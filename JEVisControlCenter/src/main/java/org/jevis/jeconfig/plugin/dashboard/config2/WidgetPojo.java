@@ -296,6 +296,11 @@ public class WidgetPojo {
         return this.jsonNode.get(name);
     }
 
+    /** the widget JSON this configuration was loaded from (an empty object for a new widget) */
+    public JsonNode getJsonNode() {
+        return this.jsonNode;
+    }
+
     public BorderWidths getBorderSize() {
         return this.borderSize;
     }

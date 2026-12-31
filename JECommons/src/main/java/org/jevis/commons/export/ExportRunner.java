@@ -102,6 +102,9 @@ public final class ExportRunner {
                 case USER_LOG:
                     DataParts.userLog(ctx);
                     break;
+                case OPERATIONS:
+                    DataParts.operations(ctx);
+                    break;
                 case REPORTS:
                     StructureParts.reports(ctx);
                     break;

@@ -14,6 +14,7 @@ import { fileName } from '../analysis/table'
 import { captureElement, periodPart } from '../dashboard/exportImage'
 import { useAuthImage } from '../dashboard/authImage'
 import type { WidgetContext } from '../dashboard/context'
+import { useWidgetControlPoints } from '../dashboard/controlPoints'
 import '../dashboard/echarts'
 import { useDashboardEditing } from '../dashboard/edit/useDashboardEditing'
 import { contentSize, nextZoomStep, normaliseZoom, scaleFactor, sortByLayer } from '../dashboard/layout'
@@ -339,6 +340,9 @@ const chartCtx = computed<OptionContext>(() => ({
   estimatedShare: (est: number) => estimatedShareText(est, locale.value, t),
 }))
 const values = computed(() => widgetValues(shown.value?.widgets ?? [], shownData.value))
+/* tender point 14: input widgets that write to a control point ("Auf Anlage schreiben") */
+const ops = useWidgetControlPoints({ http: auth.http, config, locale: () => locale.value })
+const operation = computed(() => ({ byWidget: ops.byWidget.value, points: ops.points.value, loaded: ops.loaded.value, reload: ops.reload }))
 const ctx = computed<WidgetContext>(() => ({
   dashboardId: props.id,
   locale: locale.value,
@@ -350,6 +354,7 @@ const ctx = computed<WidgetContext>(() => ({
   chart: chartCtx.value,
   now: now.value,
   editing: editing.value,
+  operation: operation.value,
 }))
 
 /* ---- tender point 06: phone list ---- */

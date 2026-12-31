@@ -421,6 +421,7 @@
     "openLink": "Open",
     "linkNoAccess": "The target is not shared with you.",
     "input": {
+      "pointUnavailable": "Control point not available",
       "minus": "{name}: decrease",
       "plus": "{name}: increase",
       "enter": "{name}: value {value} – enter a new value",
@@ -497,6 +498,7 @@
     }
   },
   "modules": {
+    "operation": "Operation",
     "loadFigures": "Load profile figures",
     "map": "Map",
     "corrections": "Corrections",
@@ -2927,6 +2929,21 @@
     }
   },
   "dashboardEdit": {
+    "controlPoint": {
+      "title": "Write to device",
+      "hint": "With a control point the widget writes the value to the device through JENotifier (with feedback and operation log) instead of storing a value. Limits, step and labels come from the control point.",
+      "loading": "Loading control points …",
+      "loadError": "The control points could not be loaded.",
+      "search": "Search control point",
+      "point": "Control point",
+      "none": "None (the value is stored)",
+      "unreadable": "Control point {id} (not readable)",
+      "empty": "There are no control points you may see.",
+      "noLimits": "no limits",
+      "noOperate": "You yourself may not operate this control point.",
+      "boolOnlyToggle": "This control point is an on/off value; use the Toggle Switch for it.",
+      "numberNotToggle": "This control point expects a number; the switch can only send on/off."
+    },
     "edit": "Edit",
     "editLabel": "Edit dashboard {name}",
     "starting": "Opening …",
@@ -3554,8 +3571,8 @@
     }
   },
   "admin": {
-    "area": {"ISO": "ISO 50001", "OPERATIONS": "Operations", "DATA": "Data", "ANALYSIS": "Analyses", "CONFIG": "Configuration", "FINANCE": "Finance", "ACCESS": "Access", "groupArea": "{group} (area {area})", "groupAccess": "{group} (access to the site)"},
-    "areaLevel": {"NONE": "None", "VIEW": "View", "EDIT": "Edit", "DELETE": "Edit incl. delete"},
+    "area": {"ISO": "ISO 50001", "OPERATIONS": "Operations", "DATA": "Data", "ANALYSIS": "Analyses", "CONFIG": "Configuration", "FINANCE": "Finance", "OPERATION": "Operation", "ACCESS": "Access", "groupArea": "{group} (area {area})", "groupAccess": "{group} (access to the site)"},
+    "areaLevel": {"NONE": "None", "VIEW": "View", "OPERATE": "Operate", "EDIT": "Edit", "DELETE": "Edit incl. delete"},
     "nav": {
       "adminUsers": "Users",
       "adminGroups": "Groups",
@@ -3708,7 +3725,7 @@
     },
     "sharing": {
       "areasIntro": "The site is divided into areas. For each area you set what a user may do. Every area has its own group; whoever may do something in an area also sees the site itself (\"Access\").",
-      "levels": "View: read · Edit: read, change, create · Edit incl. delete: also delete · Manage: users, groups and sharing of the site, without rights on contents",
+      "levels": "View: read · Operate (area \"Operation\" only): read and write values to devices · Edit: read, change, create · Edit incl. delete: also delete · Manage: users, groups and sharing of the site, without rights on contents",
       "areasNew": "The site is not shared yet. Add users and set their areas; applying creates the area groups.",
       "areasFromPresets": "The site still uses presets. The table shows the areas your presets result in; applying moves the users to areas.",
       "backToPresets": "Back to the presets",
@@ -3727,6 +3744,7 @@
       "implied": "included",
       "impliedBy": "View included through {areas}",
       "impliedHint": "\"Analyses\" and \"Finance\" include viewing \"Data\" (\"included\").",
+      "operationHint": "\"Operation\" (writing values to devices) is never granted by the shortcuts or old presets, only on purpose per user.",
       "changed": "changed",
       "manageOf": "Manage for {name}",
       "allView": "View all",
@@ -4291,7 +4309,8 @@
         "gapFilling": "Please add at least one entry.",
         "nothing": "Please enter at least one value."
       }
-    }
+    },
+    "noChoice": "– none –"
   },
   "datasources": {
     "hintReadOnly": "The data sources of your sites with the state of the last readout; overdue channels are marked red. View only.",
@@ -4606,6 +4625,16 @@
     }
   },
   "services": {
+    "notifier": {
+      "reachable": "JENotifier reachable",
+      "unreachable": "JENotifier not reachable",
+      "unseen": "JENotifier: no heartbeat yet",
+      "default": "Default instance",
+      "lastSeen": "last seen {time}",
+      "host": "Host: {host}",
+      "drivers": "Drivers: {drivers}",
+      "version": "Version: {version}"
+    },
     "hint": "The services on the server and what is stuck in data processing: data sources, clean data, calculations and reports.",
     "refresh": "Refresh",
     "checkedAt": "As of {time}",
@@ -5924,5 +5953,156 @@
         "by": "Deleted by"
       }
     }
+  },
+  "operation": {
+    "intro": "Set setpoints and enables on devices. JEVis checks the right and the limits, JENotifier writes the value to the device and reports the result; every action is kept in the operation log.",
+    "tabsLabel": "Parts of operation",
+    "tab": {
+      "points": "Control points",
+      "log": "Operation log"
+    },
+    "loading": "Loading control points …",
+    "loadError": "The control points could not be loaded.",
+    "empty": "There are no control points you may see at the chosen site.",
+    "emptyCreate": "There are no control points at the chosen site yet. Create one with \"New control point\".",
+    "newPoint": "New control point",
+    "refresh": "Refresh",
+    "directory": "Control Points",
+    "actual": "Actual",
+    "actualHidden": "not visible",
+    "setpoint": "Setpoint",
+    "noAction": "Not operated yet",
+    "lastAction": "Last: {user}, {time} ({value})",
+    "readOnly": "View only",
+    "switchLabel": "{name}: {value}",
+    "minus": "{name}: one step down",
+    "plus": "{name}: one step up",
+    "newValueOf": "New value for {name}",
+    "set": "Set",
+    "sending": "Sending …",
+    "cancel": "Cancel",
+    "cancelling": "Cancelling …",
+    "showLog": "Operation log",
+    "configure": "Configure",
+    "unavailable": {
+      "DISABLED": "Disabled",
+      "NOTIFIER_UNREACHABLE": "JENotifier not reachable",
+      "NOT_AVAILABLE": "Operation is not set up on this server yet (database migration missing)."
+    },
+    "status": {
+      "PENDING": "Pending",
+      "CLAIMED": "Writing",
+      "WRITTEN": "Written",
+      "FAILED": "Failed",
+      "TIMEOUT": "Timeout",
+      "CANCELLED": "Cancelled"
+    },
+    "state": {
+      "pending": "{value} is waiting for JENotifier …",
+      "claimed": "{value} is being written to the device …",
+      "written": "{value} written.",
+      "writtenReadback": "{value} written, read back {readback}.",
+      "failed": "{value} could not be written.",
+      "timeout": "No feedback for {value} in time.",
+      "cancelled": "{value} was cancelled."
+    },
+    "confirm": {
+      "title": "Set {name}",
+      "question": "Change the value from {old} to {new}?",
+      "newValue": "New value",
+      "reason": "Reason (optional)",
+      "reasonPlaceholder": "e.g. setback over the holidays"
+    },
+    "value": {
+      "notNumber": "Please enter a number.",
+      "belowMin": "The value is below the minimum {min}.",
+      "aboveMax": "The value is above the maximum {max}.",
+      "step": "The value must be in steps of {step} from {base}."
+    },
+    "limits": {
+      "range": "{min} to {max}",
+      "min": "from {min}",
+      "max": "up to {max}",
+      "step": "step {step}"
+    },
+    "error": {
+      "network": "The server cannot be reached. Please try again later.",
+      "NO_EXECUTE": "You may not operate this control point.",
+      "DISABLED": "The control point is disabled.",
+      "INVALID_VALUE": "The value is not allowed for this control point.",
+      "limits": "Allowed: {limits}.",
+      "OPEN_COMMAND": "An action is already running for this control point.",
+      "OPEN_COMMANDWith": "An action is already running for this control point: {user} sets {value} ({status}).",
+      "NOT_CANCELLABLE": "The action can no longer be cancelled.",
+      "NOT_CANCELLABLEWith": "The action can no longer be cancelled: {value} ({status}).",
+      "NOTIFIER_UNREACHABLE": "JENotifier is not reachable (no heartbeat for two minutes). The value was not sent.",
+      "NOT_AVAILABLE": "Operation is not set up on this server yet (database migration missing).",
+      "session": "The session has expired. Please log in again.",
+      "notFound": "The control point no longer exists or you may not see it.",
+      "server": "The server refused the action (error {status})."
+    },
+    "source": {
+      "web": "Web",
+      "webWidget": "Web dashboard",
+      "cc": "Control Center",
+      "ccWidget": "CC dashboard",
+      "api": "API",
+      "schedule": "Schedule",
+      "ccDirect": "CC direct"
+    },
+    "log": {
+      "fileName": "Operation_log",
+      "exportError": "The export failed.",
+      "exporting": "Creating …",
+      "csv": "CSV",
+      "xlsx": "Excel",
+      "allPoints": "All control points",
+      "from": "From",
+      "until": "Until",
+      "allStatuses": "All",
+      "reset": "Reset",
+      "period": {
+        "invalid": "Please enter a valid date.",
+        "order": "\"Until\" is before \"From\"."
+      },
+      "loading": "Loading …",
+      "loadError": "The operation log could not be loaded.",
+      "empty": "There are no actions in the chosen period.",
+      "count": "no actions | 1 action | {n} actions",
+      "more": "Load more",
+      "reason": "Reason: {reason}",
+      "col": {
+        "time": "Time",
+        "point": "Control point",
+        "user": "User",
+        "source": "Source",
+        "change": "old → new",
+        "readback": "Read back",
+        "status": "Status",
+        "message": "Message"
+      }
+    },
+    "release": {
+      "action": "Release",
+      "actionFor": "Release {name}",
+      "title": "Release {name}",
+      "intro": "Lets single users operate exactly this control point without the level “Operate” for the whole area Operation.",
+      "direct": "Released directly",
+      "none": "Nobody is released directly yet.",
+      "add": "Add",
+      "choose": "Choose a user …",
+      "remove": "Remove {name}",
+      "viaArea": "Through the area Operation",
+      "viaAreaNone": "Nobody has the level “Operate” or higher at the site.",
+      "viaAreaHint": "These users may operate all control points of the site; change this under Administration → Sharing.",
+      "saved": "Release saved.",
+      "error": {
+        "RIGHTS": "Only Sys Admins, site managers and users with Operation “Edit” who may operate the control point themselves can release it.",
+        "SELF": "Only a Sys Admin or another manager can change your own release.",
+        "NO_SHARING": "The site has no area groups yet. Set up its sharing under Administration → Sharing first.",
+        "notFound": "The control point no longer exists or you may not see it."
+      }
+    },
+    "noConnections": "No readable connection (OPC UA Server, MQTT Broker, Modbus Master)."
   }
 }

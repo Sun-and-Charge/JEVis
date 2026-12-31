@@ -4,7 +4,7 @@ import { computed, onMounted, ref, shallowRef, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { loadHealth, loadServices, updateService, type Health, type Service } from '../api/services'
 import { setObjectsLanguage } from '../api/objects'
-import { bytesText, diskRows, durationText, healthOf, isConflict, serviceBadge, serviceErrorText, servicesOf, tileCounts } from '../admin/services'
+import { bytesText, diskRows, durationText, healthOf, isConflict, notifierInfo, serviceBadge, serviceErrorText, servicesOf, tileCounts } from '../admin/services'
 import { cycleText, stateBadge } from '../admin/datasources'
 import { tsText } from '../admin/objects'
 import { pathText, shortPathText } from '../admin/cleanData'
@@ -239,6 +239,15 @@ const more = (shown: number, total: number) => (total > shown ? t('services.more
                 <th scope="row">
                   <span class="svc-name">{{ s.name }}</span>
                   <span v-if="s.classLabel || s.className" class="muted obj-recalc-path">{{ s.classLabel || s.className }}</span>
+                  <!-- tender point 14: the command loop of a JENotifier instance (heartbeat) -->
+                  <span v-if="notifierInfo(s)" class="svc-notifier adm-block" :data-notifier="notifierInfo(s)!.state">
+                    <span class="mod-badge" :class="notifierInfo(s)!.state === 'reachable' ? 'is-done' : notifierInfo(s)!.state === 'unseen' ? 'is-unknown' : 'is-overdue'">{{ t('services.notifier.' + notifierInfo(s)!.state) }}</span>
+                    <span v-if="notifierInfo(s)!.isDefault" class="mod-badge">{{ t('services.notifier.default') }}</span>
+                    <span v-if="notifierInfo(s)!.lastSeen" class="muted adm-small">{{ t('services.notifier.lastSeen', { time: ts(notifierInfo(s)!.lastSeen) }) }}</span>
+                    <span v-if="notifierInfo(s)!.host" class="muted adm-small adm-block">{{ t('services.notifier.host', { host: notifierInfo(s)!.host }) }}</span>
+                    <span v-if="notifierInfo(s)!.drivers.length" class="muted adm-small adm-block">{{ t('services.notifier.drivers', { drivers: notifierInfo(s)!.drivers.join(', ') }) }}</span>
+                    <span v-if="notifierInfo(s)!.version" class="muted adm-small adm-block">{{ t('services.notifier.version', { version: notifierInfo(s)!.version }) }}</span>
+                  </span>
                 </th>
                 <td>
                   <span class="mod-badge svc-state" :class="badge(s).cls" :data-state="badge(s).key" :title="badge(s).key === 'unused' ? t('services.unusedHint') : undefined">{{ t('services.state.' + badge(s).key) }}</span>

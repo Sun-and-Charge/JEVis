@@ -5,8 +5,8 @@
     "en": "JENotifier"
   },
   "descriptions": {
-    "de": "Dienst für Exporte, Benachrichtigungen und die E-Mails zu Terminen, Wartungsmeldungen und Ableserunden",
-    "en": "Service for exports, notifications and the mails of appointments, maintenance messages and reading rounds"
+    "de": "Dienst für Exporte, Benachrichtigungen, die E-Mails zu Terminen, Wartungsmeldungen und Ableserunden sowie das Schreiben von Steuerungen auf Anlagen (OPC UA, MQTT, Modbus TCP)",
+    "en": "Service for exports, notifications, the mails of appointments, maintenance messages and reading rounds, and writing control points to devices (OPC UA, MQTT, Modbus TCP)"
   },
   "types": [
     {
@@ -18,6 +18,17 @@
       "names": {
         "de": "Web-App-URL",
         "en": "Web App URL"
+      }
+    },
+    {
+      "type": "Default",
+      "descriptions": {
+        "de": "Standardinstanz: versendet Exporte und E-Mails (Termine, Wartung, Ableserunden, Zertifikate) und bedient die Steuerungen ohne eigene JENotifier-Zuordnung. Bei mehreren Instanzen nur bei einer setzen; ohne Angabe gilt die Instanz als Standard",
+        "en": "Default instance: sends the exports and mails (appointments, maintenance, reading rounds, certificates) and serves the control points without an own JENotifier. With several instances set it on one only; empty means default"
+      },
+      "names": {
+        "de": "Standard",
+        "en": "Default"
       }
     }
   ]

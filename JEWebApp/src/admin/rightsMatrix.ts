@@ -1,10 +1,10 @@
 /* SPDX-License-Identifier: GPL-3.0-only
  * Copyright (C) 2026 Sun and Charge Germany GmbH */
 import type { AreaKey, AreaLevel, RightsMatrix, RightsMatrixCell, RightsMatrixUser } from '../api/admin'
-import { AREA_KEYS, AREA_LEVELS } from './admin'
+import { AREA_KEYS, AREA_LEVELS, areaLevel } from './admin'
 
 /*
- * Tender point 15 "Rechteübersicht": every account of a site against the six areas. The server answer is read
+ * Tender point 15 "Rechteübersicht": every account of a site against the seven areas (tender point 14: "Bedienung"). The server answer is read
  * defensively (unknown levels = NONE), the cells get a text ("Bearbeiten inkl. Löschen", "Ansehen (inbegriffen)", "–")
  * and the table can be exported (CSV/Excel) with the same texts.
  */
@@ -21,12 +21,10 @@ export interface MatrixRow {
   groups: string[]
 }
 
-const level = (value: unknown): AreaLevel =>
-  typeof value === 'string' && (AREA_LEVELS as readonly string[]).includes(value) ? (value as AreaLevel) : 'NONE'
-
-function cellOf(raw: unknown): RightsMatrixCell {
+function cellOf(raw: unknown, key: AreaKey): RightsMatrixCell {
   const c = (raw ?? {}) as Partial<RightsMatrixCell>
-  const l = level(c.level)
+  /* tender point 14: OPERATE ("Bedienen") only in "Bedienung" */
+  const l = areaLevel(c.level, key)
   return { level: l, implied: l !== 'NONE' && c.implied === true }
 }
 
@@ -40,7 +38,7 @@ export function matrixRows(matrix: Pick<RightsMatrix, 'users'> | null | undefine
       account: String(u.account ?? ''),
       name: String(u.name ?? u.account ?? ''),
       manage: u.manage === true,
-      cells: Object.fromEntries(AREA_KEYS.map((k) => [k, cellOf(u.areas?.[k])])) as Record<AreaKey, RightsMatrixCell>,
+      cells: Object.fromEntries(AREA_KEYS.map((k) => [k, cellOf(u.areas?.[k], k)])) as Record<AreaKey, RightsMatrixCell>,
       groups: (Array.isArray(u.groups) ? u.groups : []).map((g) => String(g?.name ?? '')).filter(Boolean),
     }))
   return rows.sort((a, b) => a.account.localeCompare(b.account, locale, { sensitivity: 'base', numeric: true }))
@@ -59,7 +57,7 @@ export function countAtLeast(rows: readonly MatrixRow[], key: AreaKey, min: Area
   return rows.filter((r) => AREA_LEVELS.indexOf(r.cells[key].level) >= rank).length
 }
 
-/** header and rows for CSV/Excel: account, name, the six areas, Verwalten, groups */
+/** header and rows for CSV/Excel: account, name, the seven areas, Verwalten, groups */
 export function matrixGrid(rows: readonly MatrixRow[], t: Translate): { header: string[]; rows: string[][] } {
   const header = [
     t('admin.col.account'),

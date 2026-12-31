@@ -20,12 +20,13 @@ import {
   allAreas,
   AREA_IMPLIED_BY,
   AREA_KEYS,
-  AREA_LEVELS,
   areaCellChanged,
+  areaLevelsFor,
   areaRowChanged,
   areaRows,
   changedAreaAssignments,
   isImpliedOnly,
+  presetAreaKeys,
   sortByName,
   userName,
   withAllAreas,
@@ -43,8 +44,10 @@ import '../styles/admin.css'
 
 /*
  * "Freigaben" (E10.1, wizard "Zugriff einrichten" of the Control Center). Sites with areas (finer site roles): a table
- * users × six areas (ISO 50001, Betrieb, Daten, Auswertungen, Konfiguration, Finanzen) with a level per cell (Keine,
- * Ansehen, Bearbeiten, Bearbeiten inkl. Löschen), "Verwalten" (users, groups, sharing) and row shortcuts; "Daten" shows
+ * users × seven areas (ISO 50001, Betrieb, Daten, Auswertungen, Konfiguration, Finanzen, Bedienung) with a level per
+ * cell (Keine, Ansehen, Bearbeiten, Bearbeiten inkl. Löschen; "Bedienung" also "Bedienen" = read + execute, the levels
+ * come from the server's `levels`), "Verwalten" (users, groups, sharing) and row shortcuts (they and the presets leave
+ * areas with `presets: false`, i.e. "Bedienung", as they are: operating devices is granted on purpose); "Daten" shows
  * "inbegriffen" when "Auswertungen" or "Finanzen" imply its view. Sites without areas (old preset groups Ansehen,
  * Bearbeiten, Verwalten, or no sharing yet) get the same table, prefilled with the levels of their presets: every
  * account is sent, so the first "Übernehmen" creates the area groups and moves the accounts out of the preset groups
@@ -136,7 +139,9 @@ function updateArea(row: AreaRow, change: (r: AreaRow) => AreaRow['wanted']) {
   areaTable.value = areaTable.value.map((r) => (r.id === row.id ? { ...r, wanted: change(r) } : r))
 }
 const setLevel = (row: AreaRow, key: AreaKey, value: string) => updateArea(row, (r) => withAreaLevel(r.wanted, key, value as AreaLevel))
-const setAll = (row: AreaRow, level: AreaLevel) => updateArea(row, (r) => withAllAreas(r.wanted, level))
+const presetKeys = computed(() => presetAreaKeys(sharing.value?.areas))
+const levelsOf = (k: AreaKey) => areaLevelsFor(k, sharing.value?.areas)
+const setAll = (row: AreaRow, level: AreaLevel) => updateArea(row, (r) => withAllAreas(r.wanted, level, presetKeys.value))
 /* row shortcut as a select ("Schnellauswahl …"): applies the choice and shows the prompt again */
 function applyShortcut(row: AreaRow, select: HTMLSelectElement) {
   const level = select.value as AreaLevel | ''
@@ -149,7 +154,7 @@ function addUser() {
   const u = users.value.find((x) => x.id === addChoice.value)
   if (!u) return
   const none = { manage: false, areas: allAreas('NONE') }
-  areaTable.value = [...areaTable.value, { id: u.id, account: u.account, name: userName(u), current: none, wanted: { manage: false, areas: allAreas('VIEW') } }]
+  areaTable.value = [...areaTable.value, { id: u.id, account: u.account, name: userName(u), current: none, wanted: { manage: false, areas: allAreas('VIEW', presetKeys.value) } }]
   addChoice.value = null
 }
 
@@ -262,7 +267,7 @@ const impliedId = (r: AreaRow, k: AreaKey) => `adm-implied-${r.id}-${k}`
                     :aria-describedby="isImpliedOnly(r.wanted.areas, k) ? impliedId(r, k) : undefined"
                     @change="setLevel(r, k, ($event.target as HTMLSelectElement).value)"
                   >
-                    <option v-for="l in AREA_LEVELS" :key="l" :value="l">{{ t('admin.areaLevel.' + l) }}</option>
+                    <option v-for="l in levelsOf(k)" :key="l" :value="l">{{ t('admin.areaLevel.' + l) }}</option>
                   </select>
                   <span v-if="isImpliedOnly(r.wanted.areas, k)" :id="impliedId(r, k)" class="adm-implied" :title="t('admin.sharing.impliedBy', { areas: impliedBy(k) })">{{ t('admin.sharing.implied') }}</span>
                   <span v-if="areaCellChanged(r, k)" class="visually-hidden">{{ t('admin.sharing.changed') }}</span>
@@ -289,6 +294,7 @@ const impliedId = (r: AreaRow, k: AreaKey) => `adm-implied-${r.id}-${k}`
           </table>
         </div>
         <p class="muted adm-hint">{{ t('admin.sharing.impliedHint') }}</p>
+        <p v-if="AREA_KEYS.some((k) => !presetKeys.includes(k))" class="muted adm-hint adm-operation-hint">{{ t('admin.sharing.operationHint') }}</p>
       </template>
 
       <div v-if="addable.length" class="edit-actions adm-left adm-add">

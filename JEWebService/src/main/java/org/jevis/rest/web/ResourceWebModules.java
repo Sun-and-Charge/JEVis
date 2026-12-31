@@ -145,6 +145,7 @@ public class ResourceWebModules {
         modules.putAll(ResourceWebContracts.moduleCounts(readable, classes));
         modules.putAll(ResourceWebCosts.moduleCounts(readable, classes));
         modules.putAll(ResourceWebCertificates.moduleCounts(readable));
+        modules.putAll(WebOperation.moduleCounts(readable));
         return modules;
     }
 

@@ -32,6 +32,7 @@ import org.jevis.commons.ws.sql.Config;
 import org.jevis.commons.ws.sql.JEVisUserSQL;
 import org.jevis.commons.ws.sql.SQLDataSource;
 import org.jevis.commons.ws.sql.SampleHistory;
+import org.jevis.commons.ws.sql.operation.DeviceCommandSqlStore;
 import org.jevis.commons.ws.sql.userlog.UserLogService;
 import org.joda.time.DateTime;
 
@@ -114,6 +115,9 @@ final class OrganisationPurge {
         long corrections = SampleHistory.isAvailable(ds.getConnection())
                 ? count(ds, "SELECT COUNT(*) FROM " + SampleHistory.TABLE + " WHERE object IN ", all) : 0;
         long[] files = files(all);
+        /* tender point 14: the commands of the control points and of the sites (Bedienprotokoll) */
+        DeviceCommandSqlStore commandStore = new DeviceCommandSqlStore(ds.getConnection());
+        long deviceCommands = commandStore.isAvailable() ? commandStore.countForObjects(all) : 0;
         Map<String, Long> counts = new LinkedHashMap<>();
         counts.put("objects", (long) plan.subtree.size());
         counts.put("rows", rows);
@@ -123,6 +127,7 @@ final class OrganisationPurge {
         counts.put("notes", notes);
         counts.put("alarmConfigurations", alarms);
         counts.put("corrections", corrections);
+        counts.put("deviceCommands", deviceCommands);
         counts.put("users", users);
         counts.put("groups", groups);
         return counts;
@@ -326,6 +331,11 @@ final class OrganisationPurge {
         PurgeRecordPdf.Record record = record(p, user.getUserID(), user.getAccountName(), userName.isEmpty() ? null : userName,
                 reason, now, server, path(p.objects, id, ds));
 
+        /* device_command has no foreign key (the audit survives the deletion of a point): delete the site's rows */
+        DeviceCommandSqlStore commandStore = new DeviceCommandSqlStore(ds.getConnection());
+        if (commandStore.isAvailable()) {
+            record.counts.put("deviceCommandsDeleted", commandStore.deleteForObjects(p.plan.subtree));
+        }
         Set<Long> deleted = new LinkedHashSet<>();
         for (Map.Entry<Long, JsonObject> root : roots.entrySet()) {
             if (root.getValue() == null) continue;
