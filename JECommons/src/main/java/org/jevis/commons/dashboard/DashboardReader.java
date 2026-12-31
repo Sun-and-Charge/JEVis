@@ -386,6 +386,11 @@ public class DashboardReader {
         Map<String, Object> config = new LinkedHashMap<>();
         String type = widget.getType();
         if (type == null) return config;
+        if (WidgetDefinition.isInputType(type)) {
+            /* tender point 14 "Auf Anlage schreiben": the control point of the widget (key "controlPoint"), null if none */
+            long point = longValue(node, -1L, "controlPoint");
+            config.put("controlPoint", point > 0 ? point : null);
+        }
         switch (type) {
             case WidgetDefinition.TYPE_VALUE:
                 config.put("limit", limit(field(node, "limit")));

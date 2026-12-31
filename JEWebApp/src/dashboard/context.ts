@@ -3,6 +3,7 @@
 import type { DashboardData } from '../api/dashboard'
 import type { OptionContext } from '../analysis/options'
 import type { TimeBarState } from './timeframe'
+import type { WidgetOperation } from './controlPoints'
 
 /** What the widget components need besides their own configuration and data. */
 export interface WidgetContext {
@@ -21,4 +22,6 @@ export interface WidgetContext {
   now: number
   /** E4: the dashboard is being edited (input widgets stay read-only) */
   editing?: boolean
+  /** tender point 14: control points of the input widgets with "Auf Anlage schreiben" */
+  operation?: WidgetOperation
 }

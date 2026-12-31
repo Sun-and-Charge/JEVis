@@ -107,14 +107,22 @@ export interface GroupMember {
 }
 
 /* Finer site roles (areas per site, docs/WEB-API.md "Finer site roles: areas per site") */
-export type AreaKey = 'ISO' | 'OPERATIONS' | 'DATA' | 'ANALYSIS' | 'CONFIG' | 'FINANCE'
-/** level of a user in an area: none, view (read), edit (read, write, execute, create), edit incl. delete */
-export type AreaLevel = 'NONE' | 'VIEW' | 'EDIT' | 'DELETE'
+/* tender point 14: OPERATION ("Bedienung", control points) is the seventh area */
+export type AreaKey = 'ISO' | 'OPERATIONS' | 'DATA' | 'ANALYSIS' | 'CONFIG' | 'FINANCE' | 'OPERATION'
+/**
+ * level of a user in an area: none, view (read), operate (read + execute, only in OPERATION), edit (read, write,
+ * execute, create), edit incl. delete
+ */
+export type AreaLevel = 'NONE' | 'VIEW' | 'OPERATE' | 'EDIT' | 'DELETE'
 
 export interface SharingArea {
   key: AreaKey
   /** German name (the app shows its own translation by key) */
   name: string
+  /** tender point 14: the levels a user can have in this area (OPERATE only in OPERATION); missing on older servers */
+  levels?: AreaLevel[] | null
+  /** tender point 14: whether the presets and row shortcuts set this area (false for OPERATION) */
+  presets?: boolean | null
   /** the area group "<site> – <Bereich>", null until it is created */
   group: AdminRef | null
   /** the area directories found below the site (owned by the area group) */
@@ -373,7 +381,7 @@ export interface RightsMatrixUser {
 export interface RightsMatrix {
   site: { id: number; name: string }
   usesAreas: boolean
-  areas: { key: AreaKey; name: string; nameEn: string }[]
+  areas: { key: AreaKey; name: string; nameEn: string; levels?: AreaLevel[] | null; presets?: boolean | null }[]
   users: RightsMatrixUser[]
 }
 

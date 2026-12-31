@@ -336,4 +336,20 @@ public class DashboardReaderTest {
         assertNull(defaults.getConfig().get("target"));
         assertTrue(((java.util.List<?>) defaults.getConfig().get("divisors")).isEmpty());
     }
+
+    @Test
+    public void inputWidgetsPassTheirControlPoint() throws Exception {
+        DashboardReader reader = new DashboardReader();
+        for (String type : new String[]{"Toggle Switch", "Slider", "PlusMinus", "Value Editor"}) {
+            WidgetDefinition with = reader.readWidget(json("{'uuid':21,'WidgetType':'" + type + "','controlPoint':9001}"), null);
+            assertEquals(type, 9001L, with.getConfig().get("controlPoint"));
+            WidgetDefinition text = reader.readWidget(json("{'uuid':22,'WidgetType':'" + type + "','controlPoint':'9002'}"), null);
+            assertEquals(type, 9002L, text.getConfig().get("controlPoint"));
+            WidgetDefinition without = reader.readWidget(json("{'uuid':23,'WidgetType':'" + type + "'}"), null);
+            assertTrue(type, without.getConfig().containsKey("controlPoint"));
+            assertNull(type, without.getConfig().get("controlPoint"));
+        }
+        WidgetDefinition value = reader.readWidget(json("{'uuid':24,'WidgetType':'Value','controlPoint':9001}"), null);
+        assertFalse(value.getConfig().containsKey("controlPoint"));
+    }
 }

@@ -54,6 +54,21 @@
         <dependency>
             <groupId>org.jevis.jenotifier</groupId>
             <artifactId>JENotifier</artifactId>
+            <!-- only the notification classes are used, not the device write drivers -->
+            <exclusions>
+                <exclusion>
+                    <groupId>org.jevis.jeopc</groupId>
+                    <artifactId>OPCUA-Driver</artifactId>
+                </exclusion>
+                <exclusion>
+                    <groupId>org.jevis</groupId>
+                    <artifactId>MQTT-Driver</artifactId>
+                </exclusion>
+                <exclusion>
+                    <groupId>org.jevis</groupId>
+                    <artifactId>ModbusDataSource</artifactId>
+                </exclusion>
+            </exclusions>
         </dependency>
         <dependency>
             <groupId>org.jevis</groupId>

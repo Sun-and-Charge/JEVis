@@ -33,7 +33,7 @@ import java.nio.charset.StandardCharsets;
 import java.util.*;
 
 /**
- * Writers of the table parts: values, meter readings, notes, alarms, corrections and user log
+ * Writers of the table parts: values, meter readings, notes, alarms, corrections, user log and operation log
  * (docs/EXPORT-HANDOVER.md "Columns").
  */
 final class DataParts {
@@ -549,6 +549,40 @@ final class DataParts {
             });
             ctx.count("userLog", table.rows());
             ctx.finish(table, path, ExportPart.USER_LOG.name(ctx.request.language));
+        }
+    }
+
+    // ---------------------------------------------------------------- operation log (tender point 14)
+
+    static final String CLASS_CONTROL_POINT = "Control Point";
+    static final List<String> SITE_CLASSES = Arrays.asList("Building", "Organization");
+    static final List<String> OPERATION_COLUMNS = Arrays.asList("id", "requested_at", "point_id", "point_path", "value",
+            "old_value", "readback_value", "status", "message", "user_id", "user_name", "source", "reason", "notifier_id",
+            "claimed_at", "finished_at", "target");
+
+    /**
+     * The commands of the control points of the scope and of the sites in it (also of points that were moved away
+     * or deleted since), oldest first.
+     */
+    static void operations(ExportContext ctx) throws Exception {
+        String path = "operations/commands.csv";
+        Set<Long> objects = new LinkedHashSet<>();
+        for (JsonObject point : ctx.ofClass(CLASS_CONTROL_POINT)) objects.add(point.getId());
+        for (JsonObject site : ctx.ofClass(SITE_CLASSES.toArray(new String[0]))) objects.add(site.getId());
+        objects.add(ctx.scope.getId());
+        long from = ctx.from() != null ? ctx.from().getMillis() : Long.MIN_VALUE;
+        long until = ctx.until() != null ? ctx.until().getMillis() : Long.MAX_VALUE;
+        List<org.jevis.commons.ws.sql.operation.DeviceCommand> commands = new ArrayList<>(ctx.source.deviceCommands(objects, from, until));
+        commands.sort(Comparator.comparingLong((org.jevis.commons.ws.sql.operation.DeviceCommand c) -> c.requestedAt).thenComparingLong(c -> c.id));
+        try (ExportTable table = ctx.table(path, ExportPart.OPERATIONS, OPERATION_COLUMNS, "id", "point_id", "user_id", "notifier_id")) {
+            for (org.jevis.commons.ws.sql.operation.DeviceCommand c : commands) {
+                table.row(c.id, ctx.time(c.requestedAt), c.writePoint, ctx.ids.contains(c.writePoint) ? ctx.paths.path(c.writePoint) : null,
+                        c.value, c.oldValue, c.readbackValue, c.status, c.message, c.requestedBy, c.requestedName, c.source, c.reason,
+                        c.notifier, c.claimedAt != null ? ctx.time(c.claimedAt) : null, c.finishedAt != null ? ctx.time(c.finishedAt) : null,
+                        c.target);
+            }
+            ctx.count("operations", table.rows());
+            ctx.finish(table, path, ExportPart.OPERATIONS.name(ctx.request.language));
         }
     }
 }

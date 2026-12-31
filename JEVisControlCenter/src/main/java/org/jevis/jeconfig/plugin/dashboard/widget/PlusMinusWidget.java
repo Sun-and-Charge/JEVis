@@ -44,6 +44,11 @@ import org.jevis.jeconfig.plugin.dashboard.DashboardControl;
 import org.jevis.jeconfig.plugin.dashboard.config2.*;
 import org.jevis.jeconfig.plugin.dashboard.datahandler.DataModelDataHandler;
 import org.jevis.jeconfig.plugin.dashboard.datahandler.DataModelWidget;
+import org.jevis.jeconfig.plugin.operation.ControlPoint;
+import org.jevis.jeconfig.plugin.operation.ControlPointBinding;
+import org.jevis.jeconfig.plugin.operation.ControlPointValues;
+import org.jevis.jeconfig.plugin.operation.ControlPointWrite;
+import org.jevis.jeconfig.plugin.operation.OperationCommand;
 import org.joda.time.DateTime;
 import org.joda.time.Interval;
 import org.joda.time.format.DateTimeFormat;
@@ -73,14 +78,19 @@ public class PlusMinusWidget extends Widget implements DataModelWidget {
     private Boolean customWorkday = true;
 
     private final Tile minusPlus;
+    /** "Auf Anlage schreiben" (tender point 14): with a control point the buttons write to the device */
+    private final ControlPointBinding controlPoint;
 
 
     public PlusMinusWidget(DashboardControl control, WidgetPojo config) {
         super(control, config);
         minusPlus = TileBuilder.create().skinType(Tile.SkinType.PLUS_MINUS).animated(false).backgroundColor(Color.TRANSPARENT).build();
+        controlPoint = new ControlPointBinding(config);
         minusPlus.addTileObserver(TileEvt.FINISHED, tileEvent -> {
             try {
-                if (TileEvt.FINISHED.equals(tileEvent.getEvtType())) {
+                if (TileEvt.FINISHED.equals(tileEvent.getEvtType()) && controlPoint.isActive()) {
+                    writeToDevice(minusPlus.getValue());
+                } else if (TileEvt.FINISHED.equals(tileEvent.getEvtType())) {
                     logger.debug(tileEvent.getEvtType().toString());
                     BigDecimal bd = BigDecimal.valueOf(minusPlus.getValue());
                     bd = bd.setScale(config.getDecimals(), RoundingMode.HALF_UP);
@@ -145,6 +155,7 @@ public class PlusMinusWidget extends Widget implements DataModelWidget {
         if (incrementPojo != null) {
             widgetConfigDialog.addTab(incrementPojo.getConfigTab());
         }
+        widgetConfigDialog.addTab(controlPoint.configTab(getDataSource()));
 
         widgetConfigDialog.requestFirstTabFocus();
         Optional<ButtonType> result = widgetConfigDialog.showAndWait();
@@ -153,6 +164,7 @@ public class PlusMinusWidget extends Widget implements DataModelWidget {
             try {
                 widgetConfigDialog.commitSettings();
                 control.updateWidget(this);
+                controlPoint.load(getDataSource(), this::showControlPoint);
             } catch (Exception ex) {
                 logger.error(ex);
             }
@@ -166,6 +178,8 @@ public class PlusMinusWidget extends Widget implements DataModelWidget {
             minusPlus.setDecimals(config.getDecimals());
             minusPlus.setIncrement(incrementPojo.getIncrement());
             minusPlus.setForegroundBaseColor(config.getFontColor());
+            /* step and limits of the control point win over the widget's own */
+            applyLimits(controlPoint.getPoint());
         });
 
 
@@ -206,6 +220,7 @@ public class PlusMinusWidget extends Widget implements DataModelWidget {
         }
 
 
+        controlPoint.load(getDataSource(), this::showControlPoint);
         Platform.runLater(() -> {
             setGraphic(minusPlus);
         });
@@ -230,6 +245,7 @@ public class PlusMinusWidget extends Widget implements DataModelWidget {
             dashBoardNode
                     .set(SHAPE_DESIGN_NODE_NAME, incrementPojo.toJSON());
         }
+        controlPoint.toJson(dashBoardNode);
 
         return dashBoardNode;
     }
@@ -308,6 +324,44 @@ public class PlusMinusWidget extends Widget implements DataModelWidget {
  labelValue.setText("6531,98 kWh");
  });
  **/
+    }
+
+    private void applyLimits(ControlPoint point) {
+        if (point == null || point.isBoolean()) return;
+        if (point.step != null && point.step > 0) minusPlus.setIncrement(point.step);
+        if (point.min != null) minusPlus.setMinValue(point.min);
+        if (point.max != null) minusPlus.setMaxValue(point.max);
+        if (point.unit != null) minusPlus.setUnit(point.unit);
+    }
+
+    /** step, limits, unit and setpoint of the control point (the value last written to the device) */
+    private void showControlPoint(ControlPoint point) {
+        if (point == null) {
+            showAlertOverview(true, I18n.getInstance().getString("plugin.operation.error.notfound"));
+            return;
+        }
+        showAlertOverview(false, "");
+        applyLimits(point);
+        Double setpoint = point.setpointNumber();
+        if (setpoint != null) minusPlus.setValue(setpoint);
+    }
+
+    private void writeToDevice(double raw) {
+        ControlPoint known = controlPoint.getPoint();
+        double value = known != null ? ControlPointValues.snap(known, raw)
+                : BigDecimal.valueOf(raw).setScale(config.getDecimals(), RoundingMode.HALF_UP).doubleValue();
+        controlPoint.write(getDataSource(), value, new ControlPointWrite.Listener() {
+            @Override
+            public void busy(boolean busy) {
+                showProgressIndicator(busy);
+            }
+
+            @Override
+            public void done(boolean written, ControlPoint point, OperationCommand command) {
+                /* refused, failed or not confirmed: the tile shows the setpoint again */
+                if (!written && point != null && point.setpointNumber() != null) minusPlus.setValue(point.setpointNumber());
+            }
+        });
     }
 
     private void setData(double value) throws JEVisException {

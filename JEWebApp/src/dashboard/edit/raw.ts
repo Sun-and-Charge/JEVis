@@ -38,6 +38,8 @@ export interface RawWidget {
   forcedTimeFrame?: unknown
   /** analysis JSON with row aggregation (AnalysisHandler.toJsonNode(model, true)) */
   dataHandler?: RawDataHandler
+  /** tender point 14: input widgets "Auf Anlage schreiben": object id of the control point (absent = store a sample) */
+  controlPoint?: number
   [key: string]: unknown
 }
 

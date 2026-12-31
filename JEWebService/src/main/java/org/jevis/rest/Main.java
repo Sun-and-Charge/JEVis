@@ -331,6 +331,8 @@ public class Main {
         ArchiveService.startDailyArchive(Config.getArchiveSettings());
         /* export jobs and scheduled exports (tender point 16) */
         org.jevis.rest.web.ResourceWebExports.startServices();
+        /* commands to devices: timeout sweeper and JENotifier long polls (tender point 14) */
+        org.jevis.rest.web.ResourceWebOperation.startServices();
 
         try {
             logger.info("{} is now running", VERSION);

@@ -58,7 +58,7 @@ const modules = computed<PaletteItem[]>(() => [
     return { id: 'm:' + m.key, kind: 'module', label: t('modules.' + m.key), detail: group ? t('nav.groups.' + group) : null, route: { name: m.route } }
   }),
   /* R11: pages of the groups shown to everyone ("Korrekturen") */
-  ...groupPages()
+  ...groupPages(nav.siteModules)
     .filter((p) => !!router?.hasRoute(p.key))
     .map((p): PaletteItem => ({ id: 'm:' + p.key, kind: 'module', label: t('modules.' + p.key), detail: t('nav.groups.' + p.group), route: { name: p.key } })),
   /* E10.1: the administration pages */

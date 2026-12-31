@@ -96,6 +96,12 @@ public class SiteAreas {
     public static final String CLASS_NOTES = "Data Notes";
 
     /**
+     * Directory class of {@link Area#OPERATION} (tender point 14) and the names of the directory the area setup creates.
+     */
+    public static final String CLASS_CONTROL_POINT_DIRECTORY = "Control Point Directory";
+    static final String[] CONTROL_POINTS = {"Steuerungen", "Control Points"};
+
+    /**
      * For per-request rules that do not build a snapshot: the area whose group name ("&lt;site&gt; – Daten", also with
      * the English word or another separator) this is.
      *
@@ -277,7 +283,7 @@ public class SiteAreas {
         Map<Long, UserAreas> found = new HashMap<>();
         for (Map.Entry<Area, RightsModel.Node> entry : groups.entrySet()) {
             for (Map.Entry<Long, Integer> member : members(entry.getValue()).entrySet()) {
-                Level level = Level.ofMask(member.getValue());
+                Level level = Level.ofMask(entry.getKey(), member.getValue());
                 if (level == Level.NONE) continue;
                 found.computeIfAbsent(member.getKey(), id -> new UserAreas()).levels.put(entry.getKey(), level);
             }
@@ -330,6 +336,10 @@ public class SiteAreas {
             UserAreas want = new UserAreas();
             for (Area area : Area.values()) {
                 Level level = entry.getValue().levels.containsKey(area) ? entry.getValue().levels.get(area) : now.levels.get(area);
+                if (level != null && !level.validFor(area)) {
+                    plan.addWarning("level " + level + " is not valid in area " + area + " (user " + entry.getKey() + ")");
+                    level = now.levels.get(area);
+                }
                 if (level != null && level != Level.NONE) want.levels.put(area, level);
             }
             want.manage = entry.getValue().manage != null ? entry.getValue().manage : now.manage;
@@ -374,6 +384,16 @@ public class SiteAreas {
         else if (needManage) manageRef = plan.create(dir.groupDir(), SiteSharing.groupName(name, SiteSharing.Preset.MANAGE), RightsModel.CLASS_GROUP,
                 SiteSharing.groupLocalNames(name, SiteSharing.Preset.MANAGE), RightsPlan.Category.GROUP);
 
+        /* tender point 14: the site gets its directory "Steuerungen" with the first "Bedienung" group */
+        Map<Area, List<RightsPlan.Ref>> createdDirectories = new EnumMap<>(Area.class);
+        if (areaRefs.containsKey(Area.OPERATION) && directories.getOrDefault(Area.OPERATION, Collections.emptyList()).isEmpty()) {
+            Map<String, String> dirNames = new LinkedHashMap<>();
+            dirNames.put("en", CONTROL_POINTS[1]);
+            dirNames.put("de", CONTROL_POINTS[0]);
+            createdDirectories.computeIfAbsent(Area.OPERATION, a -> new ArrayList<>()).add(
+                    plan.create(locationRef, CONTROL_POINTS[0], CLASS_CONTROL_POINT_DIRECTORY, dirNames, RightsPlan.Category.DIRECTORY));
+        }
+
         /* ownership: access owns the site and the way, area groups own their directories (and contents) */
         if (accessRef != null) {
             ensureRel(plan, locationRef, accessRef, OWNER, RightsPlan.Category.ACCESS);
@@ -381,6 +401,9 @@ public class SiteAreas {
             for (RightsModel.Node node : pathNodes) ensureRel(plan, ref(plan, refs, node), accessRef, OWNER, RightsPlan.Category.ACCESS);
         }
         for (Map.Entry<Area, RightsPlan.Ref> entry : areaRefs.entrySet()) {
+            for (RightsPlan.Ref created : createdDirectories.getOrDefault(entry.getKey(), Collections.emptyList())) {
+                ensureRel(plan, created, entry.getValue(), OWNER, RightsPlan.Category.AREA_OWNER);
+            }
             for (RightsModel.Node directory : directories.getOrDefault(entry.getKey(), Collections.emptyList())) {
                 ensureRel(plan, ref(plan, refs, directory), entry.getValue(), OWNER, RightsPlan.Category.AREA_OWNER);
                 if (!includeSubtree) continue;
@@ -571,7 +594,14 @@ public class SiteAreas {
         CONFIG("Konfiguration", "Configuration", "Data Source Directory", "Calculation Directory", "Calendar Directory",
                 "Export Directory"),
         FINANCE("Finanzen", "Finance", "Energy Contracting Directory", "Template Calculation Directory",
-                "Cost Center Directory");
+                "Cost Center Directory"),
+        /**
+         * Tender point 14 (docs/WRITE-BACK.md section 2): control points ("Steuerungen") that write values to devices.
+         * Levels {@link Level#VIEW}, {@link Level#OPERATE}, {@link Level#EDIT}, {@link Level#DELETE}; the old presets
+         * do not touch it (operating devices is granted on purpose only), the area setup creates its directory
+         * "Steuerungen" below the site when the area group is first needed.
+         */
+        OPERATION("Bedienung", "Operation", CLASS_CONTROL_POINT_DIRECTORY);
 
         public final String german;
         public final String english;
@@ -585,6 +615,21 @@ public class SiteAreas {
 
         public List<String> getDirectoryClasses() {
             return directoryClasses;
+        }
+
+        /**
+         * @return the levels a user can have in this area ({@link Level#OPERATE} only in {@link #OPERATION})
+         */
+        public List<Level> levels() {
+            return this == OPERATION ? Arrays.asList(Level.NONE, Level.VIEW, Level.OPERATE, Level.EDIT, Level.DELETE)
+                    : Arrays.asList(Level.NONE, Level.VIEW, Level.EDIT, Level.DELETE);
+        }
+
+        /**
+         * @return whether the old presets ("Ansehen", "Bearbeiten", "Verwalten") set this area
+         */
+        public boolean coveredByPresets() {
+            return this != OPERATION;
         }
 
         /**
@@ -609,6 +654,11 @@ public class SiteAreas {
     public enum Level {
         NONE(0),
         VIEW(Rights.READ),
+        /**
+         * "Bedienen" (tender point 14): read and execute, only in {@link Area#OPERATION}; operating a control point
+         * needs the execute right on it.
+         */
+        OPERATE(Rights.READ | Rights.EXECUTE),
         EDIT(Rights.READ | Rights.WRITE | Rights.EXECUTE | Rights.CREATE),
         DELETE(Rights.ALL);
 
@@ -619,12 +669,31 @@ public class SiteAreas {
         }
 
         /**
-         * @return the highest level whose rights are all in the mask
+         * @return the highest level whose rights are all in the mask, without {@link #OPERATE} (the areas except
+         * {@link Area#OPERATION})
          */
         public static Level ofMask(int mask) {
             Level result = NONE;
-            for (Level level : values()) if ((mask & level.mask) == level.mask) result = level;
+            for (Level level : values()) {
+                if (level != OPERATE && (mask & level.mask) == level.mask) result = level;
+            }
             return result;
+        }
+
+        /**
+         * @return the highest level of the area whose rights are all in the mask
+         */
+        public static Level ofMask(Area area, int mask) {
+            Level result = NONE;
+            for (Level level : area.levels()) if ((mask & level.mask) == level.mask) result = level;
+            return result;
+        }
+
+        /**
+         * @return whether a user can have this level in the area
+         */
+        public boolean validFor(Area area) {
+            return area.levels().contains(this);
         }
 
         public Level max(Level other) {
@@ -671,7 +740,8 @@ public class SiteAreas {
             UserAreas result = new UserAreas();
             Level level = preset == SiteSharing.Preset.VIEW ? Level.VIEW
                     : preset == SiteSharing.Preset.EDIT || preset == SiteSharing.Preset.MANAGE ? Level.EDIT : Level.NONE;
-            for (Area area : Area.values()) result.levels.put(area, level);
+            /* "Bedienung" stays as it is: operating devices is never granted by a preset */
+            for (Area area : Area.values()) if (area.coveredByPresets()) result.levels.put(area, level);
             result.manage = preset == SiteSharing.Preset.MANAGE;
             return result;
         }

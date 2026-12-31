@@ -421,6 +421,7 @@
     "openLink": "Öffnen",
     "linkNoAccess": "Das Ziel ist nicht für Sie freigegeben.",
     "input": {
+      "pointUnavailable": "Steuerung nicht verfügbar",
       "minus": "{name}: verringern",
       "plus": "{name}: erhöhen",
       "enter": "{name}: Wert {value} – neuen Wert erfassen",
@@ -497,6 +498,7 @@
     }
   },
   "modules": {
+    "operation": "Bedienung",
     "loadFigures": "Lastgang-Kennzahlen",
     "map": "Karte",
     "corrections": "Korrekturen",
@@ -2927,6 +2929,21 @@
     }
   },
   "dashboardEdit": {
+    "controlPoint": {
+      "title": "Auf Anlage schreiben",
+      "hint": "Mit einer Steuerung schreibt das Widget den Wert über JENotifier auf die Anlage (mit Rückmeldung und Bedienprotokoll) statt einen Wert zu speichern. Grenzen, Schrittweite und Beschriftungen kommen von der Steuerung.",
+      "loading": "Steuerungen werden geladen …",
+      "loadError": "Die Steuerungen konnten nicht geladen werden.",
+      "search": "Steuerung suchen",
+      "point": "Steuerung",
+      "none": "Keine (Wert wird gespeichert)",
+      "unreadable": "Steuerung {id} (nicht lesbar)",
+      "empty": "Es gibt keine Steuerungen, die Sie sehen dürfen.",
+      "noLimits": "ohne Grenzen",
+      "noOperate": "Sie selbst dürfen diese Steuerung nicht bedienen.",
+      "boolOnlyToggle": "Diese Steuerung ist ein Ein/Aus-Wert; dafür eignet sich der Schalter (Toggle Switch).",
+      "numberNotToggle": "Diese Steuerung erwartet eine Zahl; der Schalter kann nur Ein/Aus senden."
+    },
     "edit": "Bearbeiten",
     "editLabel": "Dashboard {name} bearbeiten",
     "starting": "Wird geöffnet …",
@@ -3554,8 +3571,8 @@
     }
   },
   "admin": {
-    "area": {"ISO": "ISO 50001", "OPERATIONS": "Betrieb", "DATA": "Daten", "ANALYSIS": "Auswertungen", "CONFIG": "Konfiguration", "FINANCE": "Finanzen", "ACCESS": "Zugang", "groupArea": "{group} (Bereich {area})", "groupAccess": "{group} (Zugang zum Standort)"},
-    "areaLevel": {"NONE": "Keine", "VIEW": "Ansehen", "EDIT": "Bearbeiten", "DELETE": "Bearbeiten inkl. Löschen"},
+    "area": {"ISO": "ISO 50001", "OPERATIONS": "Betrieb", "DATA": "Daten", "ANALYSIS": "Auswertungen", "CONFIG": "Konfiguration", "FINANCE": "Finanzen", "OPERATION": "Bedienung", "ACCESS": "Zugang", "groupArea": "{group} (Bereich {area})", "groupAccess": "{group} (Zugang zum Standort)"},
+    "areaLevel": {"NONE": "Keine", "VIEW": "Ansehen", "OPERATE": "Bedienen", "EDIT": "Bearbeiten", "DELETE": "Bearbeiten inkl. Löschen"},
     "nav": {
       "adminUsers": "Benutzer",
       "adminGroups": "Gruppen",
@@ -3708,7 +3725,7 @@
     },
     "sharing": {
       "areasIntro": "Der Standort ist in Bereiche gegliedert. Je Bereich legen Sie fest, was ein Benutzer darf. Jeder Bereich hat eine eigene Gruppe; wer in einem Bereich etwas darf, sieht auch den Standort selbst („Zugang“).",
-      "levels": "Ansehen: lesen · Bearbeiten: lesen, ändern, anlegen · Bearbeiten inkl. Löschen: zusätzlich löschen · Verwalten: Benutzer, Gruppen und Freigaben des Standorts, ohne Rechte auf Inhalte",
+      "levels": "Ansehen: lesen · Bedienen (nur Bereich „Bedienung“): lesen und Werte auf Anlagen schreiben · Bearbeiten: lesen, ändern, anlegen · Bearbeiten inkl. Löschen: zusätzlich löschen · Verwalten: Benutzer, Gruppen und Freigaben des Standorts, ohne Rechte auf Inhalte",
       "areasNew": "Der Standort ist noch nicht freigegeben. Fügen Sie Benutzer hinzu und legen Sie ihre Bereiche fest; beim Übernehmen werden die Bereichsgruppen angelegt.",
       "areasFromPresets": "Der Standort nutzt noch Vorlagen. Die Tabelle zeigt die Bereiche, die Ihre Vorlagen ergeben; beim Übernehmen werden die Benutzer auf Bereiche umgestellt.",
       "backToPresets": "Zurück zu den Vorlagen",
@@ -3727,6 +3744,7 @@
       "implied": "inbegriffen",
       "impliedBy": "Ansehen inbegriffen über {areas}",
       "impliedHint": "„Auswertungen“ und „Finanzen“ schließen das Ansehen von „Daten“ ein („inbegriffen“).",
+      "operationHint": "„Bedienung“ (Werte auf Anlagen schreiben) wird nie über die Schnellauswahl oder alte Voreinstellungen vergeben, sondern nur gezielt je Benutzer.",
       "changed": "geändert",
       "manageOf": "Verwalten für {name}",
       "allView": "Alle ansehen",
@@ -4291,7 +4309,8 @@
         "gapFilling": "Bitte mindestens einen Eintrag anlegen.",
         "nothing": "Bitte mindestens einen Wert angeben."
       }
-    }
+    },
+    "noChoice": "– keine –"
   },
   "datasources": {
     "hintReadOnly": "Die Datenquellen Ihrer Standorte mit dem Stand der letzten Auslesung; überfällige Kanäle sind rot markiert. Nur zum Ansehen.",
@@ -4606,6 +4625,16 @@
     }
   },
   "services": {
+    "notifier": {
+      "reachable": "JENotifier erreichbar",
+      "unreachable": "JENotifier nicht erreichbar",
+      "unseen": "JENotifier: noch kein Lebenszeichen",
+      "default": "Standardinstanz",
+      "lastSeen": "zuletzt gesehen {time}",
+      "host": "Rechner: {host}",
+      "drivers": "Treiber: {drivers}",
+      "version": "Version: {version}"
+    },
     "hint": "Die Dienste auf dem Server und was in der Datenverarbeitung hängt: Datenquellen, bereinigte Daten, Berechnungen und Berichte.",
     "refresh": "Aktualisieren",
     "checkedAt": "Stand: {time}",
@@ -5924,5 +5953,156 @@
         "by": "Gelöscht von"
       }
     }
+  },
+  "operation": {
+    "intro": "Sollwerte und Freigaben auf Anlagen setzen. JEVis prüft Recht und Grenzen, JENotifier schreibt den Wert auf das Gerät und meldet das Ergebnis; jeder Vorgang steht im Bedienprotokoll.",
+    "tabsLabel": "Bereiche der Bedienung",
+    "tab": {
+      "points": "Steuerungen",
+      "log": "Bedienprotokoll"
+    },
+    "loading": "Steuerungen werden geladen …",
+    "loadError": "Die Steuerungen konnten nicht geladen werden.",
+    "empty": "Am gewählten Standort gibt es keine Steuerungen, die Sie sehen dürfen.",
+    "emptyCreate": "Am gewählten Standort gibt es noch keine Steuerungen. Mit „Neue Steuerung“ legen Sie eine an.",
+    "newPoint": "Neue Steuerung",
+    "refresh": "Aktualisieren",
+    "directory": "Steuerungen",
+    "actual": "Ist",
+    "actualHidden": "nicht sichtbar",
+    "setpoint": "Soll",
+    "noAction": "Noch nicht bedient",
+    "lastAction": "Zuletzt: {user}, {time} ({value})",
+    "readOnly": "Nur ansehen",
+    "switchLabel": "{name}: {value}",
+    "minus": "{name}: um einen Schritt verringern",
+    "plus": "{name}: um einen Schritt erhöhen",
+    "newValueOf": "Neuer Wert für {name}",
+    "set": "Setzen",
+    "sending": "Wird gesendet …",
+    "cancel": "Abbrechen",
+    "cancelling": "Wird abgebrochen …",
+    "showLog": "Bedienprotokoll",
+    "configure": "Konfigurieren",
+    "unavailable": {
+      "DISABLED": "Deaktiviert",
+      "NOTIFIER_UNREACHABLE": "JENotifier nicht erreichbar",
+      "NOT_AVAILABLE": "Bedienung ist auf diesem Server noch nicht eingerichtet (Datenbank-Migration fehlt)."
+    },
+    "status": {
+      "PENDING": "Wartet",
+      "CLAIMED": "Wird geschrieben",
+      "WRITTEN": "Geschrieben",
+      "FAILED": "Fehlgeschlagen",
+      "TIMEOUT": "Zeitüberschreitung",
+      "CANCELLED": "Abgebrochen"
+    },
+    "state": {
+      "pending": "{value} wartet auf JENotifier …",
+      "claimed": "{value} wird auf die Anlage geschrieben …",
+      "written": "{value} geschrieben.",
+      "writtenReadback": "{value} geschrieben, Rückmeldung {readback}.",
+      "failed": "{value} konnte nicht geschrieben werden.",
+      "timeout": "Keine Rückmeldung für {value} in der vorgesehenen Zeit.",
+      "cancelled": "{value} wurde abgebrochen."
+    },
+    "confirm": {
+      "title": "{name} setzen",
+      "question": "Wert von {old} auf {new} setzen?",
+      "newValue": "Neuer Wert",
+      "reason": "Begründung (optional)",
+      "reasonPlaceholder": "z. B. Absenkung über die Feiertage"
+    },
+    "value": {
+      "notNumber": "Bitte eine Zahl eingeben.",
+      "belowMin": "Der Wert liegt unter dem Minimum {min}.",
+      "aboveMax": "Der Wert liegt über dem Maximum {max}.",
+      "step": "Der Wert muss in Schritten von {step} ab {base} liegen."
+    },
+    "limits": {
+      "range": "{min} bis {max}",
+      "min": "ab {min}",
+      "max": "bis {max}",
+      "step": "Schritt {step}"
+    },
+    "error": {
+      "network": "Der Server ist nicht erreichbar. Bitte später erneut versuchen.",
+      "NO_EXECUTE": "Sie dürfen diese Steuerung nicht bedienen.",
+      "DISABLED": "Die Steuerung ist deaktiviert.",
+      "INVALID_VALUE": "Der Wert ist für diese Steuerung nicht zulässig.",
+      "limits": "Erlaubt: {limits}.",
+      "OPEN_COMMAND": "Für diese Steuerung läuft bereits ein Vorgang.",
+      "OPEN_COMMANDWith": "Für diese Steuerung läuft bereits ein Vorgang: {user} setzt {value} ({status}).",
+      "NOT_CANCELLABLE": "Der Vorgang kann nicht mehr abgebrochen werden.",
+      "NOT_CANCELLABLEWith": "Der Vorgang kann nicht mehr abgebrochen werden: {value} ({status}).",
+      "NOTIFIER_UNREACHABLE": "JENotifier ist nicht erreichbar (seit zwei Minuten kein Lebenszeichen). Der Wert wurde nicht gesendet.",
+      "NOT_AVAILABLE": "Bedienung ist auf diesem Server noch nicht eingerichtet (Datenbank-Migration fehlt).",
+      "session": "Die Anmeldung ist abgelaufen. Bitte neu anmelden.",
+      "notFound": "Die Steuerung gibt es nicht mehr oder Sie dürfen sie nicht sehen.",
+      "server": "Der Server hat den Vorgang abgelehnt (Fehler {status})."
+    },
+    "source": {
+      "web": "Web",
+      "webWidget": "Web-Dashboard",
+      "cc": "Control Center",
+      "ccWidget": "CC-Dashboard",
+      "api": "API",
+      "schedule": "Zeitplan",
+      "ccDirect": "CC direkt"
+    },
+    "log": {
+      "fileName": "Bedienprotokoll",
+      "exportError": "Der Export ist fehlgeschlagen.",
+      "exporting": "Wird erstellt …",
+      "csv": "CSV",
+      "xlsx": "Excel",
+      "allPoints": "Alle Steuerungen",
+      "from": "Von",
+      "until": "Bis",
+      "allStatuses": "Alle",
+      "reset": "Zurücksetzen",
+      "period": {
+        "invalid": "Bitte ein gültiges Datum eingeben.",
+        "order": "„Bis“ liegt vor „Von“."
+      },
+      "loading": "Wird geladen …",
+      "loadError": "Das Bedienprotokoll konnte nicht geladen werden.",
+      "empty": "Im gewählten Zeitraum gibt es keine Vorgänge.",
+      "count": "keine Vorgänge | 1 Vorgang | {n} Vorgänge",
+      "more": "Mehr laden",
+      "reason": "Begründung: {reason}",
+      "col": {
+        "time": "Zeit",
+        "point": "Steuerung",
+        "user": "Benutzer",
+        "source": "Quelle",
+        "change": "alt → neu",
+        "readback": "Rückmeldung",
+        "status": "Status",
+        "message": "Meldung"
+      }
+    },
+    "release": {
+      "action": "Freigeben",
+      "actionFor": "{name} freigeben",
+      "title": "{name} freigeben",
+      "intro": "Hier dürfen einzelne Benutzer genau diese Steuerung bedienen, ohne die Stufe „Bedienen“ für den ganzen Bereich Bedienung zu erhalten.",
+      "direct": "Direkt freigegeben",
+      "none": "Noch niemand ist direkt freigegeben.",
+      "add": "Hinzufügen",
+      "choose": "Benutzer wählen …",
+      "remove": "{name} entfernen",
+      "viaArea": "Über Bereich Bedienung",
+      "viaAreaNone": "Niemand hat am Standort die Stufe „Bedienen“ oder höher.",
+      "viaAreaHint": "Diese Benutzer dürfen alle Steuerungen des Standorts bedienen; ändern unter Verwaltung → Freigaben.",
+      "saved": "Freigabe gespeichert.",
+      "error": {
+        "RIGHTS": "Nur Sys Admins, Standort-Verwalter und Benutzer mit Bedienung „Bearbeiten“, die die Steuerung selbst bedienen dürfen, können sie freigeben.",
+        "SELF": "Die eigene Freigabe kann nur ein Sys Admin oder ein anderer Verwalter ändern.",
+        "NO_SHARING": "Der Standort hat noch keine Bereichsgruppen. Richten Sie zuerst unter Verwaltung → Freigaben die Freigaben des Standorts ein.",
+        "notFound": "Die Steuerung gibt es nicht mehr oder Sie dürfen sie nicht sehen."
+      }
+    },
+    "noConnections": "Keine Verbindung lesbar (OPC UA Server, MQTT Broker, Modbus Master)."
   }
 }

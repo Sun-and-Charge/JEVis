@@ -46,6 +46,8 @@ class FakeExportSource implements ExportSource {
     final List<JsonRelationship> relationships = new ArrayList<>();
     final List<SampleHistory.Entry> corrections = new ArrayList<>();
     final List<JsonUserLogEntry> userLog = new ArrayList<>();
+    /** tender point 14 */
+    final List<org.jevis.commons.ws.sql.operation.DeviceCommand> deviceCommands = new ArrayList<>();
 
     FakeExportSource() {
         cls("Organization", null);
@@ -188,7 +190,7 @@ class FakeExportSource implements ExportSource {
         return t;
     }
 
-    private void cls(String name, String parent, JsonType... types) {
+    void cls(String name, String parent, JsonType... types) {
         JsonJEVisClass c = new JsonJEVisClass();
         c.setName(name);
         List<JsonClassRelationship> rels = new ArrayList<>();
@@ -320,6 +322,16 @@ class FakeExportSource implements ExportSource {
         List<SampleHistory.Entry> result = new ArrayList<>();
         for (SampleHistory.Entry e : corrections) {
             if (rows.contains(e.object) && e.changedAt >= changedFrom && e.changedAt <= changedUntil) result.add(e);
+        }
+        return result;
+    }
+
+    @Override
+    public List<org.jevis.commons.ws.sql.operation.DeviceCommand> deviceCommands(Collection<Long> objects, long from, long until) {
+        List<org.jevis.commons.ws.sql.operation.DeviceCommand> result = new ArrayList<>();
+        for (org.jevis.commons.ws.sql.operation.DeviceCommand c : deviceCommands) {
+            boolean match = objects.contains(c.writePoint) || (c.site != null && objects.contains(c.site));
+            if (match && c.requestedAt >= from && c.requestedAt <= until) result.add(c);
         }
         return result;
     }

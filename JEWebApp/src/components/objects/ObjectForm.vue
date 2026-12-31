@@ -17,6 +17,8 @@ import PlanMediaEditor from './PlanMediaEditor.vue'
 import RecalcDialog from './RecalcDialog.vue'
 import TargetsEditor from './TargetsEditor.vue'
 import { parsePlanMedia } from '../../co2/planMedia'
+import { loadConnections } from '../../api/operation'
+import { connectionChoices, isConnectionField, CONTROL_POINT_CLASS } from '../../operation/operation'
 
 /*
  * Generic attribute form of one object (E10.2, GET /web/admin/objects/{id}): all attributes in the order of the class,
@@ -145,6 +147,30 @@ function onOutputPick(target: { id: number; attribute: string | null }) {
   else void setOutput({ target: target.attribute ? `${target.id}:${target.attribute}` : String(target.id) })
 }
 watch(dirty, (d) => emit('dirty', d), { immediate: true })
+
+/*
+ * Tender point 14: "Connection" of a control point chooses from the OPC UA servers, MQTT brokers and Modbus masters the
+ * user can read (GET /web/operation/connections, all sites: the data sources often lie at the organisation, the
+ * points at a building). Without an answer the field stays the generic object target.
+ */
+const connections = shallowRef<{ value: string; label: string }[] | null>(null)
+let connectionsSeq = 0
+watch(
+  className,
+  async (cls) => {
+    const mine = ++connectionsSeq
+    connections.value = null
+    if (cls !== CONTROL_POINT_CLASS) return
+    try {
+      const answer = await loadConnections(auth.http, null, locale.value)
+      if (mine === connectionsSeq) connections.value = connectionChoices(answer)
+    } catch {
+      /* the generic object target stays */
+    }
+  },
+  { immediate: true },
+)
+const choicesOf = (f: Field) => (isConnectionField(className.value, f.name) ? connections.value : null)
 
 /** Takes an object state; drafts of `keep` stay (unsaved input). */
 function take(d: ObjectDetail, keep: ReadonlySet<string> = new Set()) {
@@ -371,6 +397,7 @@ defineExpose({ dirty, reload: () => load(new Set(dirtyNames.value)), reset })
               :dirty="dirtyNames.includes(f.name)"
               :error="errors[f.name]"
               :value-unit="valueUnit"
+              :choices="choicesOf(f)"
               @update:draft="setDraft(f.name, $event)"
               @update:valid-from="setValidFrom(f.name, $event)"
               @history="history = f"

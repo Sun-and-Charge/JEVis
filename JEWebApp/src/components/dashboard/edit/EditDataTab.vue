@@ -10,6 +10,8 @@ import { cssToFx, fxAlpha, toHexInput, widgetRows, type RawChartModel, type RawR
 import { addRows, AGGREGATION_PERIODS, ensureChartModel, MANIPULATION_MODES, moveRow, removeRow, rowId, sameRowUnit, setRowUnit } from '../../../dashboard/edit/source'
 import AggregationSelect from '../../analysis/AggregationSelect.vue'
 import { typeEditorFor } from '../../../dashboard/edit/typeEditors'
+import ControlPointSetting from '../../../dashboard/edit/types/ControlPointSetting.vue'
+import { isInputWidget } from '../../../operation/operation'
 import type { DashboardEditing } from '../../../dashboard/edit/useDashboardEditing'
 import { useAuthStore } from '../../../stores/auth'
 import RowPickerDialog from '../../analysis/edit/RowPickerDialog.vue'
@@ -278,7 +280,9 @@ function setModelNumber(key: string, value: string) {
         <h3>{{ t('dashboardEdit.data.type', { type: typeLabel(widget.WidgetType) }) }}</h3>
         <component :is="typeEditor" :key="widget.uuid" :widget="widget" :source="ed.source.value!" :dashboard-id="dashboardId" />
       </section>
-      <p v-else-if="!hasRows && !model" class="ae-hint">{{ t('dashboardEdit.data.noSettings') }}</p>
+      <p v-else-if="!hasRows && !model && !isInputWidget(widget.WidgetType)" class="ae-hint">{{ t('dashboardEdit.data.noSettings') }}</p>
+      <!-- tender point 14: "Auf Anlage schreiben" -->
+      <ControlPointSetting v-if="isInputWidget(widget.WidgetType)" :key="'cp-' + widget.uuid" :widget="widget" />
     </template>
 
     <RowPickerDialog v-if="picking" :present="present" @close="picking = false" @add="onAdd" />

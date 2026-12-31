@@ -45,6 +45,11 @@ import org.jevis.jeconfig.plugin.dashboard.config2.WidgetConfigDialog;
 import org.jevis.jeconfig.plugin.dashboard.config2.WidgetPojo;
 import org.jevis.jeconfig.plugin.dashboard.datahandler.DataModelDataHandler;
 import org.jevis.jeconfig.plugin.dashboard.datahandler.DataModelWidget;
+import org.jevis.jeconfig.plugin.operation.ControlPoint;
+import org.jevis.jeconfig.plugin.operation.ControlPointBinding;
+import org.jevis.jeconfig.plugin.operation.ControlPointValues;
+import org.jevis.jeconfig.plugin.operation.ControlPointWrite;
+import org.jevis.jeconfig.plugin.operation.OperationCommand;
 import org.joda.time.DateTime;
 import org.joda.time.Interval;
 import org.joda.time.format.DateTimeFormat;
@@ -68,15 +73,20 @@ public class ToogleSwitchWidget extends Widget implements DataModelWidget {
     private Boolean customWorkday = true;
 
     private final Tile toogleSwitch;
+    /** "Auf Anlage schreiben" (tender point 14): with a control point the switch writes to the device */
+    private ControlPointBinding controlPoint;
 
 
     public ToogleSwitchWidget(DashboardControl control, WidgetPojo config) {
         super(control, config);
         toogleSwitch = TileBuilder.create().skinType(Tile.SkinType.SWITCH).animated(false).backgroundColor(Color.TRANSPARENT).build();
 
+        controlPoint = new ControlPointBinding(config);
         toogleSwitch.setOnSwitchPressed(switchEvent ->{
             try {
-                if (toogleSwitch.isActive()) {
+                if (controlPoint.isActive()) {
+                    writeToDevice(toogleSwitch.isActive());
+                } else if (toogleSwitch.isActive()) {
                     logger.debug("switch is on");
                     setData(1.0);
                 }else {
@@ -140,6 +150,7 @@ public class ToogleSwitchWidget extends Widget implements DataModelWidget {
         WidgetConfigDialog widgetConfigDialog = new WidgetConfigDialog(this);
         widgetConfigDialog.addGeneralTabsDataModel(this.sampleHandler);
         sampleHandler.setAutoAggregation(true);
+        widgetConfigDialog.addTab(controlPoint.configTab(getDataSource()));
         widgetConfigDialog.requestFirstTabFocus();
         Optional<ButtonType> result = widgetConfigDialog.showAndWait();
         if (result.isPresent() && result.get() == ButtonType.OK) {
@@ -147,6 +158,7 @@ public class ToogleSwitchWidget extends Widget implements DataModelWidget {
             try {
                 widgetConfigDialog.commitSettings();
                 control.updateWidget(this);
+                controlPoint.load(getDataSource(), this::showControlPoint);
             } catch (Exception ex) {
                 logger.error(ex);
             }
@@ -182,6 +194,7 @@ public class ToogleSwitchWidget extends Widget implements DataModelWidget {
         this.sampleHandler = new DataModelDataHandler(getDataSource(), this.control, this.config, this.getId());
         this.sampleHandler.setMultiSelect(false);
         initData();
+        controlPoint.load(getDataSource(), this::showControlPoint);
         Platform.runLater(() -> {
             setGraphic(toogleSwitch);
         });
@@ -200,6 +213,7 @@ public class ToogleSwitchWidget extends Widget implements DataModelWidget {
         ObjectNode dashBoardNode = super.createDefaultNode();
         dashBoardNode
                 .set(JsonNames.Widget.DATA_HANDLER_NODE, this.sampleHandler.toJsonNode());
+        controlPoint.toJson(dashBoardNode);
 
         return dashBoardNode;
     }
@@ -276,6 +290,36 @@ public class ToogleSwitchWidget extends Widget implements DataModelWidget {
  });
  **/
     }
+    /** shows the setpoint of the control point (the value last written to the device) */
+    private void showControlPoint(ControlPoint point) {
+        if (point == null) {
+            showAlertOverview(true, I18n.getInstance().getString("plugin.operation.error.notfound"));
+            return;
+        }
+        showAlertOverview(false, "");
+        Boolean on = ControlPointValues.toBoolean(point.setpoint);
+        if (on != null) toogleSwitch.setActive(on);
+    }
+
+    private void writeToDevice(boolean on) {
+        boolean before = !on;
+        controlPoint.write(getDataSource(), on ? 1 : 0, new ControlPointWrite.Listener() {
+            @Override
+            public void busy(boolean busy) {
+                showProgressIndicator(busy);
+            }
+
+            @Override
+            public void done(boolean written, ControlPoint point, OperationCommand command) {
+                /* refused, failed or not confirmed: the switch shows the device state again */
+                if (!written) {
+                    Boolean setpoint = point != null ? ControlPointValues.toBoolean(point.setpoint) : null;
+                    toogleSwitch.setActive(setpoint != null ? setpoint : before);
+                }
+            }
+        });
+    }
+
     private boolean getValueAsBool(double value){
         return value == 1;
     }

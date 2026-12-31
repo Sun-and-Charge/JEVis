@@ -34,7 +34,7 @@ import org.jevis.commons.report.PeriodMode;
 import org.jevis.commons.report.ReportName;
 import org.jevis.commons.report.RunNowPeriod;
 import org.jevis.commons.utils.NameFormatter;
-import org.jevis.jenotifier.mode.SendNotification;
+import org.jevis.jenotifier.notification.SendNotification;
 import org.jevis.jenotifier.notifier.Email.EmailNotification;
 import org.jevis.jenotifier.notifier.Email.EmailNotificationDriver;
 import org.jevis.jenotifier.notifier.Email.EmailServiceProperty;

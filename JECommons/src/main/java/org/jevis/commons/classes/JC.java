@@ -579,6 +579,37 @@ public interface JC {
         String a_Entries = "Entries";
     }
 
+    /**
+     * Tender point 14 (docs/WRITE-BACK.md): a value that users write to a device through JENotifier ("Steuerung").
+     */
+    interface ControlPoint {
+        String name = "Control Point";
+
+        String a_Connection = "Connection";
+        String a_Address = "Address";
+        String a_ValueType = "Value Type";
+        String a_DataType = "Data Type";
+        String a_Payload = "Payload";
+        String a_BooleanAsNumber = "Boolean As Number";
+        String a_Retain = "Retain";
+        String a_QoS = "QoS";
+        String a_Minimum = "Minimum";
+        String a_Maximum = "Maximum";
+        String a_Step = "Step";
+        String a_Unit = "Unit";
+        String a_LabelOn = "Label On";
+        String a_LabelOff = "Label Off";
+        String a_ReadBackRow = "Read Back Row";
+        String a_ReadBackTopic = "Read Back Topic";
+        String a_JENotifier = "JENotifier";
+        String a_Timeout = "Timeout";
+        String a_Confirm = "Confirm";
+        String a_Enabled = "Enabled";
+
+        /** name of the child "Data" row that keeps the setpoint history */
+        String SETPOINT_ROW = "Sollwert";
+    }
+
     interface ControlCenter {
         String name = "Control Center";
 
@@ -1866,6 +1897,11 @@ public interface JC {
 
         }
 
+        interface ControlPointDirectory {
+            String name = "Control Point Directory";
+
+        }
+
         interface ServiceDirectory {
             String name = "Service Directory";
 
@@ -3035,6 +3071,8 @@ public interface JC {
             String a_MaxNumberThreads = "Max Number Threads";
             String a_CycleTime = "Cycle Time";
             String a_Status = "Status";
+            /** tender point 14: the instance for control points without a JENotifier (missing/empty = true) */
+            String a_Default = "Default";
         }
 
         interface JEOPCUAWriter {

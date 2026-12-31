@@ -355,6 +355,10 @@ final class WebServices {
         json.put("stateSince", run.since != null ? WebEdit.iso(run.since, ctx.zone) : null);
         json.put("lastReport", run.lastReport != null ? WebEdit.iso(run.lastReport, ctx.zone) : null);
         json.put("perRun", perRun);
+        /* tender point 14: last heartbeat of a JENotifier instance (command loop) */
+        if (ctx.isA(service.getJevisClass(), WebOperation.CLASS_NOTIFIER)) {
+            json.put("notifier", NotifierRegistry.get().json(id, now, admin, ctx.zone));
+        }
         if (admin) {
             Map<String, Object> versions = new LinkedHashMap<>();
             versions.put(ATTRIBUTE_ENABLE, version(v.enableRange.get(id)));

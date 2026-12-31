@@ -81,6 +81,14 @@ public interface ExportSource {
     void userLog(long from, long until, UserLogSink sink) throws Exception;
 
     /**
+     * Tender point 14: the commands to devices ("Bedienprotokoll") whose control point or site is one of the objects,
+     * requested within the bounds (milliseconds, inclusive); empty if the table does not exist.
+     */
+    default List<org.jevis.commons.ws.sql.operation.DeviceCommand> deviceCommands(Collection<Long> objects, long from, long until) throws Exception {
+        return java.util.Collections.emptyList();
+    }
+
+    /**
      * @return the ids of all rows that are the output of a calculation (also of calculations outside the scope), null
      * to look only at the "Output" objects of the scope
      */

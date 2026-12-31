@@ -20,8 +20,8 @@
 package org.jevis.jenotifier.exporter;
 
 import org.jevis.api.*;
-import org.jevis.jenotifier.config.JENotifierConfig;
-import org.jevis.jenotifier.mode.SendNotification;
+import org.jevis.jenotifier.NotifierContext;
+import org.jevis.jenotifier.notification.SendNotification;
 import org.jevis.jenotifier.notifier.Email.EmailNotification;
 import org.jevis.jenotifier.notifier.Notification;
 
@@ -39,11 +39,11 @@ public abstract class Export {
     protected boolean isEnabled = false;
 
     protected JEVisObject exportObject;
-    protected JENotifierConfig jeNotifierConfig;
+    protected NotifierContext context;
 
-    public Export(JENotifierConfig jeNotifierConfig, JEVisObject object) {
+    public Export(NotifierContext context, JEVisObject object) {
         this.exportObject = object;
-        this.jeNotifierConfig = jeNotifierConfig;
+        this.context = context;
 //        init();
     }
 
@@ -108,8 +108,8 @@ public abstract class Export {
 
 
 //                    System.out.println("notification: " + nofi);
-//                    System.out.println("notification driver: " + jeNotifierConfig.getDefaultEmailNotificationDriver());
-                    SendNotification sn = new SendNotification(nofi, jeNotifierConfig.getDefaultEmailNotificationDriver(), "");
+//                    System.out.println("notification driver: " + context.getDefaultEmailNotificationDriver());
+                    SendNotification sn = new SendNotification(nofi, context.getDefaultEmailNotificationDriver(), "");
                     sn.run();
                     sn = null;
                     if (nofi.isSendSuccessfully()) {

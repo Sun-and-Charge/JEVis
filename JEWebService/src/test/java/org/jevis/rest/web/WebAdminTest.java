@@ -655,10 +655,14 @@ public class WebAdminTest {
         assertEquals(Boolean.FALSE, sharing.get("usesAreas"));
         assertNull(sharing.get("access"));
         List<Map<String, Object>> areas = list(sharing.get("areas"));
-        assertEquals(6, areas.size());
+        assertEquals(7, areas.size());
         Map<String, Object> data = areas.stream().filter(a -> "DATA".equals(a.get("key"))).findFirst().get();
         assertEquals("Daten", data.get("name"));
         assertNull(data.get("group"));
+        assertEquals(Arrays.asList("NONE", "VIEW", "EDIT", "DELETE"), data.get("levels"));
+        Map<String, Object> operation = areas.stream().filter(a -> "OPERATION".equals(a.get("key"))).findFirst().get();
+        assertEquals(Arrays.asList("NONE", "VIEW", "OPERATE", "EDIT", "DELETE"), operation.get("levels"));
+        assertEquals(Boolean.FALSE, operation.get("presets"));
         List<Map<String, Object>> dirs = list(data.get("directories"));
         assertEquals(1, dirs.size());
         assertEquals(DATA_DIR, dirs.get(0).get("id"));
@@ -666,7 +670,7 @@ public class WebAdminTest {
         Map<String, Object> erika = user(sharing, "erika");
         assertEquals("VIEW", erika.get("preset"));
         assertEquals("NONE", map(erika.get("areas")).get("DATA"));
-        assertEquals(6, map(erika.get("areas")).size());
+        assertEquals(7, map(erika.get("areas")).size());
         assertEquals(Boolean.FALSE, erika.get("manage"));
         assertTrue(((List<?>) erika.get("implied")).isEmpty());
         assertEquals(Boolean.TRUE, user(sharing, "verwalter").get("manage"));
@@ -736,7 +740,7 @@ public class WebAdminTest {
 
         Map<String, Object> matrix = WebAdmin.rightsMatrix(env, ORG);
         assertEquals(Boolean.TRUE, matrix.get("usesAreas"));
-        assertEquals(6, list(matrix.get("areas")).size());
+        assertEquals(7, list(matrix.get("areas")).size());
         Map<String, Object> max = user(matrix, "max");
         assertEquals("EDIT", map(map(max.get("areas")).get("DATA")).get("level"));
         assertEquals(Boolean.FALSE, map(map(max.get("areas")).get("DATA")).get("implied"));

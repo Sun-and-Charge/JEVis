@@ -221,12 +221,19 @@ public class SQLDataSource {
      * @param msg   a human-readable description of the action
      */
     public void logUserAction(LOG_EVENT event, String msg) {
+        logUserAction(event, null, msg);
+    }
+
+    /**
+     * Like {@link #logUserAction(LOG_EVENT, String)} with the object of the entry (null = read from the message).
+     */
+    public void logUserAction(LOG_EVENT event, Long objectId, String msg) {
         if (!logsActionsOf(getCurrentUser().isSysAdmin(), authMethod, event)) {
             /* services (API key, Basic) write a huge number of events; people are always logged */
             return;
         }
         logger.debug("Event '{}'| {}: {} ", getCurrentUser().getAccountName(), event, msg);
-        UserLogService.log(this, getCurrentUser(), event.name(), null, msg);
+        UserLogService.log(this, getCurrentUser(), event.name(), objectId, msg);
     }
 
     /**
@@ -245,6 +252,8 @@ public class SQLDataSource {
      * correction history.
      */
     static boolean logsActionsOf(boolean sysAdmin, AuthMethod authMethod, LOG_EVENT event) {
+        /* tender point 14: commands to devices are always logged, whoever sends them */
+        if (event == LOG_EVENT.DEVICE_WRITE) return true;
         boolean service = authMethod == AuthMethod.API_KEY || authMethod == AuthMethod.BASIC;
         if (service && (event == LOG_EVENT.CREATE_SAMPLE || event == LOG_EVENT.DELETE_SAMPLE)) return false;
         return logsActionsOf(sysAdmin, authMethod);
@@ -1614,7 +1623,25 @@ public class SQLDataSource {
      */
     public Set<Long> markAsDeletedObject(JsonObject object) throws JEVisException {
         Long deletedBy = this.user != null ? this.user.getUserID() : null;
-        return getObjectTable().markObjectAsDeleted(object, deletedBy);
+        Set<Long> ids = getObjectTable().markObjectAsDeleted(object, deletedBy);
+        cancelCommandsOfDeleted(ids);
+        return ids;
+    }
+
+    /**
+     * Tender point 14: PENDING write commands of deleted control points (recycle bin or for good) are cancelled, so
+     * no JENotifier writes for a point that no longer exists. Failures only get logged, the deletion stays.
+     */
+    private void cancelCommandsOfDeleted(Set<Long> ids) {
+        if (ids == null || ids.isEmpty() || this.dbConn == null) return;
+        try {
+            org.jevis.commons.ws.sql.operation.DeviceCommandSqlStore store = new org.jevis.commons.ws.sql.operation.DeviceCommandSqlStore(this.dbConn);
+            if (!store.isAvailable()) return;
+            int cancelled = store.cancelForPoints(ids, System.currentTimeMillis());
+            if (cancelled > 0) logger.info("Cancelled {} pending device commands of deleted control points", cancelled);
+        } catch (Exception e) {
+            logger.warn("Could not cancel the pending device commands of deleted objects: {}", e.getMessage());
+        }
     }
 
     /**
@@ -1638,7 +1665,9 @@ public class SQLDataSource {
      * @throws JEVisException if the deletion fails
      */
     public Set<Long> deleteObject(JsonObject object) throws JEVisException {
-        return getObjectTable().deleteObjectFromDB(object);
+        Set<Long> ids = getObjectTable().deleteObjectFromDB(object);
+        cancelCommandsOfDeleted(ids);
+        return ids;
     }
 
     /**
@@ -1733,7 +1762,12 @@ public class SQLDataSource {
         USER_LOGIN, USER_LOGOUT,
         DELETE_OBJECT, MARK_AS_DELETE_OBJECT, DELETE_SAMPLE, DELETE_RELATIONSHIP,
         CREATE_OBJECT, CREATE_SAMPLE, CREATE_RELATIONSHIP,
-        UPDATE_OBJECT, UPDATE_ATTRIBUTE
+        UPDATE_OBJECT, UPDATE_ATTRIBUTE,
+        /**
+         * Tender point 14: a command to write a value to a device (request, cancel, result); always logged, also for
+         * Sys Admins and service logins (docs/WRITE-BACK.md section 3)
+         */
+        DEVICE_WRITE
 
     }
 

@@ -217,3 +217,30 @@ export function serviceErrorText(e: unknown, t: T): string {
   if (isConflict(e)) return t('services.error.conflict')
   return objectErrorText(e, t)
 }
+
+/* ---------- tender point 14: JENotifier instances ---------- */
+
+export interface NotifierInfo {
+  /** 'reachable' | 'unreachable' | 'unseen' (no heartbeat since the web service started) */
+  state: 'reachable' | 'unreachable' | 'unseen'
+  lastSeen: string | null
+  host: string | null
+  version: string | null
+  drivers: string[]
+  isDefault: boolean
+}
+
+/** The heartbeat of a JENotifier service row; null for other services (the server sends `notifier` only for them). */
+export function notifierInfo(s: Service): NotifierInfo | null {
+  if (!('notifier' in s)) return null
+  const n = s.notifier
+  if (!isObject(n)) return { state: 'unseen', lastSeen: null, host: null, version: null, drivers: [], isDefault: false }
+  return {
+    state: n.reachable === true ? 'reachable' : 'unreachable',
+    lastSeen: typeof n.lastSeen === 'string' ? n.lastSeen : null,
+    host: typeof n.host === 'string' && n.host ? n.host : null,
+    version: typeof n.version === 'string' && n.version ? n.version : null,
+    drivers: Array.isArray(n.drivers) ? n.drivers.filter((d): d is string => typeof d === 'string' && !!d) : [],
+    isDefault: n.default === true,
+  }
+}

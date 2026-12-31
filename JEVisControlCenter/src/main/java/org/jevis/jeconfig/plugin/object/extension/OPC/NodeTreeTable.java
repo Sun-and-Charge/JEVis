@@ -55,6 +55,8 @@ import org.jevis.jeconfig.application.jevistree.filter.JEVisTreeFilter;
 import org.jevis.jeconfig.application.jevistree.plugin.SimpleTargetPlugin;
 import org.jevis.jeconfig.dialog.SelectTargetDialog;
 import org.jevis.jeconfig.plugin.dashboard.DashBordPlugIn;
+import org.jevis.jeconfig.plugin.operation.ControlPointCreator;
+import org.jevis.jeconfig.plugin.operation.OperationClient;
 import org.jevis.jeopc.OPCClient;
 import org.jevis.jeopc.OpcException;
 import org.jevis.jeopc.OpcReference;
@@ -160,7 +162,11 @@ public class NodeTreeTable {
             cMsetValue.setOnAction(event -> {
                 setSetValueDialog(opcClient);
             });
-            contextMenu.getItems().addAll(cMcopyNodeId, cMsetValue);
+            /* tender point 14: writing directly stays for commissioning, only for Sys Admins (and logged) */
+            cMsetValue.setVisible(isSysAdmin());
+            MenuItem cMcreatePoint = new MenuItem(I18n.getInstance().getString("plugin.operation.create.menu"));
+            cMcreatePoint.setOnAction(event -> createControlPoint(opcClient));
+            contextMenu.getItems().addAll(cMcopyNodeId, cMsetValue, cMcreatePoint);
             opcUATreeTableView.setContextMenu(contextMenu);
         }
         GridPane.setFillWidth(opcUATreeTableView, true);
@@ -334,7 +340,53 @@ public class NodeTreeTable {
         view.getChildren().add(opcUATreeTableView);
     }
 
+    private boolean isSysAdmin() {
+        try {
+            return ds != null && ds.getCurrentUser().isSysAdmin();
+        } catch (Exception e) {
+            return false;
+        }
+    }
+
+    /** "Als Steuerung anlegen": a Control Point with this server as Connection and the node id as Address */
+    private void createControlPoint(OPCClient opcClient) {
+        TreeItem<Node> selected = opcUATreeTableView.getSelectionModel().getSelectedItem();
+        if (selected == null || selected.getValue() == null || ds == null) return;
+        String nodeId = selected.getValue().getStringNodeID();
+        String dataType = null;
+        try {
+            dataType = opcClient.getDataType(nodeId);
+        } catch (Exception e) {
+            logger.warn("Could not read the data type of {}: {}", nodeId, e.getMessage());
+        }
+        ControlPointCreator.create(ds, trendRoot, nodeId, selected.getValue().getName(), dataType);
+    }
+
+    /**
+     * Logs a direct write of "Wert setzen" through {@code POST /web/operation/direct-log} (user log DEVICE_WRITE, source
+     * cc-direct); in the background, a failed log is only written to the log file.
+     */
+    private void logDirectWrite(String nodeId, String value, String status, String message) {
+        Long connection = trendRoot != null ? trendRoot.getID() : null;
+        Thread thread = new Thread(() -> {
+            try {
+                OperationClient client = OperationClient.of(ds);
+                if (client == null) return;
+                int code = client.directLog(connection, nodeId, value, status, message);
+                if (code != 204 && code != 200) logger.warn("Direct write log answered HTTP {}", code);
+            } catch (Exception e) {
+                logger.warn("Could not log the direct write to {}: {}", nodeId, e.getMessage());
+            }
+        }, "opc-direct-log");
+        thread.setDaemon(true);
+        thread.start();
+    }
+
     private void setSetValueDialog(OPCClient opcClient) {
+        if (!isSysAdmin()) {
+            org.jevis.jeconfig.application.ui.Notify.error(I18n.getInstance().getString("plugin.operation.direct.sysadmin"));
+            return;
+        }
         try {
             String nodeId = opcUATreeTableView.getSelectionModel().getSelectedItem().getValue().getStringNodeID();
             String dataType = opcClient.getDataType(nodeId);
@@ -369,7 +421,13 @@ public class NodeTreeTable {
             ButtonType okType = new ButtonType(I18n.getInstance().getString("newobject.ok"), ButtonBar.ButtonData.OK_DONE);
             ButtonType cancelType = new ButtonType(I18n.getInstance().getString("newobject.cancel"), ButtonBar.ButtonData.CANCEL_CLOSE);
 
-            setValueDialog.getDialogPane().getButtonTypes().setAll(cancelType, okType);
+            ButtonType createType = new ButtonType(I18n.getInstance().getString("plugin.operation.create.menu"), ButtonBar.ButtonData.LEFT);
+            setValueDialog.getDialogPane().getButtonTypes().setAll(cancelType, okType, createType);
+            Button createButton = (Button) setValueDialog.getDialogPane().lookupButton(createType);
+            createButton.setOnAction(event1 -> {
+                setValueDialog.close();
+                createControlPoint(opcClient);
+            });
 
             Button okButton = (Button) setValueDialog.getDialogPane().lookupButton(okType);
             okButton.setDefaultButton(true);
@@ -380,6 +438,10 @@ public class NodeTreeTable {
             cancelButton.setOnAction(event1 -> setValueDialog.close());
 
             okButton.setOnAction(event1 -> {
+                String written = "Boolean".equals(dataType) ? String.valueOf(valueComboBox.getValue()) : valueField.getText();
+                String logStatus = "DIRECT";
+                String logMessage = "dataType=" + dataType;
+                boolean writeDone = false;
                 try {
 
 
@@ -393,16 +455,27 @@ public class NodeTreeTable {
                         opcClient.writeValue(Long.valueOf(valueField.getText().trim()), nodeId, dataType);
                     } else {
                         logger.info("Datatype Mismatch");
+                        logStatus = null;
                         org.jevis.jeconfig.application.ui.Notify.error(I18n.getInstance().getString("plugin.object.opcua.error.datatype.message"));
                     }
+                    writeDone = logStatus != null;
 
                     opcUATreeTableView.getSelectionModel().getSelectedItem().getValue().setDataValue(opcClient.readValue(nodeId));
                     opcUATreeTableView.refresh();
                 } catch (OpcException | NumberFormatException e) {
-                    e.printStackTrace();
-                    logger.info("Datatype Mismatch");
+                    logger.info("Datatype Mismatch", e);
+                    /* a number that could not be parsed never reached the device */
+                    if (writeDone) {
+                        logMessage = logMessage + ", read back failed: " + e.getMessage();
+                    } else if (e instanceof OpcException) {
+                        logStatus = "FAILED";
+                        logMessage = String.valueOf(e.getMessage());
+                    } else {
+                        logStatus = null;
+                    }
                     org.jevis.jeconfig.application.ui.Notify.error(I18n.getInstance().getString("plugin.object.opcua.error.datatype.message") + " (" + e.getMessage() + ")");
                 } finally {
+                    if (logStatus != null && written != null) logDirectWrite(nodeId, written, logStatus, logMessage);
                     setValueDialog.close();
                 }
 

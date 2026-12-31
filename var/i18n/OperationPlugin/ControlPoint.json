@@ -1,0 +1,375 @@
+{
+  "jevisclass": "Control Point",
+  "names": {
+    "de": "Steuerung",
+    "ru": "",
+    "uk": "",
+    "th": "",
+    "en": "Control Point"
+  },
+  "descriptions": {
+    "de": "Ein Wert (Sollwert, Ein/Aus), den Benutzer über den JENotifier auf ein Gerät schreiben (OPC UA, MQTT, Modbus TCP); jeder Befehl steht im Bedienprotokoll",
+    "ru": "",
+    "uk": "",
+    "th": "",
+    "en": "A value (setpoint, on/off) that users write to a device through JENotifier (OPC UA, MQTT, Modbus TCP); every command is kept in the Bedienprotokoll"
+  },
+  "types": [
+    {
+      "type": "Connection",
+      "names": {
+        "de": "Verbindung",
+        "ru": "",
+        "uk": "",
+        "th": "",
+        "en": "Connection"
+      },
+      "descriptions": {
+        "de": "Datenquelle mit der Verbindung zum Gerät: OPC UA Server, MQTT Broker oder Modbus Master (Host, Port, Zugangsdaten und TLS werden von dort übernommen)",
+        "ru": "",
+        "uk": "",
+        "th": "",
+        "en": "Data source that holds the connection to the device: OPC UA Server, MQTT Broker or Modbus Master (host, port, credentials and TLS are taken from there)"
+      }
+    },
+    {
+      "type": "Address",
+      "names": {
+        "de": "Adresse",
+        "ru": "",
+        "uk": "",
+        "th": "",
+        "en": "Address"
+      },
+      "descriptions": {
+        "de": "OPC UA: NodeId (ns=2;s=Setpoint); MQTT: Topic ohne Platzhalter; Modbus: <Unit>:<coil|holding>:<Adresse>, Adresse = 0-basierter Protokoll-Offset 0–65535 (1:holding:9 = 10. Holding-Register)",
+        "ru": "",
+        "uk": "",
+        "th": "",
+        "en": "OPC UA: NodeId (ns=2;s=Setpoint); MQTT: topic without wildcards; Modbus: <unit>:<coil|holding>:<address>, address = 0-based protocol offset 0–65535 (1:holding:9 = 10th holding register)"
+      }
+    },
+    {
+      "type": "Value Type",
+      "names": {
+        "de": "Werttyp",
+        "ru": "",
+        "uk": "",
+        "th": "",
+        "en": "Value Type"
+      },
+      "descriptions": {
+        "de": "Zahl oder Ein/Aus",
+        "ru": "",
+        "uk": "",
+        "th": "",
+        "en": "Number or on/off"
+      },
+      "enums": {
+        "NUMBER": {
+          "descriptions": null,
+          "names": {
+            "de": "Zahl",
+            "en": "Number"
+          }
+        },
+        "BOOLEAN": {
+          "descriptions": null,
+          "names": {
+            "de": "Ein/Aus",
+            "en": "On/off"
+          }
+        }
+      }
+    },
+    {
+      "type": "Data Type",
+      "names": {
+        "de": "Datentyp",
+        "ru": "",
+        "uk": "",
+        "th": "",
+        "en": "Data Type"
+      },
+      "descriptions": {
+        "de": "OPC UA: auto (Standard, vom Knoten) oder Boolean, Int16, Int32, UInt16, UInt32, Float, Double; Modbus: int16 (Standard), uint16, int32, uint32, float32, optional mit Byte-Reihenfolge ABCD (Standard), CDAB, BADC, DCBA (z. B. float32 CDAB); MQTT: ohne Bedeutung",
+        "ru": "",
+        "uk": "",
+        "th": "",
+        "en": "OPC UA: auto (default, from the node) or Boolean, Int16, Int32, UInt16, UInt32, Float, Double; Modbus: int16 (default), uint16, int32, uint32, float32, optionally with byte order ABCD (default), CDAB, BADC, DCBA (e.g. float32 CDAB); MQTT: ignored"
+      }
+    },
+    {
+      "type": "Payload",
+      "names": {
+        "de": "Nutzlast",
+        "ru": "",
+        "uk": "",
+        "th": "",
+        "en": "Payload"
+      },
+      "descriptions": {
+        "de": "Nur MQTT: Vorlage der Nachricht, Standard {value}, z. B. {\"value\": {value}}",
+        "ru": "",
+        "uk": "",
+        "th": "",
+        "en": "MQTT only: message template, default {value}, e.g. {\"value\": {value}}"
+      }
+    },
+    {
+      "type": "Boolean As Number",
+      "names": {
+        "de": "Ein/Aus als Zahl",
+        "ru": "",
+        "uk": "",
+        "th": "",
+        "en": "Boolean As Number"
+      },
+      "descriptions": {
+        "de": "Nur MQTT: Ein/Aus als 1/0 statt true/false senden",
+        "ru": "",
+        "uk": "",
+        "th": "",
+        "en": "MQTT only: send on/off as 1/0 instead of true/false"
+      }
+    },
+    {
+      "type": "Retain",
+      "names": {
+        "de": "Retain",
+        "ru": "",
+        "uk": "",
+        "th": "",
+        "en": "Retain"
+      },
+      "descriptions": {
+        "de": "Nur MQTT: Nachricht mit Retain-Flag senden (Standard aus)",
+        "ru": "",
+        "uk": "",
+        "th": "",
+        "en": "MQTT only: publish with the retain flag (default off)"
+      }
+    },
+    {
+      "type": "QoS",
+      "names": {
+        "de": "QoS",
+        "ru": "",
+        "uk": "",
+        "th": "",
+        "en": "QoS"
+      },
+      "descriptions": {
+        "de": "Nur MQTT: Quality of Service 0–2 (Standard 1)",
+        "ru": "",
+        "uk": "",
+        "th": "",
+        "en": "MQTT only: quality of service 0–2 (default 1)"
+      }
+    },
+    {
+      "type": "Minimum",
+      "names": {
+        "de": "Minimum",
+        "ru": "",
+        "uk": "",
+        "th": "",
+        "en": "Minimum"
+      },
+      "descriptions": {
+        "de": "Nur Zahl: kleinster erlaubter Wert",
+        "ru": "",
+        "uk": "",
+        "th": "",
+        "en": "Number only: smallest allowed value"
+      }
+    },
+    {
+      "type": "Maximum",
+      "names": {
+        "de": "Maximum",
+        "ru": "",
+        "uk": "",
+        "th": "",
+        "en": "Maximum"
+      },
+      "descriptions": {
+        "de": "Nur Zahl: größter erlaubter Wert",
+        "ru": "",
+        "uk": "",
+        "th": "",
+        "en": "Number only: largest allowed value"
+      }
+    },
+    {
+      "type": "Step",
+      "names": {
+        "de": "Schrittweite",
+        "ru": "",
+        "uk": "",
+        "th": "",
+        "en": "Step"
+      },
+      "descriptions": {
+        "de": "Nur Zahl: erlaubte Schrittweite ab dem Minimum (0 = beliebig)",
+        "ru": "",
+        "uk": "",
+        "th": "",
+        "en": "Number only: allowed increment from the minimum (0 = any)"
+      }
+    },
+    {
+      "type": "Unit",
+      "names": {
+        "de": "Einheit",
+        "ru": "",
+        "uk": "",
+        "th": "",
+        "en": "Unit"
+      },
+      "descriptions": {
+        "de": "Einheit, die neben dem Wert angezeigt wird, z. B. °C",
+        "ru": "",
+        "uk": "",
+        "th": "",
+        "en": "Unit shown next to the value, e.g. °C"
+      }
+    },
+    {
+      "type": "Label On",
+      "names": {
+        "de": "Beschriftung Ein",
+        "ru": "",
+        "uk": "",
+        "th": "",
+        "en": "Label On"
+      },
+      "descriptions": {
+        "de": "Nur Ein/Aus: Text für Ein (Standard „Ein“)",
+        "ru": "",
+        "uk": "",
+        "th": "",
+        "en": "On/off only: text for on (default \"On\")"
+      }
+    },
+    {
+      "type": "Label Off",
+      "names": {
+        "de": "Beschriftung Aus",
+        "ru": "",
+        "uk": "",
+        "th": "",
+        "en": "Label Off"
+      },
+      "descriptions": {
+        "de": "Nur Ein/Aus: Text für Aus (Standard „Aus“)",
+        "ru": "",
+        "uk": "",
+        "th": "",
+        "en": "On/off only: text for off (default \"Off\")"
+      }
+    },
+    {
+      "type": "Read Back Row",
+      "names": {
+        "de": "Rückmeldereihe",
+        "ru": "",
+        "uk": "",
+        "th": "",
+        "en": "Read Back Row"
+      },
+      "descriptions": {
+        "de": "Optional: Datenreihe, deren letzter Wert als Istwert angezeigt wird",
+        "ru": "",
+        "uk": "",
+        "th": "",
+        "en": "Optional: data row whose latest value is shown as the actual value"
+      }
+    },
+    {
+      "type": "Read Back Topic",
+      "names": {
+        "de": "Rückmelde-Topic",
+        "ru": "",
+        "uk": "",
+        "th": "",
+        "en": "Read Back Topic"
+      },
+      "descriptions": {
+        "de": "Nur MQTT, optional: Topic, auf dem das Gerät den übernommenen Wert meldet; der JENotifier wartet bis zum Timeout darauf",
+        "ru": "",
+        "uk": "",
+        "th": "",
+        "en": "MQTT only, optional: topic on which the device reports the accepted value; JENotifier waits for it up to the timeout"
+      }
+    },
+    {
+      "type": "JENotifier",
+      "names": {
+        "de": "JENotifier",
+        "ru": "",
+        "uk": "",
+        "th": "",
+        "en": "JENotifier"
+      },
+      "descriptions": {
+        "de": "Der JENotifier-Dienst, der das Gerät erreicht; leer = der als Standard markierte Dienst",
+        "ru": "",
+        "uk": "",
+        "th": "",
+        "en": "The JENotifier service that reaches the device; empty = the service marked as default"
+      }
+    },
+    {
+      "type": "Timeout",
+      "names": {
+        "de": "Zeitlimit (s)",
+        "ru": "",
+        "uk": "",
+        "th": "",
+        "en": "Timeout (s)"
+      },
+      "descriptions": {
+        "de": "Sekunden bis ein nicht beendeter Befehl als Zeitüberschreitung gilt (Standard 30)",
+        "ru": "",
+        "uk": "",
+        "th": "",
+        "en": "Seconds until an unfinished command times out (default 30)"
+      }
+    },
+    {
+      "type": "Confirm",
+      "names": {
+        "de": "Bestätigen",
+        "ru": "",
+        "uk": "",
+        "th": "",
+        "en": "Confirm"
+      },
+      "descriptions": {
+        "de": "Vor dem Setzen mit altem und neuem Wert nachfragen (Standard ein)",
+        "ru": "",
+        "uk": "",
+        "th": "",
+        "en": "Ask for confirmation with old and new value before setting (default on)"
+      }
+    },
+    {
+      "type": "Enabled",
+      "names": {
+        "de": "Aktiv",
+        "ru": "",
+        "uk": "",
+        "th": "",
+        "en": "Enabled"
+      },
+      "descriptions": {
+        "de": "Nur aktive Steuerungen können bedient werden (Standard ein)",
+        "ru": "",
+        "uk": "",
+        "th": "",
+        "en": "Only enabled control points can be operated (default on)"
+      }
+    }
+  ]
+}

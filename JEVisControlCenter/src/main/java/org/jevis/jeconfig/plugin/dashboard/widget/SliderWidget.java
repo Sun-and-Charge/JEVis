@@ -43,6 +43,11 @@ import org.jevis.jeconfig.plugin.dashboard.DashboardControl;
 import org.jevis.jeconfig.plugin.dashboard.config2.*;
 import org.jevis.jeconfig.plugin.dashboard.datahandler.DataModelDataHandler;
 import org.jevis.jeconfig.plugin.dashboard.datahandler.DataModelWidget;
+import org.jevis.jeconfig.plugin.operation.ControlPoint;
+import org.jevis.jeconfig.plugin.operation.ControlPointBinding;
+import org.jevis.jeconfig.plugin.operation.ControlPointValues;
+import org.jevis.jeconfig.plugin.operation.ControlPointWrite;
+import org.jevis.jeconfig.plugin.operation.OperationCommand;
 import org.joda.time.DateTime;
 import org.joda.time.Interval;
 import org.joda.time.format.DateTimeFormat;
@@ -74,13 +79,20 @@ public class SliderWidget extends Widget implements DataModelWidget {
     private Boolean customWorkday = true;
 
     private final Tile slider;
+    /** "Auf Anlage schreiben" (tender point 14): with a control point the slider writes to the device */
+    private final ControlPointBinding controlPoint;
 
 
     public SliderWidget(DashboardControl control, WidgetPojo config) {
         super(control, config);
         slider = TileBuilder.create().skinType(Tile.SkinType.SLIDER).animated(false).backgroundColor(Color.TRANSPARENT).build();
+        controlPoint = new ControlPointBinding(config);
         slider.setOnMouseReleased(mouseEvent -> {
             logger.debug(nf.format(slider.getValue()));
+            if (controlPoint.isActive()) {
+                writeToDevice(slider.getValue());
+                return;
+            }
             try {
                 BigDecimal bd = BigDecimal.valueOf(slider.getValue());
                 bd = bd.setScale(config.getDecimals(), RoundingMode.HALF_UP);
@@ -146,6 +158,7 @@ public class SliderWidget extends Widget implements DataModelWidget {
         if (minMaxPojo != null) {
             widgetConfigDialog.addTab(minMaxPojo.getConfigTab());
         }
+        widgetConfigDialog.addTab(controlPoint.configTab(getDataSource()));
 
         widgetConfigDialog.requestFirstTabFocus();
         Optional<ButtonType> result = widgetConfigDialog.showAndWait();
@@ -154,6 +167,7 @@ public class SliderWidget extends Widget implements DataModelWidget {
             try {
                 widgetConfigDialog.commitSettings();
                 control.updateWidget(this);
+                controlPoint.load(getDataSource(), this::showControlPoint);
             } catch (Exception ex) {
                 logger.error(ex);
             }
@@ -170,6 +184,8 @@ public class SliderWidget extends Widget implements DataModelWidget {
             slider.setMinValue(minMaxPojo.getMinimum());
             slider.setDecimals(config.getDecimals());
             slider.setForegroundBaseColor(config.getFontColor());
+            /* the limits of the control point win over the widget's own */
+            applyLimits(controlPoint.getPoint());
         });
 
 
@@ -210,6 +226,7 @@ public class SliderWidget extends Widget implements DataModelWidget {
         }
 
 
+        controlPoint.load(getDataSource(), this::showControlPoint);
         Platform.runLater(() -> {
             setGraphic(slider);
         });
@@ -234,6 +251,7 @@ public class SliderWidget extends Widget implements DataModelWidget {
             dashBoardNode
                     .set(SHAPE_DESIGN_NODE_NAME, minMaxPojo.toJSON());
         }
+        controlPoint.toJson(dashBoardNode);
 
         return dashBoardNode;
     }
@@ -312,6 +330,44 @@ public class SliderWidget extends Widget implements DataModelWidget {
  labelValue.setText("6531,98 kWh");
  });
  **/
+    }
+
+    private void applyLimits(ControlPoint point) {
+        if (point == null || point.isBoolean()) return;
+        if (point.min != null) slider.setMinValue(point.min);
+        if (point.max != null) slider.setMaxValue(point.max);
+        if (point.unit != null) slider.setUnit(point.unit);
+    }
+
+    /** limits, unit and setpoint of the control point (the value last written to the device) */
+    private void showControlPoint(ControlPoint point) {
+        if (point == null) {
+            showAlertOverview(true, I18n.getInstance().getString("plugin.operation.error.notfound"));
+            return;
+        }
+        showAlertOverview(false, "");
+        applyLimits(point);
+        Double setpoint = point.setpointNumber();
+        if (setpoint != null) slider.setValue(setpoint);
+    }
+
+    private void writeToDevice(double raw) {
+        ControlPoint known = controlPoint.getPoint();
+        double value = known != null ? ControlPointValues.snap(known, raw)
+                : BigDecimal.valueOf(raw).setScale(config.getDecimals(), RoundingMode.HALF_UP).doubleValue();
+        slider.setValue(value);
+        controlPoint.write(getDataSource(), value, new ControlPointWrite.Listener() {
+            @Override
+            public void busy(boolean busy) {
+                showProgressIndicator(busy);
+            }
+
+            @Override
+            public void done(boolean written, ControlPoint point, OperationCommand command) {
+                /* refused, failed or not confirmed: the slider shows the setpoint again */
+                if (!written && point != null && point.setpointNumber() != null) slider.setValue(point.setpointNumber());
+            }
+        });
     }
 
     private void setData(double value) throws JEVisException {

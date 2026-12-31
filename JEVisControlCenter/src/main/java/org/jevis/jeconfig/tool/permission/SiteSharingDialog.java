@@ -54,9 +54,9 @@ import static org.jevis.jeconfig.tool.permission.PermissionTexts.get;
 
 /**
  * "Zugriff einrichten …": the sharing wizard of a site (OpenJEVis #1211, concept step 2), the same as the web
- * "Freigaben". Sites with areas (finer site roles, {@link SiteAreas}): a table users × six areas (ISO 50001, Betrieb,
- * Daten, Auswertungen, Konfiguration, Finanzen) with a level per cell (Keine, Ansehen, Bearbeiten, Bearbeiten inkl.
- * Löschen), "Verwalten" and row shortcuts; "Daten" shows "inbegriffen" when "Auswertungen" or "Finanzen" imply its
+ * "Freigaben". Sites with areas (finer site roles, {@link SiteAreas}): a table users × seven areas (ISO 50001, Betrieb,
+ * Daten, Auswertungen, Konfiguration, Finanzen, Bedienung) with a level per cell (Keine, Ansehen, Bearbeiten, Bearbeiten
+ * inkl. Löschen; "Bedienung" also "Bedienen", never set by presets or the row shortcuts), "Verwalten" and row shortcuts; "Daten" shows "inbegriffen" when "Auswertungen" or "Finanzen" imply its
  * view. Sites without areas keep the presets (Nur ansehen, Bearbeiten, Verwalten, one group per preset,
  * {@link SiteSharing}), offer the conversion of the preset groups to areas (preview, then apply) and the area table on
  * request ("Bereiche selbst festlegen", prefilled as the conversion would set it). The plans are built here from a
@@ -360,7 +360,7 @@ public class SiteSharingDialog {
         column.setSortable(false);
         column.setPrefWidth(150);
         column.setCellFactory(c -> new TableCell<AreaRow, AreaRow>() {
-            private final ComboBox<Level> choice = new ComboBox<>(FXCollections.observableArrayList(Level.values()));
+            private final ComboBox<Level> choice = new ComboBox<>(FXCollections.observableArrayList(AreaTable.choices(area)));
             private final Label implied = new Label(get("permission.share.areas.implied"));
             private final VBox box = new VBox(2, choice, implied);
             private boolean updating;

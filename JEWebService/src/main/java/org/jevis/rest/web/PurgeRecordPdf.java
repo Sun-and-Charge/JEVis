@@ -161,6 +161,10 @@ final class PurgeRecordPdf {
                 return "Alarmkonfigurationen / Alarm configurations";
             case "corrections":
                 return "Korrektureinträge / Correction entries";
+            case "deviceCommands":
+                return "Bedienprotokoll-Einträge / Operation log entries";
+            case "deviceCommandsDeleted":
+                return "Davon Bedienprotokoll gelöscht / Operation log entries deleted";
             case "users":
                 return "Benutzer / Users";
             case "groups":

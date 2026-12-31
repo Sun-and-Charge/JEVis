@@ -55,7 +55,7 @@ public final class UserLogUtil {
     public static final Set<String> KNOWN_EVENTS = Collections.unmodifiableSet(new HashSet<>(Arrays.asList(
             "USER_LOGIN", "USER_LOGOUT", "DELETE_OBJECT", "MARK_AS_DELETE_OBJECT", "DELETE_SAMPLE",
             "DELETE_RELATIONSHIP", "CREATE_OBJECT", "CREATE_SAMPLE", "CREATE_RELATIONSHIP", "UPDATE_OBJECT",
-            "UPDATE_ATTRIBUTE")));
+            "UPDATE_ATTRIBUTE", "DEVICE_WRITE")));
     /**
      * Newest first; with the same timestamp entries of the table before old samples, then the higher id first.
      */

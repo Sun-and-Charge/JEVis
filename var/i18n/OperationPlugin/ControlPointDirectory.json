@@ -1,0 +1,18 @@
+{
+  "jevisclass": "Control Point Directory",
+  "names": {
+    "de": "Steuerungen",
+    "ru": "",
+    "uk": "",
+    "th": "",
+    "en": "Control Points"
+  },
+  "descriptions": {
+    "de": "Verzeichnis der Steuerungen einer Organisation oder eines Gebäudes (Bereich Bedienung)",
+    "ru": "",
+    "uk": "",
+    "th": "",
+    "en": "Directory of the control points of an organisation or building (area Operation)"
+  },
+  "types": []
+}
