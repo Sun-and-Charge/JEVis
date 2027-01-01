@@ -2,17 +2,13 @@
  * Copyright (C) 2026 Sun and Charge Germany GmbH */
 import type { EChartsOption } from 'echarts'
 import { escapeHtml, formatDateTime, formatNumber } from '../analysis/format'
+import { chart as tc } from '../theme/chartColors'
 
 /*
  * Small chart of the input row behind a result cell (the Control Center's analysis button): the raw values of the
  * row in the result's period.
  */
 
-const INK = '#1a2a45'
-const MUTED = '#5b6576'
-const LINE = '#d9dee6'
-const ACCENT = '#00538a'
-const FONT = 'Montserrat, Segoe UI, Arial, sans-serif'
 
 function decimalsOf(values: readonly [number, number][]): { min: number; max: number } {
   const max = Math.max(0, ...values.map(([, v]) => Math.abs(v)))
@@ -25,23 +21,23 @@ export function costRowChartOption(samples: readonly [number, number][], from: n
   const suffix = unit ? ' ' + unit : ''
   return {
     animation: false,
-    textStyle: { fontFamily: FONT, color: INK },
+    textStyle: { fontFamily: tc.font, color: tc.ink },
     grid: { left: 8, right: 16, top: 28, bottom: 8, containLabel: true },
     xAxis: {
       type: 'time',
       min: from,
       max: to,
-      axisLine: { lineStyle: { color: LINE } },
-      axisLabel: { color: MUTED, hideOverlap: true },
+      axisLine: { lineStyle: { color: tc.line } },
+      axisLabel: { color: tc.muted, hideOverlap: true },
       splitLine: { show: false },
     },
     yAxis: {
       type: 'value',
       scale: true,
       name: unit ?? '',
-      nameTextStyle: { color: MUTED, align: 'left' },
-      splitLine: { lineStyle: { color: LINE } },
-      axisLabel: { color: MUTED, formatter: (v: number) => formatNumber(v, locale, decimals) },
+      nameTextStyle: { color: tc.muted, align: 'left' },
+      splitLine: { lineStyle: { color: tc.line } },
+      axisLabel: { color: tc.muted, formatter: (v: number) => formatNumber(v, locale, decimals) },
     },
     tooltip: {
       trigger: 'axis',
@@ -58,7 +54,7 @@ export function costRowChartOption(samples: readonly [number, number][], from: n
         type: 'line',
         name,
         data: samples.map(([t, v]) => [t, v]),
-        color: ACCENT,
+        color: tc.accent,
         showSymbol: samples.length <= 60,
         symbolSize: 4,
         lineStyle: { width: 2 },

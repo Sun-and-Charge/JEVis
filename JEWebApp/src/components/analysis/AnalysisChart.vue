@@ -19,6 +19,7 @@ import ModelPanel from './ModelPanel.vue'
 import { modelsInChart } from '../../analysis/modelRows'
 import type { RegressionModelInfo } from '../../api/regressionModels'
 import SummaryTable from './SummaryTable.vue'
+import { chart as tc } from '../../theme/chartColors'
 
 const props = defineProps<{
   chart: ChartView
@@ -126,12 +127,12 @@ function download(href: string, name: string) {
 }
 
 function exportPng() {
-  const url = chartRef.value?.getDataURL({ type: 'png', pixelRatio: 2, backgroundColor: '#ffffff' })
+  const url = chartRef.value?.getDataURL({ type: 'png', pixelRatio: 2, backgroundColor: tc.surface })
   if (url) download(url, baseName.value + '.png')
 }
 
 function exportJpeg() {
-  const url = chartRef.value?.getDataURL({ type: 'jpeg', pixelRatio: 2, backgroundColor: '#ffffff' })
+  const url = chartRef.value?.getDataURL({ type: 'jpeg', pixelRatio: 2, backgroundColor: tc.surface })
   if (url) download(url, baseName.value + '.jpg')
 }
 
@@ -144,7 +145,7 @@ function downloadBytes(bytes: Uint8Array, type: string, name: string) {
 /** R18: the chart as one-page PDF (A4 landscape) with the chart name as title. */
 function exportPdf() {
   const instance = chartRef.value as unknown as { getWidth?: () => number; getHeight?: () => number } | null
-  const url = chartRef.value?.getDataURL({ type: 'jpeg', pixelRatio: 2, backgroundColor: '#ffffff' })
+  const url = chartRef.value?.getDataURL({ type: 'jpeg', pixelRatio: 2, backgroundColor: tc.surface })
   if (!url || !instance?.getWidth || !instance.getHeight) return
   const pdf = jpegPdf(dataUrlBytes(url), Math.round(instance.getWidth() * 2), Math.round(instance.getHeight() * 2), `${props.exportName} – ${props.chart.name}`)
   downloadBytes(pdf, 'application/pdf', baseName.value + '.pdf')
@@ -234,7 +235,7 @@ function resetZoom() {
     <DataTable v-if="isTable" :chart="chart" :ctx="ctx" @filter="(column: string, text: string) => emit('filter', column, text)" />
     <template v-else>
       <div class="canvas">
-        <VChart
+        <VChart :theme="$chartTheme?.name"
           v-if="fontsReady"
           ref="chartRef"
           :option="option ?? {}"

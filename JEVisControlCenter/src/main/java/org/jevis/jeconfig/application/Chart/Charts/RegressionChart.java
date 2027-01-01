@@ -95,7 +95,8 @@ public class RegressionChart extends LineChart {
                 model.setSamples(modelled);
                 model.setSomethingChanged(false);
                 model.setName(text("plugin.graph.regression.model", "Modell", "Model") + ": " + target.getName());
-                model.setColor(Color.web("#1a2a45"));
+                /* model line in the text colour of the theme (Blueberry in light, light grey in dark) */
+                model.setColor(Color.web(org.jevis.jeconfig.application.ui.DesignTokens.color(org.jevis.jeconfig.TopMenu.activeThemeName(), "text")));
                 model.setChartType(ChartType.LINE);
                 shown.add(model);
                 summary = summary(regression, target, drivers);

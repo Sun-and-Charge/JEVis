@@ -5,6 +5,7 @@ import type { Group, GroupCompareGroup, GroupCompareMonth, GroupCompareResult, G
 import { escapeHtml, formatNumber } from '../analysis/format'
 import { FALLBACK_COLORS } from '../analysis/model'
 import { DASH, monthText, statusText, yearLabel } from '../co2/compare'
+import { chart as tc } from '../theme/chartColors'
 
 /*
  * "Analysen und Kennzahlen → Gruppenvergleich" (R19 part 2): the twelve months of each group, the grouped column
@@ -61,10 +62,6 @@ export function hasValues(result: GroupCompareResult): boolean {
 
 /* ---------- chart ---------- */
 
-const INK = '#1a2a45'
-const MUTED = '#5b6576'
-const LINE = '#d9dee6'
-const FONT = 'Montserrat, Segoe UI, Arial, sans-serif'
 
 export const groupColor = (i: number) => FALLBACK_COLORS[i % FALLBACK_COLORS.length]
 
@@ -77,16 +74,16 @@ export function groupChartOption(result: GroupCompareResult, perArea: boolean, l
   const years = result.groups.map((g) => groupYear(g, year))
   return {
     animation: false,
-    textStyle: { fontFamily: FONT, color: INK },
+    textStyle: { fontFamily: tc.font, color: tc.ink },
     grid: { left: 8, right: 16, top: 40, bottom: 8, containLabel: true },
-    legend: { top: 0, type: 'scroll', textStyle: { color: INK } },
-    xAxis: { type: 'category', data: months.map((m) => monthText(m, locale, true)), axisLine: { lineStyle: { color: LINE } }, axisLabel: { color: MUTED } },
+    legend: { top: 0, type: 'scroll', textStyle: { color: tc.ink } },
+    xAxis: { type: 'category', data: months.map((m) => monthText(m, locale, true)), axisLine: { lineStyle: { color: tc.line } }, axisLabel: { color: tc.muted } },
     yAxis: {
       type: 'value',
       name: unit,
-      nameTextStyle: { color: MUTED, align: 'left' },
-      splitLine: { lineStyle: { color: LINE } },
-      axisLabel: { color: MUTED, formatter: (v: number) => formatNumber(v, locale, { min: 0, max: perArea ? 2 : 0 }) },
+      nameTextStyle: { color: tc.muted, align: 'left' },
+      splitLine: { lineStyle: { color: tc.line } },
+      axisLabel: { color: tc.muted, formatter: (v: number) => formatNumber(v, locale, { min: 0, max: perArea ? 2 : 0 }) },
     },
     tooltip: {
       trigger: 'axis',
@@ -102,7 +99,7 @@ export function groupChartOption(result: GroupCompareResult, perArea: boolean, l
           const marked = statusText(m, t)
           lines.push(
             `<div><span style="color:${groupColor(gi)}">●</span> ${escapeHtml(g.name)}: <b>${v === null ? DASH : escapeHtml(formatNumber(v, locale, decimals) + (unit ? ' ' + unit : ''))}</b>${
-              marked ? ` <span style="color:${MUTED}">(${escapeHtml(marked)})</span>` : ''
+              marked ? ` <span style="color:${tc.muted}">(${escapeHtml(marked)})</span>` : ''
             }</div>`,
           )
         })

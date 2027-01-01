@@ -212,7 +212,7 @@ const modelLabel = (m: RegressionModelInfo) => (m.rSquared !== null ? `${m.name}
 
     <template v-if="s && s.months.length">
       <div v-if="option" class="sav-chart" role="img" :aria-label="t('savings.chartLabel')">
-        <VChart :option="option" :init-options="initOptions" :update-options="{ notMerge: true }" autoresize />
+        <VChart :theme="$chartTheme?.name" :option="option" :init-options="initOptions" :update-options="{ notMerge: true }" autoresize />
       </div>
       <div class="iso-mini-wrap">
         <table class="iso-mini sav-table">

@@ -7,6 +7,7 @@ import { INVOICE_MEDIA, type Invoice, type InvoiceItem, type InvoiceMedium } fro
 import { formatLocalDate, formatPeriod } from '../modules/dates'
 import { matchesSite, matchesTerms, searchTerms, siteOptions, type SiteFilter, type SiteOption } from '../modules/search'
 import { checkRange, isoDay, type RangeCheck } from '../notes/notes'
+import { chart as tc } from '../theme/chartColors'
 
 /*
  * Energy invoices (W4.7, view only): time frame, medium chips, search and site filter, the summary and monthly
@@ -218,12 +219,7 @@ export function monthlySeries(invoices: readonly Invoice[]): MonthlySeries[] {
   return result
 }
 
-const INK = '#1a2a45'
-const MUTED = '#5b6576'
-const LINE = '#d9dee6'
-const ACCENT = '#00538a'
 const COST = '#e0b800'
-const FONT = 'Montserrat, Segoe UI, Arial, sans-serif'
 
 export interface MonthlyChartLabels {
   consumption: string
@@ -239,18 +235,18 @@ export function monthlyChartOption(s: MonthlySeries, labels: MonthlyChartLabels,
   const fmt = (v: number) => formatNumber(v, locale, { min: 0, max: Math.abs(v) >= 100 ? 0 : 2 })
   return {
     animation: false,
-    textStyle: { fontFamily: FONT, color: INK },
+    textStyle: { fontFamily: tc.font, color: tc.ink },
     grid: { left: 8, right: 8, top: 40, bottom: 8, containLabel: true },
-    legend: { top: 0, left: 0, textStyle: { color: INK, fontFamily: FONT }, itemWidth: 12, itemHeight: 10 },
+    legend: { top: 0, left: 0, textStyle: { color: tc.ink, fontFamily: tc.font }, itemWidth: 12, itemHeight: 10 },
     xAxis: {
       type: 'category',
       data: s.months.map(labels.month),
-      axisLine: { lineStyle: { color: LINE } },
-      axisLabel: { color: MUTED, hideOverlap: true },
+      axisLine: { lineStyle: { color: tc.line } },
+      axisLabel: { color: tc.muted, hideOverlap: true },
     },
     yAxis: [
-      { type: 'value', name: s.unit, nameTextStyle: { color: MUTED, align: 'left' }, splitLine: { lineStyle: { color: LINE } }, axisLabel: { color: MUTED, formatter: fmt } },
-      { type: 'value', name: s.currency, nameTextStyle: { color: MUTED, align: 'right' }, splitLine: { show: false }, axisLabel: { color: MUTED, formatter: fmt } },
+      { type: 'value', name: s.unit, nameTextStyle: { color: tc.muted, align: 'left' }, splitLine: { lineStyle: { color: tc.line } }, axisLabel: { color: tc.muted, formatter: fmt } },
+      { type: 'value', name: s.currency, nameTextStyle: { color: tc.muted, align: 'right' }, splitLine: { show: false }, axisLabel: { color: tc.muted, formatter: fmt } },
     ],
     tooltip: {
       trigger: 'axis',
@@ -266,7 +262,7 @@ export function monthlyChartOption(s: MonthlySeries, labels: MonthlyChartLabels,
       },
     },
     series: [
-      { type: 'bar', name: consumptionName, yAxisIndex: 0, data: s.consumption, color: ACCENT, barMaxWidth: 18 },
+      { type: 'bar', name: consumptionName, yAxisIndex: 0, data: s.consumption, color: tc.accent, barMaxWidth: 18 },
       { type: 'bar', name: costName, yAxisIndex: 1, data: s.gross, color: COST, barMaxWidth: 18 },
     ],
   } as EChartsOption

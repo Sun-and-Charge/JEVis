@@ -4,16 +4,13 @@ import type { EChartsOption } from 'echarts'
 import { escapeHtml, formatDateTime, formatNumber } from '../analysis/format'
 import type { MergePreview } from '../api/merges'
 import { mainSource } from './merges'
+import { chart as tc } from '../theme/chartColors'
 
 /*
  * R07: chart of the preview of a merged series: one bar series per source (the value coloured by the source that
  * brought most of it), provisional values lighter, gaps empty; the tooltip names the shares.
  */
 
-const INK = '#1a2a45'
-const MUTED = '#5b6576'
-const LINE = '#d9dee6'
-const FONT = 'Montserrat, Segoe UI, Arial, sans-serif'
 /** colours of the sources in priority order (brand-neutral, distinguishable) */
 export const SOURCE_COLORS = ['#00538a', '#e8a33d', '#3a8f5c', '#9b59b6', '#c0392b', '#16a085', '#7f8c8d', '#d35400']
 
@@ -41,16 +38,16 @@ export function mergePreviewOption(preview: MergePreview, labels: Readonly<Recor
   const order = [...points.keys()]
   return {
     animation: false,
-    textStyle: { fontFamily: FONT, color: INK },
+    textStyle: { fontFamily: tc.font, color: tc.ink },
     grid: { left: 8, right: 16, top: 36, bottom: 8, containLabel: true },
-    legend: { type: 'scroll', top: 0, left: 0, textStyle: { color: MUTED } },
-    xAxis: { type: 'time', axisLine: { lineStyle: { color: LINE } }, axisLabel: { color: MUTED, hideOverlap: true }, splitLine: { show: false } },
+    legend: { type: 'scroll', top: 0, left: 0, textStyle: { color: tc.muted } },
+    xAxis: { type: 'time', axisLine: { lineStyle: { color: tc.line } }, axisLabel: { color: tc.muted, hideOverlap: true }, splitLine: { show: false } },
     yAxis: {
       type: 'value',
       name: unit,
-      nameTextStyle: { color: MUTED, align: 'left' },
-      splitLine: { lineStyle: { color: LINE } },
-      axisLabel: { color: MUTED, formatter: (v: number) => formatNumber(v, locale, { min: 0, max: 2 }) },
+      nameTextStyle: { color: tc.muted, align: 'left' },
+      splitLine: { lineStyle: { color: tc.line } },
+      axisLabel: { color: tc.muted, formatter: (v: number) => formatNumber(v, locale, { min: 0, max: 2 }) },
     },
     tooltip: {
       trigger: 'axis',
@@ -62,7 +59,7 @@ export function mergePreviewOption(preview: MergePreview, labels: Readonly<Recor
         if (!v || v.value === null) return ''
         const lines = [`<div style="font-weight:600">${escapeHtml(formatDateTime(first.value[0], locale))}</div>`,
           `<div><b>${escapeHtml(formatNumber(v.value, locale, { min: 0, max: 3 }))}</b> ${escapeHtml(unit)}</div>`]
-        if (v.text) lines.push(`<div style="color:${MUTED}">${escapeHtml(v.text)}</div>`)
+        if (v.text) lines.push(`<div style="color:${tc.muted}">${escapeHtml(v.text)}</div>`)
         return lines.join('')
       },
     },

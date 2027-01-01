@@ -85,8 +85,11 @@
 .chart {
     -fx-padding: 5px;
 }
+/* plot area in the surface colour of the theme (design tokens); dashboards keep their white plot area */
 .chart-plot-background {
-    /**-fx-background-color: -fx-background; **/
+    -fx-background-color: -suc-surface;
+}
+.dashboard-pane .chart-plot-background {
     -fx-background-color: #ffffff;
 }
 .chart-content {

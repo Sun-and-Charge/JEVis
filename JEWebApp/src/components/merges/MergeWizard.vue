@@ -354,7 +354,7 @@ function back() {
             <span v-if="preview.provisional" class="mod-badge">{{ t('merges.preview.provisional', { n: preview.provisional }) }}</span>
           </p>
           <div v-if="option" class="merge-chart">
-            <VChart :option="option" :init-options="initOptions" autoresize />
+            <VChart :theme="$chartTheme?.name" :option="option" :init-options="initOptions" autoresize />
           </div>
           <p v-else class="muted">{{ t('merges.preview.empty') }}</p>
           <table class="mod-table merge-share-table">

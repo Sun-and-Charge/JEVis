@@ -114,7 +114,7 @@ const id = (suffix: string) => `note-${props.note.id}-${suffix}`
       <template v-else>
         <p v-if="!option" class="muted">{{ hasText ? t('notes.detail.noNumbers') : t('notes.detail.noData') }}</p>
         <div v-else class="note-chart" role="img" :aria-label="t('notes.detail.chartLabel', { name: rowLabel })">
-          <VChart :option="option" :init-options="initOptions" :update-options="{ notMerge: true }" autoresize />
+          <VChart :theme="$chartTheme?.name" :option="option" :init-options="initOptions" :update-options="{ notMerge: true }" autoresize />
         </div>
         <p v-if="result?.truncated" class="muted note-small">{{ t('notes.detail.truncated') }}</p>
       </template>

@@ -2,6 +2,7 @@
  * Copyright (C) 2026 Sun and Charge Germany GmbH */
 
 @import './tokens.css';
+@import './bridge.css';
 
 /* Montserrat (SIL OFL 1.1, see public/fonts/Montserrat-OFL.txt), served by the app itself */
 @font-face {
@@ -90,6 +91,11 @@ input[type='email'] {
 .top :focus-visible,
 .side-nav :focus-visible {
   outline-color: var(--focus-on-brand);
+}
+
+/* menus that open from the top bar lie on a surface again */
+.top .user-menu :focus-visible {
+  outline-color: var(--focus);
 }
 
 .field {

@@ -1,0 +1,244 @@
+/* SPDX-License-Identifier: GPL-3.0-only
+ * Copyright (C) 2027 Sun and Charge Germany GmbH */
+
+/*
+ * "Bridge" theme (expert mode, design system section 3): a console look with black background, rounded colour bars
+ * and the condensed font Antonio (SIL OFL 1.1, see public/fonts/Antonio-OFL.txt) in the frame. Own design inspired by
+ * classic science fiction consoles, like the CC Bridge.css; a fun extra, not a corporate theme. Content (tables,
+ * forms, charts) keeps Montserrat and readable contrast. The colours come from tokens.css.
+ *
+ * Frame rules (own CSS, no third-party code): one unit grid - blocks in multiples of --b-unit, black gaps of --b-gap
+ * between all coloured segments, pill ends with radius half the block height; an elbow joins the column on the left
+ * with the bar along the top, content starts where the elbow ends; labels uppercase, right-aligned at the bottom.
+ */
+@font-face {
+  font-family: 'Antonio';
+  src: url('/fonts/Antonio-Regular.ttf') format('truetype');
+  font-weight: 400;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: 'Antonio';
+  src: url('/fonts/Antonio-Bold.ttf') format('truetype');
+  font-weight: 600 700;
+  font-display: swap;
+}
+
+[data-theme='bridge'] {
+  --b-unit: 36px;
+  --b-gap: 4px;
+  --b-bar: 14px;
+  --b-col: 18px;
+  --b-elbow-w: var(--sidebar-w);
+  /* the four console colours (Bridge tokens) */
+  --b-c1: var(--accent);
+  --b-c2: var(--selection);
+  --b-c3: var(--link);
+  --b-c4: var(--text);
+}
+
+[data-theme='bridge'] .shell.rail {
+  --b-elbow-w: 60px;
+}
+
+[data-theme='bridge'] .top,
+[data-theme='bridge'] .side-nav,
+[data-theme='bridge'] h1,
+[data-theme='bridge'] h2,
+[data-theme='bridge'] th {
+  font-family: 'Antonio', 'Montserrat', sans-serif;
+  letter-spacing: 0.05em;
+}
+
+/* --- top frame: elbow on the left, segmented bar along the top with a pill end ------------------------------- */
+[data-theme='bridge'] .shell > .top {
+  position: relative;
+  text-transform: uppercase;
+  background:
+    linear-gradient(
+        to right,
+        transparent 0 calc(var(--b-elbow-w) + var(--b-gap)),
+        var(--b-c1) 0 62%,
+        var(--bg) 0 calc(62% + var(--b-gap)),
+        var(--b-c2) 0 80%,
+        var(--bg) 0 calc(80% + var(--b-gap)),
+        var(--b-c3) 0
+      )
+      top left / 100% var(--b-bar) no-repeat,
+    var(--bg);
+  border-bottom: none;
+  border-top-right-radius: calc(var(--b-bar) / 2);
+  padding-top: var(--b-bar);
+  padding-left: calc(var(--b-col) + 0.75rem);
+}
+
+/* the elbow: a block with a large outer radius, the inner corner cut out in black */
+[data-theme='bridge'] .top::before,
+[data-theme='bridge'] .top::after {
+  content: '';
+  position: absolute;
+  left: 0;
+  pointer-events: none;
+}
+
+[data-theme='bridge'] .top::before {
+  top: 0;
+  bottom: 0;
+  width: var(--b-elbow-w);
+  background: var(--b-c1);
+  border-top-left-radius: calc(var(--header-h) * 0.75);
+}
+
+[data-theme='bridge'] .top::after {
+  left: var(--b-col);
+  bottom: 0;
+  width: calc(var(--b-elbow-w) - var(--b-col));
+  height: calc(100% - var(--b-bar));
+  background: var(--bg);
+  border-top-left-radius: calc(var(--header-h) * 0.4);
+}
+
+[data-theme='bridge'] .top > * {
+  position: relative;
+  z-index: 1;
+}
+
+/* the user menu opens from the top bar but stays in normal case, like the content */
+[data-theme='bridge'] .top .user-menu {
+  text-transform: none;
+}
+
+/* --- side column: continues the elbow as a segmented colour stripe ------------------------------------------ */
+[data-theme='bridge'] .shell > .side {
+  background:
+    linear-gradient(
+        to bottom,
+        var(--bg) 0 var(--b-gap),
+        var(--b-c1) 0 35%,
+        var(--bg) 0 calc(35% + var(--b-gap)),
+        var(--b-c2) 0 60%,
+        var(--bg) 0 calc(60% + var(--b-gap)),
+        var(--b-c3) 0 78%,
+        var(--bg) 0 calc(78% + var(--b-gap)),
+        var(--b-c4) 0
+      )
+      left top / var(--b-col) 100% no-repeat,
+    var(--bg);
+  padding-left: calc(var(--b-col) + var(--b-gap) * 2);
+}
+
+/* group headers: blocks of one unit with the label bottom right, cycling through the console colours */
+[data-theme='bridge'] .side-nav .group-btn {
+  min-height: var(--b-unit);
+  align-items: flex-end;
+  margin: 0 0 var(--b-gap);
+  padding: 0.2rem 0.75rem 0.25rem;
+  color: var(--on-accent);
+  text-transform: uppercase;
+  border-radius: 0 calc(var(--b-unit) / 2) calc(var(--b-unit) / 2) 0;
+  background: var(--b-c1);
+}
+
+[data-theme='bridge'] .side-nav .nav-group:nth-of-type(4n + 2) .group-btn {
+  background: var(--b-c2);
+}
+
+[data-theme='bridge'] .side-nav .nav-group:nth-of-type(4n + 3) .group-btn {
+  background: var(--b-c3);
+}
+
+[data-theme='bridge'] .side-nav .nav-group:nth-of-type(4n) .group-btn {
+  background: var(--b-c4);
+}
+
+[data-theme='bridge'] .side-nav .group-btn .label {
+  flex: 1;
+  text-align: right;
+}
+
+[data-theme='bridge'] .side-nav .group-btn :is(.chevron, .group-count, .label) {
+  color: var(--on-accent);
+}
+
+[data-theme='bridge'] .side-nav .nav-link:not(.group-btn),
+[data-theme='bridge'] .side-nav .module-item {
+  text-transform: uppercase;
+  border-radius: 0 var(--radius-pill) var(--radius-pill) 0;
+}
+
+[data-theme='bridge'] .side-nav .module-item .label {
+  flex: 1;
+  text-align: right;
+}
+
+[data-theme='bridge'] .side-nav :is(.nav-link, .module-item):is(.router-link-active, .router-link-exact-active):not(.group-btn) {
+  background: var(--b-c2);
+  color: var(--on-accent);
+}
+
+/* --- page titles: label on black between two bars, like a console bar title ---------------------------------- */
+[data-theme='bridge'] h1 {
+  display: flex;
+  align-items: center;
+  gap: 0.5em;
+  text-transform: uppercase;
+  color: var(--b-c1);
+}
+
+[data-theme='bridge'] h1::before,
+[data-theme='bridge'] h1::after {
+  content: '';
+  flex: none;
+  height: 0.7em;
+  background: var(--b-c2);
+}
+
+[data-theme='bridge'] h1::before {
+  width: 1.4em;
+  border-radius: var(--radius-pill) 0 0 var(--radius-pill);
+}
+
+[data-theme='bridge'] h1::after {
+  flex: 1 1 3em;
+  min-width: 3em;
+  background: var(--b-c1);
+  border-radius: 0 var(--radius-pill) var(--radius-pill) 0;
+}
+
+[data-theme='bridge'] h2 {
+  text-transform: uppercase;
+  color: var(--b-c3);
+}
+
+/* table headers: console labels in lilac over an orange rule */
+[data-theme='bridge'] th {
+  text-transform: uppercase;
+  color: var(--b-c2);
+  border-bottom: 2px solid var(--b-c1);
+}
+
+/* buttons as rounded console bars */
+[data-theme='bridge'] :is(.btn, .edit-btn) {
+  border-radius: var(--radius-pill);
+  font-family: 'Antonio', 'Montserrat', sans-serif;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+}
+
+/* phones: the drawer replaces the column, a short elbow stays */
+@media (max-width: 800px) {
+  [data-theme='bridge'] {
+    --b-elbow-w: 64px;
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  [data-theme='bridge'] .side-nav .group-btn {
+    transition: filter 0.15s;
+  }
+
+  [data-theme='bridge'] .side-nav .group-btn:hover {
+    filter: brightness(1.15);
+  }
+}
