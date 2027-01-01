@@ -164,6 +164,12 @@ public class WebMergesTest {
         assertEquals(6, line.get("total").asDouble(), 1e-9);
         assertEquals(2.5, line.get("amounts").get("GLT").asDouble(), 1e-9);
         assertEquals(3.5 / 6, line.get("shares").get("MSCONS").asDouble(), 1e-9);
+        /* the value stamped at the range start belongs to the period before: no partial line */
+        env.sample(output, "Value", day, "7");
+        env.object(output);
+        shares = json(WebMerges.shares(ctx, id, day.toString(), day.plusDays(1).toString(), "MONTH"));
+        assertEquals(1, shares.get("lines").size());
+        assertEquals(6, shares.get("lines").get(0).get("total").asDouble(), 1e-9);
         @SuppressWarnings("unchecked") Map<String, Object> table = (Map<String, Object>) WebMerges.shares(ctx, id, day.toString(), day.plusDays(1).toString(), "YEAR");
         String csv = WebMerges.sharesCsv(table, true);
         assertTrue(csv, csv.contains("Zeitraum;Summe (kWh);Leittechnik (kWh);Leittechnik %"));

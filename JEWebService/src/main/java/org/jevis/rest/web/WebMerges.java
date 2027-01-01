@@ -655,6 +655,8 @@ final class WebMerges {
             DateTime ts = JsonFactory.sampleDTF.parseDateTime(s.getTs()).withZone(zone);
             /* end-stamped below a day: the value belongs to the period before its stamp */
             DateTime at = subDaily ? ts.minusMillis(1) : ts;
+            /* the value stamped at the start of the range belongs to the period before it */
+            if (at.isBefore(from)) continue;
             String key = yearly ? DateTimeFormat.forPattern("yyyy").print(at) : DateTimeFormat.forPattern("yyyy-MM").print(at);
             ShareLine line = lines.computeIfAbsent(key, ShareLine::new);
             Map<String, Double> sources = ValueMarks.of(s.getNote()).getSources();
