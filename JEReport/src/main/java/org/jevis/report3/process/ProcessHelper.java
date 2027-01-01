@@ -113,7 +113,8 @@ public class ProcessHelper {
             valueMap.put("value", value);
             valueMap.put("timestamp", timestamp);
             /* R12: est (estimated share) and mark (text) of a marked value, see MarkingPoiTransformer */
-            ReportMarks.put(valueMap, sample.getNote());
+            String note = sample.getNote();
+            ReportMarks.put(valueMap, note, note != null && note.contains("src") ? ReportMarks.labels(attribute.getObject()) : java.util.Collections.emptyMap());
         } catch (JEVisException ex) {
             logger.warn("Cant collect samples for attribute: {}", attribute.getName(), ex);
         }

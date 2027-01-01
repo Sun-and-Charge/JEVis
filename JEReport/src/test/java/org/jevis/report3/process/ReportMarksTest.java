@@ -69,6 +69,19 @@ class ReportMarksTest {
     }
 
     @Test
+    void mergedSeriesValuesGetTheirSourcesWithLabels() {
+        Map<String, String> labels = new java.util.LinkedHashMap<>();
+        labels.put("GLT", "Leittechnik");
+        Map<String, Object> map = new HashMap<>();
+        ReportMarks.put(map, "src(GLT:72,MSCONS:28)", labels);
+        assertEquals(0d, (Double) map.get(ReportMarks.EST), 1e-9);
+        assertEquals("Quelle: Leittechnik 72 %, MSCONS 28 %", map.get(ReportMarks.SOURCE));
+        assertEquals(map.get(ReportMarks.SOURCE), map.get(ReportMarks.MARK));
+        /* a sum the report makes keeps the source shares */
+        assertEquals("srcs(GLT:75,MSCONS:25)", ReportMarks.combinedNote(Arrays.asList(300d, 100d), Arrays.asList("src(GLT)", "src(MSCONS)")));
+    }
+
+    @Test
     void combinedNoteOfASumTheReportMakes() {
         assertEquals("est(25,gap)", ReportMarks.combinedNote(Arrays.asList(100d, 300d), Arrays.asList("gap(Interpolation)", "diff")));
         assertNull(ReportMarks.combinedNote(Arrays.asList(100d, 300d), Arrays.asList("diff", null)));

@@ -29,6 +29,8 @@ import org.jevis.commons.database.ObjectHandler;
 import org.jevis.commons.dataprocessing.CleanDataObject;
 import org.jevis.commons.dataprocessing.ForecastDataObject;
 import org.jevis.commons.dataprocessing.MathDataObject;
+import org.jevis.commons.dataprocessing.merge.SeriesMergeDefinition;
+import org.jevis.commons.dataprocessing.merge.SeriesMergeJob;
 import org.jevis.commons.dataprocessing.processor.workflow.ProcessManager;
 import org.jevis.commons.i18n.I18n;
 import org.jevis.commons.task.LogTaskManager;
@@ -102,8 +104,13 @@ public class Launcher extends AbstractCliApp {
                             LogTaskManager.getInstance().getTask(currentCleanDataObject.getID()).setStatus(Task.Status.STARTED);
 
                             ds.reloadAttribute(currentCleanDataObject);
-                            currentProcess = new ProcessManager(currentCleanDataObject, new ObjectHandler(ds), processingSize);
-                            currentProcess.start();
+                            if (SeriesMergeJob.isMerge(currentCleanDataObject)) {
+                                /* R07: merged series of a meter, its output row's clean data follow as usual */
+                                new SeriesMergeJob(currentCleanDataObject).run();
+                            } else {
+                                currentProcess = new ProcessManager(currentCleanDataObject, new ObjectHandler(ds), processingSize);
+                                currentProcess.start();
+                            }
                             LogTaskManager.getInstance().getTask(currentCleanDataObject.getID()).setStatus(Task.Status.FINISHED);
                         } catch (Exception ex) {
                             logger.debug("Error in job {}:{}", currentCleanDataObject.getName(), currentCleanDataObject.getID(), ex);
@@ -163,6 +170,10 @@ public class Launcher extends AbstractCliApp {
             for (Long l : ids) {
                 try {
                     JEVisObject object = ds.getObject(l);
+                    if (SeriesMergeJob.isMerge(object)) {
+                        new SeriesMergeJob(object).run();
+                        continue;
+                    }
                     ProcessManager currentProcess = new ProcessManager(object, new ObjectHandler(ds), CommonMethods.getProcessingSizeFromService(ds, APP_SERVICE_CLASS_NAME));
                     currentProcess.start();
                 } catch (Exception e) {
@@ -215,6 +226,10 @@ public class Launcher extends AbstractCliApp {
             }
             for (JEVisObject jeVisObject : enabledCleanDataObjects) {
                 try {
+                    if (SeriesMergeJob.isMerge(jeVisObject)) {
+                        new SeriesMergeJob(jeVisObject).run();
+                        continue;
+                    }
                     ProcessManager currentProcess = new ProcessManager(jeVisObject, new ObjectHandler(ds), CommonMethods.getProcessingSizeFromService(ds, APP_SERVICE_CLASS_NAME));
                     currentProcess.start();
                 } catch (Exception e) {
@@ -269,6 +284,21 @@ public class Launcher extends AbstractCliApp {
                         filteredObjects.add(object);
                         plannedJobs.put(object.getID(), new DateTime());
                     }
+                }
+            }
+
+            /* R07 merged series (class missing on servers without the update) */
+            List<JEVisObject> mergeObjects = new ArrayList<>();
+            try {
+                JEVisClass mergeClass = ds.getJEVisClass(SeriesMergeDefinition.CLASS_NAME);
+                if (mergeClass != null) mergeObjects = ds.getObjects(mergeClass, false);
+            } catch (Exception e) {
+                logger.debug("No class {}", SeriesMergeDefinition.CLASS_NAME, e);
+            }
+            for (JEVisObject object : mergeObjects) {
+                if (isEnabled(object) && !plannedJobs.containsKey(object.getID())) {
+                    filteredObjects.add(object);
+                    plannedJobs.put(object.getID(), new DateTime());
                 }
             }
 

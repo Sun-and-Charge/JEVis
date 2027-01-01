@@ -68,6 +68,28 @@ public final class MarkStyle {
         return show ? ValueMarks.of(note) : ValueMarks.NONE;
     }
 
+    private static final java.util.concurrent.ConcurrentHashMap<Long, Object[]> LABELS = new java.util.concurrent.ConcurrentHashMap<>();
+
+    /** R07: the source labels of a merged series' row (cached 5 minutes), empty for other rows */
+    public static java.util.Map<String, String> labels(org.jevis.api.JEVisObject row) {
+        if (row == null) return java.util.Collections.emptyMap();
+        long now = System.currentTimeMillis();
+        Object[] cached = LABELS.get(row.getID());
+        if (cached != null && now - (Long) cached[0] < 300_000L) {
+            @SuppressWarnings("unchecked") java.util.Map<String, String> labels = (java.util.Map<String, String>) cached[1];
+            return labels;
+        }
+        java.util.Map<String, String> labels = org.jevis.commons.dataprocessing.merge.SeriesMergeJob.labelsOf(row);
+        LABELS.put(row.getID(), new Object[]{now, labels});
+        return labels;
+    }
+
+    /** R07: the readable mark text with the source labels of the row (keys when it is no merged series) */
+    public static String text(ValueMarks marks, org.jevis.api.JEVisObject row) {
+        if (marks.getSources().isEmpty()) return marks.text(language());
+        return marks.text(language(), labels(row));
+    }
+
     /**
      * The text of a dashboard value with the tag of its marks: "10,00 kWh · verteilt 38 %"; the text alone when the
      * widget does not show marks ("showEstimated") or the value is unmarked.

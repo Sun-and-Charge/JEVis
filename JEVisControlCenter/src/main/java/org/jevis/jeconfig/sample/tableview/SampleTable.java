@@ -1547,7 +1547,14 @@ public class SampleTable extends TableView<TableSample> {
         column.setSortable(false);
         column.setCellValueFactory(param -> javafx.beans.binding.Bindings.createStringBinding(() -> {
             org.jevis.commons.dataprocessing.ValueMarks marks = org.jevis.commons.dataprocessing.ValueMarks.of(param.getValue().getNote());
-            return marks.isEmpty() ? null : marks.text(org.jevis.jeconfig.application.Chart.data.MarkStyle.language());
+            if (marks.isEmpty()) return null;
+            org.jevis.api.JEVisObject owner = null;
+            try {
+                owner = attribute != null ? attribute.getObject() : null;
+            } catch (Exception ignored) {
+                /* keys only */
+            }
+            return org.jevis.jeconfig.application.Chart.data.MarkStyle.text(marks, owner);
         }, param.getValue().noteProperty()));
         column.setCellFactory(param -> new TableCell<TableSample, String>() {
             @Override

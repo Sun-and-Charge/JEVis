@@ -3,7 +3,7 @@
 import type { AnalysisChartConfig, AnalysisConfig, AnalysisData, AnalysisRowData, LimitLine, RowNote, RowStats, RowTimeOffset, Sample } from '../api/analysis'
 import { decimalsFor, type Decimals } from './format'
 import { rowNotes } from './notes'
-import { shownMarks } from './marks'
+import { shownMarks, withSourceLabels } from './marks'
 import { correctedTimes } from '../corrections/corrections'
 import { drawsFormulas, FORMULA_COLOR, showsFormulas } from './formulas'
 
@@ -185,7 +185,9 @@ export function buildChartViews(config: AnalysisConfig, data: AnalysisData | nul
       const readable = row.readable !== false
       const state = rowState(d, readable)
       /* R12: marks of estimated values only for rows with showEstimated (off by default) */
-      const shown = shownMarks(row.showEstimated, state === 'OK' ? rowSamples(d, data) : [], state === 'OK' ? (d?.stats ?? null) : null)
+      /* R07: the values of a merged series always show where they come from (labels of the series) */
+      const labels = d?.sourceLabels && Object.keys(d.sourceLabels).length ? d.sourceLabels : null
+      const shown = shownMarks(row.showEstimated || labels !== null, state === 'OK' ? withSourceLabels(rowSamples(d, data), labels) : [], state === 'OK' ? (d?.stats ?? null) : null)
       return {
         key: row.key,
         name: uniqueName(withOffset(readable && row.name ? row.name : noAccessName, row.timeOffset, offsetName), used),

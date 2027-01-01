@@ -260,6 +260,11 @@ public class DemoJob {
             try {
                 String className = o.getJEVisClassName();
                 List<String> attributes;
+                if ("Series Merge".equals(className)) {
+                    /* R07: the output row of a merged series is computed by JEDataProcessor */
+                    for (JEVisObject child : o.getChildren()) ids.add(child.getID());
+                    continue;
+                }
                 if (CALC_OUTPUT_CLASS.equals(className)) {
                     attributes = Collections.singletonList(CALC_OUTPUT_ATTRIBUTE);
                 } else if (className != null && (className.endsWith("Channel") || className.endsWith("Data Point")
