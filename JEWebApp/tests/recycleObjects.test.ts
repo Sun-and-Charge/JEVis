@@ -159,7 +159,7 @@ describe('recycle bin: objects', () => {
     expect(items[0].findAll('button').map((b) => sp(b.text()))).toEqual(['Wiederherstellen', 'Wiederherstellen nach …', 'Endgültig löschen'])
     expect(sp(items[1].text())).toContain('Ursprünglicher Ort existiert nicht mehr')
     expect(items[1].findAll('button').map((b) => sp(b.text()))).toEqual(['Wiederherstellen nach …', 'Endgültig löschen'])
-    expect(wrapper.text()).toContain('2 von 2 Objekten')
+    expect(wrapper.text()).toContain('2 Einträge')
     expect(wrapper.find('.rb-back').attributes('href')).toBe('/admin/objects')
   })
 

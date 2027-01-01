@@ -1,5 +1,6 @@
 <!-- SPDX-License-Identifier: GPL-3.0-only · Copyright (C) 2026 Sun and Charge Germany GmbH -->
 <script setup lang="ts">
+import StatusBadge from '../page/StatusBadge.vue'
 import { computed, onBeforeUnmount, ref, shallowRef, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { formatDateTime } from '../../analysis/format'
@@ -7,6 +8,7 @@ import { HttpError } from '../../api/http'
 import { loadOnDemand, loadOnDemandFile, requestOnDemand, type OnDemandRequest, type OnDemandState, type ReportFormat } from '../../api/reports'
 import { saveBlob } from '../../iso/download'
 import { canAddRequest, formats, hasOpen, onDemandFileName, periodLabel } from '../../reports/onDemand'
+import { requestStatusVariant } from '../../reports/edit'
 import { useAuthStore } from '../../stores/auth'
 
 /*
@@ -164,7 +166,7 @@ const domId = (suffix: string) => `report-${props.reportId}-od-${suffix}`
           <span>{{ t('reports.onDemand.mail') }}</span>
         </label>
         <div class="rep-actions">
-          <button type="submit" class="btn-primary rep-od-send" :disabled="sending || !selected || !mayAdd">
+          <button type="submit" class="btn btn-primary btn-sm rep-od-send" :disabled="sending || !selected || !mayAdd">
             {{ sending ? t('reports.onDemand.sending') : t('reports.onDemand.send') }}
           </button>
         </div>
@@ -178,8 +180,8 @@ const domId = (suffix: string) => `report-${props.reportId}-od-${suffix}`
         <li v-for="r in requests" :key="r.id" class="rep-od-item" :data-status="r.status">
           <div class="rep-od-head">
             <strong>{{ label(r.start) }}</strong>
-            <span v-if="isNow(r)" class="mod-badge rep-od-now">{{ t('reports.runNow.badge') }}</span>
-            <span class="mod-badge rep-od-status" :class="'is-' + r.status.toLowerCase()">{{ t('reports.onDemand.status.' + r.status) }}</span>
+            <StatusBadge v-if="isNow(r)" class="rep-od-now">{{ t('reports.runNow.badge') }}</StatusBadge>
+            <StatusBadge class="rep-od-status" :class="'is-' + r.status.toLowerCase()" :variant="requestStatusVariant(r.status)">{{ t('reports.onDemand.status.' + r.status) }}</StatusBadge>
           </div>
           <p class="muted rep-od-meta">
             {{ t('reports.onDemand.requested', { time: time(r.requestedAt), name: r.mine ? t('reports.onDemand.me') : r.requestedByName || '–' }) }}
@@ -191,7 +193,7 @@ const domId = (suffix: string) => `report-${props.reportId}-od-${suffix}`
               v-for="f in formats(r)"
               :key="f"
               type="button"
-              class="notes-btn rep-download"
+              class="btn btn-secondary btn-sm rep-download"
               :data-format="f"
               :disabled="busy != null"
               @click="download(r, f)"

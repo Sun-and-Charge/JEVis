@@ -17,6 +17,8 @@ export interface NavPrefs {
   /** item keys, most recent first */
   recent: string[]
   site: SiteChoiceValue
+  /** the last single site chosen (design system 5: single-site pages start with it under "Alle Standorte") */
+  lastSite: number | null
   collapsed: boolean
   /** open state of the menu groups by group id */
   groups: Record<string, boolean>
@@ -38,7 +40,7 @@ export function parseItemKey(key: string): { kind: ItemKind; id: number } | null
 }
 
 export function emptyPrefs(): NavPrefs {
-  return { favourites: [], recent: [], site: 'all', collapsed: false, groups: {} }
+  return { favourites: [], recent: [], site: 'all', lastSite: null, collapsed: false, groups: {} }
 }
 
 export function safeStorage(): Storage | null {
@@ -59,6 +61,8 @@ export function parsePrefs(raw: unknown): NavPrefs {
   prefs.favourites = keys(r.favourites)
   prefs.recent = keys(r.recent).slice(0, RECENT_MAX)
   if (typeof r.site === 'number' && Number.isInteger(r.site) && r.site > 0) prefs.site = r.site
+  if (typeof r.lastSite === 'number' && Number.isInteger(r.lastSite) && r.lastSite > 0) prefs.lastSite = r.lastSite
+  else if (typeof prefs.site === 'number') prefs.lastSite = prefs.site
   prefs.collapsed = r.collapsed === true
   if (r.groups && typeof r.groups === 'object' && !Array.isArray(r.groups)) {
     for (const [id, open] of Object.entries(r.groups as Record<string, unknown>)) if (typeof open === 'boolean') prefs.groups[id] = open

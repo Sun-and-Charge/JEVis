@@ -91,7 +91,19 @@ async function mountView(http: Partial<Record<'get' | 'post' | 'put' | 'delete' 
 
 const treeItems = (w: VueWrapper, root = '.obj-side') => w.findAll(`${root} [role="treeitem"]`)
 const item = (w: VueWrapper, id: number, root = '.obj-side') => w.find(`${root} [role="treeitem"][data-id="${id}"]`)
-const toolbar = (w: VueWrapper) => w.findAll('.obj-toolbar button').map((b) => b.text())
+/* the object actions: "Neues Objekt", two buttons and the rest in the "⋯" menu (opened here) */
+async function openMore(w: VueWrapper) {
+  const more = w.find('.obj-toolbar .more-menu > button')
+  if (more.exists() && more.attributes('aria-expanded') !== 'true') await more.trigger('click')
+}
+const toolbar = async (w: VueWrapper) => {
+  await openMore(w)
+  return w.findAll('.obj-toolbar [data-action]').map((b) => b.text())
+}
+async function action(w: VueWrapper, a: string) {
+  await openMore(w)
+  await w.find(`.obj-toolbar [data-action="${a}"]`).trigger('click')
+}
 const dialogs = () => Array.from(document.body.querySelectorAll<HTMLElement>('[role="dialog"]'))
 
 async function openRoot(w: VueWrapper) {
@@ -345,14 +357,14 @@ describe('actions', () => {
   it('follows the rights of the node', async () => {
     const w = await mountView({ get: getMock({}, { canWrite: false, canCreate: false, canDelete: false }) })
     await selectMeter(w)
-    expect(toolbar(w)).toEqual(['Kopieren', 'Verknüpfen'])
+    expect(await toolbar(w)).toEqual(['Kopieren', 'Verknüpfen'])
     expect(w.text()).toContain('Nur Ansicht')
   })
 
   it('offers all actions with all rights', async () => {
     const w = await mountView({ get: getMock() })
     await selectMeter(w)
-    expect(toolbar(w)).toEqual(['Neu', 'Umbenennen', 'Kopieren', 'Verknüpfen', 'Verschieben', 'Löschen'])
+    expect(await toolbar(w)).toEqual(['Umbenennen', 'Kopieren', 'Verknüpfen', 'Verschieben', 'Löschen', 'Neues Objekt'])
   })
 
   it('creates an object of the chosen class', async () => {
@@ -422,7 +434,7 @@ describe('actions', () => {
     const del = vi.fn(async () => undefined)
     const w = await mountView({ get: getMock(), delete: del })
     await selectMeter(w)
-    await w.find('.obj-toolbar [data-action="delete"]').trigger('click')
+    await action(w, 'delete')
     await flushPromises()
     const dlg = dialogs().at(-1)!
     expect(dlg.textContent).toContain('in den Papierkorb legen')
@@ -439,7 +451,7 @@ describe('actions', () => {
     const post = vi.fn(async () => ({}))
     const w = await mountView({ get: getMock(), post })
     await selectMeter(w)
-    await w.find('.obj-toolbar [data-action="move"]').trigger('click')
+    await action(w, 'move')
     await flushPromises()
     const dlg = dialogs().at(-1)!
     /* the target tree opens at the current parent */

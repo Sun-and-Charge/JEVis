@@ -6,10 +6,18 @@ import { loadCo2Site, loadCo2Sites, saveFactors, setCountsToTotal, setMedium, se
 import { co2ErrorText, dayText, factorValueText, isSetupCandidate, mediumLabel, mediumOptions, statusBadge, suggestionWrite, todayDay, valueAt } from '../co2/co2'
 import FactorDialog from '../components/co2/FactorDialog.vue'
 import SetupDialog from '../components/co2/SetupDialog.vue'
+import EmptyState from '../components/page/EmptyState.vue'
+import ErrorState from '../components/page/ErrorState.vue'
+import LoadingState from '../components/page/LoadingState.vue'
+import PageHeader from '../components/page/PageHeader.vue'
+import PageToolbar from '../components/page/PageToolbar.vue'
+import SiteSelect from '../components/page/SiteSelect.vue'
+import StatusBadge from '../components/page/StatusBadge.vue'
+import type { BadgeVariant } from '../components/page/badge'
+import { useSingleSite } from '../nav/useSingleSite'
 import { useBusy } from '../edit/edit'
 import { useAdminStore } from '../stores/admin'
 import { useAuthStore } from '../stores/auth'
-import { useNavPrefsStore } from '../stores/navPrefs'
 import '../styles/modules.css'
 import '../styles/edit.css'
 import '../styles/admin.css'
@@ -26,12 +34,14 @@ import '../styles/admin.css'
 const { t, locale } = useI18n()
 const auth = useAuthStore()
 const admin = useAdminStore()
-const prefs = useNavPrefsStore()
 const { busy, run } = useBusy()
 
 const sites = shallowRef<Co2SiteSummary[]>([])
 const sitesState = ref<'loading' | 'ready' | 'error'>('loading')
-const siteId = ref<number | null>(null)
+/* single-site page (design system 5): the sites of the CO₂ list, linked with the top bar picker, never empty */
+const { site: siteId, options: siteOptions } = useSingleSite(() =>
+  sites.value.map((s) => ({ id: s.id, name: `${s.name} (${t('co2.siteCounts', { factors: s.factors, rows: s.co2Rows })})`, path: s.name, depth: 0 })),
+)
 const data = shallowRef<Co2Site | null>(null)
 const state = ref<'idle' | 'loading' | 'ready' | 'error'>('idle')
 const message = ref<{ ok: boolean; text: string; lines?: string[] } | null>(null)
@@ -45,10 +55,6 @@ async function fetchSites() {
   try {
     sites.value = await loadCo2Sites(auth.http, locale.value)
     sitesState.value = 'ready'
-    if (siteId.value === null || !sites.value.some((s) => s.id === siteId.value)) {
-      const preferred = typeof prefs.site === 'number' ? sites.value.find((s) => s.id === prefs.site) : undefined
-      siteId.value = (preferred ?? sites.value[0])?.id ?? null
-    }
   } catch {
     sitesState.value = 'error'
   }
@@ -80,6 +86,9 @@ watch(siteId, () => {
   unticked.value = new Set()
   void fetchSite()
 })
+/* design system 11: status of a consumption row as badge variant */
+const STATUS_VARIANT: Record<string, BadgeVariant> = { OK: 'ok', MISSING: 'warn', CHANGED: 'info', NESTED: 'warn' }
+const statusVariant = (status: string | null | undefined): BadgeVariant => STATUS_VARIANT[statusBadge(status).key] ?? 'neutral'
 watch(locale, () => {
   void fetchSites()
   void fetchSite()
@@ -239,25 +248,21 @@ function onSetupDone(result: SetupResult) {
 
 <template>
   <section class="admin-page co2-page" aria-labelledby="co2-title">
-    <div class="mod-head">
-      <h1 id="co2-title">{{ t('admin.nav.adminCo2') }}</h1>
-    </div>
-    <p class="muted adm-hint">{{ t('co2.hint') }}</p>
-    <p v-if="forbidden" class="alert alert-error" role="alert">{{ t('admin.forbidden') }}</p>
+    <PageHeader :title="t('admin.nav.adminCo2')" title-id="co2-title" :description="t('co2.description')">
+      <template v-if="state === 'ready' && data?.canEditFactors" #primary>
+        <button type="button" class="btn btn-primary co2-new-factor" :disabled="busy" @click="editing = { factor: null }">{{ t('co2.factors.new') }}</button>
+      </template>
+    </PageHeader>
+    <ErrorState v-if="forbidden" :retry="false">{{ t('admin.forbidden') }}</ErrorState>
 
-    <p v-if="sitesState === 'loading'" class="muted" role="status">{{ t('admin.loading') }}</p>
-    <div v-else-if="sitesState === 'error'" class="alert alert-error" role="alert">
-      {{ t('modules.loadError') }}
-      <button type="button" class="btn-link" @click="fetchSites">{{ t('modules.retry') }}</button>
-    </div>
-    <p v-else-if="!sites.length" class="muted">{{ t('co2.noSites') }}</p>
+    <LoadingState v-if="sitesState === 'loading'" />
+    <ErrorState v-else-if="sitesState === 'error'" @retry="fetchSites">{{ t('modules.loadError') }}</ErrorState>
+    <EmptyState v-else-if="!sites.length" kind="noRight">{{ t('co2.noSites') }}</EmptyState>
     <template v-else>
-      <div class="edit-field co2-site">
-        <label for="co2-site">{{ t('co2.site') }}</label>
-        <select id="co2-site" v-model="siteId">
-          <option v-for="s in sites" :key="s.id" :value="s.id">{{ s.name }} ({{ t('co2.siteCounts', { factors: s.factors, rows: s.co2Rows }) }})</option>
-        </select>
-      </div>
+      <PageToolbar :label="t('modules.filters')">
+        <SiteSelect id="co2-site" v-model="siteId" :options="siteOptions" :label="t('co2.site')" />
+      </PageToolbar>
+      <p class="muted adm-hint">{{ t('co2.hint') }}</p>
 
       <div v-if="message" class="alert edit-result co2-message" :class="message.ok ? 'alert-ok' : 'alert-error'" :role="message.ok ? 'status' : 'alert'">
         {{ message.text }}
@@ -266,11 +271,8 @@ function onSetupDone(result: SetupResult) {
         </ul>
       </div>
 
-      <p v-if="state === 'loading'" class="muted" role="status">{{ t('admin.loading') }}</p>
-      <div v-else-if="state === 'error'" class="alert alert-error" role="alert">
-        {{ t('modules.loadError') }}
-        <button type="button" class="btn-link" @click="fetchSite">{{ t('modules.retry') }}</button>
-      </div>
+      <LoadingState v-if="state === 'loading'" />
+      <ErrorState v-else-if="state === 'error'" @retry="fetchSite">{{ t('modules.loadError') }}</ErrorState>
       <template v-else-if="state === 'ready' && data">
         <!-- plan media with an own factor whose medium the table lacks -->
         <section v-if="suggestions.length" class="co2-suggestions" aria-labelledby="co2-sugg-title">
@@ -281,16 +283,18 @@ function onSetupDone(result: SetupResult) {
               {{ t('co2.suggestions.line', { plan: s.planName || '–', medium: s.mediumName, dataMedium: mediumLabel(s.dataMedium, t), value: factorValueText(s.co2 * 1000, locale) }) }}
             </li>
           </ul>
-          <button v-if="data.canEditFactors" type="button" class="edit-btn co2-take" :disabled="busy" @click="takeSuggestions">{{ t('co2.suggestions.take') }}</button>
+          <button v-if="data.canEditFactors" type="button" class="btn btn-secondary co2-take" :disabled="busy" @click="takeSuggestions">{{ t('co2.suggestions.take') }}</button>
         </section>
 
         <!-- factor table -->
         <section class="co2-factors" aria-labelledby="co2-factors-title">
-          <div class="mod-head">
-            <h2 id="co2-factors-title">{{ t('co2.factors.title') }}</h2>
-            <button v-if="data.canEditFactors" type="button" class="edit-btn co2-new-factor" :disabled="busy" @click="editing = { factor: null }">{{ t('co2.factors.new') }}</button>
-          </div>
-          <p v-if="!factors.length" class="muted">{{ t('co2.factors.empty') }}</p>
+          <h2 id="co2-factors-title">{{ t('co2.factors.title') }}</h2>
+          <EmptyState v-if="!factors.length">
+            {{ t('co2.factors.empty') }}
+            <template v-if="data.canEditFactors" #action>
+              <button type="button" class="btn btn-secondary" :disabled="busy" @click="editing = { factor: null }">{{ t('co2.factors.new') }}</button>
+            </template>
+          </EmptyState>
           <div v-else class="mod-table-wrap">
             <table class="mod-table co2-factor-table">
               <caption class="visually-hidden">{{ t('co2.factors.title') }}</caption>
@@ -308,7 +312,7 @@ function onSetupDone(result: SetupResult) {
                 <tr v-for="f in factors" :key="f.id" class="co2-factor" :data-id="f.id">
                   <th scope="row">
                     {{ mediumLabel(f.medium, t) }}
-                    <span v-if="f.conflict" class="mod-badge is-overdue co2-conflict" :title="t('co2.factors.conflictHint')">{{ t('co2.factors.conflict') }}</span>
+                    <StatusBadge v-if="f.conflict" variant="warn" class="co2-conflict" :title="t('co2.factors.conflictHint')">{{ t('co2.factors.conflict') }}</StatusBadge>
                   </th>
                   <td>{{ f.name || '–' }}</td>
                   <td>{{ f.source || '–' }}</td>
@@ -322,7 +326,7 @@ function onSetupDone(result: SetupResult) {
                     </ul>
                   </td>
                   <td>
-                    <button v-if="f.canWrite" type="button" class="edit-btn is-small" data-action="edit-factor" :disabled="busy" :aria-label="t('co2.factors.editOf', { name: f.name || mediumLabel(f.medium, t) })" @click="editing = { factor: f }">
+                    <button v-if="f.canWrite" type="button" class="btn btn-secondary btn-sm" data-action="edit-factor" :disabled="busy" :aria-label="t('co2.factors.editOf', { name: f.name || mediumLabel(f.medium, t) })" @click="editing = { factor: f }">
                       {{ t('co2.factors.edit') }}
                     </button>
                   </td>
@@ -357,7 +361,7 @@ function onSetupDone(result: SetupResult) {
                 </label>
               </li>
             </ul>
-            <button type="button" class="edit-btn co2-media-apply" :disabled="busy || !takeRows.length" @click="takeMedia">
+            <button type="button" class="btn btn-secondary co2-media-apply" :disabled="busy || !takeRows.length" @click="takeMedia">
               {{ t('co2.media.take', { n: takeRows.length }) }}
             </button>
           </template>
@@ -365,13 +369,13 @@ function onSetupDone(result: SetupResult) {
 
         <!-- consumption rows -->
         <section class="co2-rows" aria-labelledby="co2-rows-title">
-          <div class="mod-head">
+          <div class="co2-section-head">
             <h2 id="co2-rows-title">{{ t('co2.rows.title') }}</h2>
-            <button type="button" class="btn btn-primary co2-setup" :disabled="busy || (!selected.size && !candidates.length)" @click="setupOpen = true">
+            <button type="button" class="btn btn-secondary co2-setup" :disabled="busy || (!selected.size && !candidates.length)" @click="setupOpen = true">
               {{ selected.size ? t('co2.setup.buttonSelected', { n: selected.size }) : t('co2.setup.button') }}
             </button>
           </div>
-          <p v-if="!rows.length" class="muted">{{ t('co2.rows.empty') }}</p>
+          <EmptyState v-if="!rows.length">{{ t('co2.rows.empty') }}</EmptyState>
           <div v-else class="mod-table-wrap">
             <table class="mod-table co2-row-table">
               <caption class="visually-hidden">{{ t('co2.rows.title') }}</caption>
@@ -443,8 +447,8 @@ function onSetupDone(result: SetupResult) {
                     </RouterLink>
                   </td>
                   <td>
-                    <span class="mod-badge co2-status" :class="statusBadge(r.status).cls" :title="statusHint(r.status)">{{ statusText(r.status) }}</span>
-                    <span v-if="r.nested && r.status !== 'NESTED'" class="mod-badge co2-nested" :class="statusBadge('NESTED').cls" :title="statusHint('NESTED')">{{ statusText('NESTED') }}</span>
+                    <StatusBadge :variant="statusVariant(r.status)" class="co2-status" :title="statusHint(r.status)">{{ statusText(r.status) }}</StatusBadge>
+                    <StatusBadge v-if="r.nested && r.status !== 'NESTED'" :variant="statusVariant('NESTED')" class="co2-nested" :title="statusHint('NESTED')">{{ statusText('NESTED') }}</StatusBadge>
                     <RouterLink v-if="r.co2RowId !== null" :to="{ name: 'adminObjects', params: { id: r.co2RowId } }" class="co2-row-link">{{ t('co2.rows.co2Row') }}</RouterLink>
                   </td>
                 </tr>
@@ -461,11 +465,16 @@ function onSetupDone(result: SetupResult) {
 </template>
 
 <style scoped>
-.co2-site {
-  max-width: 28rem;
-}
 .co2-page section {
-  margin-top: 1.25rem;
+  margin-top: var(--space-5);
+}
+.co2-section-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+  margin-bottom: var(--space-2);
 }
 .co2-page h2 {
   font-size: var(--font-md);
@@ -479,12 +488,12 @@ function onSetupDone(result: SetupResult) {
 .co2-path {
   display: block;
   font-weight: 400;
-  font-size: 0.85em;
+  font-size: var(--font-sm);
 }
 .co2-override,
 .co2-row-link {
   margin-left: 0.5rem;
-  font-size: 0.85em;
+  font-size: var(--font-sm);
 }
 .co2-conflict,
 .co2-nested {
@@ -515,7 +524,7 @@ function onSetupDone(result: SetupResult) {
   padding: 0.15rem 0;
 }
 .co2-path-inline {
-  font-size: 0.85em;
+  font-size: var(--font-sm);
 }
 .co2-medium {
   font: inherit;
@@ -528,7 +537,7 @@ function onSetupDone(result: SetupResult) {
 }
 .co2-suggested {
   display: block;
-  font-size: 0.85em;
+  font-size: var(--font-sm);
 }
 .co2-message-lines {
   margin: 0.25rem 0 0;

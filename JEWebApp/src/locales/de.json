@@ -19,8 +19,13 @@
       "overdue": "{n} überfällig | {n} überfällig",
       "limits": "{n} außerhalb der Grenzwerte | {n} außerhalb der Grenzwerte"
     },
-    "kinds": { "site": "Standort", "building": "Gebäude" },
-    "missing": { "title": "Ohne Position" },
+    "kinds": {
+      "site": "Standort",
+      "building": "Gebäude"
+    },
+    "missing": {
+      "title": "Ohne Position"
+    },
     "position": {
       "set": "Position setzen",
       "title": "Position von {name}:",
@@ -31,12 +36,18 @@
       "saving": "Wird gespeichert …",
       "saved": "Die Position von {name} wurde gespeichert.",
       "forbidden": "Keine Schreibrechte für dieses Objekt.",
-      "conflict": "Die Koordinaten wurden inzwischen geändert. Bitte die Karte neu laden.",
+      "conflict": "Die Koordinaten wurden inzwischen geändert. Laden Sie die Karte neu.",
       "error": "Die Position konnte nicht gespeichert werden."
     },
-    "embed": { "expired": "Die Anmeldung ist abgelaufen. Bitte das Widget neu laden." }
+    "embed": {
+      "expired": "Die Anmeldung ist abgelaufen. Bitte das Widget neu laden."
+    },
+    "description": "Standorte und Gebäude mit Koordinaten. Rot: offene Alarme, orange: überfällige Daten, grün: ohne Störung."
   },
-  "app": { "name": "JEVis", "skip": "Zum Inhalt springen" },
+  "app": {
+    "name": "JEVis",
+    "skip": "Zum Inhalt springen"
+  },
   "login": {
     "title": "Anmelden",
     "username": "Benutzername",
@@ -71,13 +82,14 @@
   },
   "password": {
     "title": "Passwort ändern",
-    "mustChange": "Bitte vergeben Sie ein neues Passwort.",
+    "mustChange": "Vergeben Sie ein neues Passwort, bevor Sie weiterarbeiten.",
     "current": "Aktuelles Passwort",
     "submit": "Passwort ändern",
     "wrongCurrent": "Das aktuelle Passwort ist nicht korrekt.",
     "tooShort": "Das Passwort muss mindestens 8 Zeichen haben.",
     "mismatch": "Die Passwörter stimmen nicht überein.",
-    "changed": "Das Passwort wurde geändert."
+    "changed": "Das Passwort wurde geändert.",
+    "description": "Vergeben Sie ein neues Passwort für Ihr Konto."
   },
   "mfa": {
     "title": "Zwei-Faktor-Anmeldung",
@@ -111,7 +123,8 @@
     "finish": "Fertig",
     "codesFileHeader": "Wiederherstellungscodes für die Zwei-Faktor-Anmeldung ({user}). Jeder Code gilt einmal.",
     "loginTitle": "Zwei-Faktor-Anmeldung einrichten",
-    "loginText": "Für Ihr Konto ist die Zwei-Faktor-Anmeldung vorgeschrieben. Richten Sie sie jetzt ein, um sich anzumelden."
+    "loginText": "Für Ihr Konto ist die Zwei-Faktor-Anmeldung vorgeschrieben. Richten Sie sie jetzt ein, um sich anzumelden.",
+    "description": "Schützen Sie Ihr Konto zusätzlich mit einem Code aus einer Authenticator-App."
   },
   "nav": {
     "readoutsOpen": "keine überfälligen Auslesungen | 1 überfällige Auslesung | {n} überfällige Auslesungen",
@@ -124,7 +137,14 @@
     "main": "Hauptnavigation",
     "start": "Start",
     "favouritesOf": "Favoriten: {title}",
-    "groups": { "iso": "ISO 50001", "operations": "Betrieb", "assets": "Zähler und Daten", "finance": "Finanzen", "analytics": "Auswertungen", "admin": "Verwaltung" },
+    "groups": {
+      "iso": "ISO 50001",
+      "operations": "Betrieb",
+      "assets": "Zähler und Daten",
+      "finance": "Finanzen",
+      "analytics": "Auswertungen",
+      "admin": "Verwaltung"
+    },
     "groupModules": "keine Module | 1 Modul | {n} Module",
     "collapse": "Einklappen",
     "collapseLabel": "Navigation einklappen",
@@ -146,7 +166,12 @@
     "count": "Keine Treffer | 1 Treffer | {n} Treffer",
     "empty": "Keine Treffer.",
     "hint": "↑ ↓ auswählen · Enter öffnen · Esc schließen",
-    "kind": { "page": "Seite", "module": "Modul", "dashboard": "Dashboard", "analysis": "Analyse" }
+    "kind": {
+      "page": "Seite",
+      "module": "Modul",
+      "dashboard": "Dashboard",
+      "analysis": "Analyse"
+    }
   },
   "overview": {
     "dashboards": "Dashboards",
@@ -166,11 +191,33 @@
     "empty": "Keine Treffer für diese Auswahl.",
     "noDashboards": "Keine Dashboards freigegeben.",
     "noAnalyses": "Keine Analysen freigegeben.",
-    "kind": { "dashboard": "Dashboard", "analysis": "Analyse" }
+    "kind": {
+      "dashboard": "Dashboard",
+      "analysis": "Analyse"
+    },
+    "description": {
+      "dashboard": "Öffnen Sie die Dashboards Ihrer Standorte und merken Sie sich häufig genutzte als Favoriten.",
+      "analysis": "Öffnen Sie die Analysen Ihrer Standorte und merken Sie sich häufig genutzte als Favoriten."
+    },
+    "resetFilter": "Filter zurücksetzen"
   },
-  "header": { "logout": "Abmelden", "changePassword": "Passwort ändern", "language": "Sprache", "mfa": "Zwei-Faktor-Anmeldung", "menu": "Menü", "recycle": "Papierkorb",
+  "header": {
+    "logout": "Abmelden",
+    "changePassword": "Passwort ändern",
+    "language": "Sprache",
+    "mfa": "Zwei-Faktor-Anmeldung",
+    "menu": "Menü",
+    "recycle": "Papierkorb",
     "manual": "Handbuch",
-    "appearance": "Darstellung", "theme": { "system": "Wie System", "light": "Hell", "dark": "Dunkel", "bridge": "Bridge" }, "expert": "Expertenmodus" },
+    "appearance": "Darstellung",
+    "theme": {
+      "system": "Wie System",
+      "light": "Hell",
+      "dark": "Dunkel",
+      "bridge": "Bridge"
+    },
+    "expert": "Expertenmodus"
+  },
   "home": {
     "title": "Willkommen",
     "text": "Ihre Favoriten und zuletzt geöffneten Dashboards und Analysen.",
@@ -304,7 +351,14 @@
     "count": "Anzahl",
     "duration": "Dauer [h]",
     "offsetSuffix": "{amount} {unit}",
-    "offsetUnits": { "MINUTES": "Min.", "HOURS": "Std.", "DAYS": "Tag | Tage", "WEEKS": "Woche | Wochen", "MONTHS": "Monat | Monate", "YEARS": "Jahr | Jahre" },
+    "offsetUnits": {
+      "MINUTES": "Min.",
+      "HOURS": "Std.",
+      "DAYS": "Tag | Tage",
+      "WEEKS": "Woche | Wochen",
+      "MONTHS": "Monat | Monate",
+      "YEARS": "Jahr | Jahre"
+    },
     "regression": {
       "model": "Modell",
       "formula": "Modellgleichung",
@@ -394,7 +448,11 @@
   "dashboard": {
     "faults": {
       "badge": "Störung: {list}",
-      "kinds": { "ALARM": "Offener Alarm", "OVERDUE": "Daten überfällig", "LIMITS": "Außerhalb der Grenzwerte" }
+      "kinds": {
+        "ALARM": "Offener Alarm",
+        "OVERDUE": "Daten überfällig",
+        "LIMITS": "Außerhalb der Grenzwerte"
+      }
     },
     "history": {
       "title": "Verlauf",
@@ -434,7 +492,12 @@
       "confirm": "Trotzdem speichern",
       "save": "Speichern"
     },
-    "zoom": { "label": "Zoom", "in": "Vergrößern", "out": "Verkleinern", "reset": "Zoom zurücksetzen" },
+    "zoom": {
+      "label": "Zoom",
+      "in": "Vergrößern",
+      "out": "Verkleinern",
+      "reset": "Zoom zurücksetzen"
+    },
     "export": {
       "label": "Dashboard exportieren",
       "png": "PNG",
@@ -696,14 +759,19 @@
       "lastError": "{date}: Fehler – {error}",
       "yes": "Ja",
       "no": "Nein"
-    }
+    },
+    "description": "Energieausweise der Gebäude mit Kennwerten und Gültigkeit hinterlegen und an externe Stellen übermitteln."
   },
   "appointments": {
     "title": "Termine",
     "loading": "Termine werden geladen …",
     "empty": "Keine Termine für diese Auswahl.",
     "today": "Stand: {date}",
-    "filter": { "open": "Offen", "done": "Erledigt", "all": "Alle" },
+    "filter": {
+      "open": "Offen",
+      "done": "Erledigt",
+      "all": "Alle"
+    },
     "col": {
       "title": "Titel",
       "due": "Fällig",
@@ -714,13 +782,25 @@
       "linkedObject": "Verknüpftes Objekt",
       "lastMail": "Letzte E-Mail"
     },
-    "state": { "overdue": "Überfällig", "dueSoon": "Bald fällig", "open": "Offen", "done": "Erledigt", "unknown": "Nicht lesbar" },
-    "recurrence": { "NONE": "Einmalig", "MONTHLY": "Monatlich", "QUARTERLY": "Vierteljährlich", "YEARLY": "Jährlich" },
+    "state": {
+      "overdue": "Überfällig",
+      "dueSoon": "Bald fällig",
+      "open": "Offen",
+      "done": "Erledigt",
+      "unknown": "Nicht lesbar"
+    },
+    "recurrence": {
+      "NONE": "Einmalig",
+      "MONTHLY": "Monatlich",
+      "QUARTERLY": "Vierteljährlich",
+      "YEARLY": "Jährlich"
+    },
     "reminderDays": "am Fälligkeitstag | 1 Tag vorher | {n} Tage vorher",
     "reminderOn": "am {date}",
     "nextDue": "Danach fällig",
     "lastDone": "Zuletzt erledigt",
-    "noAccess": "Kein Leserecht (ID {id})"
+    "noAccess": "Kein Leserecht (ID {id})",
+    "description": "Wiederkehrende Termine wie Prüfungen und Ablesungen mit Fälligkeit und Erinnerung im Blick behalten."
   },
   "maintenance": {
     "title": "Wartung",
@@ -728,7 +808,11 @@
     "empty": "Keine Wartungsmeldungen für diese Auswahl.",
     "type": "Art",
     "allTypes": "Alle Arten",
-    "filter": { "active": "Aktiv", "done": "Erledigt", "all": "Alle" },
+    "filter": {
+      "active": "Aktiv",
+      "done": "Erledigt",
+      "all": "Alle"
+    },
     "col": {
       "type": "Art",
       "title": "Titel",
@@ -738,10 +822,19 @@
       "impact": "Auswirkung",
       "site": "Standort"
     },
-    "types": { "MAINTENANCE": "Wartung", "KNOWN_ISSUE": "Bekanntes Problem" },
-    "state": { "planned": "Geplant", "inProgress": "Läuft", "done": "Erledigt", "unknown": "Nicht lesbar" },
+    "types": {
+      "MAINTENANCE": "Wartung",
+      "KNOWN_ISSUE": "Bekanntes Problem"
+    },
+    "state": {
+      "planned": "Geplant",
+      "inProgress": "Läuft",
+      "done": "Erledigt",
+      "unknown": "Nicht lesbar"
+    },
     "informRequested": "Information angefordert",
-    "doneAt": "Erledigt am"
+    "doneAt": "Erledigt am",
+    "description": "Geplante Wartungen und bekannte Störungen mit Zeitraum und Auswirkung verfolgen."
   },
   "iso": {
     "readOnly": "Nur Ansicht – Einträge werden im Control Center bearbeitet.",
@@ -885,7 +978,8 @@
         "documentCorrection": "Müssen Unterlagen geändert werden?",
         "documentCorrectionText": "Falls nein, Korrekturmaßnahme notwendig?",
         "additionalMeter": "Zusätzliche Messtechnik notwendig?"
-      }
+      },
+      "description": "Energetische Maßnahmen planen, umsetzen und ihre Einsparungen verfolgen."
     },
     "nc": {
       "empty": "Keine Abweichungen für diese Auswahl.",
@@ -936,7 +1030,8 @@
         "model": "Muster",
         "miscellaneous": "Sonstiges",
         "metrics": "Kennzahlen"
-      }
+      },
+      "description": "Abweichungen im Energiemanagement erfassen und mit Korrekturen bis zum Abschluss verfolgen."
     },
     "legal": {
       "empty": "Keine Rechtsvorschriften für diese Auswahl.",
@@ -963,7 +1058,8 @@
         "link": "Link",
         "description": "Beschreibung",
         "importance": "Bedeutung für die Organisation"
-      }
+      },
+      "description": "Rechtliche Anforderungen erfassen, ihre Relevanz bewerten und die Einhaltung nachweisen."
     }
   },
   "registers": {
@@ -1022,11 +1118,14 @@
       "total": "Messstellen",
       "overdue": "Eichung fällig bis Ende {year}",
       "perMedium": "Je Medium",
-      "perType": "Je Typ"
+      "perType": "Je Typ",
+      "media": "Medium | Medien",
+      "types": "Typ | Typen"
     },
     "export": {
       "csv": "CSV",
-      "csvLabel": "Sichtbare Spalten von „{name}“ als CSV herunterladen"
+      "csvLabel": "Sichtbare Spalten von „{name}“ als CSV herunterladen",
+      "button": "CSV exportieren"
     },
     "detail": {
       "general": "Allgemein",
@@ -1057,7 +1156,13 @@
       "alt": "QR-Code der Messstelle {name}",
       "loading": "QR-Code wird geladen …",
       "error": "Der QR-Code konnte nicht geladen werden."
-    }
+    },
+    "description": {
+      "meters": "Messstellen eines Standorts mit letztem Wert, Eichfrist und Details.",
+      "basedata": "Stammdaten eines Standorts wie Flächen oder Mitarbeiterzahlen mit ihren letzten Werten.",
+      "equipment": "Anlagen nach Art mit ihren Kenndaten."
+    },
+    "noSite": "Ohne Standort"
   },
   "registerEdit": {
     "hint": {
@@ -1169,9 +1274,14 @@
         "future": "Der Zeitpunkt darf nicht in der Zukunft liegen.",
         "reading": "Bitte einen Zählerstand von mindestens 0 eingeben."
       }
+    },
+    "newButton": {
+      "meters": "Neue Messstelle",
+      "equipment": "Neue Anlage"
     }
   },
   "notes": {
+    "description": "Notizen an Datenreihen, z. B. zu Umbauten, Störungen oder Ablesungen, nach Zeitraum, Standort und Stichwort.",
     "title": "Notizen",
     "note": "Notiz",
     "readOnly": "Nur Ansicht – Notizen werden im Control Center bearbeitet.",
@@ -1191,12 +1301,28 @@
     "searchPlaceholder": "Suche nach …",
     "noField": "Wählen Sie unter „Suche in“ mindestens ein Feld aus.",
     "searchIn": "Suche in",
-    "in": { "text": "Notiz", "user": "Benutzer", "row": "Datenpunkt", "tag": "Tag" },
+    "in": {
+      "text": "Notiz",
+      "user": "Benutzer",
+      "row": "Datenpunkt",
+      "tag": "Tag"
+    },
     "tagFilter": "Tags",
     "clearTags": "Alle Tags",
     "noAccess": "Kein Leserecht",
-    "col": { "date": "Datum", "site": "Standort", "path": "Pfad", "row": "Datenpunkt", "text": "Notiz", "tags": "Tags", "user": "Benutzer" },
-    "export": { "csv": "CSV", "csvLabel": "Angezeigte Notizen als CSV herunterladen" },
+    "col": {
+      "date": "Datum",
+      "site": "Standort",
+      "path": "Pfad",
+      "row": "Datenpunkt",
+      "text": "Notiz",
+      "tags": "Tags",
+      "user": "Benutzer"
+    },
+    "export": {
+      "csv": "CSV",
+      "csvLabel": "Angezeigte Notizen als CSV herunterladen"
+    },
     "detail": {
       "close": "Details schließen",
       "chart": "Verlauf ±1 Tag",
@@ -1240,11 +1366,16 @@
       "from": "Von",
       "to": "Bis",
       "reset": "Letzte 7 Tage",
-      "missing": "Bitte Start- und Enddatum wählen.",
+      "missing": "Wählen Sie Start- und Enddatum.",
       "order": "Das Enddatum liegt vor dem Startdatum.",
       "tooLong": "Der Zeitraum darf höchstens 1 Jahr lang sein."
     },
-    "state": { "label": "Status", "open": "Offen", "checked": "Quittiert", "all": "Alle" },
+    "state": {
+      "label": "Status",
+      "open": "Offen",
+      "checked": "Quittiert",
+      "all": "Alle"
+    },
     "searchPlaceholder": "Konfiguration, Datenpunkt, Art …",
     "typeFilter": "Art",
     "clearTypes": "Alle Arten",
@@ -1284,7 +1415,8 @@
       "noData": "Keine Werte rund um den Alarm.",
       "noNumbers": "Der Datenpunkt enthält Text, keine Zahlen – kein Verlauf.",
       "truncated": "Nicht alle Werte werden angezeigt."
-    }
+    },
+    "description": "Alarme der Datenreihen in einem Zeitraum ansehen, quittieren und die Alarmregeln einstellen."
   },
   "reports": {
     "title": "Berichte",
@@ -1301,7 +1433,16 @@
     "back": "Zurück zur Liste",
     "enabled": "Aktiv",
     "disabled": "Deaktiviert",
-    "schedule": { "MINUTELY": "Minütlich", "HOURLY": "Stündlich", "DAILY": "Täglich", "WEEKLY": "Wöchentlich", "MONTHLY": "Monatlich", "QUARTERLY": "Vierteljährlich", "YEARLY": "Jährlich", "NONE": "Kein Zeitplan" },
+    "schedule": {
+      "MINUTELY": "Minütlich",
+      "HOURLY": "Stündlich",
+      "DAILY": "Täglich",
+      "WEEKLY": "Wöchentlich",
+      "MONTHLY": "Monatlich",
+      "QUARTERLY": "Vierteljährlich",
+      "YEARLY": "Jährlich",
+      "NONE": "Kein Zeitplan"
+    },
     "detail": {
       "schedule": "Zeitplan",
       "state": "Status",
@@ -1408,7 +1549,9 @@
       "hint": "Der Bericht wird deaktiviert und mit monatlichem Rhythmus angelegt. Datenreihen, Empfänger und Vorlage richten Sie danach ein.",
       "submit": "Anlegen",
       "exists": "Im Ordner gibt es bereits einen Bericht „{name}“."
-    }
+    },
+    "description": "Erzeugte Berichte ansehen, herunterladen und auf Anforderung erstellen.",
+    "resetSearch": "Suche zurücksetzen"
   },
   "reportEdit": {
     "back": "Zurück zu den Berichten",
@@ -1528,7 +1671,8 @@
       "mails": "Keine gültigen E-Mail-Adressen: {list}",
       "subjectLength": "Höchstens {max} Zeichen.",
       "messageLength": "Höchstens {max} Zeichen."
-    }
+    },
+    "description": "Richten Sie Zeitplan, Datenreihen, Empfänger und Vorlage des Berichts ein."
   },
   "contracts": {
     "title": "Verträge",
@@ -1589,7 +1733,18 @@
       "start": "Vertragsbeginn",
       "end": "Vertragsende",
       "energyType": "Energieart"
-    }
+    },
+    "description": "Lieferanten, Netz- und Messstellenbetreiber, Vertragspartner, Abgaben und Abrechnungen mit ihren Preisen.",
+    "new": {
+      "suppliers": "Neuer Lieferant",
+      "meteringOperators": "Neuer Messstellenbetreiber",
+      "gridOperators": "Neuer Netzbetreiber",
+      "contractors": "Neuer Vertragspartner",
+      "dues": "Neue Abgabe",
+      "configurations": "Neue Abrechnung",
+      "other": "Neuer Eintrag"
+    },
+    "resetSearch": "Suche zurücksetzen"
   },
   "invoices": {
     "check": {
@@ -1647,7 +1802,10 @@
         "from": "Gültig ab",
         "target": "Übernommen in",
         "result": "Ergebnis",
-        "kinds": { "CALORIFIC_VALUE": "Brennwert (kWh/m³)", "STATE_NUMBER": "Zustandszahl" },
+        "kinds": {
+          "CALORIFIC_VALUE": "Brennwert (kWh/m³)",
+          "STATE_NUMBER": "Zustandszahl"
+        },
         "status": {
           "written": "Übernommen",
           "unchanged": "Unverändert",
@@ -1675,7 +1833,7 @@
       "from": "Von",
       "to": "Bis",
       "reset": "Letzte 24 Monate",
-      "missing": "Bitte Start- und Enddatum wählen.",
+      "missing": "Wählen Sie ein Start- und ein Enddatum.",
       "order": "Das Enddatum liegt vor dem Startdatum.",
       "tooLong": "Der Zeitraum darf höchstens 10 Jahre lang sein."
     },
@@ -1767,14 +1925,17 @@
       "previewError": "Die Vorschau konnte nicht geladen werden.",
       "unsupported": "Ihr Browser kann die PDF-Datei hier nicht anzeigen.",
       "openTab": "PDF in neuem Tab öffnen"
-    }
+    },
+    "description": "Importierte und erfasste Energierechnungen mit Summen, Monatsverlauf und Rechnungsprüfung.",
+    "new": "Neue Rechnung",
+    "resetFilter": "Filter zurücksetzen"
   },
   "contractEdit": {
     "hint": "Lieferanten, Netz- und Messstellenbetreiber, Vertragspartner, Abgaben und Abrechnungen können hier angelegt, geändert und gelöscht werden, soweit Ihre Rechte reichen.",
     "newLabel": "Neuen Eintrag in „{group}“ anlegen",
     "newTitle": "Neu: {group}",
     "newHint": "Preise, Vertragspartner und weitere Angaben werden nach dem Anlegen eingetragen.",
-    "emptyGroup": "Noch keine Einträge – mit „Neu“ anlegen.",
+    "emptyGroup": "Noch keine Einträge in dieser Gruppe.",
     "class": "Art",
     "directory": "Ordner",
     "where": "Ablage",
@@ -2118,7 +2279,9 @@
       "name": "Name",
       "value": "Wert",
       "unit": "Einheit"
-    }
+    },
+    "description": "Berechnen Sie Kosten und Ergebnisse der Abrechnungen und Vorlagen für einen Zeitraum.",
+    "resetSearch": "Suche zurücksetzen"
   },
   "banner": {
     "region": "Wartungshinweise",
@@ -2127,7 +2290,10 @@
     "details": "Details",
     "dismiss": "Hinweis „{title}“ ausblenden"
   },
-  "notFound": { "title": "Seite nicht gefunden", "home": "Zur Startseite" },
+  "notFound": {
+    "title": "Seite nicht gefunden",
+    "home": "Zur Startseite"
+  },
   "edit": {
     "close": "Schließen",
     "cancel": "Abbrechen",
@@ -2832,10 +2998,21 @@
       "decimalAuto": "wie Diagramm",
       "timeMode": "Zeitbezug",
       "timeModeHint": "Wie Diagramm: Zeitraum der Analyse. Verschoben: Werte aus einem verschobenen Zeitraum, z. B. -1 Jahr (Vorjahr). Fester Zeitraum: eigener Zeitraum auf einer zweiten Zeitachse.",
-      "timeModes": { "chart": "wie Diagramm", "offset": "verschoben", "fixed": "fester Zeitraum" },
+      "timeModes": {
+        "chart": "wie Diagramm",
+        "offset": "verschoben",
+        "fixed": "fester Zeitraum"
+      },
       "offset": "Verschiebung",
       "offsetUnit": "Einheit der Verschiebung",
-      "offsetUnits": { "MINUTES": "Minuten", "HOURS": "Stunden", "DAYS": "Tage", "WEEKS": "Wochen", "MONTHS": "Monate", "YEARS": "Jahre" },
+      "offsetUnits": {
+        "MINUTES": "Minuten",
+        "HOURS": "Stunden",
+        "DAYS": "Tage",
+        "WEEKS": "Wochen",
+        "MONTHS": "Monate",
+        "YEARS": "Jahre"
+      },
       "offsetHint": "Woher die Werte stammen: -1 Jahr zeigt das Vorjahr, -2 Stunden die Werte von zwei Stunden vorher.",
       "interval": "Eigener Zeitraum",
       "start": "Start",
@@ -3243,11 +3420,13 @@
       "restoreTitle": "„{name}“ wiederherstellen nach …",
       "restoreHint": "Wählen Sie, wo „{name}“ wiederhergestellt wird. Angeboten werden nur Objekte, in denen Sie anlegen dürfen.",
       "openInTree": "Im Objektbaum öffnen",
-      "confirmSubtree": "„{name}“ und das enthaltene Objekt werden mit allen Werten unwiderruflich gelöscht. Das kann nicht rückgängig gemacht werden. | „{name}“ und {n} enthaltene Objekte werden mit allen Werten unwiderruflich gelöscht. Das kann nicht rückgängig gemacht werden."
+      "confirmSubtree": "„{name}“ und das enthaltene Objekt werden mit allen Werten unwiderruflich gelöscht. Das kann nicht rückgängig gemacht werden. | „{name}“ und {n} enthaltene Objekte werden mit allen Werten unwiderruflich gelöscht. Das kann nicht rückgängig gemacht werden.",
+      "description": "Stellen Sie gelöschte Objekte wieder her oder löschen Sie sie endgültig.",
+      "hint": "Objekte, die zusammen mit einem übergeordneten Objekt gelöscht wurden, stehen nicht einzeln in der Liste, sondern werden mit ihm wiederhergestellt oder gelöscht."
     },
     "target": {
       "title": "Ziel für die Wiederherstellung wählen",
-      "message": "Der ursprüngliche Ort von „{name}“ existiert nicht mehr. Bitte wählen Sie ein Verzeichnis.",
+      "message": "Der ursprüngliche Ort von „{name}“ existiert nicht mehr. Wählen Sie ein Verzeichnis.",
       "directory": "Verzeichnis",
       "loading": "Verzeichnisse werden geladen …",
       "none": "Es gibt kein Verzeichnis, in dem Sie anlegen dürfen."
@@ -3257,9 +3436,10 @@
       "message": "„{name}“ wird unwiderruflich gelöscht. Das kann nicht rückgängig gemacht werden."
     },
     "error": {
-      "parentGone": "Der ursprüngliche Ort existiert nicht mehr. Bitte wählen Sie ein Ziel.",
+      "parentGone": "Der ursprüngliche Ort existiert nicht mehr. Wählen Sie ein Ziel.",
       "notFound": "Der Eintrag ist nicht mehr im Papierkorb. Die Liste wurde neu geladen."
-    }
+    },
+    "description": "Stellen Sie gelöschte Dashboards und Analysen wieder her oder löschen Sie sie endgültig."
   },
   "readings": {
     "intro": "Zählerstände erfassen: fällige Zähler zuerst, mit Erwartungswert, Notiz und Foto.",
@@ -3571,11 +3751,29 @@
         "metersUnavailable": "Mindestens ein Zähler ist am Standort nicht verfügbar – bitte entfernen.",
         "remarksTooLong": "Die Bemerkungen dürfen höchstens {max} Zeichen lang sein."
       }
-    }
+    },
+    "description": "Erfassen Sie Zählerstände: fällige Zähler zuerst, mit Erwartungswert, Notiz und Foto."
   },
   "admin": {
-    "area": {"ISO": "ISO 50001", "OPERATIONS": "Betrieb", "DATA": "Daten", "ANALYSIS": "Auswertungen", "CONFIG": "Konfiguration", "FINANCE": "Finanzen", "OPERATION": "Steuerung", "ACCESS": "Zugang", "groupArea": "{group} (Bereich {area})", "groupAccess": "{group} (Zugang zum Standort)"},
-    "areaLevel": {"NONE": "Keine", "VIEW": "Ansehen", "OPERATE": "Steuern", "EDIT": "Bearbeiten", "DELETE": "Bearbeiten inkl. Löschen"},
+    "area": {
+      "ISO": "ISO 50001",
+      "OPERATIONS": "Betrieb",
+      "DATA": "Daten",
+      "ANALYSIS": "Auswertungen",
+      "CONFIG": "Konfiguration",
+      "FINANCE": "Finanzen",
+      "OPERATION": "Steuerung",
+      "ACCESS": "Zugang",
+      "groupArea": "{group} (Bereich {area})",
+      "groupAccess": "{group} (Zugang zum Standort)"
+    },
+    "areaLevel": {
+      "NONE": "Keine",
+      "VIEW": "Ansehen",
+      "OPERATE": "Steuern",
+      "EDIT": "Bearbeiten",
+      "DELETE": "Bearbeiten inkl. Löschen"
+    },
     "nav": {
       "adminUsers": "Benutzer",
       "adminGroups": "Gruppen",
@@ -3683,7 +3881,10 @@
       "addGroupChoose": "Gruppe wählen …",
       "removeGroup": "Mitgliedschaft entfernen",
       "removeGroupOf": "Mitgliedschaft in „{name}“ entfernen",
-      "grantHint": "Sie können nur Rechte vergeben, die Sie in der Gruppe selbst haben. Gruppen ohne Schreibberechtigung bleiben unverändert."
+      "grantHint": "Sie können nur Rechte vergeben, die Sie in der Gruppe selbst haben. Gruppen ohne Schreibberechtigung bleiben unverändert.",
+      "description": "Legen Sie Benutzer der Standorte an, die Sie verwalten, und pflegen Sie ihre Daten, Passwörter und Gruppen.",
+      "none": "Noch keine Benutzer an diesem Standort.",
+      "moreGroups": "+ {n} weitere"
     },
     "groups": {
       "hint": "Gruppen der Standorte, die Sie verwalten. Ein Klick auf eine Gruppe öffnet Name und Mitglieder.",
@@ -3710,7 +3911,9 @@
       "removeMember": "„{name}“ aus der Gruppe entfernen",
       "delete": "Gruppe löschen",
       "deleteQuestion": "Die Gruppe „{name}“ in den Papierkorb verschieben?",
-      "deleteHasMembers": "Nur Gruppen ohne Mitglieder können gelöscht werden."
+      "deleteHasMembers": "Nur Gruppen ohne Mitglieder können gelöscht werden.",
+      "description": "Verwalten Sie die Gruppen Ihrer Standorte und deren Mitglieder.",
+      "none": "Noch keine Gruppen an diesem Standort."
     },
     "rightsMatrix": {
       "intro": "Alle Konten mit Zugang zum Standort und was sie je Bereich dürfen. Ändern lässt sich das unter „Freigaben“; ein Klick auf ein Konto zeigt seine Gruppen und Rollen.",
@@ -3758,7 +3961,14 @@
       "allNoneOf": "Keine Bereiche für {name}",
       "subtreeAreas": "Bereichsgruppen auch zu Eigentümern der vorhandenen Inhalte ihrer Ordner machen",
       "subtreeAreasHint": "Neue Objekte erhalten die Eigentümer ihres übergeordneten Objekts; vorhandene Inhalte nur mit dieser Option.",
-      "convert": {"title": "In Bereiche umstellen", "intro": "Stellt die Mitglieder von „Ansehen“, „Bearbeiten“ und „Verwalten“ auf Bereiche um: Ansehen → alle Bereiche ansehen, Bearbeiten → alle Bereiche bearbeiten, Verwalten → Verwalten und alle Bereiche bearbeiten. Die alten Gruppen bleiben leer erhalten.", "preview": "Vorschau der Umstellung", "apply": "Umstellen", "manual": "Bereiche selbst festlegen", "planTitle": "Geplante Umstellung"},
+      "convert": {
+        "title": "In Bereiche umstellen",
+        "intro": "Stellt die Mitglieder von „Ansehen“, „Bearbeiten“ und „Verwalten“ auf Bereiche um: Ansehen → alle Bereiche ansehen, Bearbeiten → alle Bereiche bearbeiten, Verwalten → Verwalten und alle Bereiche bearbeiten. Die alten Gruppen bleiben leer erhalten.",
+        "preview": "Vorschau der Umstellung",
+        "apply": "Umstellen",
+        "manual": "Bereiche selbst festlegen",
+        "planTitle": "Geplante Umstellung"
+      },
       "intro": "Gibt Benutzern Zugriff auf einen Standort. Je Vorlage wird genau eine Gruppe angelegt oder wiederverwendet; jeder Benutzer wird Mitglied der Gruppe seiner Vorlage. Andere Gruppen, Mitgliedschaften und Rollen bleiben unverändert.",
       "presets": "Ansehen: Lesen · Bearbeiten: Lesen, Schreiben, Ausführen, Erstellen · Verwalten: alle Rechte inkl. Löschen auf Standort, Gruppen und Benutzer; Verwalter werden außerdem Mitglied (Lesen) in „Ansehen“ und lesen so alle Inhalte des Standorts, ohne sie zu ändern",
       "chooseSite": "Standort wählen …",
@@ -3822,7 +4032,8 @@
         "ROLE_MEMBER": "Rollenmitglied",
         "MEMBERSHIP": "Mitgliedschaft",
         "MANAGER_EDIT": "Bearbeitungsrecht als Verwalter"
-      }
+      },
+      "description": "Legen Sie fest, welche Benutzer in welchen Bereichen eines Standorts etwas ansehen, bearbeiten oder verwalten dürfen."
     },
     "rightsView": {
       "hint": "Wer was darf: je Standort alle Konten nach Bereichen, je Benutzer seine Gruppen und Rollen, je Objekt die Rechte mit ihrer Herkunft.",
@@ -3833,9 +4044,9 @@
       "siteOrGroup": "Standort oder Gruppe",
       "objectId": "oder Objekt-ID",
       "show": "Anzeigen",
-      "chooseObject": "Bitte wählen Sie ein Objekt oder geben Sie eine Objekt-ID ein.",
+      "chooseObject": "Wählen Sie ein Objekt oder geben Sie eine Objekt-ID ein.",
       "badId": "Die Objekt-ID muss eine Zahl sein.",
-      "chooseUser": "Bitte wählen Sie einen Benutzer.",
+      "chooseUser": "Wählen Sie einen Benutzer.",
       "owners": "Eigentümergruppen",
       "public": "öffentliches Objekt",
       "own": "eigenes Benutzerobjekt",
@@ -3846,7 +4057,8 @@
       "disabled": "deaktiviert",
       "yes": "ja",
       "viaRoles": "{group} (Rollen: {roles})",
-      "sysAdminReason": "Sys Admin – hat alle Rechte."
+      "sysAdminReason": "Sys Admin – hat alle Rechte.",
+      "description": "Sehen Sie, wer was darf: je Standort nach Bereichen, je Benutzer mit Gruppen und Rollen, je Objekt mit der Herkunft der Rechte."
     },
     "apikeys": {
       "hint": "Schlüssel für Dienste und Skripte. Ein Schlüssel meldet sich als der gewählte Benutzer an.",
@@ -3854,7 +4066,7 @@
       "create": "Erzeugen",
       "createTitle": "Neuer API-Schlüssel",
       "forbidden": "API-Schlüssel können nur Sys Admins nach einer Anmeldung mit Passwort verwalten.",
-      "empty": "Es gibt keine API-Schlüssel.",
+      "empty": "Noch keine API-Schlüssel.",
       "col": {
         "name": "Bezeichnung",
         "user": "Benutzer",
@@ -3869,8 +4081,8 @@
       "revoked": "widerrufen",
       "expiresHint": "Leer lassen für einen Schlüssel ohne Ablaufdatum.",
       "problem": {
-        "user": "Bitte wählen Sie einen Benutzer.",
-        "name": "Bitte geben Sie eine Bezeichnung ein.",
+        "user": "Wählen Sie einen Benutzer.",
+        "name": "Geben Sie einen Namen ein.",
         "expires": "Das Datum muss heute oder später sein."
       },
       "created": "Der API-Schlüssel „{name}“ wurde erzeugt.",
@@ -3880,7 +4092,8 @@
       "delete": "Löschen",
       "deleteOf": "API-Schlüssel „{name}“ löschen",
       "deleteQuestion": "API-Schlüssel „{name}“ löschen? Dienste, die ihn benutzen, können sich danach nicht mehr anmelden.",
-      "deleted": "Der API-Schlüssel „{name}“ wurde gelöscht."
+      "deleted": "Der API-Schlüssel „{name}“ wurde gelöscht.",
+      "description": "Erzeugen Sie Schlüssel, mit denen sich Dienste und Skripte als ein gewählter Benutzer anmelden."
     }
   },
   "objects": {
@@ -3904,7 +4117,7 @@
     "noAttributes": "Diese Klasse hat keine Eigenschaften.",
     "actionsFor": "Aktionen für „{name}“",
     "action": {
-      "new": "Neu",
+      "new": "Neues Objekt",
       "rename": "Umbenennen",
       "copy": "Kopieren",
       "link": "Verknüpfen",
@@ -3954,7 +4167,7 @@
     "removeInput": "Eingang „{name}“ entfernen",
     "unusedInputs": "Nicht im Ausdruck verwendet: {names}",
     "discard": "Änderungen verwerfen",
-    "checkFields": "Bitte prüfen Sie die markierten Eigenschaften.",
+    "checkFields": "Prüfen Sie die markierten Eigenschaften.",
     "saved": "Nichts gespeichert. | Eine Eigenschaft gespeichert. | {n} Eigenschaften gespeichert.",
     "saveFailed": "Nicht gespeichert. | Eine Eigenschaft wurde nicht gespeichert. | {n} Eigenschaften wurden nicht gespeichert.",
     "field": {
@@ -4012,12 +4225,12 @@
       "conflict": "Das Objekt wurde inzwischen geändert. Die Ansicht wurde neu geladen – bitte prüfen und erneut speichern.",
       "CLASS_NOT_ALLOWED": "Diese Klasse ist hier nicht erlaubt.",
       "INTO_ITSELF": "Ein Objekt kann nicht mit Unterstruktur in sich selbst kopiert werden.",
-      "JOB_RUNNING": "Es läuft bereits eine Kopie. Bitte warten Sie, bis sie fertig ist.",
+      "JOB_RUNNING": "Es läuft bereits eine Kopie. Warten Sie, bis sie fertig ist.",
       "NAME": "Der Name ist nicht zulässig.",
       "INVALID_VALUE": "Der Wert wurde nicht angenommen.",
       "TARGET": "Das Ziel ist nicht vorhanden oder nicht lesbar.",
       "TOO_LARGE": "Die Datei ist zu groß (höchstens 20 MB).",
-      "TOO_MANY": "Zu viele Objekte (höchstens 5.000). Bitte wählen Sie einen kleineren Teilbaum.",
+      "TOO_MANY": "Zu viele Objekte (höchstens 5.000). Wählen Sie einen kleineren Teilbaum.",
       "NOT_RECALCULABLE": "Dieses Objekt kann nicht neu berechnet werden. Für Ordner verwenden Sie „Massenänderung …“."
     },
     "historyTitle": "Verlauf: {name}",
@@ -4313,7 +4526,8 @@
         "nothing": "Bitte mindestens einen Wert angeben."
       }
     },
-    "noChoice": "– keine –"
+    "noChoice": "– keine –",
+    "description": "Bearbeiten Sie alle Objekte, die Sie lesen dürfen; die Aktionen eines Objekts richten sich nach Ihren Rechten."
   },
   "datasources": {
     "hintReadOnly": "Die Datenquellen Ihrer Standorte mit dem Stand der letzten Auslesung; überfällige Kanäle sind rot markiert. Nur zum Ansehen.",
@@ -4405,17 +4619,38 @@
       "dismissed": "Vorgang verworfen.",
       "error": "Die Änderungen konnten nicht übernommen werden: {message}",
       "done": "Erledigte Vorgänge ({n})",
-      "status": { "accepted": "übernommen", "dismissed": "verworfen", "open": "offen" },
+      "status": {
+        "accepted": "übernommen",
+        "dismissed": "verworfen",
+        "open": "offen"
+      },
       "skipped": "Nicht ausgewertet: {list}",
       "empty": "leer",
       "changeField": "{field}: {current} → {proposed}",
       "changeRegister": "Zählwerk {obis} anlegen",
       "changeRegisterNamed": "Zählwerk {obis} ({name}) anlegen",
       "changeMapping": "MSCONS-Datenpunkt {key} anlegen (Werte in die Datenreihe des Zählwerks)",
-      "field": { "meterPoint": "Zählpunkt (Messlokation)", "marketLocation": "Marktlokation", "deviceNumber": "Gerätenummer", "balancingMethod": "Bilanzierungsverfahren", "conversionFactor": "Wandlerfaktor" },
-      "document": { "E01": "Anmeldung", "E02": "Abmeldung", "E03": "Änderung", "Z14": "Stammdaten", "E35": "Kündigung", "E44": "Information" }
+      "field": {
+        "meterPoint": "Zählpunkt (Messlokation)",
+        "marketLocation": "Marktlokation",
+        "deviceNumber": "Gerätenummer",
+        "balancingMethod": "Bilanzierungsverfahren",
+        "conversionFactor": "Wandlerfaktor"
+      },
+      "document": {
+        "E01": "Anmeldung",
+        "E02": "Abmeldung",
+        "E03": "Änderung",
+        "Z14": "Stammdaten",
+        "E35": "Kündigung",
+        "E44": "Information"
+      }
     },
-    "missingDays": { "none": "Vollständig (letzte {days} Tage)", "some": "{n} Tag mit Lücken (letzte {days} Tage) | {n} Tage mit Lücken (letzte {days} Tage)", "day": "{date}: {found} von {expected} Werten" },
+    "missingDays": {
+      "none": "Vollständig (letzte {days} Tage)",
+      "some": "{n} Tag mit Lücken (letzte {days} Tage) | {n} Tage mit Lücken (letzte {days} Tage)",
+      "day": "{date}: {found} von {expected} Werten"
+    },
     "targetMissing": "Ziel {id} fehlt",
     "readoutOf": "von {name}",
     "overdue": "überfällig",
@@ -4507,11 +4742,14 @@
       "NOT_A_DATA_SOURCE": "Das Objekt ist keine Datenquelle.",
       "NOT_A_TARGET_CLASS": "Diese Klasse hat kein Ziel-Attribut.",
       "NO_TARGET": "Für eine Spalte fehlt die Datenreihe oder sie ist nicht lesbar.",
-      "IMPORT_EXPIRED": "Die hochgeladene Datei ist abgelaufen. Bitte laden Sie sie erneut hoch.",
+      "IMPORT_EXPIRED": "Die hochgeladene Datei ist abgelaufen. Laden Sie sie erneut hoch.",
       "NO_TIMESTAMP": "Die Zeitstempel-Spalte fehlt oder passt nicht.",
       "BAD_FORMAT": "Das Datums- oder Zeitformat ist ungültig.",
       "TOO_LARGE": "Die Datei ist zu groß (höchstens 500.000 Werte, 50 Wertspalten, 20 MB)."
-    }
+    },
+    "description": "Sehen Sie den Stand der letzten Abrufe und die Kanäle Ihrer Datenquellen; ein Klick auf eine Zeile zeigt die Kanäle mit ihren Zielen.",
+    "readOnly": "Nur Ansicht – Aktionen gibt es nur bei Datenquellen, die Sie bearbeiten dürfen.",
+    "moreOf": "Weitere Aktionen für {name}"
   },
   "csvImport": {
     "hint": "Werte aus einer CSV- oder XLSX-Datei in Datenreihen importieren. Die Datei wird einmal hochgeladen und vom Server gelesen.",
@@ -4610,22 +4848,23 @@
     "again": "Weitere Datei importieren",
     "uploadAgain": "Datei erneut hochladen",
     "problem": {
-      "fileType": "Bitte wählen Sie eine CSV-, TXT- oder XLSX-Datei.",
+      "fileType": "Wählen Sie eine CSV-, TXT- oder XLSX-Datei.",
       "fileSize": "Die Datei ist größer als 20 MB.",
-      "headerRows": "Bitte geben Sie die Zahl der Kopfzeilen an (0 oder mehr).",
-      "delimiter": "Bitte wählen Sie ein Trennzeichen.",
+      "headerRows": "Geben Sie die Zahl der Kopfzeilen an (0 oder mehr).",
+      "delimiter": "Wählen Sie ein Trennzeichen.",
       "thousand": "Tausender- und Dezimaltrennzeichen müssen verschieden sein.",
-      "timezone": "Bitte geben Sie eine Zeitzone an.",
+      "timezone": "Geben Sie eine Zeitzone an.",
       "timestampTwice": "Zeitstempel, Datum und Uhrzeit dürfen je nur einer Spalte zugeordnet werden.",
-      "timestampMixed": "Bitte entweder eine Zeitstempel-Spalte oder Datum und Uhrzeit wählen, nicht beides.",
-      "format": "Bitte geben Sie das Format der Spalte „{name}“ an.",
+      "timestampMixed": "Wählen Sie entweder eine Zeitstempel-Spalte oder Datum und Uhrzeit, nicht beides.",
+      "format": "Geben Sie das Format der Spalte „{name}“ an.",
       "timeMissing": "Zur Datumsspalte fehlt die Uhrzeit-Spalte.",
       "dateMissing": "Zur Uhrzeit-Spalte fehlt die Datumsspalte.",
-      "noTimestamp": "Bitte legen Sie die Spalte mit dem Zeitstempel fest.",
-      "noValue": "Bitte legen Sie mindestens eine Wertspalte fest.",
+      "noTimestamp": "Legen Sie die Spalte mit dem Zeitstempel fest.",
+      "noValue": "Legen Sie mindestens eine Wertspalte fest.",
       "tooManyColumns": "Höchstens {n} Wertspalten pro Import.",
-      "noTarget": "Bitte wählen Sie die Datenreihe für die Spalte „{name}“."
-    }
+      "noTarget": "Wählen Sie die Datenreihe für die Spalte „{name}“."
+    },
+    "description": "Importieren Sie Werte aus einer CSV- oder XLSX-Datei in Datenreihen; die Vorschau zeigt vor dem Schreiben, was sich ändert."
   },
   "services": {
     "notifier": {
@@ -4743,7 +4982,8 @@
     "error": {
       "BAD_CYCLE": "Der Zyklus muss zwischen 10 Sekunden und 7 Tagen liegen.",
       "conflict": "Der Dienst wurde inzwischen geändert. Die Liste ist neu geladen – bitte erneut versuchen."
-    }
+    },
+    "description": "Überwachen Sie die Dienste auf dem Server und sehen Sie, was in der Datenverarbeitung hängt: Datenquellen, bereinigte Daten, Berechnungen und Berichte."
   },
   "meterRegisters": {
     "title": "Zählwerke",
@@ -4869,7 +5109,7 @@
       "all": "Alle",
       "searchPlaceholder": "Datenreihe, Grund …",
       "reset": "Zurücksetzen",
-      "invalid": "Bitte einen gültigen Zeitraum angeben.",
+      "invalid": "Der Zeitraum ist ungültig.",
       "order": "Das Ende des Zeitraums liegt vor dem Anfang."
     },
     "pager": {
@@ -4932,7 +5172,8 @@
       "more": "… und {n} weitere",
       "checked": "Warnungen geprüft ({n}) – trotzdem importieren",
       "confirmMissing": "Bitte die Warnungen prüfen und „Warnungen geprüft“ ankreuzen."
-    }
+    },
+    "description": "Nachträglich geänderte oder gelöschte Messwerte mit altem und neuem Wert, Benutzer, Zeitpunkt und Grund."
   },
   "co2": {
     "hint": "CO₂-Faktoren je Standort und Medium (g/kWh, gültig ab einem Datum) und die CO₂-Zeilen der Verbrauchszeilen. Summen von Gebäuden und Standorten zählen nur Zeilen mit „Zählt zur Summe“.",
@@ -5095,7 +5336,8 @@
       "NITROGEN": "Stickstoff",
       "OIL": "Heizöl",
       "OTHER": "Sonstiges"
-    }
+    },
+    "description": "Pflegen Sie die CO₂-Faktoren je Standort und Medium und legen Sie die CO₂-Zeilen der Verbrauchszeilen an."
   },
   "targets": {
     "title": "Ziele",
@@ -5161,8 +5403,8 @@
     "normalisedHint": "z. B. witterungsbereinigt: Ist und Vorjahr kommen dann aus dieser Zeile.",
     "chooseNormalised": "Zeile wählen …",
     "show": "Anzeigen",
-    "noObject": "Bitte einen Standort oder eine Datenreihe wählen.",
-    "mediumRequired": "Bitte ein Medium wählen.",
+    "noObject": "Wählen Sie einen Standort oder eine Datenreihe.",
+    "mediumRequired": "Wählen Sie ein Medium.",
     "loading": "Vergleich wird berechnet …",
     "error": "Der Vergleich konnte nicht berechnet werden.",
     "empty": "Im gewählten Jahr gibt es keine Werte.",
@@ -5202,7 +5444,8 @@
       "xlsx": "XLSX",
       "csvLabel": "Tabelle als CSV herunterladen",
       "xlsxLabel": "Tabelle als Excel-Datei herunterladen"
-    }
+    },
+    "description": "Vergleichen Sie Ist, Vorjahr und Ziel je Monat für einen Standort, ein Objekt oder eine Datenreihe."
   },
   "planMedia": {
     "title": "Medien des Aktionsplans",
@@ -5320,7 +5563,10 @@
       "sheetStatistics": "Statistik"
     }
   },
-  "notices": { "dependentsSkipped": "{n} abhängige Datenreihen wurden nicht neu berechnet, weil Ihnen dafür die Rechte fehlen. Sie zeigen weiter die alten Werte; bitten Sie jemanden mit Schreibrecht oder „Konfiguration“, sie neu zu berechnen.", "close": "Hinweis schließen" },
+  "notices": {
+    "dependentsSkipped": "{n} abhängige Datenreihen wurden nicht neu berechnet, weil Ihnen dafür die Rechte fehlen. Sie zeigen weiter die alten Werte; bitten Sie jemanden mit Schreibrecht oder „Konfiguration“, sie neu zu berechnen.",
+    "close": "Hinweis schließen"
+  },
   "loadFigures": {
     "title": "Lastgang-Kennzahlen",
     "intro": "Monatswerte aus dem Lastgang der Stromzähler: Wirk- und Blindarbeit im Hoch- und Niedertarif, Leistungsspitzen mit Zeitpunkt, cos φ, Benutzungsstunden und Blindarbeit über dem Freianteil.",
@@ -5378,7 +5624,8 @@
       "price": "Blindarbeitspreis",
       "reactive": "Blindarbeit",
       "noReactive": "Kein Zählwerk „Blindenergie“ am Zähler"
-    }
+    },
+    "description": "Monatswerte aus dem Lastgang der Stromzähler: Arbeit im Hoch- und Niedertarif, Leistungsspitzen, cos φ und Blindarbeit."
   },
   "allocations": {
     "intro": "Ein Verbrauch wird nach Flächen oder festen Prozentsätzen auf eigene Datenreihen umgelegt. Was keinem Ziel zugeordnet ist, landet in der Reihe „Rest / Allgemeinfläche“, so ergibt die Summe immer die Quelle.",
@@ -5491,7 +5738,9 @@
       "over100": "Die Anteile ergeben zusammen mehr als 100 %.",
       "totalValue": "Gesamtfläche: die Fläche muss größer als 0 sein.",
       "totalValidFrom": "Gesamtfläche: das Datum „gültig ab“ fehlt."
-    }
+    },
+    "description": "Verbräuche werden nach Flächen oder festen Prozentsätzen auf eigene Datenreihen umgelegt; der Rest landet in „Rest / Allgemeinfläche“.",
+    "noSites": "Es gibt keinen Standort, den Sie sehen dürfen."
   },
   "groups": {
     "intro": "Gruppen fassen Datenreihen und Objekte (Standorte, Gebäude, Zähler) zu einer Summenreihe zusammen, z. B. „Bürogebäude“ oder „Produktionshallen“. Die Summenreihe steht in allen Modulen zur Verfügung; hier werden die Gruppen Monat für Monat verglichen.",
@@ -5589,7 +5838,7 @@
       "show": "Vergleichen",
       "loading": "Vergleich wird berechnet …",
       "error": "Der Vergleich konnte nicht berechnet werden.",
-      "chooseCount": "Bitte {min} bis {max} Gruppen wählen.",
+      "chooseCount": "Wählen Sie {min} bis {max} Gruppen.",
       "notes": "Hinweise",
       "empty": "Im gewählten Jahr gibt es keine Werte.",
       "chartLabel": "Säulendiagramm: Verbrauch der Gruppen je Monat",
@@ -5608,7 +5857,8 @@
         "perArea": "pro m²",
         "status": "Hinweis"
       }
-    }
+    },
+    "description": "Vergleichen Sie Gruppen aus Datenreihen und Objekten Monat für Monat mit dem Vorjahr."
   },
   "savings": {
     "title": "Einsparung",
@@ -5725,21 +5975,21 @@
     },
     "started": "Der Export „{name}“ wurde gestartet. Sie können die Seite verlassen; das Paket erscheint unten, sobald es fertig ist.",
     "problem": {
-      "scope": "Bitte wählen Sie einen Standort.",
-      "subtree": "Bitte geben Sie eine Objekt-ID (nur Ziffern) ein oder lassen Sie das Feld leer.",
-      "parts": "Bitte wählen Sie mindestens einen Inhalt.",
-      "period": "Bitte geben Sie Beginn und Ende des Zeitraums an.",
+      "scope": "Wählen Sie einen Standort.",
+      "subtree": "Geben Sie eine Objekt-ID (nur Ziffern) ein oder lassen Sie das Feld leer.",
+      "parts": "Wählen Sie mindestens einen Inhalt.",
+      "period": "Geben Sie Beginn und Ende des Zeitraums an.",
       "order": "Der Beginn muss vor dem Ende liegen.",
       "years": "Der Zeitraum darf höchstens {n} Jahre umfassen.",
-      "name": "Bitte geben Sie einen Namen ein.",
-      "time": "Bitte geben Sie eine Uhrzeit im Format HH:MM ein.",
-      "day": "Bitte wählen Sie einen gültigen Tag.",
-      "folder": "Bitte geben Sie einen relativen Unterordner ohne „..“ an.",
-      "sftpHost": "Bitte geben Sie den SFTP-Server an.",
-      "sftpUser": "Bitte geben Sie den Benutzernamen an.",
+      "name": "Geben Sie einen Namen ein.",
+      "time": "Geben Sie eine Uhrzeit im Format HH:MM ein.",
+      "day": "Wählen Sie einen gültigen Tag.",
+      "folder": "Geben Sie einen relativen Unterordner ohne „..“ an.",
+      "sftpHost": "Geben Sie den SFTP-Server an.",
+      "sftpUser": "Geben Sie den Benutzernamen an.",
       "sftpPort": "Der Port muss zwischen 1 und 65535 liegen.",
-      "sftpSecret": "Bitte geben Sie ein Passwort oder einen privaten Schlüssel an.",
-      "recipients": "Bitte geben Sie mindestens eine gültige E-Mail-Adresse an."
+      "sftpSecret": "Geben Sie ein Passwort oder einen privaten Schlüssel an.",
+      "recipients": "Geben Sie mindestens eine gültige E-Mail-Adresse an."
     },
     "state": {
       "queued": "Wartet",
@@ -5751,9 +6001,9 @@
       "unknown": "Unbekannt"
     },
     "failure": {
-      "TOO_LARGE": "Das Paket wäre zu groß. Bitte wählen Sie weniger Inhalte oder einen kürzeren Zeitraum.",
+      "TOO_LARGE": "Das Paket wäre zu groß. Wählen Sie weniger Inhalte oder einen kürzeren Zeitraum.",
       "DISK_FULL": "Auf dem Server ist nicht genug Speicherplatz frei.",
-      "INTERRUPTED": "Der Export wurde durch einen Neustart des Servers unterbrochen. Bitte starten Sie ihn erneut.",
+      "INTERRUPTED": "Der Export wurde durch einen Neustart des Servers unterbrochen. Starten Sie ihn erneut.",
       "PART_RIGHTS": "Für einen Teil der Inhalte fehlen die Rechte (Standortverwalter).",
       "SCOPE": "Der Standort ist nicht mehr lesbar."
     },
@@ -5793,11 +6043,11 @@
       "PERIOD": "Der Zeitraum ist ungültig.",
       "AGGREGATION": "Die Verdichtung ist ungültig.",
       "PART_RIGHTS": "Einige Inhalte sind nur für Standortverwalter und Sys Admins.",
-      "JOB_RUNNING": "Es läuft bereits ein Export von Ihnen. Bitte warten Sie, bis er fertig ist, oder brechen Sie ihn ab.",
-      "BUSY": "Der Server ist gerade ausgelastet. Bitte versuchen Sie es in einigen Minuten erneut.",
+      "JOB_RUNNING": "Es läuft bereits ein Export von Ihnen. Warten Sie, bis er fertig ist, oder brechen Sie ihn ab.",
+      "BUSY": "Der Server ist gerade ausgelastet. Versuchen Sie es in einigen Minuten erneut.",
       "NOT_READY": "Das Paket ist noch nicht fertig.",
       "EXPIRED": "Das Paket ist abgelaufen und wurde gelöscht.",
-      "NAME": "Bitte geben Sie einen Namen ein.",
+      "NAME": "Geben Sie einen Namen ein.",
       "PARENT": "Der Ablageort des geplanten Exports ist ungültig.",
       "SCHEDULE": "Rhythmus, Uhrzeit oder Tag sind ungültig.",
       "TARGET": "Das Ziel ist ungültig.",
@@ -5806,12 +6056,12 @@
       "FOLDER": "Der Ordner ist ungültig.",
       "FOLDER_DISABLED": "Das Ziel „Ordner auf dem Server“ ist auf diesem Server nicht eingerichtet.",
       "RIGHTS": "Ihnen fehlt das Recht, hier einen geplanten Export anzulegen oder zu ändern.",
-      "RUN_AS": "Der geplante Export hat keinen gültigen Eigentümer. Bitte speichern Sie ihn erneut.",
+      "RUN_AS": "Der geplante Export hat keinen gültigen Eigentümer. Speichern Sie ihn erneut.",
       "CONFIRM": "Der eingegebene Name stimmt nicht mit dem Namen der Organisation überein.",
-      "BLOCKED": "Die Organisation kann noch nicht gelöscht werden. Bitte beheben Sie die genannten Hindernisse.",
+      "BLOCKED": "Die Organisation kann noch nicht gelöscht werden. Beheben Sie die genannten Hindernisse.",
       "SYS_ADMIN": "Organisationen können nur Sys Admins löschen.",
       "notFound": "Der Eintrag ist nicht mehr vorhanden oder nicht lesbar.",
-      "failed": "Die Aktion ist fehlgeschlagen. Bitte versuchen Sie es erneut."
+      "failed": "Die Aktion ist fehlgeschlagen. Versuchen Sie es erneut."
     },
     "period": {
       "LAST_DAY": "Vortag",
@@ -5897,7 +6147,8 @@
       "hostKeyReset": "Fingerabdruck zurücksetzen (nur wenn der Server bewusst einen neuen Schlüssel hat)",
       "recipients": "Empfänger",
       "recipientsHint": "Mehrere Adressen mit Komma trennen. Pakete bis 15 MB werden angehängt, größere stehen 7 Tage in der Web-App zum Herunterladen bereit.",
-      "runAsHint": "Beim Speichern werden Sie als Eigentümer eingetragen: Der Export läuft künftig mit Ihren Rechten."
+      "runAsHint": "Beim Speichern werden Sie als Eigentümer eingetragen: Der Export läuft künftig mit Ihren Rechten.",
+      "moreOf": "Weitere Aktionen für {name}"
     },
     "purge": {
       "title": "Organisation endgültig löschen",
@@ -5955,7 +6206,8 @@
         "time": "Gelöscht am",
         "by": "Gelöscht von"
       }
-    }
+    },
+    "description": "Exportieren Sie Messwerte, Stammdaten und Konfiguration als ZIP-Paket; der Server erstellt es im Hintergrund und liefert nur, was Sie lesen dürfen."
   },
   "operation": {
     "intro": "Sollwerte und Freigaben auf Anlagen setzen. JEVis prüft Recht und Grenzen, JENotifier schreibt den Wert auf das Gerät und meldet das Ergebnis; jeder Vorgang steht im Steuerungsprotokoll.",
@@ -6065,7 +6317,7 @@
       "allStatuses": "Alle",
       "reset": "Zurücksetzen",
       "period": {
-        "invalid": "Bitte ein gültiges Datum eingeben.",
+        "invalid": "Geben Sie ein gültiges Datum ein.",
         "order": "„Bis“ liegt vor „Von“."
       },
       "loading": "Wird geladen …",
@@ -6106,7 +6358,8 @@
         "notFound": "Die Steuerung gibt es nicht mehr oder Sie dürfen sie nicht sehen."
       }
     },
-    "noConnections": "Keine Verbindung lesbar (OPC UA Server, MQTT Broker, Modbus Master)."
+    "noConnections": "Keine Verbindung lesbar (OPC UA Server, MQTT Broker, Modbus Master).",
+    "description": "Sollwerte und Freigaben auf Anlagen setzen; jeder Vorgang steht im Steuerungsprotokoll."
   },
   "merges": {
     "new": "Neue Reihe",
@@ -6251,6 +6504,19 @@
       "nameLong": "Name zu lang.",
       "wait": "Wartezeit in ganzen Stunden (0–744).",
       "parent": "Ablage wählen."
-    }
+    },
+    "description": "Eine Verbrauchsreihe pro Zähler aus mehreren Quellen; je Zeitraum zählt die erste gültige Quelle, Lücken füllt die nächste.",
+    "newButton": "Neue zusammengeführte Reihe",
+    "noSites": "Es gibt keinen Standort, den Sie sehen dürfen."
+  },
+  "page": {
+    "breadcrumb": "Brotkrumennavigation",
+    "more": "Weitere Aktionen",
+    "removeFilter": "Filter {filter} entfernen",
+    "retry": "Erneut versuchen",
+    "loading": "Wird geladen …",
+    "count": "{n} Eintrag | {n} Einträge",
+    "countOf": "{shown} von {total} Einträgen",
+    "site": "Standort"
   }
 }

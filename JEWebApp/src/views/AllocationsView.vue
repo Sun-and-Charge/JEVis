@@ -7,10 +7,17 @@ import { allocationSeries, dateHead, percentText, shareTable } from '../allocati
 import { co2ErrorText } from '../co2/co2'
 import AllocationWizard from '../components/allocations/AllocationWizard.vue'
 import ConfirmDialog from '../components/edit/ConfirmDialog.vue'
-import { siteChoices } from '../nav/catalog'
+import EmptyState from '../components/page/EmptyState.vue'
+import ErrorState from '../components/page/ErrorState.vue'
+import InfoStrip from '../components/page/InfoStrip.vue'
+import LoadingState from '../components/page/LoadingState.vue'
+import PageHeader from '../components/page/PageHeader.vue'
+import PageToolbar from '../components/page/PageToolbar.vue'
+import SiteSelect from '../components/page/SiteSelect.vue'
+import StatusBadge from '../components/page/StatusBadge.vue'
+import type { BadgeVariant } from '../components/page/badge'
+import { useSingleSite } from '../nav/useSingleSite'
 import { useAuthStore } from '../stores/auth'
-import { useNavigationStore } from '../stores/navigation'
-import { useNavPrefsStore } from '../stores/navPrefs'
 import '../styles/modules.css'
 import '../styles/iso.css'
 import '../styles/notes.css'
@@ -22,23 +29,14 @@ import '../styles/allocations.css'
  * "Analysen und Kennzahlen → Umlagen" (R19 part 1, docs/R19-ALLOCATION-GROUPS-SAVINGS.md 1.4): the allocations of a
  * site (status OK / CHANGED / BROKEN), the detail with the share table over the valid-from dates of the area rows,
  * links to the analysis of the source and the output rows, and the wizard to create, edit and delete.
+ * Single-site page (design system 5) and list and detail (section 7: the first allocation is selected).
  */
 
 const { t, locale } = useI18n()
 const auth = useAuthStore()
-const nav = useNavigationStore()
-const prefs = useNavPrefsStore()
 
-const sites = computed(() => siteChoices(nav.data, locale.value))
-const siteId = ref<string>(typeof prefs.site === 'number' ? String(prefs.site) : '')
-watch(
-  () => [nav.data, prefs.site] as const,
-  () => {
-    if (!siteId.value && typeof prefs.site === 'number') siteId.value = String(prefs.site)
-    if (!siteId.value && sites.value.length === 1) siteId.value = String(sites.value[0].id)
-  },
-  { immediate: true },
-)
+const { site, options: sites } = useSingleSite()
+const siteId = computed(() => (site.value != null ? String(site.value) : ''))
 
 /* ---------- list ---------- */
 const list = shallowRef<AllocationSummary[] | null>(null)
@@ -61,6 +59,8 @@ async function loadList() {
     list.value = answer
     listState.value = 'ready'
     if (selectedId.value !== null && !answer.some((a) => a.id === selectedId.value)) void select(null)
+    /* list and detail: the first allocation is shown, the right side is never empty */
+    if ((selectedId.value === null || !answer.some((a) => a.id === selectedId.value)) && answer.length) void select(answer[0].id)
   } catch (e) {
     if (current !== listSeq) return
     listError.value = co2ErrorText(e, t)
@@ -163,35 +163,31 @@ async function confirmDelete() {
   }
 }
 
-const statusClass = (s: string) => 'alloc-status is-' + s.toLowerCase()
+/* design system 11: aktuell ok, geändert warn, fehlerhaft error */
+const STATUS: Record<string, BadgeVariant> = { OK: 'ok', CHANGED: 'warn', BROKEN: 'error' }
+const statusVariant = (s: string) => STATUS[s] ?? 'neutral'
 </script>
 
 <template>
   <section class="iso reports allocations-page" aria-labelledby="alloc-title">
-    <div class="mod-head">
-      <h1 id="alloc-title">{{ t('modules.allocations') }}</h1>
-      <button v-if="siteId" type="button" class="btn btn-primary alloc-new" @click="((message = null), (wizard = 'new'))">{{ t('allocations.new') }}</button>
-    </div>
-    <p class="muted">{{ t('allocations.intro') }}</p>
+    <PageHeader :title="t('modules.allocations')" title-id="alloc-title" :description="t('allocations.description')">
+      <template v-if="siteId" #primary>
+        <button type="button" class="btn btn-primary alloc-new" @click="((message = null), (wizard = 'new'))">{{ t('allocations.new') }}</button>
+      </template>
+    </PageHeader>
 
-    <div class="mod-filters">
-      <div class="control">
-        <label for="alloc-site">{{ t('allocations.site') }}</label>
-        <select id="alloc-site" v-model="siteId">
-          <option value="" disabled>{{ t('allocations.chooseSite') }}</option>
-          <option v-for="s in sites" :key="s.id" :value="String(s.id)">{{ '   '.repeat(s.depth) + s.name }}</option>
-        </select>
-      </div>
-    </div>
+    <PageToolbar v-if="site != null" :label="t('modules.filters')">
+      <SiteSelect id="alloc-site" v-model="site" :options="sites" />
+    </PageToolbar>
     <p v-if="message" class="alert edit-result" :class="message.ok ? 'alert-ok' : 'alert-error'" :role="message.ok ? 'status' : 'alert'">{{ message.text }}</p>
 
-    <p v-if="!siteId" class="muted">{{ t('allocations.noSite') }}</p>
-    <p v-else-if="listState === 'loading' && !list" class="muted" role="status">{{ t('allocations.loading') }}</p>
-    <div v-else-if="listState === 'error'" class="alert alert-error" role="alert">
-      {{ listError || t('modules.loadError') }}
-      <button type="button" class="btn-link retry" @click="loadList">{{ t('modules.retry') }}</button>
-    </div>
-    <p v-else-if="list && !list.length" class="muted alloc-empty">{{ t('allocations.empty') }}</p>
+    <EmptyState v-if="!siteId">{{ t('allocations.noSites') }}</EmptyState>
+    <LoadingState v-else-if="listState === 'loading' && !list" />
+    <ErrorState v-else-if="listState === 'error'" @retry="loadList">{{ listError || t('modules.loadError') }}</ErrorState>
+    <EmptyState v-else-if="list && !list.length" class="alloc-empty">
+      {{ t('allocations.empty') }}
+      <template #action><button type="button" class="btn btn-primary" @click="((message = null), (wizard = 'new'))">{{ t('allocations.new') }}</button></template>
+    </EmptyState>
 
     <div v-else-if="list" class="rep-layout alloc-layout">
       <nav class="rep-side" :aria-label="t('allocations.listLabel')">
@@ -208,26 +204,25 @@ const statusClass = (s: string) => 'alloc-status is-' + s.toLowerCase()
               <span class="rep-item-meta">
                 {{ a.source?.name ?? '' }} · {{ t('allocations.basis.' + a.basis) }} · {{ t('allocations.targetsCount', { n: a.targets }) }}<template v-if="a.rest"> + {{ t('allocations.rest') }}</template>
               </span>
-              <span v-if="a.status !== 'OK'" :class="statusClass(a.status)">{{ t('allocations.status.' + a.status) }}</span>
+              <StatusBadge v-if="a.status !== 'OK'" :variant="statusVariant(a.status)">{{ t('allocations.status.' + a.status) }}</StatusBadge>
             </button>
           </li>
         </ul>
       </nav>
 
       <div class="rep-main alloc-main">
-        <p v-if="selectedId === null" class="muted rep-placeholder">{{ t('allocations.select') }}</p>
-        <p v-else-if="detailState === 'loading'" class="muted" role="status">{{ t('allocations.loading') }}</p>
-        <div v-else-if="detailState === 'error'" class="alert alert-error" role="alert">{{ detailError || t('modules.loadError') }}</div>
+        <LoadingState v-if="selectedId === null || detailState === 'loading'" :rows="3" />
+        <ErrorState v-else-if="detailState === 'error'" @retry="select(selectedId)">{{ detailError || t('modules.loadError') }}</ErrorState>
         <template v-else-if="detail">
           <div class="alloc-head">
             <h2 id="alloc-detail-title">{{ detail.name }}</h2>
-            <span :class="statusClass(detail.status)">{{ t('allocations.status.' + detail.status) }}</span>
+            <StatusBadge :variant="statusVariant(detail.status)">{{ t('allocations.status.' + detail.status) }}</StatusBadge>
             <span class="alloc-actions">
-              <button v-if="detail.canWrite" type="button" class="edit-btn alloc-edit" @click="((message = null), (wizard = 'edit'))">{{ t('allocations.edit') }}</button>
-              <button v-if="detail.canDelete" type="button" class="edit-btn alloc-delete" @click="askDelete">{{ t('allocations.delete') }}</button>
+              <button v-if="detail.canWrite" type="button" class="btn btn-secondary btn-sm alloc-edit" @click="((message = null), (wizard = 'edit'))">{{ t('allocations.edit') }}</button>
+              <button v-if="detail.canDelete" type="button" class="btn btn-secondary btn-sm alloc-delete" @click="askDelete">{{ t('allocations.delete') }}</button>
             </span>
           </div>
-          <p v-if="detail.status !== 'OK'" class="alloc-status-hint" role="note">{{ t('allocations.statusHint.' + detail.status) }}</p>
+          <InfoStrip v-if="detail.status !== 'OK'" variant="warn" class="alloc-status-hint">{{ t('allocations.statusHint.' + detail.status) }}</InfoStrip>
           <dl class="mod-dl alloc-facts">
             <dt>{{ t('allocations.field.source') }}</dt>
             <dd>{{ detail.source?.name ?? '–' }}<span v-if="detail.source?.unit" class="muted"> [{{ detail.source.unit }}]</span></dd>
@@ -265,7 +260,7 @@ const statusClass = (s: string) => 'alloc-status is-' + s.toLowerCase()
               </tfoot>
             </table>
           </div>
-          <p v-else class="muted">{{ t('allocations.share.none') }}</p>
+          <EmptyState v-else>{{ t('allocations.share.none') }}</EmptyState>
           <p class="edit-hint">{{ t('allocations.share.hint') }}</p>
 
           <section class="alloc-links" aria-labelledby="alloc-links-title">

@@ -40,6 +40,10 @@ import { HttpError } from '../api/http'
 import { importApplyExtras, importRowWarnings, reasonOk } from '../corrections/corrections'
 import CorrectionReason from '../components/corrections/CorrectionReason.vue'
 import ObjectPickerDialog from '../components/objects/ObjectPickerDialog.vue'
+import EmptyState from '../components/page/EmptyState.vue'
+import ErrorState from '../components/page/ErrorState.vue'
+import LoadingState from '../components/page/LoadingState.vue'
+import PageHeader from '../components/page/PageHeader.vue'
 import { useNavigationStore } from '../stores/navigation'
 import { useAdminStore } from '../stores/admin'
 import { useAuthStore } from '../stores/auth'
@@ -365,11 +369,8 @@ const delimiterLabel = (key: string) => t('csvImport.delimiter.' + key)
 
 <template>
   <section class="admin-page csv-page" aria-labelledby="csv-title">
-    <div class="mod-head">
-      <h1 id="csv-title">{{ t('admin.nav.adminImport') }}</h1>
-    </div>
-    <p class="muted adm-hint">{{ t('csvImport.hint') }}</p>
-    <p v-if="forbidden" class="alert alert-error" role="alert">{{ t('admin.forbidden') }}</p>
+    <PageHeader :title="t('admin.nav.adminImport')" title-id="csv-title" :description="t('csvImport.description')" />
+    <ErrorState v-if="forbidden" :retry="false">{{ t('admin.forbidden') }}</ErrorState>
 
     <ol class="csv-steps" :aria-label="t('csvImport.steps')">
       <li v-for="(s, i) in IMPORT_STEPS" :key="s" :class="{ 'is-current': s === step, 'is-done': i < stepIndex }" :aria-current="s === step ? 'step' : undefined">
@@ -384,10 +385,10 @@ const delimiterLabel = (key: string) => t('csvImport.delimiter.' + key)
       <p v-if="presetRow" class="edit-hint" role="note">{{ t('csvImport.presetRow', { name: presetRow.name }) }}</p>
       <div class="iso-upload csv-drop" :class="{ 'is-over': over }" @dragenter.prevent="over = true" @dragover.prevent="over = true" @dragleave.prevent="over = false" @drop.prevent="dropped">
         <input :id="id('file')" type="file" :accept="IMPORT_ACCEPT" :disabled="busy" :aria-describedby="id('drop')" @change="picked" />
-        <label :for="id('file')" class="edit-btn" :aria-disabled="busy ? 'true' : undefined">{{ t('csvImport.choose') }}</label>
+        <label :for="id('file')" class="btn btn-secondary" :aria-disabled="busy ? 'true' : undefined">{{ t('csvImport.choose') }}</label>
         <p :id="id('drop')" class="edit-hint">{{ t('csvImport.drop') }}</p>
       </div>
-      <p v-if="busy" class="muted" role="status">{{ t('csvImport.uploading') }}</p>
+      <LoadingState v-if="busy" :rows="1" />
     </template>
 
     <!-- 2 format -->
@@ -460,8 +461,8 @@ const delimiterLabel = (key: string) => t('csvImport.delimiter.' + key)
 
       <h3 class="adm-subtitle">{{ t('csvImport.rawTitle') }}</h3>
       <p class="edit-hint">{{ t('csvImport.rawHint') }}</p>
-      <p v-if="reading" class="muted" role="status">{{ t('csvImport.reading') }}</p>
-      <p v-if="!rawRows.length" class="muted">{{ t('csvImport.noRows') }}</p>
+      <LoadingState v-if="reading" :rows="3" />
+      <EmptyState v-if="!rawRows.length">{{ t('csvImport.noRows') }}</EmptyState>
       <div v-else class="obj-inputs-wrap csv-raw-wrap">
         <table class="mod-table obj-bulk-table csv-raw">
           <caption class="visually-hidden">{{ t('csvImport.rawTitle') }}</caption>
@@ -509,7 +510,7 @@ const delimiterLabel = (key: string) => t('csvImport.delimiter.' + key)
                 <span v-else-if="c.role === 'value'" class="obj-inline csv-row">
                   <span v-if="c.target" class="csv-target">{{ c.target.name }} <span class="muted">({{ c.target.id }})</span></span>
                   <span v-else class="muted">{{ t('csvImport.noRow') }}</span>
-                  <button type="button" class="edit-btn is-small" data-action="row" :aria-label="t('csvImport.chooseRowOf', { name: columnName(c, t) })" @click="picking = c.index">
+                  <button type="button" class="btn btn-secondary btn-sm" data-action="row" :aria-label="t('csvImport.chooseRowOf', { name: columnName(c, t) })" @click="picking = c.index">
                     {{ t('csvImport.chooseRow') }}
                   </button>
                 </span>
@@ -643,15 +644,15 @@ const delimiterLabel = (key: string) => t('csvImport.delimiter.' + key)
 
     <div class="edit-actions csv-nav">
       <template v-if="step === 'format'">
-        <button type="button" class="edit-btn" :disabled="busy" @click="again">{{ t('csvImport.otherFile') }}</button>
+        <button type="button" class="btn btn-secondary" :disabled="busy" @click="again">{{ t('csvImport.otherFile') }}</button>
         <button type="submit" :form="id('format')" class="btn btn-primary" data-action="next" :disabled="busy || reading">{{ t('csvImport.next') }}</button>
       </template>
       <template v-else-if="step === 'columns'">
-        <button type="button" class="edit-btn" :disabled="busy" @click="go('format')">{{ t('csvImport.back') }}</button>
+        <button type="button" class="btn btn-secondary" :disabled="busy" @click="go('format')">{{ t('csvImport.back') }}</button>
         <button type="button" class="btn btn-primary" data-action="next" :disabled="busy" @click="toPreview">{{ busy ? t('admin.loading') : t('csvImport.toPreview') }}</button>
       </template>
       <template v-else-if="step === 'preview'">
-        <button type="button" class="edit-btn" :disabled="busy" @click="go('columns')">{{ t('csvImport.back') }}</button>
+        <button type="button" class="btn btn-secondary" :disabled="busy" @click="go('columns')">{{ t('csvImport.back') }}</button>
         <button type="button" class="btn btn-primary" data-action="import" :disabled="busy || !allowedRows.length || previewKey !== settingsKey || applyBlocked" @click="doImport">
           {{ busy ? t('csvImport.importing') : t('csvImport.import') }}
         </button>

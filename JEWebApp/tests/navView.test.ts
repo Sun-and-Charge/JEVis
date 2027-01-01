@@ -344,7 +344,7 @@ describe('overview pages', () => {
     expect(w.findAll('.overview > .ov-grid .ov-site').map((s) => s.text())).toEqual(['Muster AG › Musterwerk', 'Muster AG › Musterwerk', 'Muster AG › Musterwerk › Halle 2'])
     expect(w.get('.ov-other h2').text()).toBe('Weitere')
     expect(cards(w, '.ov-other')).toEqual(['Wetter'])
-    expect(w.get('.ov-total').text()).toBe('4 von 4')
+    expect(w.get('.ov-total').text()).toBe('4 Einträge')
     expect(w.get('.overview > .ov-grid a').attributes('href')).toBe('/dashboards/101')
   })
 
@@ -407,7 +407,7 @@ describe('overview pages', () => {
   it('analyses page with "Neue Analyse" in the header', async () => {
     const { w } = await mountShell('/analyses', navigation(), directories)
     expect(w.get('h1').text()).toBe('Analysen')
-    expect(w.get('.ov-head .new-analysis').text()).toContain('Neue Analyse')
+    expect(w.get('.page-header .new-analysis').text()).toBe('Neue Analyse')
     expect(cards(w)).toEqual(['Wasser', 'Strom gesamt', 'Gas'])
     expect(w.findAll('.overview > .ov-grid .ov-site').map((s) => s.text())).toEqual(['Lager Nord', 'Muster AG', 'Muster AG › Musterwerk'])
     await w.get('.new-analysis').trigger('click')
@@ -441,7 +441,7 @@ describe('start page without start dashboard', () => {
   })
 })
 
-describe('module views preselect the tab of the chosen site', () => {
+describe('module views follow the chosen site', () => {
   async function mountView(component: unknown, props: Record<string, unknown>, get: ReturnType<typeof vi.fn>) {
     const auth = useAuthStore()
     auth.user = { id: USER, name: 'Muster' }
@@ -463,43 +463,56 @@ describe('module views preselect the tab of the chosen site', () => {
     ])
   const selectedTab = (w: VueWrapper) => w.get('[role="tab"][aria-selected="true"]').text()
 
-  it('meters: the tab of the site, else the first tab', async () => {
-    storePrefs({ site: 2 })
-    const w = await mountView(RegisterView, { kind: 'meters' }, vi.fn(async () => meters()))
-    expect(selectedTab(w)).toContain('Musterwerk')
-    // the user's choice stays after a reload
-    await w.findAll('[role="tab"]')[0].trigger('click')
-    expect(selectedTab(w)).toContain('Lager Nord')
-  })
+  const siteValue = (w: VueWrapper) => (w.get('#reg-meters-site').element as HTMLSelectElement).value
+  const tabNames = (w: VueWrapper) => w.findAll('[role="tab"]').map((tab) => tab.text())
 
-  it('meters: a site shows only its tabs and those below it; Alle shows all tabs', async () => {
-    storePrefs({ site: 1 })
+  it('meters: a single-site page with the site of the picker; groups without site stay as tabs', async () => {
+    storePrefs({ site: 2 })
     useNavigationStore().data = navigation()
     const w = await mountView(RegisterView, { kind: 'meters' }, vi.fn(async () => meters()))
-    /* Muster AG contains Musterwerk only: one group, no tabs */
-    expect(w.find('[role="tab"]').exists()).toBe(false)
-    expect(w.text()).toContain('Zähler Werk')
+    expect(siteValue(w)).toBe('2')
+    expect(w.findAll('#reg-meters-site option').map((o) => o.text())).toEqual(['Lager Nord', 'Musterwerk'])
+    expect(tabNames(w)).toEqual([expect.stringContaining('Musterwerk'), expect.stringContaining('Ohne')])
+    expect(selectedTab(w)).toContain('Musterwerk')
     expect(w.text()).not.toContain('Zähler Lager')
+    await w.findAll('[role="tab"]')[1].trigger('click')
+    expect(selectedTab(w)).toContain('Ohne')
+  })
+
+  it('meters: "Alle Standorte" or a site without meters still shows a site, never an empty choice', async () => {
+    storePrefs({ site: 'all' as never })
+    useNavigationStore().data = navigation()
+    const w = await mountView(RegisterView, { kind: 'meters' }, vi.fn(async () => meters()))
+    expect(siteValue(w)).toBe('4')
+    expect(w.text()).toContain('Zähler Lager')
+    expect(w.text()).not.toContain('Zähler Werk')
     w.unmount()
     mounted.pop()
     setActivePinia(createPinia())
-    storePrefs({ site: 'all' as never })
+    storePrefs({ site: 3, lastSite: 2 })
+    useNavigationStore().data = navigation()
     const w2 = await mountView(RegisterView, { kind: 'meters' }, vi.fn(async () => meters()))
-    expect(selectedTab(w2)).toContain('Lager Nord')
+    /* Halle 2 has no meters: the last site used */
+    expect(siteValue(w2)).toBe('2')
+    expect(w2.text()).toContain('Zähler Werk')
   })
 
-  it('meters: the tabs follow the site picker live', async () => {
+  it('meters: the site select and the site picker follow each other', async () => {
+    storePrefs({ site: 2 })
     useNavigationStore().data = navigation()
     const w = await mountView(RegisterView, { kind: 'meters' }, vi.fn(async () => meters()))
-    expect(w.findAll('[role="tab"]')).toHaveLength(3)
     useNavPrefsStore().setSite(4)
     await flushPromises()
-    expect(w.find('[role="tab"]').exists()).toBe(false)
+    expect(siteValue(w)).toBe('4')
     expect(w.text()).toContain('Zähler Lager')
+    await w.get('#reg-meters-site').setValue('2')
+    await flushPromises()
+    expect(useNavPrefsStore().site).toBe(2)
+    expect(w.text()).toContain('Zähler Werk')
+    /* "Alle" keeps the page's site */
     useNavPrefsStore().setSite('all')
     await flushPromises()
-    expect(w.findAll('[role="tab"]')).toHaveLength(3)
-    expect(selectedTab(w)).toContain('Lager Nord')
+    expect(siteValue(w)).toBe('2')
   })
 
   it('action plans: the plan of the site', async () => {

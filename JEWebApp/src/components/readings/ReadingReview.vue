@@ -1,7 +1,5 @@
 <!-- SPDX-License-Identifier: GPL-3.0-only · Copyright (C) 2026 Sun and Charge Germany GmbH -->
 <script setup lang="ts">
-import { useSiteScope } from '../../nav/useLinkedSite'
-import { preferredBySite } from '../../nav/catalog'
 import { computed, ref, shallowRef, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import {
@@ -18,24 +16,28 @@ import { useBusy, writeErrorKind, writeErrorText } from '../../edit/edit'
 import { useLoader } from '../../iso/useLoader'
 import { formatLocal } from '../../modules/dates'
 import { useNarrow } from '../../modules/useNarrow'
-import { useSitePreselection } from '../../nav/useSitePreselection'
 import { exchangeRow, formatRange, formatReading, formatReadingTime, userNote, type ReadingSavedEvent } from '../../readings/readings'
 import {
-  ALL_SITES,
   commentProblem,
   exchangePrefill,
   exchangeMeterOf,
   issueClass,
-  itemsOfSite,
   reviewActions,
   reviewMeter,
   reviewRowClass,
-  reviewSites,
 } from '../../readings/review'
 import { reviewName } from '../../readings/registers'
 import { useAuthStore } from '../../stores/auth'
 import { useNavigationStore } from '../../stores/navigation'
 import ConfirmDialog from '../edit/ConfirmDialog.vue'
+import EmptyState from '../page/EmptyState.vue'
+import ErrorState from '../page/ErrorState.vue'
+import InfoStrip from '../page/InfoStrip.vue'
+import LoadingState from '../page/LoadingState.vue'
+import PageToolbar from '../page/PageToolbar.vue'
+import StatusBadge from '../page/StatusBadge.vue'
+import TableCount from '../page/TableCount.vue'
+import type { BadgeVariant } from '../page/badge'
 import MeterExchangeDialog from '../registers/MeterExchangeDialog.vue'
 import ReadingPanel from './ReadingPanel.vue'
 import '../../styles/readings.css'
@@ -48,11 +50,15 @@ import '../../styles/corrections.css'
  * time and value as the new meter's first reading), "Bestätigen" (note "Ablesung geprüft") and "Ignorieren" (the
  * value is removed from the row and kept as a note). The list and the navigation badge reload after each action.
  * R11: "Ignorieren" changes a value: its comment is the required "Grund der Korrektur".
+ * Design system 5: the readings of the page's site (slot "site": its site select first in the toolbar); readings
+ * without a site are always listed.
  */
 
 const props = defineProps<{
   /** the meters of the reading list (mode, time zone and last readings for the correction panel) */
   meters: readonly ReadingMeter[]
+  /** the site of the reading page; null = all readings */
+  site?: number | null
 }>()
 const emit = defineEmits<{ count: [n: number]; changed: [] }>()
 
@@ -70,40 +76,8 @@ watch(data, (d) => {
 
 const message = ref<{ ok: boolean; text: string } | null>(null)
 
-/* ---- site tabs ("Alle" first when there are several sites) ---- */
-const preselect = useSitePreselection()
-const selected = ref<string>(ALL_SITES)
-/* readings of the site chosen in the top bar (and below); a new choice selects its tab */
-const scope = useSiteScope()
-const items = computed(() => (data.value?.items ?? []).filter((i) => scope.contains(i.site)))
-const sites = computed(() => reviewSites(items.value, locale.value, t('readings.review.noSite')))
-const tabs = computed(() => (sites.value.length > 1 ? [{ key: ALL_SITES, name: t('readings.review.allSites'), site: null, count: items.value.length }, ...sites.value] : []))
-const current = computed(() => (tabs.value.some((s) => s.key === selected.value) ? selected.value : ALL_SITES))
-const list = computed(() => itemsOfSite(items.value, current.value))
-
-watch(scope.choice, () => {
-  selected.value = preselectBySite(sites.value) ?? ALL_SITES
-})
-const preselectBySite = (s: typeof sites.value) => preferredBySite(s, scope.choice.value, nav.data)
-
-watch(sites, (s) => {
-  if (!s.length) return
-  const key = preselect.pick(s)
-  if (key != null) selected.value = key
-})
-
-function onTabKey(event: KeyboardEvent, index: number) {
-  const all = tabs.value
-  let next = -1
-  if (event.key === 'ArrowRight') next = (index + 1) % all.length
-  else if (event.key === 'ArrowLeft') next = (index - 1 + all.length) % all.length
-  else if (event.key === 'Home') next = 0
-  else if (event.key === 'End') next = all.length - 1
-  if (next < 0) return
-  event.preventDefault()
-  selected.value = all[next].key
-  document.getElementById(tabId(all[next].key))?.focus()
-}
+/* ---- readings of the page's site ---- */
+const list = computed(() => (data.value?.items ?? []).filter((i) => props.site == null || !i.site || i.site.id === props.site))
 
 /* ---- after an action: the list, the navigation badge and the reading list ---- */
 async function done(text: string) {
@@ -242,10 +216,10 @@ const itemKey = (item: ReviewItem) => `${item.meterId}@${item.row?.id ?? ''}@${i
 /* R05: "Hauptzähler · NT" for a register's item */
 const itemName = (item: ReviewItem) => reviewName(item)
 const label = (key: string, item: ReviewItem) => t('readings.review.' + key + 'Label', { name: itemName(item), time: timeText(item) })
-const showSite = computed(() => current.value === ALL_SITES && sites.value.length > 1)
-const emptyText = computed(() => (current.value === ALL_SITES ? t('readings.review.empty', { days: daysText(days.value) }) : t('readings.review.emptySite')))
-
-const tabId = (key: string) => `rd-review-tab-${key}`
+const emptyText = computed(() => (data.value?.items.length ? t('readings.review.emptySite') : t('readings.review.empty', { days: daysText(days.value) })))
+/* issues (design system 11): counter going backwards error, far from expected / limit warn */
+const ISSUE_VARIANTS: Record<string, BadgeVariant> = { COUNTER_DECREASE: 'error', FAR_FROM_EXPECTED: 'warn', LIMIT: 'warn' }
+const issueVariant = (issue: string) => ISSUE_VARIANTS[issue] ?? 'neutral'
 const id = (suffix: string) => `rd-review-${suffix}`
 </script>
 
@@ -255,48 +229,25 @@ const id = (suffix: string) => `rd-review-${suffix}`
     <p v-if="message" class="alert edit-result rd-message" :class="message.ok ? 'alert-ok' : 'alert-error'" :role="message.ok ? 'status' : 'alert'">
       {{ message.text }}
     </p>
-    <p v-if="state === 'loading' && !data" class="muted" role="status">{{ t('readings.review.loading') }}</p>
-    <div v-else-if="state === 'error' && !data" class="alert alert-error" role="alert">
-      {{ t('modules.loadError') }}
-      <button type="button" class="btn-link retry" @click="reload">{{ t('modules.retry') }}</button>
-    </div>
+    <LoadingState v-if="state === 'loading' && !data" />
+    <ErrorState v-else-if="state === 'error' && !data" @retry="reload">{{ t('modules.loadError') }}</ErrorState>
 
     <template v-if="data">
-      <div v-if="tabs.length" class="reg-tabs" role="tablist" :aria-label="t('registers.groups')">
-        <button
-          v-for="(s, i) in tabs"
-          :id="tabId(s.key)"
-          :key="s.key"
-          type="button"
-          role="tab"
-          class="reg-tab"
-          :aria-selected="s.key === current"
-          :aria-controls="id('panel')"
-          :tabindex="s.key === current ? 0 : -1"
-          @click="selected = s.key"
-          @keydown="onTabKey($event, i)"
-        >
-          {{ s.name }} <span class="reg-tab-count">{{ s.count }}</span>
-        </button>
-      </div>
-
-      <div :id="id('panel')" :role="tabs.length ? 'tabpanel' : undefined" :aria-labelledby="tabs.length ? tabId(current) : undefined">
-        <fieldset class="mod-filters rd-filters">
-          <legend class="visually-hidden">{{ t('modules.filters') }}</legend>
+      <div>
+        <PageToolbar :label="t('modules.filters')" class="rd-filters">
+          <slot name="site" />
           <div class="control">
             <label :for="id('days')">{{ t('readings.review.period') }}</label>
             <select :id="id('days')" v-model.number="days">
               <option v-for="n in REVIEW_DAYS" :key="n" :value="n">{{ daysText(n) }}</option>
             </select>
           </div>
-        </fieldset>
+        </PageToolbar>
 
-        <div class="iso-toolbar">
-          <p class="mod-count muted" role="status">{{ t('readings.review.count', list.length) }}</p>
-        </div>
-        <p v-if="data.truncated" class="muted rd-review-truncated" role="note">{{ t('readings.review.truncated', { n: data.items.length }) }}</p>
+        <InfoStrip v-if="data.truncated" variant="warn" class="rd-review-truncated">{{ t('readings.review.truncated', { n: data.items.length }) }}</InfoStrip>
+        <TableCount v-if="list.length" :shown="list.length" :total="list.length" />
 
-        <p v-if="!list.length" class="muted rd-review-empty">{{ emptyText }}</p>
+        <EmptyState v-if="!list.length" class="rd-review-empty">{{ emptyText }}</EmptyState>
 
         <ul v-else-if="narrow" class="mod-cards rd-cards rd-review-cards">
           <li v-for="item in list" :key="itemKey(item)" class="mod-card rd-card rd-review-card" :class="reviewRowClass(item)">
@@ -306,13 +257,9 @@ const id = (suffix: string) => `rd-review-${suffix}`
               </h2>
             </div>
             <div class="rd-issues">
-              <span v-for="issue in item.issues" :key="issue" class="mod-badge rd-issue" :class="issueClass(issue)">{{ issueText(issue) }}</span>
+              <StatusBadge v-for="issue in item.issues" :key="issue" class="rd-issue" :class="issueClass(issue)" :variant="issueVariant(issue)">{{ issueText(issue) }}</StatusBadge>
             </div>
             <dl class="mod-dl">
-              <template v-if="showSite && item.site">
-                <dt>{{ t('readings.rounds.field.site') }}</dt>
-                <dd>{{ item.site.name }}</dd>
-              </template>
               <dt>{{ t('readings.review.col.time') }}</dt>
               <dd>{{ timeText(item) }}</dd>
               <dt>{{ t('readings.review.col.value') }}</dt>
@@ -334,13 +281,13 @@ const id = (suffix: string) => `rd-review-${suffix}`
               <button v-if="reviewActions(item).correct" type="button" class="btn btn-primary rd-review-correct" :aria-label="label('correct', item)" @click="correct(item)">
                 {{ t('readings.review.correct') }}
               </button>
-              <button v-if="reviewActions(item).exchange" type="button" class="edit-btn rd-review-exchange" :aria-label="label('exchange', item)" @click="exchange(item)">
+              <button v-if="reviewActions(item).exchange" type="button" class="btn btn-secondary rd-review-exchange" :aria-label="label('exchange', item)" @click="exchange(item)">
                 {{ t('registerEdit.exchange.action') }}
               </button>
-              <button v-if="reviewActions(item).confirm" type="button" class="edit-btn rd-review-confirm" :aria-label="label('confirm', item)" @click="decide(item, 'CONFIRM')">
+              <button v-if="reviewActions(item).confirm" type="button" class="btn btn-secondary rd-review-confirm" :aria-label="label('confirm', item)" @click="decide(item, 'CONFIRM')">
                 {{ t('readings.review.confirm') }}
               </button>
-              <button v-if="reviewActions(item).ignore" type="button" class="edit-btn is-danger rd-review-ignore" :aria-label="label('ignore', item)" @click="decide(item, 'IGNORE')">
+              <button v-if="reviewActions(item).ignore" type="button" class="btn btn-danger rd-review-ignore" :aria-label="label('ignore', item)" @click="decide(item, 'IGNORE')">
                 {{ t('readings.review.ignore') }}
               </button>
             </div>
@@ -367,7 +314,6 @@ const id = (suffix: string) => `rd-review-${suffix}`
                 <td class="iso-text">
                   <strong class="rd-round-name rd-review-meter">{{ item.meterName }}</strong>
                   <span v-if="item.register" class="rd-review-register">{{ item.register.name }}<template v-if="item.register.code"> ({{ item.register.code }})</template></span>
-                  <span v-if="showSite && item.site" class="rd-round-sub">{{ item.site.name }}</span>
                 </td>
                 <td class="nowrap">{{ timeText(item) }}</td>
                 <td class="num nowrap rd-review-value">{{ valueText(item) }}</td>
@@ -378,25 +324,25 @@ const id = (suffix: string) => `rd-review-${suffix}`
                 <td class="rd-review-range">{{ rangeText(item) }}</td>
                 <td>
                   <div class="rd-issues">
-                    <span v-for="issue in item.issues" :key="issue" class="mod-badge rd-issue" :class="issueClass(issue)">{{ issueText(issue) }}</span>
+                    <StatusBadge v-for="issue in item.issues" :key="issue" class="rd-issue" :class="issueClass(issue)" :variant="issueVariant(issue)">{{ issueText(issue) }}</StatusBadge>
                   </div>
                 </td>
                 <td class="iso-text rd-note">{{ noteText(item) }}</td>
                 <td class="rd-action-col">
                   <div class="rd-round-btns">
-                    <button v-if="reviewActions(item).correct" type="button" class="edit-btn is-small rd-review-correct" :aria-label="label('correct', item)" @click="correct(item)">
+                    <button v-if="reviewActions(item).correct" type="button" class="btn btn-secondary btn-sm rd-review-correct" :aria-label="label('correct', item)" @click="correct(item)">
                       {{ t('readings.review.correct') }}
                     </button>
-                    <button v-if="reviewActions(item).exchange" type="button" class="edit-btn is-small rd-review-exchange" :aria-label="label('exchange', item)" @click="exchange(item)">
+                    <button v-if="reviewActions(item).exchange" type="button" class="btn btn-secondary btn-sm rd-review-exchange" :aria-label="label('exchange', item)" @click="exchange(item)">
                       {{ t('registerEdit.exchange.action') }}
                     </button>
-                    <button v-if="reviewActions(item).confirm" type="button" class="edit-btn is-small rd-review-confirm" :aria-label="label('confirm', item)" @click="decide(item, 'CONFIRM')">
+                    <button v-if="reviewActions(item).confirm" type="button" class="btn btn-secondary btn-sm rd-review-confirm" :aria-label="label('confirm', item)" @click="decide(item, 'CONFIRM')">
                       {{ t('readings.review.confirm') }}
                     </button>
                     <button
                       v-if="reviewActions(item).ignore"
                       type="button"
-                      class="edit-btn is-small is-danger rd-review-ignore"
+                      class="btn btn-danger btn-sm rd-review-ignore"
                       :aria-label="label('ignore', item)"
                       @click="decide(item, 'IGNORE')"
                     >

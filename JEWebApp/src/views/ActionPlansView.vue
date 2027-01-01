@@ -14,7 +14,15 @@ import { ensureSavings } from '../iso/savings'
 import { useIsoEditing, type ListHandle } from '../iso/useIsoEditing'
 import { useLoader } from '../iso/useLoader'
 import { formatLocalDate } from '../modules/dates'
-import { useSitePlans } from '../nav/useLinkedSite'
+import { useLinkedSiteFilter, useSitePlans } from '../nav/useLinkedSite'
+import type { SiteFilter } from '../modules/search'
+import SiteFilterSelect from '../components/nav/SiteFilterSelect.vue'
+import EmptyState from '../components/page/EmptyState.vue'
+import ErrorState from '../components/page/ErrorState.vue'
+import InfoStrip from '../components/page/InfoStrip.vue'
+import LoadingState from '../components/page/LoadingState.vue'
+import PageHeader from '../components/page/PageHeader.vue'
+import PageToolbar from '../components/page/PageToolbar.vue'
 import { useDeepLink } from '../nav/deepLink'
 import { useNavPrefsStore } from '../stores/navPrefs'
 import { useAuthStore } from '../stores/auth'
@@ -36,6 +44,9 @@ const dateFields = computed(() => ACTION_DATE_FIELDS.map((value) => ({ value, la
 
 /* plans of the site chosen in the top bar (follows it live) */
 const { scope, shown: sitePlans } = useSitePlans(plans, filter)
+/* site filter of the toolbar, linked with the picker in the top bar (the plans follow the picker) */
+const siteFilter = reactive<{ site: SiteFilter }>({ site: 'all' })
+useLinkedSiteFilter(siteFilter)
 watch(
   () => filter.plan,
   () => {
@@ -100,22 +111,27 @@ const rowTitle = (r: ActionRow) => [r.item.number, r.item.title].filter(Boolean)
 
 <template>
   <section class="iso" aria-labelledby="iso-title">
-    <div class="mod-head">
-      <h1 id="iso-title">{{ t('modules.actionPlans') }}</h1>
-      <span v-if="data?.today" class="muted">{{ t('appointments.today', { date: formatLocalDate(data.today, locale) }) }}</span>
-      <button v-if="creatable.length" type="button" class="btn btn-primary iso-new" @click="openCreate">{{ t('isoEdit.new') }}</button>
-    </div>
-    <p v-if="!writable" class="muted read-only">{{ t('iso.readOnly') }}</p>
+    <PageHeader :title="t('modules.actionPlans')" title-id="iso-title" :description="t('iso.actions.description')">
+      <template v-if="data?.today" #below>
+        <p class="mod-asof">{{ t('appointments.today', { date: formatLocalDate(data.today, locale) }) }}</p>
+      </template>
+      <template v-if="creatable.length" #primary>
+        <button type="button" class="btn btn-primary iso-new" @click="openCreate">{{ t('isoEdit.newTitle.actions') }}</button>
+      </template>
+    </PageHeader>
+    <InfoStrip v-if="data && !writable" class="read-only">{{ t('iso.readOnly') }}</InfoStrip>
     <p v-if="message" class="alert edit-result iso-result" :class="message.ok ? 'alert-ok' : 'alert-error'" :role="message.ok ? 'status' : 'alert'">{{ message.text }}</p>
 
-    <p v-if="state === 'loading' && !data" class="muted" role="status">{{ t('iso.loading') }}</p>
-    <div v-else-if="state === 'error'" class="alert alert-error" role="alert">
-      {{ t('modules.loadError') }}
-      <button type="button" class="btn-link retry" @click="reload">{{ t('modules.retry') }}</button>
-    </div>
+    <LoadingState v-if="state === 'loading' && !data" />
+    <ErrorState v-else-if="state === 'error'" @retry="reload">{{ t('modules.loadError') }}</ErrorState>
 
-    <p v-if="data && !plans.length" class="muted">{{ t('iso.noPlans') }}</p>
-    <p v-else-if="data && !sitePlans.length" class="muted">{{ t('iso.noPlansAtSite') }}</p>
+    <EmptyState v-if="data && !plans.length">{{ t('iso.noPlans') }}</EmptyState>
+    <template v-else-if="data && !sitePlans.length">
+      <PageToolbar :label="t('modules.filters')">
+        <SiteFilterSelect id="actions-site" v-model="siteFilter.site" />
+      </PageToolbar>
+      <EmptyState kind="filtered">{{ t('iso.noPlansAtSite') }}</EmptyState>
+    </template>
     <IsoList
       v-else-if="data"
       ref="list"
@@ -135,6 +151,9 @@ const rowTitle = (r: ActionRow) => [r.item.number, r.item.title].filter(Boolean)
       :empty-text="t('iso.actions.empty')"
       @columns="shownColumns.ids = $event"
     >
+      <template #site>
+        <SiteFilterSelect id="actions-site" v-model="siteFilter.site" />
+      </template>
       <template #filters>
         <div class="control">
           <label for="actions-status">{{ t('iso.actions.col.status') }}</label>

@@ -233,7 +233,8 @@ describe('load figures view (mocked API)', () => {
     const client = api()
     const { wrapper: w, router } = await mountView(client)
     expect(w.findAll('.lf-item .rep-item-name').map((i) => i.text())).toEqual(['Stromzähler Bezug', 'Stromzähler Halle 2'])
-    expect(w.find('.rep-placeholder').exists()).toBe(true)
+    /* list and detail: the first meter is selected on open */
+    expect(router.currentRoute.value.query).toEqual({ meter: '101' })
     await w.find('#lf-search').setValue('halle')
     expect(w.findAll('.lf-item')).toHaveLength(1)
     await w.find('#lf-search').setValue('')

@@ -20,6 +20,7 @@ import {
   TARGETS,
   usesAggregation,
   withoutLocked,
+  stateVariant,
   type ScheduleForm,
 } from '../../admin/exports'
 import { tsText } from '../../admin/objects'
@@ -28,6 +29,11 @@ import { useAuthStore } from '../../stores/auth'
 import ConfirmDialog from '../edit/ConfirmDialog.vue'
 import EditDialog from '../edit/EditDialog.vue'
 import PartPicker from './PartPicker.vue'
+import LoadingState from '../page/LoadingState.vue'
+import ErrorState from '../page/ErrorState.vue'
+import EmptyState from '../page/EmptyState.vue'
+import MoreMenu from '../page/MoreMenu.vue'
+import StatusBadge from '../page/StatusBadge.vue'
 
 /*
  * "Geplante Exporte" (tender point 16): the "Data Export Job" objects the user may read with rhythm, target, last run
@@ -215,12 +221,9 @@ const days = computed(() => (form.value?.schedule === 'WEEKLY' ? [1, 2, 3, 4, 5,
       <p v-if="message" class="alert alert-ok">{{ message }}</p>
     </div>
 
-    <p v-if="state === 'loading'" class="muted" role="status">{{ t('admin.loading') }}</p>
-    <div v-else-if="state === 'error'" class="alert alert-error" role="alert">
-      {{ t('exports.schedules.loadError') }}
-      <button type="button" class="btn-link" @click="fetchList">{{ t('modules.retry') }}</button>
-    </div>
-    <p v-else-if="!list.length" class="muted">{{ t('exports.schedules.empty') }}</p>
+    <LoadingState v-if="state === 'loading'" />
+    <ErrorState v-else-if="state === 'error'" @retry="fetchList">{{ t('exports.schedules.loadError') }}</ErrorState>
+    <EmptyState v-else-if="!list.length">{{ t('exports.schedules.empty') }}</EmptyState>
     <div v-else class="mod-table-wrap">
       <table class="mod-table exp-schedules">
         <caption class="visually-hidden">{{ t('exports.schedules.title') }}</caption>
@@ -240,7 +243,7 @@ const days = computed(() => (form.value?.schedule === 'WEEKLY' ? [1, 2, 3, 4, 5,
               <span class="adm-name">{{ s.name }}</span>
               <span class="muted adm-reason-line">{{ scopeText(s.scope) }}</span>
               <span class="muted adm-reason-line">{{ (s.parts ?? []).map(partName).join(', ') }} · {{ t('exports.period.' + (s.period || 'LAST_DAY')) }}</span>
-              <span v-if="!s.enabled" class="mod-badge">{{ t('exports.schedules.disabled') }}</span>
+              <StatusBadge v-if="!s.enabled" variant="neutral">{{ t('exports.schedules.disabled') }}</StatusBadge>
               <span v-if="!s.runAsValid" class="exp-error-line">{{ t('exports.schedules.runAsMissing') }}</span>
               <span v-else-if="s.runAs?.account" class="muted adm-reason-line">{{ t('exports.schedules.runAs', { user: s.runAs.account }) }}</span>
             </th>
@@ -250,16 +253,18 @@ const days = computed(() => (form.value?.schedule === 'WEEKLY' ? [1, 2, 3, 4, 5,
               <span class="nowrap">{{ ts(lastRunOf(s)) }}</span>
               <template v-if="statusText(s)">
                 <br />
-                <span class="mod-badge" :class="statusText(s)!.cls" :data-state="statusText(s)!.key">{{ t('exports.state.' + statusText(s)!.key) }}</span>
+                <StatusBadge :variant="stateVariant(statusText(s)!.cls)" :data-state="statusText(s)!.key">{{ t('exports.state.' + statusText(s)!.key) }}</StatusBadge>
                 <span v-if="statusText(s)!.detail" class="exp-progress">{{ statusText(s)!.detail }}</span>
               </template>
             </td>
             <td class="nowrap">{{ s.enabled ? ts(s.nextRun) : '–' }}</td>
             <td>
               <div class="exp-actions">
-                <button v-if="s.canWrite" type="button" class="edit-btn is-small" data-action="edit" :aria-label="t('exports.schedules.editOf', { name: s.name })" @click="openEdit(s)">{{ t('exports.schedules.edit') }}</button>
-                <button type="button" class="edit-btn is-small" data-action="run" :disabled="pending[s.id] || !s.runAsValid" :title="s.runAsValid ? undefined : t('exports.schedules.runAsMissing')" @click="runNow(s)">{{ t('exports.schedules.run') }}</button>
-                <button v-if="s.canWrite" type="button" class="edit-btn is-small is-danger" data-action="delete" :disabled="pending[s.id]" @click="(deleteError = null), (deleting = s)">{{ t('exports.schedules.delete') }}</button>
+                <button v-if="s.canWrite" type="button" class="btn btn-secondary btn-sm" data-action="edit" :aria-label="t('exports.schedules.editOf', { name: s.name })" @click="openEdit(s)">{{ t('exports.schedules.edit') }}</button>
+                <button type="button" class="btn btn-secondary btn-sm" data-action="run" :disabled="pending[s.id] || !s.runAsValid" :title="s.runAsValid ? undefined : t('exports.schedules.runAsMissing')" @click="runNow(s)">{{ t('exports.schedules.run') }}</button>
+                <MoreMenu v-if="s.canWrite" small :label="t('exports.schedules.moreOf', { name: s.name })">
+                  <button type="button" role="menuitem" data-action="delete" :disabled="pending[s.id]" @click="(deleteError = null), (deleting = s)">{{ t('exports.schedules.delete') }}</button>
+                </MoreMenu>
               </div>
               <span v-if="rowNotes[s.id]" class="exp-error-line" role="alert">{{ rowNotes[s.id] }}</span>
             </td>

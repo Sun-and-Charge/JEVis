@@ -180,11 +180,11 @@ describe('page "Rechteübersicht"', () => {
     const wrapper = await mountIt(AdminRightsView, { get })
     /* the site table is the first tab */
     expect(wrapper.find('.adm-matrix').exists()).toBe(true)
-    expect(wrapper.find<HTMLInputElement>('input[value="site"]').element.checked).toBe(true)
+    expect(wrapper.findAll('[role="radio"]').find((b) => b.text() === 'Standort')!.attributes('aria-checked')).toBe('true')
     await wrapper.find('.adm-matrix-user').trigger('click')
     await flushPromises()
     expect(get.mock.calls.some(([p]) => String(p).startsWith('/web/admin/rights') && String(p).includes('11'))).toBe(true)
-    expect(wrapper.find<HTMLInputElement>('input[value="user"]').element.checked).toBe(true)
+    expect(wrapper.findAll('[role="radio"]').find((b) => b.text() === 'Benutzer')!.attributes('aria-checked')).toBe('true')
     expect(wrapper.find('.adm-matrix').exists()).toBe(false)
     expect(wrapper.text()).toContain('Finanzen')
   })

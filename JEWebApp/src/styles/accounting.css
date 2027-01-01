@@ -143,12 +143,6 @@
   overflow-wrap: anywhere;
 }
 
-.ctr-history-btn.notes-btn {
-  height: auto;
-  padding: 0.1rem 0.5rem;
-  font-size: var(--font-xs);
-}
-
 .ctr-history-btn .chevron {
   display: inline-block;
   transition: transform 0.15s;
@@ -181,13 +175,6 @@
 
 .ctr-history-table {
   margin-bottom: 0.25rem;
-}
-
-.ctr-hint {
-  background: var(--accent-bg);
-  border: 1px solid var(--accent);
-  color: var(--text);
-  margin: 0 0 0.75rem;
 }
 
 .ctr-config-name {
@@ -228,16 +215,6 @@
   font-size: var(--font-xs);
 }
 
-.inv-tile .inv-tile-label {
-  font-weight: 400;
-  font-size: var(--font-xs);
-  margin-top: 0.15rem;
-}
-
-.inv-tile .iso-big {
-  overflow-wrap: anywhere;
-}
-
 .inv-charts {
   margin: 0 0 1rem;
 }
@@ -272,11 +249,8 @@
   color: var(--error);
 }
 
-.mod-badge.inv-credit {
-  margin-left: 0.35rem;
-  background: var(--error-bg);
-  border-color: var(--error-bg);
-  color: var(--error);
+.inv-table .inv-credit {
+  margin-left: var(--space-1);
 }
 
 .inv-row.is-credit > td:not(.iso-toggle-col) {
@@ -296,10 +270,6 @@
   margin: 0 0 0.5rem;
   font-weight: 600;
   overflow-wrap: anywhere;
-}
-
-.inv-card-head .mod-badge.inv-credit {
-  margin-left: 0;
 }
 
 .inv-card .mod-dl dd {
@@ -334,11 +304,6 @@
 }
 
 /* ---------- E6.1: invoice import (side panel / phone sheet) and delete ---------- */
-.invoices .mod-head .inv-import {
-  margin-left: auto;
-  align-self: center;
-}
-
 .inv-import-backdrop {
   justify-content: flex-end;
   /* the panel grows with its content (stretch kept it one screen high and longer content ran past its background) */
@@ -811,10 +776,4 @@ button.inv-status:focus-visible {
 
 .cfg-warnings ul {
   margin: 0.35rem 0 0;
-}
-
-.inv-head-actions {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0.5rem;
 }

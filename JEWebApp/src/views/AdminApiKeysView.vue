@@ -6,6 +6,13 @@ import { createApiKey, deleteApiKey, listApiKeys, listUsers, type AdminUser, typ
 import { apiKeyProblems, sortByName, userName } from '../admin/admin'
 import ConfirmDialog from '../components/edit/ConfirmDialog.vue'
 import EditDialog from '../components/edit/EditDialog.vue'
+import EmptyState from '../components/page/EmptyState.vue'
+import ErrorState from '../components/page/ErrorState.vue'
+import LoadingState from '../components/page/LoadingState.vue'
+import PageHeader from '../components/page/PageHeader.vue'
+import StatusBadge from '../components/page/StatusBadge.vue'
+import TableCount from '../components/page/TableCount.vue'
+import type { BadgeVariant } from '../components/page/badge'
 import { useBusy, writeErrorText } from '../edit/edit'
 import { useAdminStore } from '../stores/admin'
 import { useAuthStore } from '../stores/auth'
@@ -64,7 +71,10 @@ onMounted(async () => {
 })
 
 const date = (ms: number | null | undefined) => (ms ? new Date(ms).toLocaleString(locale.value, { dateStyle: 'medium', timeStyle: 'short' }) : '–')
-const keyState = (k: ApiKey) => (k.revoked ? t('admin.apikeys.revoked') : k.expires != null && k.expires < Date.now() ? t('admin.apikeys.expired') : t('admin.apikeys.active'))
+const keyStatus = (k: ApiKey): 'revoked' | 'expired' | 'active' => (k.revoked ? 'revoked' : k.expires != null && k.expires < Date.now() ? 'expired' : 'active')
+const keyState = (k: ApiKey) => t('admin.apikeys.' + keyStatus(k))
+const KEY_BADGE: Record<'revoked' | 'expired' | 'active', BadgeVariant> = { active: 'ok', expired: 'warn', revoked: 'neutral' }
+const keyBadge = (k: ApiKey) => KEY_BADGE[keyStatus(k)]
 
 function openCreate() {
   form.value = { userId: null, name: '', expires: '' }
@@ -126,24 +136,23 @@ async function confirmDelete() {
 
 <template>
   <section class="admin-page" aria-labelledby="adm-keys-title">
-    <div class="mod-head">
-      <h1 id="adm-keys-title">{{ t('admin.nav.adminApiKeys') }}</h1>
-      <span class="adm-actions">
-        <button v-if="state === 'ready'" type="button" class="btn btn-primary" @click="openCreate">{{ t('admin.apikeys.new') }}</button>
-      </span>
-    </div>
-    <p class="muted adm-hint">{{ t('admin.apikeys.hint') }}</p>
+    <PageHeader :title="t('admin.nav.adminApiKeys')" title-id="adm-keys-title" :description="t('admin.apikeys.description')">
+      <template v-if="state === 'ready'" #primary>
+        <button type="button" class="btn btn-primary" @click="openCreate">{{ t('admin.apikeys.new') }}</button>
+      </template>
+    </PageHeader>
     <p v-if="message" class="alert alert-ok edit-result" role="status">{{ message }}</p>
 
-    <p v-if="state === 'loading'" class="muted" role="status">{{ t('admin.loading') }}</p>
-    <p v-else-if="state === 'forbidden'" class="alert alert-error" role="alert">{{ t('admin.apikeys.forbidden') }}</p>
-    <div v-else-if="state === 'error'" class="alert alert-error" role="alert">
-      {{ t('modules.loadError') }}
-      <button type="button" class="btn-link" @click="fetchList">{{ t('modules.retry') }}</button>
-    </div>
+    <LoadingState v-if="state === 'loading'" />
+    <ErrorState v-else-if="state === 'forbidden'" :retry="false">{{ t('admin.apikeys.forbidden') }}</ErrorState>
+    <ErrorState v-else-if="state === 'error'" @retry="fetchList">{{ t('modules.loadError') }}</ErrorState>
 
     <template v-if="state === 'ready'">
-      <p v-if="!rows.length" class="muted">{{ t('admin.apikeys.empty') }}</p>
+      <TableCount v-if="rows.length" :shown="rows.length" :total="rows.length" />
+      <EmptyState v-if="!rows.length">
+        {{ t('admin.apikeys.empty') }}
+        <template #action><button type="button" class="btn btn-primary" @click="openCreate">{{ t('admin.apikeys.new') }}</button></template>
+      </EmptyState>
       <div v-else class="mod-table-wrap">
         <table class="mod-table">
           <caption class="visually-hidden">{{ t('admin.nav.adminApiKeys') }}</caption>
@@ -165,12 +174,12 @@ async function confirmDelete() {
               <td class="nowrap">{{ date(k.created) }}</td>
               <td class="nowrap">{{ k.expires ? date(k.expires) : t('admin.apikeys.never') }}</td>
               <td class="nowrap">{{ date(k.lastUsed) }}</td>
-              <td>{{ keyState(k) }}</td>
+              <td><StatusBadge :variant="keyBadge(k)">{{ keyState(k) }}</StatusBadge></td>
               <td>
                 <button
                   v-if="!k.revoked"
                   type="button"
-                  class="edit-btn is-small is-danger"
+                  class="btn btn-secondary btn-sm"
                   :disabled="busy"
                   :aria-label="t('admin.apikeys.deleteOf', { name: k.name })"
                   @click="deleting = k; deleteError = null"

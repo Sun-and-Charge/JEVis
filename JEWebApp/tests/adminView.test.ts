@@ -150,7 +150,8 @@ describe('Benutzer', () => {
     const rows = w.findAll('tbody tr')
     expect(rows).toHaveLength(2)
     expect(rows[0].text()).toContain('erika.muster@example.com')
-    expect(rows[0].text()).toContain('Musterwerk – Bearbeiten, Zentrale – Ansehen')
+    expect(rows[0].find('.adm-groups').text().replace(/\s+/g, ' ')).toBe('Musterwerk – Bearbeiten + 1 weitere')
+    expect(rows[0].find('.adm-groups').attributes('title')).toBe('Musterwerk – Bearbeiten, Zentrale – Ansehen')
 
     await rows[0].find('button').trigger('click')
     await flushPromises()
@@ -383,7 +384,7 @@ describe('API-Schlüssel', () => {
     await button(w, 'Neuer API-Schlüssel')!.trigger('click')
     await flushPromises()
     await button(w, 'Erzeugen', 'dialog')!.trigger('click')
-    expect(dialog(w).text()).toContain('Bitte wählen Sie einen Benutzer.')
+    expect(dialog(w).text()).toContain('Wählen Sie einen Benutzer.')
     await w.find('#adm-key-user').setValue('501')
     await w.find('#adm-key-name').setValue('Import')
     await button(w, 'Erzeugen', 'dialog')!.trigger('click')
@@ -518,8 +519,7 @@ describe('Wer darf was? with areas', () => {
     }
     const get = api({ '/web/admin/scope': scope(), '/web/admin/users': [user()], '/web/admin/groups': [], '/web/admin/rights': rights })
     const w = await mountView(AdminRightsView, { get })
-    await w.find('input[value="object"]').setValue(true)
-    await w.find('input[value="object"]').trigger('change')
+    await w.findAll('[role="radio"]').find((b) => b.text() === 'Objekt')!.trigger('click')
     await flushPromises()
     await w.find('#adm-rights-id').setValue('70')
     await w.find('form').trigger('submit')

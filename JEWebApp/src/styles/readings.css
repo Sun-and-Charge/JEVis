@@ -50,13 +50,6 @@
   opacity: 0.85;
 }
 
-/* due badge: OK neutral, "Kein Turnus" grey */
-.mod-badge.rd-due.is-none {
-  color: var(--text-muted);
-  border-style: dashed;
-  background: var(--surface);
-}
-
 /* table */
 .rd-icon-col {
   width: 2rem;
@@ -409,17 +402,6 @@
 .rd-view:focus-visible {
   outline: 2px solid var(--focus);
   outline-offset: 1px;
-}
-
-/* round state: Offen neutral, Nicht gestartet / Inaktiv grey (Erledigt / Verspätet / Eskaliert as the module badges) */
-.mod-badge.rd-round-state.is-none {
-  color: var(--text-muted);
-  border-style: dashed;
-  background: var(--surface);
-}
-
-.mod-badge.rd-round-state.is-open {
-  background: var(--surface);
 }
 
 /* progress "3 von 5" */
@@ -823,11 +805,6 @@ p.rd-round-mail-error {
 .rd-review-intro {
   margin: 0 0 0.75rem;
   font-size: var(--font-base);
-}
-
-.rd-review-truncated {
-  margin: 0 0 0.5rem;
-  font-size: var(--font-sm);
 }
 
 .rd-issues {

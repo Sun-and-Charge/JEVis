@@ -11,6 +11,8 @@ import RecycleBinLink from '../components/recycle/RecycleBinLink.vue'
   <ItemOverview kind="dashboard">
     <template #actions>
       <RecycleBinLink kind="dashboards" />
+    </template>
+    <template #primary>
       <NewDashboardButton />
     </template>
   </ItemOverview>

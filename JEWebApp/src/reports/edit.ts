@@ -2,6 +2,7 @@
  * Copyright (C) 2026 Sun and Charge Germany GmbH */
 import { invalidMails, mailsText, MESSAGE_MAX, splitMails, splitPeople, SUBJECT_MAX } from '../alarms/settings'
 import type { RowTreeNode } from '../api/analysis'
+import type { BadgeVariant } from '../components/page/badge'
 import type { RoundOptionPerson } from '../api/readingRounds'
 import type {
   OnDemandPeriod,
@@ -447,6 +448,16 @@ export function runStatusKind(s: Pick<RunStatus, 'status'> | null | undefined): 
     default:
       return 'unknown'
   }
+}
+
+/** Design system 11: badge variant of a run status. */
+export function runStatusVariant(kind: RunStatusKind): BadgeVariant {
+  return ({ ok: 'ok', waiting: 'info', running: 'info', skipped: 'neutral', failed: 'error', unknown: 'neutral' } as const)[kind]
+}
+
+/** Design system 11: badge variant of a report request ("Bericht auf Anforderung"). */
+export function requestStatusVariant(status: string): BadgeVariant {
+  return ({ PENDING: 'info', RUNNING: 'info', DONE: 'ok', FAILED: 'error', EXPIRED: 'neutral' } as Record<string, BadgeVariant>)[status] ?? 'neutral'
 }
 
 /**

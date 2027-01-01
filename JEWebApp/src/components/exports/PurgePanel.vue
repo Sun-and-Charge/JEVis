@@ -9,6 +9,9 @@ import { tsText } from '../../admin/objects'
 import { bytesText } from '../../admin/services'
 import { saveBlob } from '../../iso/download'
 import { useAuthStore } from '../../stores/auth'
+import LoadingState from '../page/LoadingState.vue'
+import ErrorState from '../page/ErrorState.vue'
+import EmptyState from '../page/EmptyState.vue'
 
 /*
  * "Organisation löschen" (tender point 16, Sys Admins only): choose an organisation, look at the preview (what is
@@ -144,7 +147,7 @@ const blockerText = (code: string, n: string) => (['SHARED_USER', 'SELF', 'SYS_A
       <div v-if="result" class="alert alert-ok exp-record" data-result="purged">
         <p>{{ t('exports.purge.done', { name: resultName, n: num(result.counts?.objectsDeleted ?? result.counts?.objects) }) }}</p>
         <p v-if="result.record?.sha256" class="exp-sha">SHA-256: {{ result.record.sha256 }}</p>
-        <button type="button" class="edit-btn" data-action="record-pdf" :disabled="pdfPending[result.record.id]" @click="pdf(result.record.id)">{{ t('exports.purge.recordPdf') }}</button>
+        <button type="button" class="btn btn-secondary" data-action="record-pdf" :disabled="pdfPending[result.record.id]" @click="pdf(result.record.id)">{{ t('exports.purge.recordPdf') }}</button>
       </div>
     </div>
 
@@ -201,7 +204,7 @@ const blockerText = (code: string, n: string) => (['SHARED_USER', 'SELF', 'SYS_A
           <span v-if="preview.latestHandover.sha256" class="exp-sha" :title="preview.latestHandover.sha256">SHA-256 {{ preview.latestHandover.sha256.slice(0, 16) }}…</span>
         </p>
         <p v-else class="alert alert-error" data-handover="missing">{{ t('exports.purge.handoverMissing') }}</p>
-        <button type="button" class="edit-btn" data-action="handover" @click="emit('handover', preview.organisation.id)">{{ t('exports.purge.createHandover') }}</button>
+        <button type="button" class="btn btn-secondary" data-action="handover" @click="emit('handover', preview.organisation.id)">{{ t('exports.purge.createHandover') }}</button>
       </div>
 
       <form class="exp-danger exp-form" novalidate @submit.prevent="purge">
@@ -221,7 +224,7 @@ const blockerText = (code: string, n: string) => (['SHARED_USER', 'SELF', 'SYS_A
         </div>
         <p v-if="purgeError" class="alert alert-error" role="alert">{{ purgeError }}</p>
         <div>
-          <button type="submit" class="edit-btn is-danger" data-action="purge" :disabled="!enabled">
+          <button type="submit" class="btn btn-danger" data-action="purge" :disabled="!enabled">
             {{ purging ? t('exports.purge.deleting') : t('exports.purge.deleteButton', { name }) }}
           </button>
         </div>
@@ -231,12 +234,9 @@ const blockerText = (code: string, n: string) => (['SHARED_USER', 'SELF', 'SYS_A
     <section class="exp-section" aria-labelledby="exp-purge-records">
       <h3 id="exp-purge-records" class="adm-subtitle">{{ t('exports.purge.records') }}</h3>
       <p v-if="pdfError" class="alert alert-error" role="alert">{{ pdfError }}</p>
-      <p v-if="recordsState === 'loading'" class="muted" role="status">{{ t('admin.loading') }}</p>
-      <div v-else-if="recordsState === 'error'" class="alert alert-error" role="alert">
-        {{ t('exports.purge.recordsError') }}
-        <button type="button" class="btn-link" @click="fetchRecords">{{ t('modules.retry') }}</button>
-      </div>
-      <p v-else-if="!records.length" class="muted">{{ t('exports.purge.noRecords') }}</p>
+      <LoadingState v-if="recordsState === 'loading'" />
+      <ErrorState v-else-if="recordsState === 'error'" @retry="fetchRecords">{{ t('exports.purge.recordsError') }}</ErrorState>
+      <EmptyState v-else-if="!records.length">{{ t('exports.purge.noRecords') }}</EmptyState>
       <div v-else class="mod-table-wrap">
         <table class="mod-table exp-purges">
           <caption class="visually-hidden">{{ t('exports.purge.records') }}</caption>
@@ -259,7 +259,7 @@ const blockerText = (code: string, n: string) => (['SHARED_USER', 'SELF', 'SYS_A
               <td>{{ r.by?.name || r.by?.account || '–' }}</td>
               <td><span class="exp-sha" :title="r.sha256 || undefined">{{ r.sha256 ? r.sha256.slice(0, 12) + '…' : '–' }}</span></td>
               <td>
-                <button type="button" class="edit-btn is-small" data-action="pdf" :disabled="pdfPending[r.id]" @click="pdf(r.id)">{{ t('exports.purge.recordPdf') }}</button>
+                <button type="button" class="btn btn-secondary btn-sm" data-action="pdf" :disabled="pdfPending[r.id]" @click="pdf(r.id)">{{ t('exports.purge.recordPdf') }}</button>
               </td>
             </tr>
           </tbody>

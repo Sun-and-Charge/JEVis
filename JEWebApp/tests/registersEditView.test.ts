@@ -153,7 +153,8 @@ describe('meters and equipment: rights (E5)', () => {
   it('shows each control only with its right', async () => {
     const row = meterRow({ canWrite: false, canDelete: true, canEnter: false })
     const w = await mountView('meters', { get: api(() => meterList(row, { canCreate: false })) })
-    expect(w.text()).toContain('Messstellen können hier angelegt, geändert und gelöscht werden')
+    /* writable list: no read-only notice */
+    expect(w.find('.read-only').exists()).toBe(false)
     await openRow(w)
     expect(w.find('.reg-edit').exists()).toBe(false)
     expect(w.find('.reg-delete').exists()).toBe(true)

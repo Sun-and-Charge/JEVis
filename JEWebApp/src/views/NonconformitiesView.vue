@@ -22,7 +22,15 @@ import {
 } from '../iso/nonconformities'
 import { useIsoEditing, type ListHandle } from '../iso/useIsoEditing'
 import { useLoader } from '../iso/useLoader'
-import { useSitePlans } from '../nav/useLinkedSite'
+import { useLinkedSiteFilter, useSitePlans } from '../nav/useLinkedSite'
+import type { SiteFilter } from '../modules/search'
+import SiteFilterSelect from '../components/nav/SiteFilterSelect.vue'
+import EmptyState from '../components/page/EmptyState.vue'
+import ErrorState from '../components/page/ErrorState.vue'
+import InfoStrip from '../components/page/InfoStrip.vue'
+import LoadingState from '../components/page/LoadingState.vue'
+import PageHeader from '../components/page/PageHeader.vue'
+import PageToolbar from '../components/page/PageToolbar.vue'
 import { useDeepLink } from '../nav/deepLink'
 import { useNavPrefsStore } from '../stores/navPrefs'
 import { useAuthStore } from '../stores/auth'
@@ -43,6 +51,9 @@ const statusOptions = ['all', 'open', 'closed'] as const
 
 /* plans of the site chosen in the top bar (follows it live) */
 const { scope, shown: sitePlans } = useSitePlans(plans, filter)
+/* site filter of the toolbar, linked with the picker in the top bar (the plans follow the picker) */
+const siteFilter = reactive<{ site: SiteFilter }>({ site: 'all' })
+useLinkedSiteFilter(siteFilter)
 watch(
   () => filter.plan,
   () => {
@@ -100,21 +111,24 @@ const rowClass = (r: NonconformityRow) => {
 
 <template>
   <section class="iso" aria-labelledby="iso-title">
-    <div class="mod-head">
-      <h1 id="iso-title">{{ t('modules.nonconformities') }}</h1>
-      <button v-if="creatable.length" type="button" class="btn btn-primary iso-new" @click="openCreate">{{ t('isoEdit.new') }}</button>
-    </div>
-    <p v-if="!writable" class="muted read-only">{{ t('iso.readOnly') }}</p>
+    <PageHeader :title="t('modules.nonconformities')" title-id="iso-title" :description="t('iso.nc.description')">
+      <template v-if="creatable.length" #primary>
+        <button type="button" class="btn btn-primary iso-new" @click="openCreate">{{ t('isoEdit.newTitle.nonconformities') }}</button>
+      </template>
+    </PageHeader>
+    <InfoStrip v-if="data && !writable" class="read-only">{{ t('iso.readOnly') }}</InfoStrip>
     <p v-if="message" class="alert edit-result iso-result" :class="message.ok ? 'alert-ok' : 'alert-error'" :role="message.ok ? 'status' : 'alert'">{{ message.text }}</p>
 
-    <p v-if="state === 'loading' && !data" class="muted" role="status">{{ t('iso.loading') }}</p>
-    <div v-else-if="state === 'error'" class="alert alert-error" role="alert">
-      {{ t('modules.loadError') }}
-      <button type="button" class="btn-link retry" @click="reload">{{ t('modules.retry') }}</button>
-    </div>
+    <LoadingState v-if="state === 'loading' && !data" />
+    <ErrorState v-else-if="state === 'error'" @retry="reload">{{ t('modules.loadError') }}</ErrorState>
 
-    <p v-if="data && !plans.length" class="muted">{{ t('iso.noPlans') }}</p>
-    <p v-else-if="data && !sitePlans.length" class="muted">{{ t('iso.noPlansAtSite') }}</p>
+    <EmptyState v-if="data && !plans.length">{{ t('iso.noPlans') }}</EmptyState>
+    <template v-else-if="data && !sitePlans.length">
+      <PageToolbar :label="t('modules.filters')">
+        <SiteFilterSelect id="nonconformities-site" v-model="siteFilter.site" />
+      </PageToolbar>
+      <EmptyState kind="filtered">{{ t('iso.noPlansAtSite') }}</EmptyState>
+    </template>
     <IsoList
       v-else-if="data"
       ref="list"
@@ -134,6 +148,9 @@ const rowClass = (r: NonconformityRow) => {
       :row-class="rowClass"
       :empty-text="t('iso.nc.empty')"
     >
+      <template #site>
+        <SiteFilterSelect id="nonconformities-site" v-model="siteFilter.site" />
+      </template>
       <template #filters>
         <div class="control">
           <span class="seg-label" aria-hidden="true">{{ t('modules.status') }}</span>

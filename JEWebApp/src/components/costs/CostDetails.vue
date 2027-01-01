@@ -335,8 +335,8 @@ function print() {
             <p class="cost-print-only">{{ def.name }}<template v-if="templateName && !isTemplate"> · {{ templateName }}</template></p>
           </div>
           <div class="rep-actions cost-actions">
-            <button type="button" class="notes-btn cost-csv" :disabled="!result || resultState !== 'ready'" @click="exportCsv">{{ t('costs.result.csv') }}</button>
-            <button type="button" class="notes-btn cost-print" :disabled="!result || resultState !== 'ready'" @click="print">{{ t('costs.result.print') }}</button>
+            <button type="button" class="btn btn-secondary btn-sm cost-csv" :disabled="!result || resultState !== 'ready'" @click="exportCsv">{{ t('costs.result.csv') }}</button>
+            <button type="button" class="btn btn-secondary btn-sm cost-print" :disabled="!result || resultState !== 'ready'" @click="print">{{ t('costs.result.print') }}</button>
           </div>
         </div>
 

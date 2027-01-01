@@ -2,6 +2,14 @@
 <script setup lang="ts">
 import SiteFilterSelect from '../components/nav/SiteFilterSelect.vue'
 import { useLinkedSiteFilter } from '../nav/useLinkedSite'
+import EmptyState from '../components/page/EmptyState.vue'
+import ErrorState from '../components/page/ErrorState.vue'
+import InfoStrip from '../components/page/InfoStrip.vue'
+import LoadingState from '../components/page/LoadingState.vue'
+import PageHeader from '../components/page/PageHeader.vue'
+import StatusBadge from '../components/page/StatusBadge.vue'
+import TableCount from '../components/page/TableCount.vue'
+import type { BadgeVariant } from '../components/page/badge'
 import { filterShowing, revealEntry, useDeepLink } from '../nav/deepLink'
 import { computed, onMounted, reactive, ref, shallowRef } from 'vue'
 import { useI18n } from 'vue-i18n'
@@ -102,6 +110,10 @@ function siteLabel(a: Appointment): string {
 
 const statusOptions = ['open', 'done', 'all'] as const
 
+/* design system 11: overdue = warn, due soon = info, done = ok, open / unknown = neutral */
+const STATE_BADGE: Record<string, BadgeVariant> = { overdue: 'warn', dueSoon: 'info', done: 'ok' }
+const stateVariant = (a: Appointment): BadgeVariant => STATE_BADGE[dueState(a)] ?? 'neutral'
+
 /* ---- E1: "Erledigt" ---- */
 
 const anyWritable = computed(() => all.value.some((a) => a.canWrite && !!a.version))
@@ -153,22 +165,25 @@ async function markDone() {
 
 <template>
   <section class="appointments" aria-labelledby="ap-title">
-    <div class="mod-head">
-      <h1 id="ap-title">{{ t('appointments.title') }}</h1>
-      <span v-if="list?.today" class="muted">{{ t('appointments.today', { date: formatLocalDate(list.today, locale) }) }}</span>
-    </div>
-    <p class="muted read-only">{{ anyWritable ? t('moduleEdit.hint') : t('modules.readOnly') }}</p>
+    <PageHeader :title="t('modules.appointments')" title-id="ap-title" :description="t('appointments.description')">
+      <template v-if="list?.today" #below>
+        <p class="mod-asof">{{ t('appointments.today', { date: formatLocalDate(list.today, locale) }) }}</p>
+      </template>
+    </PageHeader>
+    <InfoStrip v-if="list" class="read-only">{{ anyWritable ? t('moduleEdit.hint') : t('modules.readOnly') }}</InfoStrip>
     <p v-if="message" class="alert edit-result ap-message" :class="message.ok ? 'alert-ok' : 'alert-error'" :role="message.ok ? 'status' : 'alert'">{{ message.text }}</p>
 
-    <p v-if="state === 'loading' && !list" class="muted" role="status">{{ t('appointments.loading') }}</p>
-    <div v-else-if="state === 'error'" class="alert alert-error" role="alert">
-      {{ t('modules.loadError') }}
-      <button type="button" class="btn-link retry" @click="fetchList">{{ t('modules.retry') }}</button>
-    </div>
+    <LoadingState v-if="state === 'loading' && !list" />
+    <ErrorState v-else-if="state === 'error'" @retry="fetchList">{{ t('modules.loadError') }}</ErrorState>
 
     <template v-if="list">
-      <fieldset class="mod-filters">
+      <fieldset class="page-toolbar">
         <legend class="visually-hidden">{{ t('modules.filters') }}</legend>
+        <SiteFilterSelect id="ap-site" v-model="filter.site" :without-site="hasEntriesWithoutSite" />
+        <div class="control search">
+          <label for="ap-search">{{ t('modules.search') }}</label>
+          <input id="ap-search" v-model="filter.text" type="search" :placeholder="t('modules.searchPlaceholder')" />
+        </div>
         <div class="control">
           <span class="seg-label" aria-hidden="true">{{ t('modules.status') }}</span>
           <div class="mod-seg" role="radiogroup" :aria-label="t('modules.status')">
@@ -178,22 +193,17 @@ async function markDone() {
             </label>
           </div>
         </div>
-        <SiteFilterSelect id="ap-site" v-model="filter.site" :without-site="hasEntriesWithoutSite" />
-        <div class="control search">
-          <label for="ap-search">{{ t('modules.search') }}</label>
-          <input id="ap-search" v-model="filter.text" type="search" :placeholder="t('modules.searchPlaceholder')" />
-        </div>
       </fieldset>
 
-      <p class="mod-count muted" role="status">{{ t('modules.count', { shown: rows.length, total: all.length }) }}</p>
-      <p v-if="!rows.length" class="muted">{{ t('appointments.empty') }}</p>
+      <TableCount v-if="all.length" :shown="rows.length" :total="all.length" />
+      <EmptyState v-if="!rows.length" :kind="all.length ? 'filtered' : 'empty'">{{ t('appointments.empty') }}</EmptyState>
 
       <ul v-else-if="narrow" class="mod-cards">
         <li v-for="a in rows" :key="a.id" class="mod-card" :class="'is-' + dueState(a)">
           <h2>{{ a.title }}</h2>
           <dl class="mod-dl">
             <dt>{{ t('appointments.col.status') }}</dt>
-            <dd><span class="mod-badge" :class="'is-' + dueState(a)">{{ stateLabel(a) }}</span></dd>
+            <dd><StatusBadge :variant="stateVariant(a)">{{ stateLabel(a) }}</StatusBadge></dd>
             <dt>{{ t('appointments.col.due') }}</dt>
             <dd>{{ formatLocal(a.due, locale) || t('modules.none') }}</dd>
             <dt>{{ t('appointments.col.recurrence') }}</dt>
@@ -256,7 +266,7 @@ async function markDone() {
                 <td class="nowrap">{{ formatLocal(a.due, locale) || t('modules.none') }}</td>
                 <td>{{ recurrenceLabel(a) }}</td>
                 <td>{{ reminderLabel(a) }}</td>
-                <td><span class="mod-badge" :class="'is-' + dueState(a)">{{ stateLabel(a) }}</span></td>
+                <td><StatusBadge :variant="stateVariant(a)">{{ stateLabel(a) }}</StatusBadge></td>
                 <td>{{ siteLabel(a) }}</td>
                 <td :class="{ muted: a.linkedObject && !a.linkedObject.readable }">{{ linkedLabel(a) }}</td>
                 <td class="nowrap">{{ formatLocal(a.lastMail, locale) || t('modules.none') }}</td>
@@ -284,31 +294,22 @@ async function markDone() {
 </template>
 
 <style scoped>
-.read-only {
-  font-size: var(--font-sm);
-  margin: 0 0 1rem;
-}
-
 .seg-label {
   font-size: var(--font-xs);
   font-weight: 600;
   color: var(--text-muted);
-  margin-bottom: 0.15rem;
+  margin-bottom: var(--space-1);
 }
 
 .row-title {
   font-weight: inherit;
   text-align: left;
-  padding: 0.5rem 0.6rem;
+  padding: var(--space-2) var(--space-2);
   border-bottom: 1px solid var(--line);
   vertical-align: top;
   color: inherit;
   font-size: inherit;
   white-space: normal;
   min-width: 12rem;
-}
-
-.retry {
-  margin-left: 0.5rem;
 }
 </style>

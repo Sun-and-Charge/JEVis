@@ -4,6 +4,7 @@ import { onMounted, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { AuthError, type MfaStatus } from '../api/auth'
 import MfaSetup from '../components/MfaSetup.vue'
+import PageHeader from '../components/page/PageHeader.vue'
 import { useAuthStore } from '../stores/auth'
 
 const { t } = useI18n()
@@ -63,7 +64,7 @@ onMounted(load)
 
 <template>
   <section class="page" aria-labelledby="mfa-title">
-    <h1 id="mfa-title">{{ t('mfa.title') }}</h1>
+    <PageHeader :title="t('mfa.title')" title-id="mfa-title" :description="t('mfa.description')" />
     <p class="muted">{{ t('mfa.intro') }}</p>
     <p v-if="notice && mode === 'view'" class="alert alert-ok" role="status">{{ notice }}</p>
     <p v-if="error && mode !== 'setup'" class="alert alert-error" role="alert">{{ error }}</p>
@@ -77,7 +78,7 @@ onMounted(load)
         {{ t('mfa.codesLeft', { n: status.recoveryCodesLeft }) }}
       </p>
       <button v-if="!status.enabled" class="btn btn-primary" type="button" @click="mode = 'setup'; notice = ''">{{ t('mfa.setup') }}</button>
-      <button v-else-if="!status.required" class="btn" type="button" @click="mode = 'disable'; notice = ''">{{ t('mfa.disable') }}</button>
+      <button v-else-if="!status.required" class="btn btn-secondary" type="button" @click="mode = 'disable'; notice = ''">{{ t('mfa.disable') }}</button>
       <p v-else class="muted">{{ t('mfa.requiredText') }}</p>
     </template>
 
@@ -94,8 +95,8 @@ onMounted(load)
         <input id="mfa-off-code" v-model="code" inputmode="numeric" autocomplete="one-time-code" required />
       </div>
       <div class="actions">
-        <button class="btn" type="submit" :disabled="busy || !password || !code">{{ t('mfa.disable') }}</button>
-        <button class="btn" type="button" @click="cancel">{{ t('mfa.cancel') }}</button>
+        <button class="btn btn-secondary" type="button" @click="cancel">{{ t('mfa.cancel') }}</button>
+        <button class="btn btn-danger" type="submit" :disabled="busy || !password || !code">{{ t('mfa.disable') }}</button>
       </div>
     </form>
   </section>
@@ -103,15 +104,15 @@ onMounted(load)
 
 <style scoped>
 .page {
-  max-width: 520px;
+  max-width: 40rem;
 }
 
 .state {
-  margin: 0 0 0.5rem;
+  margin: 0 0 var(--space-2);
 }
 
 .actions {
   display: flex;
-  gap: 0.5rem;
+  gap: var(--space-2);
 }
 </style>

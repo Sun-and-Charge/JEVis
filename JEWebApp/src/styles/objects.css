@@ -737,11 +737,6 @@ fieldset.obj-section > legend {
   display: block;
 }
 
-.ds-site {
-  max-width: 24rem;
-  margin-bottom: 0.75rem;
-}
-
 .ds-row {
   cursor: pointer;
 }
@@ -761,11 +756,6 @@ fieldset.obj-section > legend {
   min-width: 12rem;
   max-width: 22rem;
   overflow-wrap: anywhere;
-}
-
-.mod-badge.is-idle {
-  background: var(--bg);
-  color: var(--text-muted);
 }
 
 .ds-error-text {
@@ -826,6 +816,12 @@ fieldset.obj-section > legend {
 
 .ds-back {
   margin: 0 0 0.5rem;
+}
+
+/* state badges next to the name in the header of the detail page */
+.ds-title-badge {
+  margin-left: var(--space-2);
+  vertical-align: middle;
 }
 
 .ds-target-list {

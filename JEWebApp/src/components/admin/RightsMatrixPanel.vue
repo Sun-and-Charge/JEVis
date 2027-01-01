@@ -1,6 +1,6 @@
 <!-- SPDX-License-Identifier: GPL-3.0-only · Copyright (C) 2026 Sun and Charge Germany GmbH -->
 <script setup lang="ts">
-import { linkSite } from '../../nav/useLinkedSite'
+import { useSingleSite } from '../../nav/useSingleSite'
 import { computed, onMounted, ref, shallowRef, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { loadRightsMatrix, type RightsMatrix } from '../../api/admin'
@@ -11,6 +11,13 @@ import { fileName } from '../../analysis/table'
 import { compareCsv } from '../../co2/compare'
 import { writeErrorText } from '../../edit/edit'
 import { saveBlob } from '../../iso/download'
+import EmptyState from '../page/EmptyState.vue'
+import ErrorState from '../page/ErrorState.vue'
+import InfoStrip from '../page/InfoStrip.vue'
+import LoadingState from '../page/LoadingState.vue'
+import PageToolbar from '../page/PageToolbar.vue'
+import SiteSelect from '../page/SiteSelect.vue'
+import TableCount from '../page/TableCount.vue'
 import { useAdminStore } from '../../stores/admin'
 import { useAuthStore } from '../../stores/auth'
 import '../../styles/modules.css'
@@ -28,7 +35,6 @@ const { t, locale } = useI18n()
 const auth = useAuthStore()
 const admin = useAdminStore()
 
-const site = ref<number | null>(null)
 const matrix = shallowRef<RightsMatrix | null>(null)
 const state = ref<'idle' | 'loading' | 'ready' | 'error'>('idle')
 const error = ref<string | null>(null)
@@ -41,19 +47,12 @@ const sites = computed(() =>
     locale.value,
   ),
 )
-linkSite(
-  () => site.value,
-  (v) => (site.value = v),
-  (choice) => (choice !== 'all' && sites.value.some((s) => s.id === choice) ? choice : site.value),
-  (v) => v ?? undefined,
-)
+/* single-site (design system 5): linked with the site picker in the top bar, never empty */
+const { site, options: siteOptions } = useSingleSite(() => sites.value.map((s) => ({ id: s.id, name: s.name, path: s.name, depth: 0 })))
 
 const rows = computed(() => matrixRows(matrix.value, locale.value))
 
-onMounted(async () => {
-  await admin.load()
-  if (site.value == null && sites.value.length === 1) site.value = sites.value[0].id
-})
+onMounted(() => void admin.load())
 
 async function fetchMatrix() {
   const current = ++seq
@@ -101,32 +100,23 @@ function exportXlsx() {
     <p class="muted adm-hint">{{ t('admin.rightsMatrix.intro') }}</p>
     <p class="muted adm-hint">{{ t('admin.sharing.levels') }}</p>
 
-    <fieldset class="mod-filters">
-      <legend class="visually-hidden">{{ t('modules.filters') }}</legend>
-      <div class="control">
-        <label for="adm-matrix-site">{{ t('modules.site') }}</label>
-        <select id="adm-matrix-site" v-model="site">
-          <option :value="null" disabled>{{ t('admin.sharing.chooseSite') }}</option>
-          <option v-for="s in sites" :key="s.id" :value="s.id">{{ s.name }}</option>
-        </select>
-      </div>
-    </fieldset>
+    <PageToolbar v-if="siteOptions.length" :label="t('modules.filters')">
+      <SiteSelect id="adm-matrix-site" v-model="site" :options="siteOptions" />
+      <template v-if="state === 'ready' && rows.length" #end>
+        <button type="button" class="btn btn-secondary btn-sm adm-matrix-csv" :title="t('admin.rightsMatrix.csv')" :aria-label="t('admin.rightsMatrix.csv')" @click="exportCsv">CSV</button>
+        <button type="button" class="btn btn-secondary btn-sm adm-matrix-xlsx" :title="t('admin.rightsMatrix.xlsx')" :aria-label="t('admin.rightsMatrix.xlsx')" @click="exportXlsx">Excel</button>
+      </template>
+    </PageToolbar>
 
-    <p v-if="admin.loaded && !sites.length" class="muted">{{ t('admin.sharing.noSites') }}</p>
-    <p v-if="state === 'loading'" class="muted" role="status">{{ t('admin.loading') }}</p>
-    <div v-else-if="state === 'error'" class="alert alert-error" role="alert">
-      {{ error }}
-      <button type="button" class="btn-link" @click="fetchMatrix">{{ t('modules.retry') }}</button>
-    </div>
+    <EmptyState v-if="admin.loaded && !sites.length" kind="noRight">{{ t('admin.sharing.noSites') }}</EmptyState>
+    <LoadingState v-if="state === 'loading'" />
+    <ErrorState v-else-if="state === 'error'" @retry="fetchMatrix">{{ error }}</ErrorState>
 
     <template v-if="state === 'ready' && matrix">
-      <p v-if="!matrix.usesAreas" class="alert adm-area-note" role="status">{{ t('admin.rightsMatrix.fromPresets') }}</p>
-      <p v-if="!rows.length" class="muted">{{ t('admin.rightsMatrix.empty') }}</p>
+      <InfoStrip v-if="!matrix.usesAreas" class="adm-area-note">{{ t('admin.rightsMatrix.fromPresets') }}</InfoStrip>
+      <EmptyState v-if="!rows.length">{{ t('admin.rightsMatrix.empty') }}</EmptyState>
       <template v-else>
-        <div class="edit-actions adm-left adm-matrix-export">
-          <button type="button" class="edit-btn is-small adm-matrix-csv" :title="t('admin.rightsMatrix.csv')" :aria-label="t('admin.rightsMatrix.csv')" @click="exportCsv">CSV</button>
-          <button type="button" class="edit-btn is-small adm-matrix-xlsx" :title="t('admin.rightsMatrix.xlsx')" :aria-label="t('admin.rightsMatrix.xlsx')" @click="exportXlsx">Excel</button>
-        </div>
+        <TableCount :shown="rows.length" :total="rows.length" />
         <div class="mod-table-wrap adm-matrix-wrap">
           <table class="mod-table adm-area-table adm-matrix">
             <caption class="visually-hidden">{{ t('admin.rightsMatrix.caption', { site: matrix.site.name }) }}</caption>

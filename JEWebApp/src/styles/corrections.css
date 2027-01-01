@@ -105,15 +105,8 @@
   background: var(--surface);
 }
 
-.corr-page .mod-filters input[aria-invalid='true'] {
+.corr-page .page-toolbar input[aria-invalid='true'] {
   border-color: var(--error);
-}
-
-.corr-actions {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0.5rem;
-  margin-left: auto;
 }
 
 .corr-table td.num {

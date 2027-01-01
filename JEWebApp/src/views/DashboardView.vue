@@ -6,6 +6,10 @@ import { estimatedShareText } from '../analysis/marks'
 import { useRoute, useRouter } from 'vue-router'
 import { backgroundPath, loadDashboard, loadDashboardData, type DashboardConfig, type DashboardData, type WidgetConfig, type WidgetData } from '../api/dashboard'
 import { HttpError } from '../api/http'
+import EmptyState from '../components/page/EmptyState.vue'
+import ErrorState from '../components/page/ErrorState.vue'
+import LoadingState from '../components/page/LoadingState.vue'
+import PageHeader from '../components/page/PageHeader.vue'
 import type { OptionContext } from '../analysis/options'
 import { browserTimeZone } from '../analysis/settings'
 import { dataUrlBytes, jpegPdf } from '../analysis/fileExport'
@@ -398,29 +402,23 @@ function addWidget(type: string) {
 
 <template>
   <section class="dashboard" :class="{ 'is-editing': editing }" aria-labelledby="db-title">
-    <p v-if="configState === 'loading'" class="muted" role="status">{{ t('dashboard.loading') }}</p>
-    <div v-else-if="configState !== 'ready'" class="alert alert-error" role="alert">
+    <LoadingState v-if="configState === 'loading'" kind="chart" />
+    <ErrorState v-else-if="configState !== 'ready'" :retry="configState === 'error'" @retry="fetchConfig">
       {{ configState === 'notFound' ? t('dashboard.notFound') : t('dashboard.loadError') }}
-      <button v-if="configState === 'error'" type="button" class="btn-link retry" @click="fetchConfig">{{ t('analysis.retry') }}</button>
-    </div>
+    </ErrorState>
 
     <template v-else-if="config">
-      <div class="top">
-        <div class="title-line">
-          <h1 id="db-title">{{ title }}</h1>
-          <button
-            v-if="canEdit && !editing && wideEnough"
-            type="button"
-            class="edit-btn db-edit"
-            :disabled="ed.starting.value"
-            :aria-label="t('dashboardEdit.editLabel', { name: title })"
-            @click="ed.start()"
-          >
-            <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3 13l1-3.5L10.5 3 13 5.5 6.5 12zM9.5 4l2.5 2.5" /></svg>
-            {{ ed.starting.value ? t('dashboardEdit.starting') : t('dashboardEdit.edit') }}
-          </button>
-          <p v-else-if="canEdit && !editing" class="muted db-edit-hint">{{ t('dashboardEdit.narrowHint') }}</p>
-        </div>
+      <!-- design system 7 (viewer): title, period control and "Bearbeiten" in the header -->
+      <div class="db-top">
+        <PageHeader :title="title" title-id="db-title">
+          <template v-if="canEdit && !editing && !wideEnough" #below><p class="muted db-edit-hint">{{ t('dashboardEdit.narrowHint') }}</p></template>
+          <template v-if="canEdit && !editing && wideEnough" #actions>
+            <button type="button" class="btn btn-secondary db-edit" :disabled="ed.starting.value" :aria-label="t('dashboardEdit.editLabel', { name: title })" @click="ed.start()">
+              <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3 13l1-3.5L10.5 3 13 5.5 6.5 12zM9.5 4l2.5 2.5" /></svg>
+              {{ ed.starting.value ? t('dashboardEdit.starting') : t('dashboardEdit.edit') }}
+            </button>
+          </template>
+        </PageHeader>
         <DashboardTimeBar
           :state="state"
           :options="options"
@@ -470,13 +468,10 @@ function addWidget(type: string) {
             <span v-else-if="exporting" class="loading"><span class="bar" aria-hidden="true" />{{ t('dashboard.export.busy') }}</span>
           </div>
           <p v-if="exportError" class="alert alert-error db-export-error" role="alert">{{ t('dashboard.export.error') }}</p>
-          <div v-if="!editing && dataState === 'error'" class="alert alert-error" role="alert">
-            {{ t('analysis.dataError') }}
-            <button type="button" class="btn-link retry" @click="fetchData">{{ t('analysis.retry') }}</button>
-          </div>
+          <ErrorState v-if="!editing && dataState === 'error'" @retry="fetchData">{{ t('analysis.dataError') }}</ErrorState>
           <p v-if="ed.result.value" class="alert edit-result db-edit-result" :class="ed.result.value.ok ? 'alert-ok' : 'alert-error'" role="status">{{ ed.result.value.text }}</p>
           <DashboardEditToolbar v-if="editing" :ed="ed" @add="addWidget" />
-          <p v-if="!widgets.length" class="muted">{{ t(editing ? 'dashboardEdit.empty' : 'dashboard.noWidgets') }}</p>
+          <EmptyState v-if="!widgets.length">{{ t(editing ? 'dashboardEdit.empty' : 'dashboard.noWidgets') }}</EmptyState>
 
           <ol v-if="listMode" ref="listEl" class="cards" :aria-label="t('dashboard.mobile.list')">
             <li v-for="{ card, layout } in cards" :key="card.key" class="card" :class="'card-' + card.kind" :data-card="card.key">
@@ -584,7 +579,7 @@ function addWidget(type: string) {
   min-width: 0;
 }
 
-.top {
+.db-top {
   position: sticky;
   top: -1.5rem;
   z-index: 5;
@@ -595,30 +590,22 @@ function addWidget(type: string) {
 }
 
 /* while editing the panel stays in view instead of the time frame bar */
-.dashboard.is-editing .top {
+.dashboard.is-editing .db-top {
   position: static;
 }
 
-h1 {
-  margin: 0 0 0.6rem;
+.db-top :deep(.page-header) {
+  margin-bottom: var(--space-3);
+}
+
+.db-top :deep(h1) {
   overflow-wrap: anywhere;
 }
 
-.title-line {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: baseline;
-  gap: 0.4rem 0.75rem;
-}
-
-.title-line h1 {
-  flex: 1 1 auto;
-  min-width: 0;
-}
-
 .db-edit svg {
-  width: 14px;
-  height: 14px;
+  width: 0.875rem;
+  height: 0.875rem;
+  margin-right: var(--space-1);
   fill: none;
   stroke: currentColor;
   stroke-width: 1.5;
@@ -626,7 +613,7 @@ h1 {
 }
 
 .db-edit-hint {
-  margin: 0 0 0.6rem;
+  margin: var(--space-1) 0 0;
   font-size: var(--font-xs);
 }
 
@@ -771,11 +758,6 @@ h1 {
   }
 }
 
-.retry {
-  margin-left: 0.5rem;
-  color: inherit;
-}
-
 /* the dashboard keeps its absolute layout; wider than the screen it scrolls */
 .stage {
   width: 100%;
@@ -796,7 +778,7 @@ h1 {
 }
 
 @media (max-width: 800px) {
-  .top {
+  .db-top {
     top: -1rem;
     margin: -1rem -1rem 0;
     padding: 1rem 1rem 0.75rem;
@@ -804,7 +786,7 @@ h1 {
 }
 
 @media (max-width: 640px) {
-  .top {
+  .db-top {
     position: static;
   }
 }

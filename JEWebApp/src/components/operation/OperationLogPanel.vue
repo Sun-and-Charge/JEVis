@@ -14,12 +14,16 @@ import {
   operationLogExportPath,
   operationLogQuery,
   sourceText,
-  statusClass,
+  statusVariant,
   valueText,
   type LogFilter,
   type LogFormat,
 } from '../../operation/operation'
 import { useAuthStore } from '../../stores/auth'
+import EmptyState from '../page/EmptyState.vue'
+import ErrorState from '../page/ErrorState.vue'
+import LoadingState from '../page/LoadingState.vue'
+import StatusBadge from '../page/StatusBadge.vue'
 
 /*
  * Tab "Steuerungsprotokoll" of "Steuerung" (tender point 14): every command of the readable control points of the site
@@ -117,25 +121,8 @@ const statusLabel = (s: string) => (te('operation.status.' + s) ? t('operation.s
 
 <template>
   <div class="op-log">
-    <div class="op-log-actions">
-      <button type="button" class="edit-btn" data-export="csv" :disabled="!!exporting || range !== 'ok'" @click="doExport('csv')">
-        {{ exporting === 'csv' ? t('operation.log.exporting') : t('operation.log.csv') }}
-      </button>
-      <button type="button" class="edit-btn" data-export="xlsx" :disabled="!!exporting || range !== 'ok'" @click="doExport('xlsx')">
-        {{ exporting === 'xlsx' ? t('operation.log.exporting') : t('operation.log.xlsx') }}
-      </button>
-    </div>
-    <p v-if="exportError" class="alert alert-error" role="alert">{{ exportError }}</p>
-
-    <fieldset class="mod-filters op-log-filters">
+    <fieldset class="page-toolbar op-log-filters">
       <legend class="visually-hidden">{{ t('modules.filters') }}</legend>
-      <div class="control">
-        <label :for="uid + '-point'">{{ t('operation.log.col.point') }}</label>
-        <select :id="uid + '-point'" v-model="pointValue">
-          <option value="">{{ t('operation.log.allPoints') }}</option>
-          <option v-for="p in points" :key="p.id" :value="String(p.id)">{{ p.name }}</option>
-        </select>
-      </div>
       <div class="control">
         <label :for="uid + '-from'">{{ t('operation.log.from') }}</label>
         <input :id="uid + '-from'" v-model="filter.from" type="date" :max="filter.until || undefined" :aria-invalid="range !== 'ok'" />
@@ -145,6 +132,13 @@ const statusLabel = (s: string) => (te('operation.status.' + s) ? t('operation.s
         <input :id="uid + '-until'" v-model="filter.until" type="date" :min="filter.from || undefined" :aria-invalid="range !== 'ok'" />
       </div>
       <div class="control">
+        <label :for="uid + '-point'">{{ t('operation.log.col.point') }}</label>
+        <select :id="uid + '-point'" v-model="pointValue">
+          <option value="">{{ t('operation.log.allPoints') }}</option>
+          <option v-for="p in points" :key="p.id" :value="String(p.id)">{{ p.name }}</option>
+        </select>
+      </div>
+      <div class="control">
         <label :for="uid + '-status'">{{ t('operation.log.col.status') }}</label>
         <select :id="uid + '-status'" v-model="filter.status">
           <option value="">{{ t('operation.log.allStatuses') }}</option>
@@ -152,21 +146,27 @@ const statusLabel = (s: string) => (te('operation.status.' + s) ? t('operation.s
         </select>
       </div>
       <div class="control">
-        <button type="button" class="edit-btn" @click="resetFilter">{{ t('operation.log.reset') }}</button>
+        <button type="button" class="btn btn-secondary" @click="resetFilter">{{ t('operation.log.reset') }}</button>
       </div>
-      <p class="iso-field-error" role="status">
+      <div class="page-toolbar-end">
+        <button type="button" class="btn btn-secondary" data-export="csv" :disabled="!!exporting || range !== 'ok'" @click="doExport('csv')">
+          {{ exporting === 'csv' ? t('operation.log.exporting') : t('operation.log.csv') }}
+        </button>
+        <button type="button" class="btn btn-secondary" data-export="xlsx" :disabled="!!exporting || range !== 'ok'" @click="doExport('xlsx')">
+          {{ exporting === 'xlsx' ? t('operation.log.exporting') : t('operation.log.xlsx') }}
+        </button>
+      </div>
+      <p class="iso-field-error op-log-range" role="status">
         <template v-if="range !== 'ok'">{{ t('operation.log.period.' + range) }}</template>
       </p>
     </fieldset>
+    <p v-if="exportError" class="alert alert-error" role="alert">{{ exportError }}</p>
 
-    <p v-if="state === 'loading'" class="muted" role="status">{{ t('operation.log.loading') }}</p>
-    <div v-else-if="state === 'error'" class="alert alert-error" role="alert">
-      {{ t('operation.log.loadError') }}
-      <button type="button" class="btn-link" @click="load()">{{ t('modules.retry') }}</button>
-    </div>
-    <p v-else-if="!entries.length" class="muted op-log-empty">{{ t('operation.log.empty') }}</p>
+    <LoadingState v-if="state === 'loading'" />
+    <ErrorState v-else-if="state === 'error'" @retry="load()">{{ t('operation.log.loadError') }}</ErrorState>
+    <EmptyState v-else-if="!entries.length" class="op-log-empty">{{ t('operation.log.empty') }}</EmptyState>
     <template v-else>
-      <p class="mod-count" role="status">{{ t('operation.log.count', { n: entries.length }, entries.length) }}</p>
+      <p class="table-count" role="status">{{ t('operation.log.count', { n: entries.length }, entries.length) }}</p>
       <div class="mod-table-wrap">
         <table class="mod-table op-log-table">
           <caption class="visually-hidden">{{ t('operation.tab.log') }}</caption>
@@ -193,7 +193,7 @@ const statusLabel = (s: string) => (te('operation.status.' + s) ? t('operation.s
               <td>{{ sourceText(c.source, t, te) }}</td>
               <td class="num nowrap">{{ show(c, c.oldValue) }} → {{ show(c, c.value) }}</td>
               <td class="num">{{ show(c, c.readbackValue) }}</td>
-              <td><span class="mod-badge op-status" :class="statusClass(c.status)">{{ statusLabel(c.status) }}</span></td>
+              <td><StatusBadge :variant="statusVariant(c.status)">{{ statusLabel(c.status) }}</StatusBadge></td>
               <td class="op-log-msg">
                 {{ c.message || '' }}
                 <span v-if="c.reason" class="op-log-reason">{{ t('operation.log.reason', { reason: c.reason }) }}</span>
@@ -203,7 +203,7 @@ const statusLabel = (s: string) => (te('operation.status.' + s) ? t('operation.s
         </table>
       </div>
       <div v-if="next != null" class="op-log-more">
-        <button type="button" class="edit-btn" data-more :disabled="more" @click="load(true)">{{ more ? t('operation.log.loading') : t('operation.log.more') }}</button>
+        <button type="button" class="btn btn-secondary" data-more :disabled="more" @click="load(true)">{{ more ? t('operation.log.loading') : t('operation.log.more') }}</button>
       </div>
     </template>
   </div>

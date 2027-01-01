@@ -305,7 +305,7 @@ describe('notes: writing (E1)', () => {
     const get = api([editableNote()])
     const post = vi.fn(async () => editableNote({ id: '9000-2' }))
     const w = await mountWith(NotesView, { get, post })
-    expect(w.text()).toContain('Notizen können hier angelegt')
+    expect(w.text()).toContain('Notizen an Datenreihen')
     await w.find('.notes-new').trigger('click')
     const d = dialog(w)
     expect(d.find('h2').text()).toBe('Neue Notiz')

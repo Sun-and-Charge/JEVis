@@ -76,7 +76,8 @@ describe('report editor view (mocked API)', () => {
   it('shows the four sections with the loaded values', async () => {
     const { client } = api()
     const { wrapper: w } = await mountView(client)
-    expect(w.find('h1').text()).toBe('Bericht bearbeiten: Monatsbericht Musterwerk')
+    expect(w.find('h1').text()).toBe('Monatsbericht Musterwerk')
+    expect(w.find('.page-breadcrumb').text()).toContain('Berichte')
     expect(w.findAll('.rep-edit-section h2').map((x) => x.text())).toEqual(['Allgemein', 'Datenreihen', 'Empfänger', 'Vorlage'])
     expect((w.find('#rep-edit-24001-name').element as HTMLInputElement).value).toBe('Monatsbericht Musterwerk')
     expect((w.find('#rep-edit-24001-start').element as HTMLInputElement).value).toBe('2026-12-01T00:00')

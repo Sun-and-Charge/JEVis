@@ -61,9 +61,7 @@ async function openExisting(id: number) {
 </script>
 
 <template>
-  <button v-if="nav.creatableDashboardDirectories.length" type="button" class="btn btn-primary new-dashboard" @click="start">
-    <span aria-hidden="true">+</span> {{ t('dashboardEdit.newDashboard') }}
-  </button>
+  <button v-if="nav.creatableDashboardDirectories.length" type="button" class="btn btn-primary new-dashboard" @click="start">{{ t('dashboardEdit.newDashboard') }}</button>
   <Teleport to="body">
     <AnalysisNameDialog
       v-if="open"

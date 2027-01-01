@@ -3,6 +3,13 @@
 import { matchesSite } from '../modules/search'
 import SiteFilterSelect from '../components/nav/SiteFilterSelect.vue'
 import { useLinkedSiteFilter } from '../nav/useLinkedSite'
+import EmptyState from '../components/page/EmptyState.vue'
+import ErrorState from '../components/page/ErrorState.vue'
+import InfoStrip from '../components/page/InfoStrip.vue'
+import LoadingState from '../components/page/LoadingState.vue'
+import PageHeader from '../components/page/PageHeader.vue'
+import StatusBadge from '../components/page/StatusBadge.vue'
+import TableCount from '../components/page/TableCount.vue'
 import { computed, nextTick, reactive, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import {
@@ -306,9 +313,16 @@ async function confirmAll() {
 
 <template>
   <section class="iso notes alarms" aria-labelledby="alarms-title">
-    <div class="mod-head">
-      <h1 id="alarms-title">{{ t('alarms.title') }}</h1>
-    </div>
+    <PageHeader :title="t('modules.alarms')" title-id="alarms-title" :description="t('alarms.description')">
+      <template v-if="tab === 'list' && data" #actions>
+        <button type="button" class="btn btn-secondary alarms-export" :disabled="!rows.length" :aria-label="t('alarms.export.csvLabel')" @click="exportCsv">
+          {{ t('alarms.export.csv') }}
+        </button>
+        <button v-if="confirmAllLines.length" type="button" class="btn btn-secondary alarms-confirm-all" :disabled="allBusy" @click="openConfirmAll">
+          {{ t('alarmEdit.confirmAll') }}
+        </button>
+      </template>
+    </PageHeader>
     <div class="alm-tabs" role="tablist" :aria-label="t('alarmSettings.tabsLabel')">
       <button
         v-for="(id, i) in TABS"
@@ -332,12 +346,12 @@ async function confirmAll() {
     </div>
 
     <div v-show="tab === 'list'" id="alarms-panel-list" class="alm-panel" role="tabpanel" :aria-labelledby="tabId('list')">
-      <p class="muted read-only">{{ anyConfirmable ? t('alarmEdit.hint') : t('alarms.readOnly') }}</p>
+      <InfoStrip class="read-only">{{ anyConfirmable ? t('alarmEdit.hint') : t('alarms.readOnly') }}</InfoStrip>
       <p v-if="message" class="alert edit-result alarms-message" :class="message.ok ? 'alert-ok' : 'alert-error'" :role="message.ok ? 'status' : 'alert'">
         {{ message.text }}
       </p>
 
-      <fieldset class="mod-filters iso-filters notes-range">
+      <fieldset class="page-toolbar iso-filters notes-range">
         <legend class="visually-hidden">{{ t('alarms.range.label') }}</legend>
         <div class="control">
           <label for="alarms-from">{{ t('alarms.range.from') }}</label>
@@ -362,7 +376,7 @@ async function confirmAll() {
           />
         </div>
         <div class="control">
-          <button type="button" class="notes-btn notes-reset" @click="resetRange">{{ t('alarms.range.reset') }}</button>
+          <button type="button" class="btn btn-secondary notes-reset" @click="resetRange">{{ t('alarms.range.reset') }}</button>
         </div>
         <div class="control">
           <span class="seg-label" aria-hidden="true">{{ t('alarms.state.label') }}</span>
@@ -379,20 +393,17 @@ async function confirmAll() {
         </p>
       </fieldset>
 
-      <p v-if="state === 'loading' && !data" class="muted" role="status">{{ t('alarms.loading') }}</p>
-      <div v-else-if="state === 'error'" class="alert alert-error" role="alert">
-        {{ t('modules.loadError') }}
-        <button type="button" class="btn-link retry" @click="reload">{{ t('modules.retry') }}</button>
-      </div>
+      <LoadingState v-if="state === 'loading' && !data" />
+      <ErrorState v-else-if="state === 'error'" @retry="reload">{{ t('modules.loadError') }}</ErrorState>
 
       <template v-if="data">
-        <fieldset class="mod-filters iso-filters">
+        <fieldset class="page-toolbar">
           <legend class="visually-hidden">{{ t('modules.filters') }}</legend>
+          <SiteFilterSelect id="alarms-site" v-model="filter.site" :without-site="hasAlarmsWithoutSite" />
           <div class="control search">
             <label for="alarms-search">{{ t('modules.search') }}</label>
             <input id="alarms-search" v-model="filter.text" type="search" :placeholder="t('alarms.searchPlaceholder')" />
           </div>
-          <SiteFilterSelect id="alarms-site" v-model="filter.site" :without-site="hasAlarmsWithoutSite" />
         </fieldset>
 
         <div v-if="types.length" class="notes-tags" role="group" :aria-label="t('alarms.typeFilter')">
@@ -412,17 +423,9 @@ async function confirmAll() {
 
         <AlarmOutages v-if="data.outages?.length" :outages="data.outages" />
 
-        <div v-if="data.truncated" class="alert notes-truncated" role="note">{{ t('alarms.truncated', { n: all.length }) }}</div>
+        <InfoStrip v-if="data.truncated" variant="warn" class="notes-truncated">{{ t('alarms.truncated', { n: all.length }) }}</InfoStrip>
 
-        <div class="iso-toolbar">
-          <p class="mod-count muted" role="status">{{ t('modules.count', { shown: rows.length, total: all.length }) }}</p>
-          <button type="button" class="notes-btn" :disabled="!rows.length" :aria-label="t('alarms.export.csvLabel')" @click="exportCsv">
-            {{ t('alarms.export.csv') }}
-          </button>
-          <button v-if="confirmAllLines.length" type="button" class="notes-btn alarms-confirm-all" :disabled="allBusy" @click="openConfirmAll">
-            {{ t('alarmEdit.confirmAll') }}
-          </button>
-        </div>
+        <TableCount v-if="all.length" :shown="rows.length" :total="all.length" />
         <ConfirmDialog
           v-if="askAll"
           :title="t('alarmEdit.confirmAllTitle')"
@@ -434,15 +437,15 @@ async function confirmAll() {
           @cancel="askAll = false"
         />
 
-        <p v-if="!all.length" class="muted">{{ t('alarms.empty') }}</p>
-        <p v-else-if="!rows.length" class="muted">{{ t('alarms.noMatch') }}</p>
+        <EmptyState v-if="!all.length">{{ t('alarms.empty') }}</EmptyState>
+        <EmptyState v-else-if="!rows.length" kind="filtered">{{ t('alarms.noMatch') }}</EmptyState>
 
         <ul v-else-if="narrow" class="mod-cards">
           <li v-for="a in sorted" :key="a.id" class="mod-card notes-card alarms-card">
             <h2>{{ cell('date', a) }}</h2>
             <p class="alarms-card-config">
               {{ configurationText(a) }}
-              <span class="mod-badge alarm-state" :class="isChecked(a) ? 'is-checked' : 'is-open'" :title="statusTitle(a)">{{ stateName(isChecked(a)) }}</span>
+              <StatusBadge class="alarm-state" :variant="isChecked(a) ? 'ok' : 'error'" :title="statusTitle(a)">{{ stateName(isChecked(a)) }}</StatusBadge>
             </p>
             <dl class="mod-dl">
               <dt>{{ t('alarms.col.row') }}</dt>
@@ -468,7 +471,7 @@ async function confirmAll() {
             <div v-if="canConfirm(a)" class="edit-actions">
               <button
                 type="button"
-                class="edit-btn alarm-confirm"
+                class="btn btn-secondary btn-sm alarm-confirm"
                 :disabled="isPending(a)"
                 :aria-label="lineLabel(a)"
                 @click="setConfirmed(a, !buttonUndo(a))"
@@ -539,13 +542,13 @@ async function confirmAll() {
                   <td class="iso-text">{{ cell('type', a) }}</td>
                   <td class="iso-text">{{ a.logValueName }}</td>
                   <td>
-                    <span class="mod-badge alarm-state" :class="isChecked(a) ? 'is-checked' : 'is-open'" :title="statusTitle(a)">{{ stateName(isChecked(a)) }}</span>
+                    <StatusBadge class="alarm-state" :variant="isChecked(a) ? 'ok' : 'error'" :title="statusTitle(a)">{{ stateName(isChecked(a)) }}</StatusBadge>
                   </td>
                   <td v-if="anyConfirmable" class="nowrap">
                     <button
                       v-if="canConfirm(a)"
                       type="button"
-                      class="edit-btn is-small alarm-confirm"
+                      class="btn btn-secondary btn-sm alarm-confirm"
                       :disabled="isPending(a)"
                       :aria-label="lineLabel(a)"
                       :title="lineLabel(a)"

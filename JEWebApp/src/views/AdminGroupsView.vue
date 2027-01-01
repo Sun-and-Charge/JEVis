@@ -6,6 +6,12 @@ import { useI18n } from 'vue-i18n'
 import { listGroups, type AdminGroup } from '../api/admin'
 import { groupDirectories, refId, refName, sortByName } from '../admin/admin'
 import GroupEditDialog from '../components/admin/GroupEditDialog.vue'
+import EmptyState from '../components/page/EmptyState.vue'
+import ErrorState from '../components/page/ErrorState.vue'
+import LoadingState from '../components/page/LoadingState.vue'
+import PageHeader from '../components/page/PageHeader.vue'
+import PageToolbar from '../components/page/PageToolbar.vue'
+import TableCount from '../components/page/TableCount.vue'
 import { matchesTerms, searchTerms } from '../modules/search'
 import { useAdminStore } from '../stores/admin'
 import { useAuthStore } from '../stores/auth'
@@ -88,17 +94,13 @@ function onDeleted(name: string) {
 
 <template>
   <section class="admin-page" aria-labelledby="adm-groups-title">
-    <div class="mod-head">
-      <h1 id="adm-groups-title">{{ t('admin.nav.adminGroups') }}</h1>
-      <span class="adm-actions">
-        <button v-if="canCreate" type="button" class="btn btn-primary" @click="editing = 'new'">{{ t('admin.groups.new') }}</button>
-      </span>
-    </div>
-    <p class="muted adm-hint">{{ t('admin.groups.hint') }}</p>
-    <p v-if="message" class="alert alert-ok edit-result" role="status">{{ message }}</p>
+    <PageHeader :title="t('admin.nav.adminGroups')" title-id="adm-groups-title" :description="t('admin.groups.description')">
+      <template v-if="canCreate" #primary>
+        <button type="button" class="btn btn-primary" @click="editing = 'new'">{{ t('admin.groups.new') }}</button>
+      </template>
+    </PageHeader>
 
-    <fieldset class="mod-filters">
-      <legend class="visually-hidden">{{ t('modules.filters') }}</legend>
+    <PageToolbar :label="t('modules.filters')">
       <div v-if="sites.length > 1" class="control">
         <label for="adm-groups-site">{{ t('modules.site') }}</label>
         <select id="adm-groups-site" v-model="site">
@@ -110,18 +112,20 @@ function onDeleted(name: string) {
         <label for="adm-groups-search">{{ t('modules.search') }}</label>
         <input id="adm-groups-search" v-model="text" type="search" :placeholder="t('admin.groups.searchPlaceholder')" />
       </div>
-    </fieldset>
+    </PageToolbar>
+    <p v-if="message" class="alert alert-ok edit-result" role="status">{{ message }}</p>
 
-    <p v-if="state === 'loading' && !groups.length" class="muted" role="status">{{ t('admin.loading') }}</p>
-    <p v-else-if="state === 'forbidden'" class="alert alert-error" role="alert">{{ t('admin.forbidden') }}</p>
-    <div v-else-if="state === 'error'" class="alert alert-error" role="alert">
-      {{ t('modules.loadError') }}
-      <button type="button" class="btn-link" @click="fetchList">{{ t('modules.retry') }}</button>
-    </div>
+    <LoadingState v-if="state === 'loading' && !groups.length" />
+    <ErrorState v-else-if="state === 'forbidden'" :retry="false">{{ t('admin.forbidden') }}</ErrorState>
+    <ErrorState v-else-if="state === 'error'" @retry="fetchList">{{ t('modules.loadError') }}</ErrorState>
 
     <template v-if="state === 'ready' || groups.length">
-      <p class="mod-count muted" role="status">{{ t('modules.count', { shown: rows.length, total: groups.length }) }}</p>
-      <p v-if="!rows.length" class="muted">{{ t('admin.groups.empty') }}</p>
+      <TableCount v-if="groups.length" :shown="rows.length" :total="groups.length" />
+      <EmptyState v-if="!groups.length">
+        {{ t('admin.groups.none') }}
+        <template v-if="canCreate" #action><button type="button" class="btn btn-primary" @click="editing = 'new'">{{ t('admin.groups.new') }}</button></template>
+      </EmptyState>
+      <EmptyState v-else-if="!rows.length" kind="filtered">{{ t('admin.groups.empty') }}</EmptyState>
       <div v-else class="mod-table-wrap">
         <table class="mod-table">
           <caption class="visually-hidden">{{ t('admin.nav.adminGroups') }}</caption>

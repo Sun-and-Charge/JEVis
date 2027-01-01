@@ -307,3 +307,10 @@
     width: 100%;
   }
 }
+
+/* "Stand: <Datum>" below the page title */
+.mod-asof {
+  margin: var(--space-1) 0 0;
+  font-size: var(--font-xs);
+  color: var(--text-muted);
+}

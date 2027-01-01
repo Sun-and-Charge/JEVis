@@ -1,5 +1,11 @@
 <!-- SPDX-License-Identifier: GPL-3.0-only · Copyright (C) 2026 Sun and Charge Germany GmbH -->
 <script setup lang="ts">
+import EmptyState from '../components/page/EmptyState.vue'
+import ErrorState from '../components/page/ErrorState.vue'
+import InfoStrip from '../components/page/InfoStrip.vue'
+import LoadingState from '../components/page/LoadingState.vue'
+import PageHeader from '../components/page/PageHeader.vue'
+import TableCount from '../components/page/TableCount.vue'
 import SiteFilterSelect from '../components/nav/SiteFilterSelect.vue'
 import { useLinkedSiteFilter } from '../nav/useLinkedSite'
 import { compareNames } from '../nav/order'
@@ -198,13 +204,18 @@ function done(text: string) {
 
 <template>
   <section class="iso notes" aria-labelledby="notes-title">
-    <div class="mod-head">
-      <h1 id="notes-title">{{ t('notes.title') }}</h1>
-    </div>
-    <p class="muted read-only">{{ canWriteAny ? t('noteEdit.hint') : t('notes.readOnly') }}</p>
+    <PageHeader :title="t('notes.title')" title-id="notes-title" :description="t('notes.description')">
+      <template v-if="data" #actions>
+        <button type="button" class="btn btn-secondary" :disabled="!rows.length" :aria-label="t('notes.export.csvLabel')" @click="exportCsv">{{ t('notes.export.csv') }}</button>
+      </template>
+      <template v-if="rowChoices.length" #primary>
+        <button type="button" class="btn btn-primary notes-new" @click="newNote">{{ t('noteEdit.add') }}</button>
+      </template>
+    </PageHeader>
+    <InfoStrip v-if="!canWriteAny" class="read-only">{{ t('notes.readOnly') }}</InfoStrip>
     <p v-if="message" class="alert alert-ok edit-result notes-message" role="status">{{ message }}</p>
 
-    <fieldset class="mod-filters iso-filters notes-range">
+    <fieldset class="page-toolbar notes-range">
       <legend class="visually-hidden">{{ t('notes.range.label') }}</legend>
       <div class="control">
         <label for="notes-from">{{ t('notes.range.from') }}</label>
@@ -215,22 +226,20 @@ function done(text: string) {
         <input id="notes-to" v-model="range.to" type="date" :min="range.from || undefined" :aria-invalid="rangeCheck !== 'ok'" aria-describedby="notes-range-msg" />
       </div>
       <div class="control">
-        <button type="button" class="notes-btn notes-reset" @click="resetRange">{{ t('notes.range.reset') }}</button>
+        <button type="button" class="btn btn-secondary notes-reset" @click="resetRange">{{ t('notes.range.reset') }}</button>
       </div>
       <p id="notes-range-msg" class="notes-range-msg" :class="{ 'iso-error': rangeCheck !== 'ok' }" role="status">
         <template v-if="rangeCheck !== 'ok'">{{ t('notes.range.' + rangeCheck) }}</template>
       </p>
     </fieldset>
 
-    <p v-if="state === 'loading' && !data" class="muted" role="status">{{ t('notes.loading') }}</p>
-    <div v-else-if="state === 'error'" class="alert alert-error" role="alert">
-      {{ t('modules.loadError') }}
-      <button type="button" class="btn-link retry" @click="reload">{{ t('modules.retry') }}</button>
-    </div>
+    <LoadingState v-if="state === 'loading' && !data" />
+    <ErrorState v-else-if="state === 'error'" @retry="reload">{{ t('modules.loadError') }}</ErrorState>
 
     <template v-if="data">
-      <fieldset class="mod-filters iso-filters">
+      <fieldset class="page-toolbar">
         <legend class="visually-hidden">{{ t('modules.filters') }}</legend>
+        <SiteFilterSelect id="notes-site" v-model="filter.site" :without-site="hasNotesWithoutSite" />
         <div class="control search">
           <label for="notes-search">{{ t('modules.search') }}</label>
           <input id="notes-search" v-model="filter.text" type="search" :placeholder="t('notes.searchPlaceholder')" />
@@ -244,7 +253,6 @@ function done(text: string) {
             <label><input v-model="filter.inTag" type="checkbox" />{{ t('notes.in.tag') }}</label>
           </div>
         </div>
-        <SiteFilterSelect id="notes-site" v-model="filter.site" :without-site="hasNotesWithoutSite" />
       </fieldset>
 
       <div v-if="tags.length" class="notes-tags" role="group" :aria-label="t('notes.tagFilter')">
@@ -255,18 +263,15 @@ function done(text: string) {
         </button>
       </div>
 
-      <div v-if="data.truncated" class="alert notes-truncated" role="note">{{ t('notes.truncated', { n: all.length }) }}</div>
+      <InfoStrip v-if="data.truncated" variant="warn" class="notes-truncated">{{ t('notes.truncated', { n: all.length }) }}</InfoStrip>
 
-      <div class="iso-toolbar">
-        <p class="mod-count muted" role="status">{{ t('modules.count', { shown: rows.length, total: all.length }) }}</p>
-        <button type="button" class="notes-btn" :disabled="!rows.length" :aria-label="t('notes.export.csvLabel')" @click="exportCsv">
-          {{ t('notes.export.csv') }}
-        </button>
-        <button v-if="rowChoices.length" type="button" class="notes-btn notes-new" @click="newNote">{{ t('noteEdit.add') }}</button>
-      </div>
+      <TableCount v-if="all.length" :shown="rows.length" :total="all.length" />
 
-      <p v-if="!all.length" class="muted">{{ t('notes.empty') }}</p>
-      <p v-else-if="!rows.length" class="muted">{{ noField && filter.text.trim() ? t('notes.noField') : t('notes.noMatch') }}</p>
+      <EmptyState v-if="!all.length">
+        {{ t('notes.empty') }}
+        <template v-if="rowChoices.length" #action><button type="button" class="btn btn-primary" @click="newNote">{{ t('noteEdit.add') }}</button></template>
+      </EmptyState>
+      <EmptyState v-else-if="!rows.length" kind="filtered">{{ noField && filter.text.trim() ? t('notes.noField') : t('notes.noMatch') }}</EmptyState>
 
       <ul v-else-if="narrow" class="mod-cards">
         <li v-for="n in sorted" :key="n.id" class="mod-card notes-card">

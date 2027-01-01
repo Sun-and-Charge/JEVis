@@ -25,6 +25,12 @@ import {
 } from '../loadFigures/loadFigures'
 import { useNarrow } from '../modules/useNarrow'
 import { useSiteScope } from '../nav/useLinkedSite'
+import EmptyState from '../components/page/EmptyState.vue'
+import ErrorState from '../components/page/ErrorState.vue'
+import InfoStrip from '../components/page/InfoStrip.vue'
+import LoadingState from '../components/page/LoadingState.vue'
+import PageHeader from '../components/page/PageHeader.vue'
+import TableCount from '../components/page/TableCount.vue'
 import { useAuthStore } from '../stores/auth'
 import '../styles/modules.css'
 import '../styles/iso.css'
@@ -36,7 +42,8 @@ import '../styles/loadFigures.css'
  * "Anlagen → Lastgang-Kennzahlen" (R15, docs/LOAD-PROFILE-FIGURES.md): electricity meters with a load profile of the
  * site chosen in the top bar on the left, the selected one (?meter=) with the year (?year=) on the right: one row per
  * month (active and reactive energy HT/NT, cos φ, peaks with their time, full-load hours, reactive excess and cost),
- * the year row, the settings the figures come from and CSV / XLSX export.
+ * the year row, the settings the figures come from and CSV / XLSX export. List and detail (design system 7): on wide
+ * screens the first meter is selected, so the right side is never empty.
  */
 
 const { t, locale } = useI18n()
@@ -106,6 +113,15 @@ async function back() {
   if (previous != null) document.getElementById(itemId(previous))?.focus()
 }
 
+/* list and detail: the first meter of the list on wide screens (on phones the list comes first) */
+watch(
+  () => [shown.value, meterId.value, narrow.value] as const,
+  ([list, id, isNarrow]) => {
+    if (!isNarrow && id == null && list.length) void router.replace({ query: { ...route.query, meter: String(list[0].id) } })
+  },
+  { immediate: true },
+)
+
 const showList = computed(() => !narrow.value || meterId.value == null)
 const showDetail = computed(() => !narrow.value || meterId.value != null)
 
@@ -135,19 +151,18 @@ function exportXlsx() {
 
 <template>
   <section class="iso reports load-figures" aria-labelledby="lf-title">
-    <div class="mod-head">
-      <h1 id="lf-title">{{ t('loadFigures.title') }}</h1>
-    </div>
-    <p class="muted">{{ t('loadFigures.intro') }}</p>
+    <PageHeader :title="t('modules.loadFigures')" title-id="lf-title" :description="t('loadFigures.description')">
+      <template v-if="meterId != null && showDetail" #actions>
+        <button type="button" class="btn btn-secondary" data-export="csv" :disabled="!figures" @click="exportCsv">{{ t('loadFigures.exportCsv') }}</button>
+        <button type="button" class="btn btn-secondary" data-export="xlsx" :disabled="!figures" @click="exportXlsx">{{ t('loadFigures.exportXlsx') }}</button>
+      </template>
+    </PageHeader>
 
-    <p v-if="state === 'loading' && !meters" class="muted" role="status">{{ t('loadFigures.loading') }}</p>
-    <div v-else-if="state === 'error'" class="alert alert-error" role="alert">
-      {{ t('modules.loadError') }}
-      <button type="button" class="btn-link retry" @click="reload">{{ t('modules.retry') }}</button>
-    </div>
+    <LoadingState v-if="state === 'loading' && !meters" />
+    <ErrorState v-else-if="state === 'error'" @retry="reload">{{ t('modules.loadError') }}</ErrorState>
 
-    <p v-if="meters && !meters.length" class="muted lf-empty">{{ t('loadFigures.empty') }}</p>
-    <p v-else-if="meters && !atSite.length" class="muted">{{ t('modules.noneAtSite') }}</p>
+    <EmptyState v-if="meters && !meters.length" class="lf-empty">{{ t('loadFigures.empty') }}</EmptyState>
+    <EmptyState v-else-if="meters && !atSite.length">{{ t('modules.noneAtSite') }}</EmptyState>
 
     <div v-else-if="meters" class="rep-layout lf-layout" :class="{ 'is-narrow': narrow }">
       <nav v-if="showList" class="rep-side" :aria-label="t('loadFigures.listLabel')">
@@ -157,8 +172,8 @@ function exportXlsx() {
             <input id="lf-search" v-model="search" type="search" :placeholder="t('loadFigures.searchPlaceholder')" />
           </div>
         </div>
-        <p class="mod-count muted" role="status">{{ t('loadFigures.count', { shown: shown.length, total: atSite.length }) }}</p>
-        <p v-if="!shown.length" class="muted">{{ t('loadFigures.noMatch') }}</p>
+        <TableCount :shown="shown.length" :total="atSite.length" />
+        <EmptyState v-if="!shown.length" kind="filtered">{{ t('loadFigures.noMatch') }}</EmptyState>
         <ul class="rep-list" :aria-label="t('loadFigures.listLabel')">
           <li v-for="m in shown" :key="m.id">
             <button
@@ -180,10 +195,10 @@ function exportXlsx() {
       </nav>
 
       <div v-if="showDetail" class="rep-main lf-main">
-        <button v-if="narrow" type="button" class="notes-btn rep-back" @click="back">
+        <button v-if="narrow" type="button" class="btn btn-ghost btn-sm rep-back" @click="back">
           <span aria-hidden="true">‹ </span>{{ t('loadFigures.back') }}
         </button>
-        <p v-if="meterId == null" class="muted rep-placeholder">{{ t('loadFigures.select') }}</p>
+        <LoadingState v-if="meterId == null" :rows="3" />
         <template v-else>
           <div class="lf-head">
             <h2 id="lf-detail-title" tabindex="-1">{{ figures?.meter.name ?? selected?.name ?? '' }}</h2>
@@ -193,25 +208,16 @@ function exportXlsx() {
                 <option v-for="y in years" :key="y" :value="String(y)">{{ y }}</option>
               </select>
             </div>
-            <span class="lf-actions">
-              <button type="button" class="edit-btn" data-export="csv" :disabled="!figures" @click="exportCsv">{{ t('loadFigures.exportCsv') }}</button>
-              <button type="button" class="edit-btn" data-export="xlsx" :disabled="!figures" @click="exportXlsx">{{ t('loadFigures.exportXlsx') }}</button>
-            </span>
           </div>
 
-          <p v-if="figuresState === 'loading' && !figures" class="muted" role="status">{{ t('loadFigures.loadingYear') }}</p>
-          <div v-else-if="figuresState === 'notFound'" class="alert alert-error" role="alert">{{ t('loadFigures.notFound') }}</div>
-          <div v-else-if="figuresState === 'forbidden'" class="alert alert-error" role="alert">{{ t('loadFigures.forbidden') }}</div>
-          <div v-else-if="figuresState === 'error'" class="alert alert-error" role="alert">
-            {{ t('modules.loadError') }}
-            <button type="button" class="btn-link retry" @click="loadYear">{{ t('modules.retry') }}</button>
-          </div>
+          <LoadingState v-if="figuresState === 'loading' && !figures" />
+          <ErrorState v-else-if="figuresState === 'notFound'" :retry="false">{{ t('loadFigures.notFound') }}</ErrorState>
+          <ErrorState v-else-if="figuresState === 'forbidden'" :retry="false">{{ t('loadFigures.forbidden') }}</ErrorState>
+          <ErrorState v-else-if="figuresState === 'error'" @retry="loadYear">{{ t('modules.loadError') }}</ErrorState>
 
           <template v-if="figures">
-            <ul v-if="figures.warnings?.length" class="lf-warnings" role="list">
-              <li v-for="(w, i) in figures.warnings" :key="i" class="lf-warning">{{ w.text || w.type }}</li>
-            </ul>
-            <p v-if="!figures.months.length" class="muted">{{ t('loadFigures.noMonths') }}</p>
+            <InfoStrip v-for="(w, i) in figures.warnings ?? []" :key="i" variant="warn" class="lf-warning">{{ w.text || w.type }}</InfoStrip>
+            <EmptyState v-if="!figures.months.length">{{ t('loadFigures.noMonths') }}</EmptyState>
             <div v-else class="mod-table-wrap">
               <table class="mod-table lf-table">
                 <caption class="visually-hidden">{{ t('loadFigures.caption', { name: figures.meter.name, year: figures.year }) }}</caption>

@@ -123,7 +123,7 @@ describe('Export: parts and presets', () => {
     await w.find('form.exp-form').trigger('submit')
     await flushPromises()
     expect(post).not.toHaveBeenCalled()
-    expect(w.text()).toContain('Bitte wählen Sie mindestens einen Inhalt.')
+    expect(w.text()).toContain('Wählen Sie mindestens einen Inhalt.')
   })
 
   it('preselects the handover package from the link of "Organisation löschen"', async () => {

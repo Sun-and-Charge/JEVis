@@ -12,6 +12,14 @@ import type { SiteChoiceValue } from '../nav/prefs'
 import ControlPointCard from '../components/operation/ControlPointCard.vue'
 import OperationLogPanel from '../components/operation/OperationLogPanel.vue'
 import NewObjectDialog from '../components/objects/NewObjectDialog.vue'
+import SiteFilterSelect from '../components/nav/SiteFilterSelect.vue'
+import EmptyState from '../components/page/EmptyState.vue'
+import ErrorState from '../components/page/ErrorState.vue'
+import InfoStrip from '../components/page/InfoStrip.vue'
+import LoadingState from '../components/page/LoadingState.vue'
+import PageHeader from '../components/page/PageHeader.vue'
+import PageToolbar from '../components/page/PageToolbar.vue'
+import type { SiteFilter } from '../modules/search'
 import { useAuthStore } from '../stores/auth'
 import { useNavigationStore } from '../stores/navigation'
 import '../styles/modules.css'
@@ -45,9 +53,10 @@ linkSite(
   (choice) => choice,
   (v) => v,
 )
-const siteValue = computed({
-  get: () => String(site.value),
-  set: (v: string) => (site.value = v === 'all' ? 'all' : Number(v)),
+/* the site filter offers no "ohne Standort": its value is always a picker choice */
+const siteFilter = computed<SiteFilter>({
+  get: () => site.value,
+  set: (v) => (site.value = v === 'none' ? 'all' : v),
 })
 
 const queryNumber = (v: unknown): number | null => {
@@ -132,25 +141,18 @@ const directoryName = computed(() => directory.value?.name || t('operation.direc
 
 <template>
   <section class="op-page" aria-labelledby="op-title">
-    <div class="mod-head">
-      <h1 id="op-title">{{ t('modules.operation') }}</h1>
-      <span class="op-head-actions">
-        <button v-if="directory && tab === 'points'" type="button" class="btn btn-primary op-new" @click="creating = true">{{ t('operation.newPoint') }}</button>
-        <button v-if="tab === 'points'" type="button" class="edit-btn op-refresh" :disabled="state === 'loading'" @click="load()">{{ t('operation.refresh') }}</button>
-      </span>
-    </div>
-    <p class="muted">{{ t('operation.intro') }}</p>
+    <PageHeader :title="t('modules.operation')" title-id="op-title" :description="t('operation.description')">
+      <template v-if="tab === 'points'" #actions>
+        <button type="button" class="btn btn-secondary op-refresh" :disabled="state === 'loading'" @click="load()">{{ t('operation.refresh') }}</button>
+      </template>
+      <template v-if="directory && tab === 'points'" #primary>
+        <button type="button" class="btn btn-primary op-new" @click="creating = true">{{ t('operation.newPoint') }}</button>
+      </template>
+    </PageHeader>
 
-    <fieldset v-if="sites.length > 1" class="mod-filters">
-      <legend class="visually-hidden">{{ t('modules.filters') }}</legend>
-      <div class="control">
-        <label for="op-site">{{ t('modules.site') }}</label>
-        <select id="op-site" v-model="siteValue">
-          <option value="all">{{ t('modules.allSites') }}</option>
-          <option v-for="s in sites" :key="s.id" :value="String(s.id)">{{ '   '.repeat(s.depth) + s.name }}</option>
-        </select>
-      </div>
-    </fieldset>
+    <PageToolbar v-if="sites.length > 1" :label="t('modules.filters')">
+      <SiteFilterSelect id="op-site" v-model="siteFilter" />
+    </PageToolbar>
 
     <div class="op-tabs" role="tablist" :aria-label="t('operation.tabsLabel')">
       <button
@@ -173,14 +175,14 @@ const directoryName = computed(() => directory.value?.name || t('operation.direc
 
     <div :id="'op-panel-' + tab" role="tabpanel" :aria-labelledby="'op-tab-' + tab">
       <template v-if="tab === 'points'">
-        <p v-if="state === 'loading' && !points.length" class="muted" role="status">{{ t('operation.loading') }}</p>
-        <div v-else-if="state === 'error'" class="alert alert-error" role="alert">
-          {{ t('operation.loadError') }}
-          <button type="button" class="btn-link" @click="load()">{{ t('modules.retry') }}</button>
-        </div>
+        <LoadingState v-if="state === 'loading' && !points.length" kind="cards" :rows="3" />
+        <ErrorState v-else-if="state === 'error'" @retry="load()">{{ t('operation.loadError') }}</ErrorState>
         <template v-else>
-          <p v-if="!available" class="alert alert-error" role="status">{{ t('operation.unavailable.NOT_AVAILABLE') }}</p>
-          <p v-if="!points.length" class="muted op-empty">{{ t(directory ? 'operation.emptyCreate' : 'operation.empty') }}</p>
+          <InfoStrip v-if="!available" variant="warn" class="op-unavailable-hint">{{ t('operation.unavailable.NOT_AVAILABLE') }}</InfoStrip>
+          <EmptyState v-if="!points.length" class="op-empty">
+            {{ t(directory ? 'operation.emptyCreate' : 'operation.empty') }}
+            <template v-if="directory" #action><button type="button" class="btn btn-primary" @click="creating = true">{{ t('operation.newPoint') }}</button></template>
+          </EmptyState>
           <div v-else class="op-cards">
             <ControlPointCard v-for="p in points" :key="p.id" :point="p" :available="available" :highlighted="p.id === focusId" @changed="load(true)" @log="showLog" />
           </div>

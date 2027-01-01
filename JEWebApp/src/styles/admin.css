@@ -209,12 +209,6 @@ tr.adm-changed {
   margin-bottom: 0.75rem;
 }
 
-.adm-convert {
-  margin-top: 2rem;
-  padding-top: 0.5rem;
-  border-top: 1px solid var(--line);
-}
-
 .adm-subtree {
   margin: 1rem 0;
 }
@@ -275,67 +269,6 @@ tr.adm-changed {
 .svc-checked {
   font-size: var(--font-sm);
   align-self: center;
-}
-
-.svc-tiles {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(11rem, 1fr));
-  gap: 0.6rem;
-  margin: 0 0 1rem;
-  padding: 0;
-  list-style: none;
-}
-
-.svc-tile {
-  display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  gap: 0.15rem;
-  width: 100%;
-  height: 100%;
-  padding: 0.6rem 0.8rem;
-  background: var(--surface);
-  border: 1px solid var(--line);
-  border-left: 4px solid var(--ok);
-  border-radius: var(--radius-md);
-  font: inherit;
-  color: inherit;
-  text-align: left;
-  cursor: pointer;
-}
-
-.svc-tile:hover {
-  background: var(--bg);
-}
-
-.svc-tile:focus-visible {
-  outline: 2px solid var(--focus);
-  outline-offset: 2px;
-}
-
-.svc-tile.is-alert {
-  border-left-color: var(--error);
-}
-
-.svc-tile-label {
-  font-size: var(--font-sm);
-  font-weight: 600;
-  color: var(--text-muted);
-}
-
-.svc-tile-value {
-  font-size: var(--font-md);
-  font-weight: 600;
-  color: var(--text);
-}
-
-.svc-tile.is-alert .svc-tile-value {
-  color: var(--error);
-}
-
-.svc-tile-sub {
-  font-size: var(--font-xs);
-  color: var(--text-muted);
 }
 
 .svc-section {

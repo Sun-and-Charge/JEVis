@@ -160,8 +160,8 @@ describe('contracts: editing (E6.2)', () => {
   it('shows "Neu", "Bearbeiten" and an empty creatable group with rights', async () => {
     const w = await mountView({ get: api(() => editableList()) })
     expect(w.text()).not.toContain('Nur Ansicht')
-    expect(w.text()).toContain('soweit Ihre Rechte reichen')
-    expect(w.find('.ctr-new').attributes('aria-label')).toBe('Neuen Eintrag in „Lieferanten“ anlegen')
+    expect(w.find('.read-only').exists()).toBe(false)
+    expect(w.find('.page-header .ctr-new').text()).toBe('Neuer Lieferant')
     expect(w.findAll('.ctr-card')[0].find('.ctr-edit').exists()).toBe(true)
     await tabByText(w, 'Abgaben').trigger('click')
     expect(w.text()).toContain('Noch keine Einträge')

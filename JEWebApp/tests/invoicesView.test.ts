@@ -115,7 +115,7 @@ describe('invoices view (mocked API)', () => {
     expect(credit.classes()).toContain('is-credit')
     expect(credit.find('.inv-credit').text()).toBe('Gutschrift')
     expect(credit.findAll('td.is-negative').map((c) => c.text())).toEqual(['-1.000 kWh', '-280,00', '-53,20', '-333,20'])
-    expect(w.find('.mod-count').text()).toBe('4 von 4 Rechnungen')
+    expect(w.find('.mod-count').text()).toBe('4 Einträge')
     w.unmount()
   })
 
@@ -123,11 +123,10 @@ describe('invoices view (mocked API)', () => {
     const w = await mountView(api(LIST()))
     const tiles = w.findAll('.inv-tile')
     expect(tiles.map((t) => t.attributes('data-medium'))).toEqual(['ELECTRICITY', 'GAS'])
-    expect(txt(tiles[0])).toContain('3 Rechnungen , davon 1 Gutschrift')
-    expect(tiles[0].find('.inv-sum-consumption').text()).toBe('80.250 kWh')
-    expect(tiles[0].find('.inv-sum-net').text()).toBe('22.470,00 EUR')
-    expect(tiles[0].find('.inv-sum-gross').text()).toBe('26.739,30 EUR')
-    expect(tiles[1].find('.inv-sum-consumption').text()).toBe('1.200 m³')
+    expect(tiles[0].find('.kpi-label').text()).toBe('Strom')
+    expect(tiles[0].find('.kpi-value').text()).toBe('80.250 kWh')
+    expect(tiles[0].find('.kpi-note').text()).toBe('3 Rechnungen, davon 1 Gutschrift · Netto 22.470,00 EUR · Brutto 26.739,30 EUR')
+    expect(tiles[1].find('.kpi-value').text()).toBe('1.200 m³')
     const charts = w.findAllComponents({ name: 'VChart' })
     expect(charts).toHaveLength(2)
     const option = charts[0].props('option') as { series: { data: (number | null)[] }[]; xAxis: { data: string[] } }
@@ -292,7 +291,7 @@ describe('invoices view (mocked API)', () => {
   it('exports the shown invoices as CSV named by the time frame', async () => {
     const w = await mountView(api(LIST()))
     await w.find('.notes-chip[data-medium="ELECTRICITY"]').trigger('click')
-    await w.find('.iso-toolbar .notes-btn').trigger('click')
+    await w.find('.page-header .inv-csv').trigger('click')
     expect(saveBlob).toHaveBeenCalledTimes(1)
     const [blob, name] = saveBlob.mock.calls[0] as [Blob, string]
     expect(name).toBe('Energierechnungen 2024-12-01 - 2026-11-30.csv')
@@ -322,7 +321,7 @@ describe('invoices view (mocked API)', () => {
     let calls = 0
     let w = await mountView(api(() => (++calls === 1 ? new HttpError(500, '') : LIST())))
     expect(w.find('.alert-error').exists()).toBe(true)
-    await w.find('.alert-error .retry').trigger('click')
+    await w.find('.error-state button').trigger('click')
     await flushPromises()
     expect(rows(w)).toHaveLength(4)
     w.unmount()

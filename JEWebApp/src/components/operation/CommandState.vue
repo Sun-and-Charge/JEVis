@@ -45,7 +45,7 @@ const text = computed(() => {
       <span v-if="open" class="op-spinner" aria-hidden="true" />
       <span>{{ text }}</span>
       <span v-if="command.message && !compact" class="op-state-msg">{{ command.message }}</span>
-      <button v-if="command.status === 'PENDING'" type="button" class="btn-link op-cancel" :disabled="cancelling" @click="emit('cancel')">
+      <button v-if="command.status === 'PENDING'" type="button" class="btn btn-ghost btn-sm op-cancel" :disabled="cancelling" @click="emit('cancel')">
         {{ cancelling ? t('operation.cancelling') : t('operation.cancel') }}
       </button>
     </p>

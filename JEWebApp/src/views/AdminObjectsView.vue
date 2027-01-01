@@ -15,6 +15,10 @@ import ObjectForm from '../components/objects/ObjectForm.vue'
 import ObjectTree from '../components/objects/ObjectTree.vue'
 import RenameDialog from '../components/objects/RenameDialog.vue'
 import TargetDialog from '../components/objects/TargetDialog.vue'
+import EmptyState from '../components/page/EmptyState.vue'
+import ErrorState from '../components/page/ErrorState.vue'
+import MoreMenu from '../components/page/MoreMenu.vue'
+import PageHeader from '../components/page/PageHeader.vue'
 import { useNavigationStore } from '../stores/navigation'
 import { useAdminStore } from '../stores/admin'
 import { useAuthStore } from '../stores/auth'
@@ -85,6 +89,10 @@ function allowed(n: TreeNode | null, a: Action): boolean {
 
 const ACTIONS: Action[] = ['new', 'rename', 'copy', 'link', 'move', 'delete']
 const toolbar = computed(() => ACTIONS.filter((a) => allowed(current.value, a)))
+/* design system 6: "Neues Objekt" is the primary action, two secondary actions, the rest in the "⋯" menu */
+const SECONDARY: Action[] = ['rename', 'copy']
+const shownActions = computed(() => toolbar.value.filter((a) => SECONDARY.includes(a)))
+const moreActions = computed(() => toolbar.value.filter((a) => a !== 'new' && !SECONDARY.includes(a)))
 
 async function select(node: TreeNode) {
   if (node.id === selectedId.value) {
@@ -325,11 +333,8 @@ const forbidden = computed(() => admin.loaded && !admin.visible && !nav.configur
 
 <template>
   <section class="admin-page obj-page" aria-labelledby="obj-title">
-    <div class="mod-head">
-      <h1 id="obj-title">{{ t('admin.nav.adminObjects') }}</h1>
-    </div>
-    <p class="muted adm-hint">{{ t('objects.hint') }}</p>
-    <p v-if="forbidden" class="alert alert-error" role="alert">{{ t('admin.forbidden') }}</p>
+    <PageHeader :title="t('admin.nav.adminObjects')" title-id="obj-title" :description="t('objects.description')" />
+    <ErrorState v-if="forbidden" :retry="false">{{ t('admin.forbidden') }}</ErrorState>
     <p v-if="message" class="alert alert-ok edit-result" role="status">
       {{ message }}
       <RouterLink v-if="showRecycle" :to="{ name: 'recycle', query: { kind: 'objects' } }" class="btn-link">{{ t('objects.toRecycle') }}</RouterLink>
@@ -351,13 +356,21 @@ const forbidden = computed(() => admin.loaded && !admin.visible && !nav.configur
         >
           <template #actions>
             <span v-if="current" class="adm-actions obj-toolbar" role="toolbar" :aria-label="t('objects.actionsFor', { name: nodeName(current) })">
-              <button v-for="a in toolbar" :key="a" type="button" class="edit-btn" :class="{ 'is-danger': a === 'delete' }" :data-action="a" @click="start(a)">
+              <button v-for="a in shownActions" :key="a" type="button" class="btn btn-secondary btn-sm" :data-action="a" @click="start(a)">
                 {{ t('objects.action.' + a) }}
+              </button>
+              <MoreMenu v-if="moreActions.length" small :label="t('objects.actionsFor', { name: nodeName(current) })">
+                <button v-for="a in moreActions" :key="a" type="button" role="menuitem" :class="{ 'is-danger': a === 'delete' }" :data-action="a" @click="start(a)">
+                  {{ t('objects.action.' + a) }}
+                </button>
+              </MoreMenu>
+              <button v-if="toolbar.includes('new')" type="button" class="btn btn-primary btn-sm" data-action="new" @click="start('new')">
+                {{ t('objects.action.new') }}
               </button>
             </span>
           </template>
         </ObjectForm>
-        <p v-else class="muted obj-empty">{{ t('objects.chooseObject') }}</p>
+        <EmptyState v-else class="obj-empty">{{ t('objects.chooseObject') }}</EmptyState>
       </div>
     </div>
 
@@ -444,14 +457,14 @@ const forbidden = computed(() => admin.loaded && !admin.visible && !nav.configur
 .obj-drop-mode {
   display: flex;
   flex-direction: column;
-  gap: 0.3rem;
-  margin: 0.5rem 0 0;
-  padding: 0.5rem 0.75rem;
+  gap: var(--space-1);
+  margin: var(--space-2) 0 0;
+  padding: var(--space-2) var(--space-3);
   border: 1px solid var(--line);
   border-radius: var(--radius-md);
 }
 .obj-drop-mode legend {
   font-weight: 600;
-  padding: 0 0.25rem;
+  padding: 0 var(--space-1);
 }
 </style>

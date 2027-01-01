@@ -254,7 +254,7 @@ describe('contracts view (mocked API)', () => {
     let calls = 0
     let w = await mountView(api(() => (++calls === 1 ? new HttpError(500, '') : contractList())))
     expect(w.find('.alert-error').exists()).toBe(true)
-    await w.find('.alert-error .retry').trigger('click')
+    await w.find('.error-state button').trigger('click')
     await flushPromises()
     expect(tabs(w)).toHaveLength(4)
     w.unmount()

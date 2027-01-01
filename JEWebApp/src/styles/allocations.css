@@ -207,14 +207,6 @@
 }
 
 /* group comparison */
-.grp-scope {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0.75rem 1.5rem;
-  align-items: flex-end;
-  margin: 1rem 0 0.5rem;
-}
-
 .grp-list {
   list-style: none;
   margin: 0 0 0.75rem;
@@ -280,11 +272,6 @@
 .grp-result-head h2 {
   font-size: var(--font-md);
   margin: 0.5rem 0;
-}
-
-.grp-exports {
-  display: flex;
-  gap: 0.5rem;
 }
 
 .grp-chart {

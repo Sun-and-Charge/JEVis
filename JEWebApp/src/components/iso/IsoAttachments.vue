@@ -146,7 +146,7 @@ async function remove() {
     <p v-if="state === 'loading'" class="muted" role="status">{{ t('iso.attachments.loading') }}</p>
     <p v-else-if="state === 'error'" class="alert alert-error" role="alert">
       {{ t('iso.attachments.error') }}
-      <button type="button" class="btn-link" @click="load">{{ t('modules.retry') }}</button>
+      <button type="button" class="btn btn-ghost btn-sm" @click="load">{{ t('modules.retry') }}</button>
     </p>
     <p v-else-if="!files.length" class="muted">{{ t('iso.attachments.none') }}</p>
     <ul v-if="state !== 'loading' && files.length" class="iso-files">
@@ -158,7 +158,7 @@ async function remove() {
         <button
           v-if="mayDelete(f)"
           type="button"
-          class="edit-btn is-small is-danger iso-file-delete"
+          class="btn btn-danger btn-sm iso-file-delete"
           :aria-label="t('isoEdit.attachments.deleteLabel', { name: f.name })"
           :title="t('isoEdit.attachments.deleteLabel', { name: f.name })"
           @click="askDelete(f)"
@@ -181,7 +181,7 @@ async function remove() {
       @drop.prevent="dropped"
     >
       <input :id="uid + '-file'" type="file" multiple class="iso-upload-input" :disabled="!!uploading" :aria-describedby="uid + '-hint'" @change="picked" />
-      <label :for="uid + '-file'" class="edit-btn" :aria-disabled="uploading ? 'true' : undefined">{{ t('isoEdit.attachments.upload') }}</label>
+      <label :for="uid + '-file'" class="btn btn-secondary" :aria-disabled="uploading ? 'true' : undefined">{{ t('isoEdit.attachments.upload') }}</label>
       <p :id="uid + '-hint'" class="edit-hint">{{ t('isoEdit.attachments.hint') }}</p>
       <p v-if="uploading" class="muted iso-uploading" role="status">{{ t('isoEdit.attachments.uploading', { name: uploading }) }}</p>
     </div>

@@ -40,18 +40,6 @@
 }
 
 /* ---------- configuration list ---------- */
-.alm-cfg-head {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 0.5rem;
-  margin: 0 0 0.75rem;
-}
-
-.alm-cfg-head .mod-count {
-  margin: 0 auto 0 0;
-}
-
 .alm-cfg-list {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(19rem, 1fr));

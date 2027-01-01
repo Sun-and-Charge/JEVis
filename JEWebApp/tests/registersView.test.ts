@@ -120,7 +120,7 @@ describe('register views (mocked API)', () => {
     expect(first).toContain('10.11.2026, 23:45')
     expect(first).toContain('31.12.2026 – bald fällig')
     expect(wrapper.findAll('tbody tr.mod-row')[1].classes()).toContain('is-overdue')
-    expect(wrapper.find('tbody tr.mod-row .mod-badge.is-overdue').text()).toContain('überfällig')
+    expect(wrapper.find('tbody tr.mod-row .badge.badge-warn').text()).toContain('überfällig')
 
     const stats = words(wrapper.find('.iso-stats'))
     expect(stats).toContain('Messstellen 2')
@@ -295,7 +295,7 @@ describe('register views (mocked API)', () => {
     const get = vi.fn().mockRejectedValueOnce(new Error('down')).mockResolvedValueOnce(registerList('meters', []))
     const wrapper = await mountView('meters', get)
     expect(wrapper.find('[role="alert"]').exists()).toBe(true)
-    await wrapper.find('.retry').trigger('click')
+    await wrapper.find('.error-state button').trigger('click')
     await flushPromises()
     expect(wrapper.text()).toContain('Keine Objekte vorhanden.')
     wrapper.unmount()

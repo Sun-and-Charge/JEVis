@@ -4,10 +4,11 @@ import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { formatIsoDate } from '../../iso/format'
 import { splitTags } from '../../iso/filter'
-import { NONCONFORMITY_BADGE, nonconformityState, warningText, type NonconformityRow } from '../../iso/nonconformities'
+import { nonconformityState, warningText, type NonconformityRow } from '../../iso/nonconformities'
 import IsoAttachments from './IsoAttachments.vue'
 import IsoCheckList from './IsoCheckList.vue'
 import IsoItemActions from './IsoItemActions.vue'
+import StatusBadge from '../page/StatusBadge.vue'
 
 const props = defineProps<{ row: NonconformityRow }>()
 const emit = defineEmits<{ edit: []; remove: []; attachments: [count: number] }>()
@@ -45,7 +46,7 @@ const general = computed(() =>
     <section class="iso-section" :aria-labelledby="sid('general')">
       <h3 :id="sid('general')">{{ t('iso.section.general') }}</h3>
       <p class="iso-state">
-        <span class="mod-badge" :class="'is-' + NONCONFORMITY_BADGE[state]">{{ t('iso.nc.state.' + state) }}</span>
+        <StatusBadge :variant="state === 'overdue' ? 'warn' : state === 'closed' ? 'ok' : 'neutral'">{{ t('iso.nc.state.' + state) }}</StatusBadge>
       </p>
       <ul v-if="warnings.length" class="iso-warnings" :aria-label="t('iso.nc.col.warnings')">
         <li v-for="w in warnings" :key="w">{{ w }}</li>

@@ -4,8 +4,10 @@ import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
 import type { ActionStatistics } from '../../iso/actions'
 import { formatIsoDate, formatMoney, formatWithUnit } from '../../iso/format'
+import KpiTile from '../page/KpiTile.vue'
+import KpiTiles from '../page/KpiTiles.vue'
 
-/* Key figures of the filtered actions (like the Control Center's statistics above the action table). */
+/* Key figures of the filtered actions (like the Control Center's statistics above the action table) as KPI tiles. */
 
 const props = defineProps<{ stats: ActionStatistics }>()
 const { t, locale } = useI18n()
@@ -14,6 +16,10 @@ const money = (v: number) => formatMoney(v, locale.value)
 const kwh = (v: number) => formatWithUnit(v, 'kWh', locale.value)
 const tonnes = (v: number) => formatWithUnit(v, 't', locale.value)
 
+const gross = (v: string) => `${t('iso.stats.gross')} ${v}`
+const statusNote = computed(() => props.stats.statuses.map((s) => `${s.status} ${s.count}`).join(' · '))
+const statusTotal = computed(() => props.stats.statuses.reduce((sum, s) => sum + s.count, 0))
+
 const sinceLabel = computed(() =>
   props.stats.since.from ? t('iso.stats.sinceDate', { date: formatIsoDate(props.stats.since.from, locale.value) }) : t('iso.stats.sinceDone'),
 )
@@ -21,51 +27,20 @@ const sinceLabel = computed(() =>
 
 <template>
   <section class="iso-stats" aria-labelledby="iso-stats-title">
-    <h2 id="iso-stats-title" class="iso-stats-title">{{ t('iso.stats.title') }}</h2>
-    <div class="iso-tiles">
-      <dl class="iso-tile">
-        <dt>{{ t('iso.stats.investment') }}</dt>
-        <dd class="iso-big">{{ money(stats.investment) }}</dd>
-      </dl>
-      <dl class="iso-tile">
-        <dt>{{ t('iso.stats.savings') }}</dt>
-        <dd class="iso-big">{{ money(stats.savings) }}</dd>
-        <dt class="iso-sub">{{ t('iso.stats.gross') }}</dt>
-        <dd>{{ money(stats.savingsGross) }}</dd>
-      </dl>
-      <dl class="iso-tile">
-        <dt>{{ t('iso.stats.consumption') }}</dt>
-        <dd class="iso-big">{{ kwh(stats.consumption) }}</dd>
-        <dt class="iso-sub">{{ t('iso.stats.gross') }}</dt>
-        <dd>{{ kwh(stats.consumptionGross) }}</dd>
-      </dl>
-      <dl class="iso-tile">
-        <dt>{{ sinceLabel }}</dt>
-        <dd class="iso-big">{{ money(stats.since.moneyNet) }}</dd>
-        <dt class="iso-sub">{{ t('iso.stats.gross') }}</dt>
-        <dd>{{ money(stats.since.moneyGross) }}</dd>
-        <dt class="iso-sub">{{ t('iso.stats.energyNet') }}</dt>
-        <dd>{{ kwh(stats.since.kwhNet) }}</dd>
-        <dt class="iso-sub">{{ t('iso.stats.energyGross') }}</dt>
-        <dd>{{ kwh(stats.since.kwhGross) }}</dd>
-      </dl>
-      <dl class="iso-tile">
-        <dt>{{ t('iso.stats.co2', { since: sinceLabel }) }}</dt>
-        <dd class="iso-big">{{ tonnes(stats.since.co2Net) }}</dd>
-        <dt class="iso-sub">{{ t('iso.stats.gross') }}</dt>
-        <dd>{{ tonnes(stats.since.co2Gross) }}</dd>
-      </dl>
-      <dl v-if="stats.statuses.length" class="iso-tile">
-        <dt>{{ t('iso.stats.statuses') }}</dt>
-        <dd>
-          <ul class="iso-status-list">
-            <li v-for="s in stats.statuses" :key="s.status">
-              <span>{{ s.status }}</span><span class="num-text">{{ s.count }}</span>
-            </li>
-          </ul>
-        </dd>
-      </dl>
-    </div>
+    <h2 id="iso-stats-title" class="visually-hidden">{{ t('iso.stats.title') }}</h2>
+    <KpiTiles :label="t('iso.stats.title')">
+      <KpiTile :label="t('iso.stats.investment')" :value="money(stats.investment)" />
+      <KpiTile :label="t('iso.stats.savings')" :value="money(stats.savings)" :note="gross(money(stats.savingsGross))" variant="ok" />
+      <KpiTile :label="t('iso.stats.consumption')" :value="kwh(stats.consumption)" :note="gross(kwh(stats.consumptionGross))" />
+      <KpiTile
+        :label="sinceLabel"
+        :value="money(stats.since.moneyNet)"
+        :note="`${gross(money(stats.since.moneyGross))} · ${t('iso.stats.energyNet')} ${kwh(stats.since.kwhNet)} · ${t('iso.stats.energyGross')} ${kwh(stats.since.kwhGross)}`"
+        variant="ok"
+      />
+      <KpiTile :label="t('iso.stats.co2', { since: sinceLabel })" :value="tonnes(stats.since.co2Net)" :note="gross(tonnes(stats.since.co2Gross))" />
+      <KpiTile v-if="stats.statuses.length" :label="t('iso.stats.statuses')" :value="statusTotal" :note="statusNote" variant="info" />
+    </KpiTiles>
 
     <div v-if="stats.media.length" class="iso-mini-wrap">
       <table class="iso-mini iso-media">

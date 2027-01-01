@@ -3,6 +3,7 @@
 import { ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useRouter } from 'vue-router'
+import PageHeader from '../components/page/PageHeader.vue'
 import { useAuthStore } from '../stores/auth'
 import { passwordProblem } from '../passwordRules'
 
@@ -43,7 +44,7 @@ async function submit() {
 
 <template>
   <section class="page" aria-labelledby="pw-title">
-    <h1 id="pw-title">{{ t('password.title') }}</h1>
+    <PageHeader :title="t('password.title')" title-id="pw-title" :description="t('password.description')" />
     <p v-if="auth.mustChangePassword && !done" class="alert alert-error" role="alert">{{ t('password.mustChange') }}</p>
     <p v-if="error" class="alert alert-error" role="alert">{{ error }}</p>
     <p v-if="done" class="alert alert-ok" role="status">{{ t('password.changed') }}</p>
@@ -67,6 +68,6 @@ async function submit() {
 
 <style scoped>
 .page {
-  max-width: 420px;
+  max-width: 40rem;
 }
 </style>

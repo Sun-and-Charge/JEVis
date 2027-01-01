@@ -12,6 +12,11 @@ import { fileName } from '../analysis/table'
 import { co2ErrorText, mediumOptions } from '../co2/co2'
 import { compareChartOption, compareCsv, deltaClass, deltaText, estimatedText, exportGrid, fullYear, monthText, pctCell, statusText, valueText, yearLabel } from '../co2/compare'
 import RowPickerDialog from '../components/analysis/edit/RowPickerDialog.vue'
+import EmptyState from '../components/page/EmptyState.vue'
+import ErrorState from '../components/page/ErrorState.vue'
+import LoadingState from '../components/page/LoadingState.vue'
+import PageHeader from '../components/page/PageHeader.vue'
+import StatusBadge from '../components/page/StatusBadge.vue'
 import { siteChoices } from '../nav/catalog'
 import { useAuthStore } from '../stores/auth'
 import { useNavigationStore } from '../stores/navigation'
@@ -152,6 +157,8 @@ const hasValues = computed(() => months.value.some((m) => m.actual !== null || m
 const yearText = computed(() => (result.value && shown.value ? yearLabel(shown.value.year, result.value.months, locale.value, t, result.value.year.lastMonth) : ''))
 const anyMarked = computed(() => months.value.some((m) => !!m.status))
 const marked = (m: CompareMonth) => statusText(m, t)
+/* design system 11: a running month "läuft", an incomplete one is a warning */
+const markVariant = (m: CompareMonth) => (m.status === 'INCOMPLETE' ? 'warn' : 'info')
 const unitSuffix = computed(() => (result.value?.unit ? ` [${result.value.unit}]` : ''))
 const option = computed(() =>
   result.value && shown.value
@@ -219,14 +226,17 @@ const est = (v: number | null) => estimatedText(v, locale.value, t)
 
 <template>
   <section class="compare-page" aria-labelledby="compare-title">
-    <div class="mod-head">
-      <h1 id="compare-title">{{ t('modules.compare') }}</h1>
-    </div>
-    <p class="muted">{{ t('compare.hint') }}</p>
+    <PageHeader :title="t('modules.compare')" title-id="compare-title" :description="t('compare.description')">
+      <template v-if="state === 'ready' && result && shown" #actions>
+        <button type="button" class="btn btn-secondary compare-csv" :aria-label="t('compare.export.csvLabel')" :title="t('compare.export.csvLabel')" @click="exportCsv">{{ t('compare.export.csv') }}</button>
+        <button type="button" class="btn btn-secondary compare-xlsx" :aria-label="t('compare.export.xlsxLabel')" :title="t('compare.export.xlsxLabel')" @click="exportXlsx">{{ t('compare.export.xlsx') }}</button>
+      </template>
+    </PageHeader>
 
     <form class="compare-form" novalidate @submit.prevent="show">
       <fieldset class="compare-object">
         <legend>{{ t('compare.object') }}</legend>
+        <p class="edit-hint compare-hint">{{ t('compare.hint') }}</p>
         <div class="edit-field">
           <label for="compare-site">{{ t('compare.site') }}</label>
           <select id="compare-site" v-model="siteId" @change="onSite">
@@ -236,8 +246,8 @@ const est = (v: number | null) => estimatedText(v, locale.value, t)
         </div>
         <p class="compare-row-line">
           <span v-if="row" class="compare-row-name">{{ t(row.object ? 'compare.chosenObject' : 'compare.chosenRow', { name: row.name }) }}</span>
-          <button type="button" class="edit-btn is-small compare-pick-row" @click="picker = 'row'">{{ t('compare.chooseRow') }}</button>
-          <button v-if="row" type="button" class="edit-btn is-small" @click="clearRow">{{ t('compare.clear') }}</button>
+          <button type="button" class="btn btn-secondary btn-sm compare-pick-row" @click="picker = 'row'">{{ t('compare.chooseRow') }}</button>
+          <button v-if="row" type="button" class="btn btn-ghost btn-sm" @click="clearRow">{{ t('compare.clear') }}</button>
         </p>
       </fieldset>
 
@@ -267,8 +277,8 @@ const est = (v: number | null) => estimatedText(v, locale.value, t)
         <span class="compare-label">{{ t('compare.normalised') }}</span>
         <p class="compare-row-line">
           <span v-if="normalised" class="compare-normalised-name">{{ normalised.name }}</span>
-          <button type="button" class="edit-btn is-small compare-pick-normalised" @click="picker = 'normalised'">{{ t('compare.chooseNormalised') }}</button>
-          <button v-if="normalised" type="button" class="edit-btn is-small" @click="normalised = null">{{ t('compare.clear') }}</button>
+          <button type="button" class="btn btn-secondary btn-sm compare-pick-normalised" @click="picker = 'normalised'">{{ t('compare.chooseNormalised') }}</button>
+          <button v-if="normalised" type="button" class="btn btn-ghost btn-sm" @click="normalised = null">{{ t('compare.clear') }}</button>
         </p>
         <p class="edit-hint">{{ t('compare.normalisedHint') }}</p>
       </div>
@@ -279,16 +289,12 @@ const est = (v: number | null) => estimatedText(v, locale.value, t)
       </div>
     </form>
 
-    <p v-if="state === 'loading'" class="muted" role="status">{{ t('compare.loading') }}</p>
-    <div v-else-if="state === 'error'" class="alert alert-error compare-error" role="alert">{{ error || t('compare.error') }}</div>
+    <LoadingState v-if="state === 'loading'" kind="chart" />
+    <ErrorState v-else-if="state === 'error'" :retry="false" class="compare-error">{{ error || t('compare.error') }}</ErrorState>
     <template v-else-if="state === 'ready' && result && shown">
       <section class="compare-result" aria-labelledby="compare-result-title">
         <header class="compare-result-head">
           <h2 id="compare-result-title">{{ shown.name }} · {{ t('compare.kinds.' + shown.kind) }} {{ shown.year }}<span v-if="result.unit" class="muted"> [{{ result.unit }}]</span></h2>
-          <span class="compare-exports">
-            <button type="button" class="edit-btn is-small compare-csv" :aria-label="t('compare.export.csvLabel')" :title="t('compare.export.csvLabel')" @click="exportCsv">{{ t('compare.export.csv') }}</button>
-            <button type="button" class="edit-btn is-small compare-xlsx" :aria-label="t('compare.export.xlsxLabel')" :title="t('compare.export.xlsxLabel')" @click="exportXlsx">{{ t('compare.export.xlsx') }}</button>
-          </span>
         </header>
 
         <div v-if="result.notes.length" class="compare-notes" role="note">
@@ -304,7 +310,7 @@ const est = (v: number | null) => estimatedText(v, locale.value, t)
           </ul>
         </details>
 
-        <p v-if="!hasValues" class="muted">{{ t('compare.empty') }}</p>
+        <EmptyState v-if="!hasValues">{{ t('compare.empty') }}</EmptyState>
         <div v-if="option && hasValues" class="compare-chart" role="img" :aria-label="t('compare.chartLabel')">
           <VChart :theme="$chartTheme?.name" :option="option" :init-options="initOptions" :update-options="{ notMerge: true }" autoresize />
         </div>
@@ -332,7 +338,7 @@ const est = (v: number | null) => estimatedText(v, locale.value, t)
               <tr v-for="m in months" :key="m.month" class="compare-month" :class="{ 'is-marked': !!m.status }" :data-month="m.month">
                 <th scope="row">
                   {{ monthText(m.month, locale) }}
-                  <span v-if="marked(m)" class="compare-status" :class="'is-' + m.status!.toLowerCase()">{{ marked(m) }}</span>
+                  <StatusBadge v-if="marked(m)" class="compare-status" :class="'is-' + m.status!.toLowerCase()" :variant="markVariant(m)">{{ marked(m) }}</StatusBadge>
                 </th>
                 <td class="num">
                   <span :class="{ 'is-estimated': est(m.est) }">{{ valueText(m.actual, locale) }}</span>
@@ -422,10 +428,6 @@ const est = (v: number | null) => estimatedText(v, locale.value, t)
   font-size: var(--font-md);
   margin: 0.5rem 0;
 }
-.compare-exports {
-  display: flex;
-  gap: 0.5rem;
-}
 .compare-chart {
   height: 340px;
   margin: 0.5rem 0 1rem;
@@ -446,14 +448,11 @@ const est = (v: number | null) => estimatedText(v, locale.value, t)
   margin-left: 0.35rem;
 }
 .compare-status {
-  display: inline-block;
-  margin-left: 0.4rem;
-  padding: 0 0.4rem;
-  border: 1px dashed var(--text-muted);
-  border-radius: var(--radius-sm);
-  font-size: var(--font-xs);
-  font-weight: 400;
-  color: var(--text-muted);
+  margin-left: var(--space-2);
+}
+.compare-hint {
+  max-width: 48rem;
+  margin: 0 0 var(--space-2);
 }
 .compare-month.is-marked td {
   color: var(--text-muted);

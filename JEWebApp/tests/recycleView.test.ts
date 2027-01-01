@@ -156,7 +156,7 @@ describe('RecycleBinView list', () => {
     await router.push('/recycle?kind=analyses')
     await flushPromises()
     expect(get).toHaveBeenCalledWith('/web/recycle?kind=analyses&lang=de')
-    expect(wrapper.find('.rb-empty').text()).toBe('Keine gelöschten Analysen im Papierkorb.')
+    expect(wrapper.find('.rb-empty .empty-state-text').text()).toBe('Keine gelöschten Analysen im Papierkorb.')
     expect(wrapper.find('.rb-switch a[aria-current="page"]').text()).toBe('Analysen')
     expect(wrapper.find('.rb-back').text()).toBe('Zurück zu den Analysen')
   })

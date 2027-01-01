@@ -8,6 +8,12 @@ import { exportTabs, parseTab, type ExportTab } from '../admin/exports'
 import ExportJobsPanel from '../components/exports/ExportJobsPanel.vue'
 import PurgePanel from '../components/exports/PurgePanel.vue'
 import SchedulesPanel from '../components/exports/SchedulesPanel.vue'
+import ErrorState from '../components/page/ErrorState.vue'
+import LoadingState from '../components/page/LoadingState.vue'
+import PageHeader from '../components/page/PageHeader.vue'
+import PageToolbar from '../components/page/PageToolbar.vue'
+import SiteSelect from '../components/page/SiteSelect.vue'
+import { useSingleSite } from '../nav/useSingleSite'
 import { useAuthStore } from '../stores/auth'
 import { useNavigationStore } from '../stores/navigation'
 import '../styles/modules.css'
@@ -67,6 +73,19 @@ const initialPreset = computed(() => {
   const v = route?.query.preset
   return typeof v === 'string' ? v : null
 })
+/*
+ * single-site page (design system 5): the scope of the export form is the site select of the toolbar, linked with the
+ * top bar picker; the link from "Organisation löschen" (?scope=) chooses its organisation
+ */
+const { site, options: siteOptions } = useSingleSite(() => (scopes.value?.scopes ?? []).map((s) => ({ id: s.id, name: s.path || s.name, path: s.path || s.name, depth: 0 })))
+watch(
+  [initialScope, siteOptions],
+  ([id, options]) => {
+    if (id != null && options.some((o) => o.id === id)) site.value = id
+  },
+  { immediate: true },
+)
+
 /* the export form starts anew when the link from "Organisation löschen" changes the preselection */
 const formKey = computed(() => `${initialScope.value ?? ''}:${initialPreset.value ?? ''}`)
 
@@ -96,16 +115,10 @@ async function afterPurge() {
 
 <template>
   <section class="admin-page exp-page" aria-labelledby="exp-title">
-    <div class="mod-head">
-      <h1 id="exp-title">{{ t('admin.nav.adminExport') }}</h1>
-    </div>
-    <p class="muted adm-hint">{{ t('exports.hint') }}</p>
+    <PageHeader :title="t('admin.nav.adminExport')" title-id="exp-title" :description="t('exports.description')" />
 
-    <p v-if="state === 'loading' && !catalog" class="muted" role="status">{{ t('admin.loading') }}</p>
-    <div v-else-if="state === 'error'" class="alert alert-error" role="alert">
-      {{ t('exports.loadError') }}
-      <button type="button" class="btn-link" @click="load">{{ t('modules.retry') }}</button>
-    </div>
+    <LoadingState v-if="state === 'loading' && !catalog" />
+    <ErrorState v-else-if="state === 'error'" @retry="load">{{ t('exports.loadError') }}</ErrorState>
 
     <template v-else-if="catalog && scopes">
       <div v-if="tabs.length > 1" class="exp-tabs" role="tablist" :aria-label="t('exports.tabsLabel')">
@@ -129,7 +142,12 @@ async function afterPurge() {
       </div>
 
       <div :id="'exp-panel-' + tab" class="exp-panel" :role="tabs.length > 1 ? 'tabpanel' : undefined" :aria-labelledby="tabs.length > 1 ? 'exp-tab-' + tab : undefined">
-        <ExportJobsPanel v-if="tab === 'exports'" :key="formKey" :catalog="catalog" :scopes="scopes" :initial-scope="initialScope" :initial-preset="initialPreset" />
+        <template v-if="tab === 'exports'">
+          <PageToolbar v-if="siteOptions.length" :label="t('modules.filters')">
+            <SiteSelect id="exp-scope" v-model="site" :options="siteOptions" :label="t('exports.new.scope')" />
+          </PageToolbar>
+          <ExportJobsPanel :key="formKey" :catalog="catalog" :scopes="scopes" :initial-scope="initialScope" :initial-preset="initialPreset" :site="site" />
+        </template>
         <SchedulesPanel v-else-if="tab === 'schedules'" :catalog="catalog" :scopes="scopes" />
         <PurgePanel v-else-if="tab === 'purge'" :scopes="scopes" @handover="handover" @deleted="afterPurge" />
       </div>

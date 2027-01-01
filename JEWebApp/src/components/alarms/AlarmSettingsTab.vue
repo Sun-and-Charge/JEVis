@@ -7,11 +7,18 @@ import { loadAlarmSettings, type AlarmConfigSettings } from '../../api/alarmSett
 import { useLoader } from '../../iso/useLoader'
 import { useAuthStore } from '../../stores/auth'
 import AlarmConfigDialog from './AlarmConfigDialog.vue'
+import EmptyState from '../page/EmptyState.vue'
+import ErrorState from '../page/ErrorState.vue'
+import InfoStrip from '../page/InfoStrip.vue'
+import LoadingState from '../page/LoadingState.vue'
+import PageToolbar from '../page/PageToolbar.vue'
+import StatusBadge from '../page/StatusBadge.vue'
+import TableCount from '../page/TableCount.vue'
 import '../../styles/alarmSettings.css'
 
 /*
  * Tab "Einstellungen" of the alarms page (E7.1): the alarm configurations as cards (name, site, active, scope with the
- * number of rows, period, number of mail recipients, a warning for several notifications), a search, "Neu" (when a
+ * number of rows, period, number of mail recipients, a warning for several notifications), a search, "Neue Alarmkonfiguration" (when a
  * directory allows it) and "Bearbeiten" / "Anzeigen" in a side panel.
  */
 
@@ -67,34 +74,33 @@ const editLabel = (c: AlarmConfigSettings) => t(c.canWrite ? 'registerEdit.editL
 
 <template>
   <div class="alm-settings">
-    <p class="muted alm-settings-hint">{{ t('alarmSettings.hint.tab') }}</p>
+    <InfoStrip class="alm-settings-hint">{{ t('alarmSettings.hint.tab') }}</InfoStrip>
     <p v-if="message" class="alert edit-result" :class="message.ok ? 'alert-ok' : 'alert-error'" role="status">{{ message.text }}</p>
 
-    <p v-if="state === 'loading' && !data" class="muted" role="status">{{ t('alarmSettings.loading') }}</p>
-    <div v-else-if="state === 'error'" class="alert alert-error" role="alert">
-      {{ t('modules.loadError') }}
-      <button type="button" class="btn-link retry" @click="reload">{{ t('modules.retry') }}</button>
-    </div>
+    <LoadingState v-if="state === 'loading' && !data" kind="cards" :rows="3" />
+    <ErrorState v-else-if="state === 'error'" @retry="reload">{{ t('modules.loadError') }}</ErrorState>
 
     <template v-if="data">
-      <div class="alm-cfg-head">
+      <PageToolbar :label="t('modules.filters')">
         <div class="control search">
-          <label for="alm-cfg-search" class="visually-hidden">{{ t('modules.search') }}</label>
+          <label for="alm-cfg-search">{{ t('modules.search') }}</label>
           <input id="alm-cfg-search" v-model="text" type="search" :placeholder="t('alarmSettings.searchPlaceholder')" />
         </div>
-        <p class="mod-count muted" role="status">{{ t('modules.count', { shown: shown.length, total: all.length }) }}</p>
-        <button v-if="targets.length" type="button" class="btn btn-primary alm-cfg-new" @click="openNew">{{ t('registerEdit.new') }}</button>
-      </div>
+        <template v-if="targets.length" #end>
+          <button type="button" class="btn btn-primary alm-cfg-new" @click="openNew">{{ t('alarmSettings.newTitle') }}</button>
+        </template>
+      </PageToolbar>
 
-      <p v-if="!all.length" class="muted">{{ t('alarmSettings.empty') }}</p>
-      <p v-else-if="!shown.length" class="muted">{{ t('alarmSettings.noMatch') }}</p>
+      <TableCount v-if="all.length" :shown="shown.length" :total="all.length" />
+      <EmptyState v-if="!all.length">{{ t('alarmSettings.empty') }}</EmptyState>
+      <EmptyState v-else-if="!shown.length" kind="filtered">{{ t('alarmSettings.noMatch') }}</EmptyState>
       <ul v-else class="alm-cfg-list">
         <li v-for="c in shown" :key="c.id" class="alm-cfg-card" :class="{ 'is-inactive': !c.enabled }">
           <h2>{{ c.name }}</h2>
           <p v-if="c.site || c.path" class="alm-cfg-path">{{ [c.site?.name, c.path].filter(Boolean).join(' · ') }}</p>
           <div class="alm-badges">
-            <span class="mod-badge" :class="c.enabled ? 'is-done' : 'is-unknown'">{{ c.enabled ? t('alarmSettings.list.active') : t('alarmSettings.list.inactive') }}</span>
-            <span v-if="c.notification?.enabled && !c.multipleNotifications" class="mod-badge">{{ t('alarmSettings.list.mailOn') }}</span>
+            <StatusBadge :variant="c.enabled ? 'ok' : 'neutral'">{{ c.enabled ? t('alarmSettings.list.active') : t('alarmSettings.list.inactive') }}</StatusBadge>
+            <StatusBadge v-if="c.notification?.enabled && !c.multipleNotifications" variant="info">{{ t('alarmSettings.list.mailOn') }}</StatusBadge>
           </div>
           <dl class="mod-dl">
             <dt>{{ t('alarmSettings.field.scope') }}</dt>
@@ -106,7 +112,7 @@ const editLabel = (c: AlarmConfigSettings) => t(c.canWrite ? 'registerEdit.editL
           </dl>
           <p v-if="c.multipleNotifications" class="alm-warning" role="note">{{ t('alarmSettings.multipleNotifications') }}</p>
           <div class="edit-actions">
-            <button type="button" class="edit-btn alm-cfg-edit" :aria-label="editLabel(c)" @click="openEdit(c)">
+            <button type="button" class="btn btn-secondary btn-sm alm-cfg-edit" :aria-label="editLabel(c)" @click="openEdit(c)">
               {{ c.canWrite ? t('registerEdit.edit') : t('alarmSettings.show') }}
             </button>
           </div>

@@ -10,12 +10,17 @@ import { fileName } from '../analysis/table'
 import { co2ErrorText } from '../co2/co2'
 import { compareCsv, deltaClass, deltaText, monthText, pctCell, statusText, valueText } from '../co2/compare'
 import GroupEditor from '../components/groups/GroupEditor.vue'
+import EmptyState from '../components/page/EmptyState.vue'
+import ErrorState from '../components/page/ErrorState.vue'
+import LoadingState from '../components/page/LoadingState.vue'
+import PageHeader from '../components/page/PageHeader.vue'
+import PageToolbar from '../components/page/PageToolbar.vue'
+import SiteSelect from '../components/page/SiteSelect.vue'
+import StatusBadge from '../components/page/StatusBadge.vue'
 import { groupChartOption, groupColor, groupExportGrid, groupYear, groupYearLabel, hasValues, MAX_COMPARE, MIN_COMPARE, shownUnit } from '../groups/groups'
 import { saveBlob } from '../iso/download'
-import { siteChoices } from '../nav/catalog'
+import { useSingleSite } from '../nav/useSingleSite'
 import { useAuthStore } from '../stores/auth'
-import { useNavigationStore } from '../stores/navigation'
-import { useNavPrefsStore } from '../stores/navPrefs'
 import '../styles/modules.css'
 import '../styles/edit.css'
 import '../styles/allocations.css'
@@ -24,25 +29,16 @@ import '../styles/allocations.css'
  * "Analysen und Kennzahlen → Gruppenvergleich" (R19 part 2, docs/R19-ALLOCATION-GROUPS-SAVINGS.md 2.3/2.4): the groups
  * of an organisation or site, 2–8 of them compared per month (consumption or CO₂, absolute or per m²) with the
  * previous year as on the Zielvergleich page (running / incomplete months marked, not in the year row), CSV / XLSX
- * export, and the group editor (create, edit, sync, delete).
+ * export, and the group editor (create, edit, sync, delete). Design system 5: a single-site page (the scope is the
+ * site select at the start of the toolbar, linked with the top bar; never empty).
  */
 
 const { t, locale } = useI18n()
 const auth = useAuthStore()
-const nav = useNavigationStore()
-const prefs = useNavPrefsStore()
 
-const sites = computed(() => siteChoices(nav.data, locale.value))
-const scopeId = ref<string>('')
-watch(
-  () => [nav.data, prefs.site] as const,
-  () => {
-    if (scopeId.value) return
-    if (typeof prefs.site === 'number') scopeId.value = String(prefs.site)
-    else if (sites.value.length) scopeId.value = String(sites.value[0].id)
-  },
-  { immediate: true },
-)
+/* the organisation or site whose groups are shown (design system 5: single-site page) */
+const { site, options: sites } = useSingleSite()
+const scopeId = computed(() => (site.value == null ? '' : String(site.value)))
 
 /* ---------- groups of the scope ---------- */
 const groups = shallowRef<GroupSummary[] | null>(null)
@@ -80,6 +76,8 @@ function toggle(id: number, on: boolean) {
   else if (!on) chosen.value = chosen.value.filter((x) => x !== id)
 }
 const tooMany = computed(() => chosen.value.length > MAX_COMPARE)
+const STATUS_VARIANT = { OK: 'ok', CHANGED: 'warn', BROKEN: 'error' } as const
+const statusVariant = (status: string) => STATUS_VARIANT[status as keyof typeof STATUS_VARIANT] ?? 'neutral'
 
 /* ---------- comparison ---------- */
 const currentYear = new Date().getFullYear()
@@ -191,29 +189,27 @@ function onDeleted(name: string) {
 
 <template>
   <section class="group-compare-page" aria-labelledby="grp-title">
-    <div class="mod-head">
-      <h1 id="grp-title">{{ t('modules.groupCompare') }}</h1>
-      <button v-if="scopeId" type="button" class="btn btn-primary grp-new" @click="openEditor(null)">{{ t('groups.new') }}</button>
-    </div>
-    <p class="muted">{{ t('groups.intro') }}</p>
+    <PageHeader :title="t('modules.groupCompare')" title-id="grp-title" :description="t('groups.description')">
+      <template v-if="state === 'ready' && r" #actions>
+        <button type="button" class="btn btn-secondary grp-csv" :aria-label="t('groups.compare.csvLabel')" :title="t('groups.compare.csvLabel')" @click="exportCsv">CSV</button>
+        <button type="button" class="btn btn-secondary grp-xlsx" :aria-label="t('groups.compare.xlsxLabel')" :title="t('groups.compare.xlsxLabel')" @click="exportXlsx">Excel</button>
+      </template>
+      <template v-if="scopeId" #primary>
+        <button type="button" class="btn btn-primary grp-new" @click="openEditor(null)">{{ t('groups.new') }}</button>
+      </template>
+    </PageHeader>
 
-    <div class="grp-scope">
-      <div class="edit-field">
-        <label for="grp-scope">{{ t('groups.scope') }}</label>
-        <select id="grp-scope" v-model="scopeId" :aria-describedby="'grp-scope-h'">
-          <option v-for="s in sites" :key="s.id" :value="String(s.id)">{{ '   '.repeat(s.depth) + s.name }}</option>
-        </select>
-        <p id="grp-scope-h" class="edit-hint">{{ t('groups.scopeHint') }}</p>
-      </div>
-    </div>
+    <PageToolbar v-if="sites.length" class="mod-filters" :label="t('modules.filters')">
+      <SiteSelect id="grp-scope" v-model="site" :options="sites" :label="t('groups.scope')" />
+    </PageToolbar>
     <p v-if="message" class="alert edit-result" :class="message.ok ? 'alert-ok' : 'alert-error'" :role="message.ok ? 'status' : 'alert'">{{ message.text }}</p>
 
-    <p v-if="groupsState === 'loading' && !groups" class="muted" role="status">{{ t('groups.loading') }}</p>
-    <div v-else-if="groupsState === 'error'" class="alert alert-error" role="alert">
-      {{ groupsError || t('modules.loadError') }}
-      <button type="button" class="btn-link retry" @click="loadList">{{ t('modules.retry') }}</button>
-    </div>
-    <p v-else-if="groups && !groups.length" class="muted grp-empty">{{ t('groups.empty') }}</p>
+    <LoadingState v-if="groupsState === 'loading' && !groups" />
+    <ErrorState v-else-if="groupsState === 'error'" @retry="loadList">{{ groupsError || t('modules.loadError') }}</ErrorState>
+    <EmptyState v-else-if="groups && !groups.length" class="grp-empty">
+      {{ t('groups.empty') }}
+      <template v-if="scopeId" #action><button type="button" class="btn btn-primary" @click="openEditor(null)">{{ t('groups.new') }}</button></template>
+    </EmptyState>
     <template v-else-if="groups">
       <fieldset class="grp-choose">
         <legend class="visually-hidden">{{ t('groups.choose') }}</legend>
@@ -227,8 +223,8 @@ function onDeleted(name: string) {
                 · {{ g.medium ? t('co2.medium.' + g.medium) : t('groups.field.noMedium') }}<template v-if="g.unit"> · {{ g.unit }}</template> · {{ t('groups.rowsCount', { n: g.rows }) }}
               </span>
             </label>
-            <span v-if="g.status !== 'OK'" :class="'alloc-status is-' + g.status.toLowerCase()">{{ t('groups.status.' + g.status) }}</span>
-            <button type="button" class="edit-btn is-small grp-edit" :disabled="editorLoading" :aria-label="t('groups.editLabel', { name: g.name })" @click="openEditor(g.id)">
+            <StatusBadge v-if="g.status !== 'OK'" class="grp-status-badge" :variant="statusVariant(g.status)">{{ t('groups.status.' + g.status) }}</StatusBadge>
+            <button type="button" class="btn btn-secondary btn-sm grp-edit" :disabled="editorLoading" :aria-label="t('groups.editLabel', { name: g.name })" @click="openEditor(g.id)">
               {{ t('groups.edit') }}
             </button>
           </li>
@@ -256,18 +252,14 @@ function onDeleted(name: string) {
       </form>
     </template>
 
-    <p v-if="state === 'loading'" class="muted" role="status">{{ t('groups.compare.loading') }}</p>
-    <div v-else-if="state === 'error'" class="alert alert-error" role="alert">{{ error || t('groups.compare.error') }}</div>
+    <LoadingState v-if="state === 'loading'" kind="chart" />
+    <ErrorState v-else-if="state === 'error'" :retry="false">{{ error || t('groups.compare.error') }}</ErrorState>
     <section v-else-if="state === 'ready' && r" class="grp-result" aria-labelledby="grp-result-title">
       <header class="grp-result-head">
         <h2 id="grp-result-title">
           {{ t('groups.compare.kinds.' + r.kind) }} {{ r.year }}<template v-if="r.perArea"> · {{ t('groups.compare.perArea') }}</template>
           <span v-if="r.unit" class="muted"> [{{ shownUnit(r.unit, r.perArea) }}]</span>
         </h2>
-        <span class="grp-exports">
-          <button type="button" class="edit-btn is-small grp-csv" :aria-label="t('groups.compare.csvLabel')" :title="t('groups.compare.csvLabel')" @click="exportCsv">CSV</button>
-          <button type="button" class="edit-btn is-small grp-xlsx" :aria-label="t('groups.compare.xlsxLabel')" :title="t('groups.compare.xlsxLabel')" @click="exportXlsx">Excel</button>
-        </span>
       </header>
       <div v-if="r.notes.length" class="grp-notes" role="note">
         <strong>{{ t('groups.compare.notes') }}:</strong>
@@ -275,7 +267,7 @@ function onDeleted(name: string) {
           <li v-for="(n, i) in r.notes" :key="i">{{ n }}</li>
         </ul>
       </div>
-      <p v-if="!hasValues(r)" class="muted">{{ t('groups.compare.empty') }}</p>
+      <EmptyState v-if="!hasValues(r)">{{ t('groups.compare.empty') }}</EmptyState>
       <div v-if="option" class="grp-chart" role="img" :aria-label="t('groups.compare.chartLabel')">
         <VChart :theme="$chartTheme?.name" :option="option" :init-options="initOptions" :update-options="{ notMerge: true }" autoresize />
       </div>

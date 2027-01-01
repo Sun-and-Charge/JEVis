@@ -6,6 +6,10 @@ import { useRouter } from 'vue-router'
 import { HttpError } from '../api/http'
 import { loadMap, setPosition, validLatitude, validLongitude, type MapData, type MapMissing, type MapPlace } from '../api/map'
 import MapPanel from '../components/map/MapPanel.vue'
+import EmptyState from '../components/page/EmptyState.vue'
+import ErrorState from '../components/page/ErrorState.vue'
+import LoadingState from '../components/page/LoadingState.vue'
+import PageHeader from '../components/page/PageHeader.vue'
 import type { LatLon } from '../map/projection'
 import { useAuthStore } from '../stores/auth'
 import { useNavPrefsStore } from '../stores/navPrefs'
@@ -94,15 +98,9 @@ const className = (c: string) => (c === 'Organization' ? t('map.kinds.site') : c
 
 <template>
   <section class="map-page" :aria-labelledby="uid + '-title'">
-    <div class="mod-head">
-      <h1 :id="uid + '-title'">{{ t('map.title') }}</h1>
-    </div>
-    <p class="muted">{{ t('map.intro') }}</p>
-    <p v-if="state === 'loading'" class="muted" role="status">{{ t('map.loading') }}</p>
-    <div v-else-if="state === 'error'" class="alert alert-error" role="alert">
-      {{ t('map.loadError') }}
-      <button type="button" class="btn-link" @click="load">{{ t('analysis.retry') }}</button>
-    </div>
+    <PageHeader :title="t('modules.map')" :title-id="uid + '-title'" :description="t('map.description')" />
+    <LoadingState v-if="state === 'loading'" kind="chart" />
+    <ErrorState v-else-if="state === 'error'" @retry="load">{{ t('map.loadError') }}</ErrorState>
     <template v-else>
       <p v-if="done" class="alert alert-ok" role="status">{{ done }}</p>
       <div v-if="target" class="map-pick" role="group" :aria-labelledby="uid + '-pick'">
@@ -117,20 +115,20 @@ const className = (c: string) => (c === 'Organization' ? t('map.kinds.site') : c
             <input :id="uid + '-lon'" v-model="lon" inputmode="decimal" :aria-invalid="lon !== '' && !lonValid" />
           </div>
           <button type="button" class="btn btn-primary" :disabled="saving || !latValid || !lonValid" @click="save">{{ saving ? t('map.position.saving') : t('map.position.save') }}</button>
-          <button type="button" class="edit-btn" :disabled="saving" @click="cancel">{{ t('edit.cancel') }}</button>
+          <button type="button" class="btn btn-secondary" :disabled="saving" @click="cancel">{{ t('edit.cancel') }}</button>
         </div>
         <p v-if="error" class="alert alert-error" role="alert">{{ error }}</p>
       </div>
       <div class="map-frame">
         <MapPanel :data="data" :token="token" :picking="!!target" @pick="onPick" @dashboard="openDashboard" @overview="openOverview" />
       </div>
-      <p v-if="!data?.places.length" class="muted">{{ t('map.noPlaces') }}</p>
+      <EmptyState v-if="!data?.places.length">{{ t('map.noPlaces') }}</EmptyState>
       <section v-if="missing.length" class="map-missing" :aria-labelledby="uid + '-missing'">
         <h2 :id="uid + '-missing'">{{ t('map.missing.title') }}</h2>
         <ul>
           <li v-for="m in missing" :key="m.id">
             <span>{{ m.name }} <span class="muted">· {{ className(m.className) }}</span></span>
-            <button type="button" class="edit-btn is-small" :aria-pressed="target?.id === m.id ? 'true' : 'false'" @click="start(m)">{{ t('map.position.set') }}</button>
+            <button type="button" class="btn btn-secondary btn-sm" :aria-pressed="target?.id === m.id ? 'true' : 'false'" @click="start(m)">{{ t('map.position.set') }}</button>
           </li>
         </ul>
       </section>

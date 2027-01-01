@@ -2,6 +2,14 @@
 <script setup lang="ts">
 import SiteFilterSelect from '../components/nav/SiteFilterSelect.vue'
 import { useLinkedSiteFilter } from '../nav/useLinkedSite'
+import EmptyState from '../components/page/EmptyState.vue'
+import ErrorState from '../components/page/ErrorState.vue'
+import InfoStrip from '../components/page/InfoStrip.vue'
+import LoadingState from '../components/page/LoadingState.vue'
+import PageHeader from '../components/page/PageHeader.vue'
+import StatusBadge from '../components/page/StatusBadge.vue'
+import TableCount from '../components/page/TableCount.vue'
+import type { BadgeVariant } from '../components/page/badge'
 import { filterShowing, revealEntry, useDeepLink } from '../nav/deepLink'
 import { computed, onMounted, reactive, ref, shallowRef } from 'vue'
 import { useI18n } from 'vue-i18n'
@@ -87,6 +95,10 @@ function siteLabel(e: MaintenanceEntry): string {
 const statusOptions = ['active', 'done', 'all'] as const
 const typeOptions = ['MAINTENANCE', 'KNOWN_ISSUE'] as const
 
+/* design system 11: in progress = warn (service affected now), planned = info, done = ok, unknown = neutral */
+const STATE_BADGE: Record<string, BadgeVariant> = { inProgress: 'warn', planned: 'info', done: 'ok' }
+const stateVariant = (e: MaintenanceEntry): BadgeVariant => STATE_BADGE[maintenanceState(e)] ?? 'neutral'
+
 /* ---- E1: status change ---- */
 
 const anyWritable = computed(() => all.value.some((e) => e.canWrite && !!e.version))
@@ -117,21 +129,22 @@ async function changeStatus(e: MaintenanceEntry, status: MaintenanceStatus) {
 
 <template>
   <section class="maintenance" aria-labelledby="mt-title">
-    <div class="mod-head">
-      <h1 id="mt-title">{{ t('maintenance.title') }}</h1>
-    </div>
-    <p class="muted read-only">{{ anyWritable ? t('moduleEdit.hint') : t('modules.readOnly') }}</p>
+    <PageHeader :title="t('modules.maintenance')" title-id="mt-title" :description="t('maintenance.description')">
+    </PageHeader>
+    <InfoStrip v-if="list" class="read-only">{{ anyWritable ? t('moduleEdit.hint') : t('modules.readOnly') }}</InfoStrip>
     <p v-if="message" class="alert edit-result mt-message" :class="message.ok ? 'alert-ok' : 'alert-error'" :role="message.ok ? 'status' : 'alert'">{{ message.text }}</p>
 
-    <p v-if="state === 'loading' && !list" class="muted" role="status">{{ t('maintenance.loading') }}</p>
-    <div v-else-if="state === 'error'" class="alert alert-error" role="alert">
-      {{ t('modules.loadError') }}
-      <button type="button" class="btn-link retry" @click="fetchList">{{ t('modules.retry') }}</button>
-    </div>
+    <LoadingState v-if="state === 'loading' && !list" />
+    <ErrorState v-else-if="state === 'error'" @retry="fetchList">{{ t('modules.loadError') }}</ErrorState>
 
     <template v-if="list">
-      <fieldset class="mod-filters">
+      <fieldset class="page-toolbar">
         <legend class="visually-hidden">{{ t('modules.filters') }}</legend>
+        <SiteFilterSelect id="mt-site" v-model="filter.site" :without-site="hasEntriesWithoutSite" />
+        <div class="control search">
+          <label for="mt-search">{{ t('modules.search') }}</label>
+          <input id="mt-search" v-model="filter.text" type="search" :placeholder="t('modules.searchPlaceholder')" />
+        </div>
         <div class="control">
           <span class="seg-label" aria-hidden="true">{{ t('modules.status') }}</span>
           <div class="mod-seg" role="radiogroup" :aria-label="t('modules.status')">
@@ -148,22 +161,17 @@ async function changeStatus(e: MaintenanceEntry, status: MaintenanceStatus) {
             <option v-for="ty in typeOptions" :key="ty" :value="ty">{{ t('maintenance.types.' + ty) }}</option>
           </select>
         </div>
-        <SiteFilterSelect id="mt-site" v-model="filter.site" :without-site="hasEntriesWithoutSite" />
-        <div class="control search">
-          <label for="mt-search">{{ t('modules.search') }}</label>
-          <input id="mt-search" v-model="filter.text" type="search" :placeholder="t('modules.searchPlaceholder')" />
-        </div>
       </fieldset>
 
-      <p class="mod-count muted" role="status">{{ t('modules.count', { shown: rows.length, total: all.length }) }}</p>
-      <p v-if="!rows.length" class="muted">{{ t('maintenance.empty') }}</p>
+      <TableCount v-if="all.length" :shown="rows.length" :total="all.length" />
+      <EmptyState v-if="!rows.length" :kind="all.length ? 'filtered' : 'empty'">{{ t('maintenance.empty') }}</EmptyState>
 
       <ul v-else-if="narrow" class="mod-cards">
         <li v-for="e in rows" :key="e.id" class="mod-card" :class="'is-' + maintenanceState(e)">
           <h2>{{ e.title }}</h2>
           <dl class="mod-dl">
             <dt>{{ t('maintenance.col.status') }}</dt>
-            <dd><span class="mod-badge" :class="'is-' + maintenanceState(e)">{{ stateLabel(e) }}</span></dd>
+            <dd><StatusBadge :variant="stateVariant(e)">{{ stateLabel(e) }}</StatusBadge></dd>
             <dt>{{ t('maintenance.col.type') }}</dt>
             <dd>{{ typeLabel(e) }}</dd>
             <dt>{{ t('maintenance.col.period') }}</dt>
@@ -223,7 +231,7 @@ async function changeStatus(e: MaintenanceEntry, status: MaintenanceStatus) {
                 </th>
                 <td class="nowrap">{{ formatPeriod(e.start, e.end, locale) || t('modules.none') }}</td>
                 <td class="nowrap">{{ formatDuration(e.durationMinutes, locale) || t('modules.none') }}</td>
-                <td><span class="mod-badge" :class="'is-' + maintenanceState(e)">{{ stateLabel(e) }}</span></td>
+                <td><StatusBadge :variant="stateVariant(e)">{{ stateLabel(e) }}</StatusBadge></td>
                 <td class="impact">{{ e.impact || t('modules.none') }}</td>
                 <td>{{ siteLabel(e) }}</td>
               </tr>
@@ -239,22 +247,17 @@ async function changeStatus(e: MaintenanceEntry, status: MaintenanceStatus) {
 </template>
 
 <style scoped>
-.read-only {
-  font-size: var(--font-sm);
-  margin: 0 0 1rem;
-}
-
 .seg-label {
   font-size: var(--font-xs);
   font-weight: 600;
   color: var(--text-muted);
-  margin-bottom: 0.15rem;
+  margin-bottom: var(--space-1);
 }
 
 .row-title {
   font-weight: inherit;
   text-align: left;
-  padding: 0.5rem 0.6rem;
+  padding: var(--space-2) var(--space-2);
   border-bottom: 1px solid var(--line);
   vertical-align: top;
   color: inherit;
@@ -266,9 +269,5 @@ async function changeStatus(e: MaintenanceEntry, status: MaintenanceStatus) {
 .impact {
   white-space: pre-line;
   min-width: 10rem;
-}
-
-.retry {
-  margin-left: 0.5rem;
 }
 </style>

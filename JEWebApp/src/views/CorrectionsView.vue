@@ -23,7 +23,15 @@ import {
   type ExportFormat,
 } from '../corrections/corrections'
 import { saveBlob } from '../iso/download'
-import { effectiveSite, siteChoices } from '../nav/catalog'
+import { effectiveSite } from '../nav/catalog'
+import { useLinkedSiteFilter } from '../nav/useLinkedSite'
+import type { SiteFilter } from '../modules/search'
+import SiteFilterSelect from '../components/nav/SiteFilterSelect.vue'
+import EmptyState from '../components/page/EmptyState.vue'
+import ErrorState from '../components/page/ErrorState.vue'
+import LoadingState from '../components/page/LoadingState.vue'
+import PageHeader from '../components/page/PageHeader.vue'
+import StatusBadge from '../components/page/StatusBadge.vue'
 import { useAuthStore } from '../stores/auth'
 import { useNavigationStore } from '../stores/navigation'
 import { useNavPrefsStore } from '../stores/navPrefs'
@@ -43,17 +51,20 @@ const auth = useAuthStore()
 const nav = useNavigationStore()
 const prefs = useNavPrefsStore()
 
-const sites = computed(() => siteChoices(nav.data, locale.value))
 const filter = ref<CorrectionFilter>(defaultCorrectionFilter(effectiveSite(prefs.site, nav.data)))
-const siteValue = computed({
-  get: () => String(filter.value.site),
-  set: (v: string) => (filter.value = { ...filter.value, site: v === 'all' ? 'all' : Number(v) }),
+/* the site filter is linked both ways with the top bar's site picker (as the other multi-site pages) */
+const linkedSite = computed<SiteFilter>({
+  get: () => filter.value.site,
+  set: (v) => (filter.value = { ...filter.value, site: v === 'none' ? 'all' : v }),
 })
-/* the top bar's site changes the filter (as the other pages) */
-watch(
-  () => effectiveSite(prefs.site, nav.data),
-  (s) => (filter.value = { ...filter.value, site: s }),
-)
+useLinkedSiteFilter({
+  get site() {
+    return linkedSite.value
+  },
+  set site(v) {
+    linkedSite.value = v
+  },
+})
 
 const page = ref(0)
 const entries = shallowRef<CorrectionEntry[]>([])
@@ -141,29 +152,21 @@ const uid = 'corr'
 
 <template>
   <section class="corr-page" :aria-labelledby="uid + '-title'">
-    <div class="mod-head">
-      <h1 :id="uid + '-title'">{{ t('corrections.title') }}</h1>
-      <span class="corr-actions">
-        <button type="button" class="edit-btn" data-export="csv" :disabled="!!exporting || range !== 'ok'" @click="doExport('csv')">
+    <PageHeader :title="t('modules.corrections')" :title-id="uid + '-title'" :description="t('corrections.description')">
+      <template #actions>
+        <button type="button" class="btn btn-secondary" data-export="csv" :disabled="!!exporting || range !== 'ok'" @click="doExport('csv')">
           {{ exporting === 'csv' ? t('corrections.exporting') : t('corrections.exportCsv') }}
         </button>
-        <button type="button" class="edit-btn" data-export="xlsx" :disabled="!!exporting || range !== 'ok'" @click="doExport('xlsx')">
+        <button type="button" class="btn btn-secondary" data-export="xlsx" :disabled="!!exporting || range !== 'ok'" @click="doExport('xlsx')">
           {{ exporting === 'xlsx' ? t('corrections.exporting') : t('corrections.exportXlsx') }}
         </button>
-      </span>
-    </div>
-    <p class="muted">{{ t('corrections.intro') }}</p>
+      </template>
+    </PageHeader>
     <p v-if="exportError" class="alert alert-error" role="alert">{{ exportError }}</p>
 
-    <fieldset class="mod-filters corr-filters">
+    <fieldset class="page-toolbar corr-filters">
       <legend class="visually-hidden">{{ t('modules.filters') }}</legend>
-      <div v-if="sites.length > 1" class="control">
-        <label :for="uid + '-site'">{{ t('modules.site') }}</label>
-        <select :id="uid + '-site'" v-model="siteValue">
-          <option value="all">{{ t('modules.allSites') }}</option>
-          <option v-for="s in sites" :key="s.id" :value="String(s.id)">{{ '   '.repeat(s.depth) + s.name }}</option>
-        </select>
-      </div>
+      <SiteFilterSelect :id="uid + '-site'" v-model="linkedSite" />
       <div class="control">
         <label :for="uid + '-from'">{{ t('corrections.filter.from') }}</label>
         <input :id="uid + '-from'" v-model="filter.from" type="date" :max="filter.until || undefined" :aria-invalid="range !== 'ok'" :aria-describedby="uid + '-range'" />
@@ -171,6 +174,10 @@ const uid = 'corr'
       <div class="control">
         <label :for="uid + '-until'">{{ t('corrections.filter.until') }}</label>
         <input :id="uid + '-until'" v-model="filter.until" type="date" :min="filter.from || undefined" :aria-invalid="range !== 'ok'" :aria-describedby="uid + '-range'" />
+      </div>
+      <div class="control search">
+        <label :for="uid + '-search'">{{ t('modules.search') }}</label>
+        <input :id="uid + '-search'" v-model="filter.text" type="search" :placeholder="t('corrections.filter.searchPlaceholder')" />
       </div>
       <div class="control">
         <label :for="uid + '-user'">{{ t('corrections.col.user') }}</label>
@@ -193,26 +200,19 @@ const uid = 'corr'
           <option v-for="s in CORRECTION_SOURCES" :key="s" :value="s">{{ t('corrections.source.' + sourceKey(s)) }}</option>
         </select>
       </div>
-      <div class="control search">
-        <label :for="uid + '-search'">{{ t('modules.search') }}</label>
-        <input :id="uid + '-search'" v-model="filter.text" type="search" :placeholder="t('corrections.filter.searchPlaceholder')" />
-      </div>
       <div class="control">
-        <button type="button" class="edit-btn corr-reset" @click="resetFilter">{{ t('corrections.filter.reset') }}</button>
+        <button type="button" class="btn btn-ghost corr-reset" @click="resetFilter">{{ t('corrections.filter.reset') }}</button>
       </div>
       <p :id="uid + '-range'" class="iso-field-error corr-range-msg" role="status">
         <template v-if="range !== 'ok'">{{ t('corrections.filter.' + range) }}</template>
       </p>
     </fieldset>
 
-    <p v-if="state === 'loading' && !entries.length" class="muted" role="status">{{ t('corrections.loading') }}</p>
-    <div v-else-if="state === 'error'" class="alert alert-error" role="alert">
-      {{ t('corrections.loadError') }}
-      <button type="button" class="btn-link" @click="load">{{ t('modules.retry') }}</button>
-    </div>
-    <p v-else-if="!entries.length" class="muted corr-empty">{{ t('corrections.empty') }}</p>
+    <LoadingState v-if="state === 'loading' && !entries.length" />
+    <ErrorState v-else-if="state === 'error'" @retry="load">{{ t('corrections.loadError') }}</ErrorState>
+    <EmptyState v-else-if="!entries.length" class="corr-empty">{{ t('corrections.empty') }}</EmptyState>
     <template v-else>
-      <p class="mod-count" role="status">{{ t('corrections.count', { from: shownFrom, to: shownTo, total }) }}</p>
+      <p class="table-count mod-count" role="status">{{ t('corrections.count', { from: shownFrom, to: shownTo, total }) }}</p>
       <div class="mod-table-wrap">
         <table class="mod-table corr-table">
           <caption class="visually-hidden">{{ t('corrections.title') }}</caption>
@@ -236,7 +236,7 @@ const uid = 'corr'
                 {{ e.rowName }}
                 <span v-if="e.path" class="corr-path">{{ e.path }}</span>
               </td>
-              <td><span class="mod-badge" :class="e.kind === 'DELETE' ? 'is-overdue' : 'is-dueSoon'">{{ kindText(e.kind, t) }}</span></td>
+              <td><StatusBadge :variant="e.kind === 'DELETE' ? 'error' : 'warn'">{{ kindText(e.kind, t) }}</StatusBadge></td>
               <td class="num">{{ value(e, e.oldValue) }}</td>
               <td class="num">{{ e.kind === 'DELETE' ? '–' : value(e, e.newValue) }}</td>
               <td>{{ e.user || t('modules.none') }}</td>
@@ -248,9 +248,9 @@ const uid = 'corr'
         </table>
       </div>
       <nav v-if="pages > 1" class="corr-pager" :aria-label="t('corrections.pager.label')">
-        <button type="button" class="edit-btn" data-page="prev" :disabled="page === 0 || state === 'loading'" @click="go(page - 1)">{{ t('corrections.pager.prev') }}</button>
+        <button type="button" class="btn btn-secondary btn-sm" data-page="prev" :disabled="page === 0 || state === 'loading'" @click="go(page - 1)">{{ t('corrections.pager.prev') }}</button>
         <span>{{ t('corrections.pager.page', { page: page + 1, pages }) }}</span>
-        <button type="button" class="edit-btn" data-page="next" :disabled="page >= pages - 1 || state === 'loading'" @click="go(page + 1)">{{ t('corrections.pager.next') }}</button>
+        <button type="button" class="btn btn-secondary btn-sm" data-page="next" :disabled="page >= pages - 1 || state === 'loading'" @click="go(page + 1)">{{ t('corrections.pager.next') }}</button>
       </nav>
     </template>
   </section>

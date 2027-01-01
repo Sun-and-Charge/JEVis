@@ -332,6 +332,8 @@ function compareAnswer(year = new Date().getFullYear()) {
 }
 
 describe('page "Zielvergleich"', () => {
+  /* single-site pages of this file remember their site in the navigation settings; the compare page starts without one */
+  beforeEach(() => localStorage.clear())
   async function mountCompare(http: Http, path = '/compare') {
     return mountView(CompareView, path, http, () => {
       useNavigationStore().data = NAV as never
@@ -342,11 +344,11 @@ describe('page "Zielvergleich"', () => {
     const post = vi.fn(async () => compareAnswer())
     const { wrapper } = await mountCompare({ post })
     await wrapper.find('form.compare-form').trigger('submit')
-    expect(wrapper.find('.compare-problem').text()).toBe('Bitte einen Standort oder eine Datenreihe wählen.')
+    expect(wrapper.find('.compare-problem').text()).toBe('Wählen Sie einen Standort oder eine Datenreihe.')
     await wrapper.find('#compare-site').setValue('2')
     expect(wrapper.find('#compare-medium').exists()).toBe(true)
     await wrapper.find('form.compare-form').trigger('submit')
-    expect(wrapper.find('.compare-problem').text()).toBe('Bitte ein Medium wählen.')
+    expect(wrapper.find('.compare-problem').text()).toBe('Wählen Sie ein Medium.')
     expect(post).not.toHaveBeenCalled()
     /* CO₂ of a site needs no medium */
     await wrapper.find('input[value="CO2"]').setValue(true)

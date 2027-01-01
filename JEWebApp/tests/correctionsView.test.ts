@@ -121,7 +121,7 @@ describe('Korrekturen page', () => {
 
   it('shows an empty list and a load error', async () => {
     const w = await mountWith(CorrectionsView, { get: vi.fn(async () => ({ total: 0, corrections: [] })) })
-    expect(w.find('.corr-empty').text()).toBe('Im gewählten Zeitraum gibt es keine Korrekturen.')
+    expect(w.find('.corr-empty .empty-state-text').text()).toBe('Im gewählten Zeitraum gibt es keine Korrekturen.')
     const failed = await mountWith(CorrectionsView, { get: vi.fn(async () => Promise.reject(httpError(500))) })
     expect(failed.find('[role="alert"]').text()).toContain('Die Korrekturen konnten nicht geladen werden.')
   })

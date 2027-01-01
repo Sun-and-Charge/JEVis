@@ -9,8 +9,19 @@ import { cycleText, stateBadge } from '../admin/datasources'
 import { tsText } from '../admin/objects'
 import { pathText, shortPathText } from '../admin/cleanData'
 import { scheduleLabel } from '../reports/reports'
-import { effectiveSite, siteChoices } from '../nav/catalog'
+import { effectiveSite } from '../nav/catalog'
 import CycleDialog from '../components/services/CycleDialog.vue'
+import SiteFilterSelect from '../components/nav/SiteFilterSelect.vue'
+import EmptyState from '../components/page/EmptyState.vue'
+import ErrorState from '../components/page/ErrorState.vue'
+import KpiTile from '../components/page/KpiTile.vue'
+import KpiTiles from '../components/page/KpiTiles.vue'
+import LoadingState from '../components/page/LoadingState.vue'
+import PageHeader from '../components/page/PageHeader.vue'
+import PageToolbar from '../components/page/PageToolbar.vue'
+import StatusBadge from '../components/page/StatusBadge.vue'
+import type { BadgeVariant } from '../components/page/badge'
+import type { SiteFilter } from '../modules/search'
 import RecalcDialog from '../components/objects/RecalcDialog.vue'
 import { useAdminStore } from '../stores/admin'
 import { useAuthStore } from '../stores/auth'
@@ -52,7 +63,6 @@ const cycleOf = shallowRef<Service | null>(null)
 const recalc = shallowRef<{ id: number; name: string } | null>(null)
 
 /* site filter of the problem sections: the top bar's site is the default */
-const sites = computed(() => siteChoices(nav.data, locale.value))
 const site = ref<string>(String(effectiveSite(prefs.site, nav.data)))
 watch(
   () => effectiveSite(prefs.site, nav.data),
@@ -60,6 +70,11 @@ watch(
     site.value = String(s)
   },
 )
+/* the site select of the toolbar (SiteFilterSelect works with 'all' or a site id) */
+const siteFilter = computed<SiteFilter>({
+  get: () => (site.value === 'all' ? 'all' : Number(site.value)),
+  set: (v) => (site.value = String(v)),
+})
 const siteParam = computed(() => (site.value === 'all' ? null : Number(site.value)))
 watch(siteParam, () => void fetchHealth())
 
@@ -148,6 +163,10 @@ function jump(id: string) {
 }
 
 const badge = (s: Service) => serviceBadge(s)
+/* design system 11: the classes of the shared state helpers as badge variants */
+const CLS_VARIANT: Record<string, BadgeVariant> = { 'is-done': 'ok', 'is-idle': 'neutral', 'is-overdue': 'error', 'is-unknown': 'neutral' }
+const variantOf = (cls: string): BadgeVariant => CLS_VARIANT[cls] ?? 'neutral'
+const NOTIFIER_VARIANT: Record<string, BadgeVariant> = { reachable: 'ok', unreachable: 'error', unseen: 'neutral' }
 const cycle = (ms: number | null | undefined) => cycleText(ms, t, locale.value)
 const ts = (v: string | null | undefined) => tsText(v, locale.value)
 const lag = (ms: number | null | undefined) => durationText(ms, t)
@@ -157,69 +176,70 @@ const more = (shown: number, total: number) => (total > shown ? t('services.more
 
 <template>
   <section class="admin-page svc-page" aria-labelledby="svc-title">
-    <div class="mod-head">
-      <h1 id="svc-title">{{ t('admin.nav.adminServices') }}</h1>
-      <span class="adm-actions">
+    <PageHeader :title="t('admin.nav.adminServices')" title-id="svc-title" :description="t('services.description')">
+      <template #actions>
         <span v-if="health?.checkedAt" class="muted svc-checked">{{ t('services.checkedAt', { time: ts(health.checkedAt) }) }}</span>
-        <button type="button" class="edit-btn" data-action="refresh" :disabled="busy" @click="refresh">{{ t('services.refresh') }}</button>
-      </span>
-    </div>
-    <p class="muted adm-hint">{{ t('services.hint') }}</p>
-    <p v-if="forbidden" class="alert alert-error" role="alert">{{ t('admin.forbidden') }}</p>
+        <button type="button" class="btn btn-secondary" data-action="refresh" :disabled="busy" @click="refresh">{{ t('services.refresh') }}</button>
+      </template>
+    </PageHeader>
 
-    <div v-if="sites.length > 1" class="edit-field ds-site">
-      <label for="svc-site">{{ t('nav.site') }}</label>
-      <select id="svc-site" v-model="site">
-        <option value="all">{{ t('nav.allSites') }}</option>
-        <option v-for="s in sites" :key="s.id" :value="String(s.id)">{{ '   '.repeat(s.depth) + s.name }}</option>
-      </select>
-    </div>
+    <PageToolbar :label="t('modules.filters')">
+      <SiteFilterSelect id="svc-site" v-model="siteFilter" />
+    </PageToolbar>
+    <ErrorState v-if="forbidden" :retry="false">{{ t('admin.forbidden') }}</ErrorState>
 
-    <!-- tiles -->
-    <ul v-if="!readoutsOnly" class="svc-tiles" :aria-label="t('services.tilesLabel')">
-      <li>
-        <button type="button" class="svc-tile" data-tile="services" :class="{ 'is-alert': counts.services.problems > 0 }" @click="jump('svc-services')">
-          <span class="svc-tile-label">{{ t('services.tile.services') }}</span>
-          <span class="svc-tile-value">{{ !counts.services.total ? t('services.tile.noneVisible') : counts.services.problems ? t('services.tile.withProblem', { n: counts.services.problems }, counts.services.problems) : t('services.tile.allOk') }}</span>
-        </button>
-      </li>
-      <li>
-        <button type="button" class="svc-tile" data-tile="sources" :class="{ 'is-alert': counts.sources.total > 0 }" @click="jump('svc-sources')">
-          <span class="svc-tile-label">{{ t('services.tile.sources') }}</span>
-          <span class="svc-tile-value">{{ counts.sources.total ? counts.sources.total : t('services.noProblems') }}</span>
-          <span v-if="counts.sources.total" class="svc-tile-sub">{{ t('services.tile.sourcesSub', { errors: counts.sources.errors, overdue: counts.sources.overdue }) }}</span>
-        </button>
-      </li>
-      <li>
-        <button type="button" class="svc-tile" data-tile="cleanData" :class="{ 'is-alert': counts.cleanData > 0 }" @click="jump('svc-clean')">
-          <span class="svc-tile-label">{{ t('services.tile.cleanData') }}</span>
-          <span class="svc-tile-value">{{ counts.cleanData ? t('services.tile.stuck', { n: counts.cleanData }, counts.cleanData) : t('services.noProblems') }}</span>
-        </button>
-      </li>
-      <li>
-        <button type="button" class="svc-tile" data-tile="calculations" :class="{ 'is-alert': counts.calculations > 0 }" @click="jump('svc-calcs')">
-          <span class="svc-tile-label">{{ t('services.tile.calculations') }}</span>
-          <span class="svc-tile-value">{{ counts.calculations ? t('services.tile.stuck', { n: counts.calculations }, counts.calculations) : t('services.noProblems') }}</span>
-        </button>
-      </li>
-      <li>
-        <button type="button" class="svc-tile" data-tile="reports" :class="{ 'is-alert': counts.reports > 0 }" @click="jump('svc-reports')">
-          <span class="svc-tile-label">{{ t('services.tile.reports') }}</span>
-          <span class="svc-tile-value">{{ counts.reports ? t('services.tile.late', { n: counts.reports }, counts.reports) : t('services.noProblems') }}</span>
-        </button>
-      </li>
-    </ul>
+    <!-- tiles: a click jumps to the section -->
+    <KpiTiles v-if="!readoutsOnly" class="svc-tiles" :label="t('services.tilesLabel')">
+      <KpiTile
+        data-tile="services"
+        selectable
+        :label="t('services.tile.services')"
+        :value="!counts.services.total ? t('services.tile.noneVisible') : counts.services.problems ? t('services.tile.withProblem', { n: counts.services.problems }, counts.services.problems) : t('services.tile.allOk')"
+        :variant="counts.services.problems > 0 ? 'error' : 'ok'"
+        @select="jump('svc-services')"
+      />
+      <KpiTile
+        data-tile="sources"
+        selectable
+        :label="t('services.tile.sources')"
+        :value="counts.sources.total ? counts.sources.total : t('services.noProblems')"
+        :note="counts.sources.total ? t('services.tile.sourcesSub', { errors: counts.sources.errors, overdue: counts.sources.overdue }) : null"
+        :variant="counts.sources.total > 0 ? 'error' : 'ok'"
+        @select="jump('svc-sources')"
+      />
+      <KpiTile
+        data-tile="cleanData"
+        selectable
+        :label="t('services.tile.cleanData')"
+        :value="counts.cleanData ? t('services.tile.stuck', { n: counts.cleanData }, counts.cleanData) : t('services.noProblems')"
+        :variant="counts.cleanData > 0 ? 'error' : 'ok'"
+        @select="jump('svc-clean')"
+      />
+      <KpiTile
+        data-tile="calculations"
+        selectable
+        :label="t('services.tile.calculations')"
+        :value="counts.calculations ? t('services.tile.stuck', { n: counts.calculations }, counts.calculations) : t('services.noProblems')"
+        :variant="counts.calculations > 0 ? 'error' : 'ok'"
+        @select="jump('svc-calcs')"
+      />
+      <KpiTile
+        data-tile="reports"
+        selectable
+        :label="t('services.tile.reports')"
+        :value="counts.reports ? t('services.tile.late', { n: counts.reports }, counts.reports) : t('services.noProblems')"
+        :variant="counts.reports > 0 ? 'error' : 'ok'"
+        @select="jump('svc-reports')"
+      />
+    </KpiTiles>
 
     <!-- services -->
     <section v-if="!readoutsOnly" class="svc-section" aria-labelledby="svc-services">
       <h2 id="svc-services" class="adm-subtitle" tabindex="-1">{{ t('services.section.services') }}</h2>
-      <p v-if="servicesState === 'loading'" class="muted" role="status">{{ t('admin.loading') }}</p>
-      <div v-else-if="servicesState === 'error'" class="alert alert-error" role="alert">
-        {{ t('modules.loadError') }}
-        <button type="button" class="btn-link" @click="fetchServices">{{ t('modules.retry') }}</button>
-      </div>
+      <LoadingState v-if="servicesState === 'loading'" />
+      <ErrorState v-else-if="servicesState === 'error'" @retry="fetchServices">{{ t('modules.loadError') }}</ErrorState>
       <template v-else>
-        <p v-if="!services.length" class="muted">{{ canWrite ? t('services.empty') : t('services.emptyReadOnly') }}</p>
+        <EmptyState v-if="!services.length" :kind="canWrite ? 'empty' : 'noRight'">{{ canWrite ? t('services.empty') : t('services.emptyReadOnly') }}</EmptyState>
         <div v-else class="mod-table-wrap">
           <table class="mod-table svc-table">
             <caption class="visually-hidden">{{ t('services.section.services') }}</caption>
@@ -241,8 +261,8 @@ const more = (shown: number, total: number) => (total > shown ? t('services.more
                   <span v-if="s.classLabel || s.className" class="muted obj-recalc-path">{{ s.classLabel || s.className }}</span>
                   <!-- tender point 14: the command loop of a JENotifier instance (heartbeat) -->
                   <span v-if="notifierInfo(s)" class="svc-notifier adm-block" :data-notifier="notifierInfo(s)!.state">
-                    <span class="mod-badge" :class="notifierInfo(s)!.state === 'reachable' ? 'is-done' : notifierInfo(s)!.state === 'unseen' ? 'is-unknown' : 'is-overdue'">{{ t('services.notifier.' + notifierInfo(s)!.state) }}</span>
-                    <span v-if="notifierInfo(s)!.isDefault" class="mod-badge">{{ t('services.notifier.default') }}</span>
+                    <StatusBadge :variant="NOTIFIER_VARIANT[notifierInfo(s)!.state] ?? 'neutral'">{{ t('services.notifier.' + notifierInfo(s)!.state) }}</StatusBadge>
+                    <StatusBadge v-if="notifierInfo(s)!.isDefault" variant="info">{{ t('services.notifier.default') }}</StatusBadge>
                     <span v-if="notifierInfo(s)!.lastSeen" class="muted adm-small">{{ t('services.notifier.lastSeen', { time: ts(notifierInfo(s)!.lastSeen) }) }}</span>
                     <span v-if="notifierInfo(s)!.host" class="muted adm-small adm-block">{{ t('services.notifier.host', { host: notifierInfo(s)!.host }) }}</span>
                     <span v-if="notifierInfo(s)!.drivers.length" class="muted adm-small adm-block">{{ t('services.notifier.drivers', { drivers: notifierInfo(s)!.drivers.join(', ') }) }}</span>
@@ -250,7 +270,7 @@ const more = (shown: number, total: number) => (total > shown ? t('services.more
                   </span>
                 </th>
                 <td>
-                  <span class="mod-badge svc-state" :class="badge(s).cls" :data-state="badge(s).key" :title="badge(s).key === 'unused' ? t('services.unusedHint') : undefined">{{ t('services.state.' + badge(s).key) }}</span>
+                  <StatusBadge :variant="variantOf(badge(s).cls)" class="svc-state" :data-state="badge(s).key" :title="badge(s).key === 'unused' ? t('services.unusedHint') : undefined">{{ t('services.state.' + badge(s).key) }}</StatusBadge>
                   <span v-if="s.stateSince && badge(s).key !== 'none'" class="muted adm-reason-line">{{ t('services.since', { time: ts(s.stateSince) }) }}</span>
                 </td>
                 <td class="nowrap">{{ ts(s.lastReport) }}</td>
@@ -261,7 +281,7 @@ const more = (shown: number, total: number) => (total > shown ? t('services.more
                   <span class="adm-actions">
                     <button
                       type="button"
-                      class="edit-btn is-small"
+                      class="btn btn-secondary btn-sm"
                       data-action="enabled"
                       :disabled="pending[s.id]"
                       :aria-label="t(s.enabled === false ? 'services.enableOf' : 'services.disableOf', { name: s.name })"
@@ -271,7 +291,7 @@ const more = (shown: number, total: number) => (total > shown ? t('services.more
                     </button>
                     <button
                       type="button"
-                      class="edit-btn is-small"
+                      class="btn btn-secondary btn-sm"
                       data-action="cycle"
                       :disabled="pending[s.id]"
                       :aria-label="t('services.changeCycleOf', { name: s.name })"
@@ -290,11 +310,8 @@ const more = (shown: number, total: number) => (total > shown ? t('services.more
     </section>
 
     <!-- problems of the data pipeline -->
-    <p v-if="healthState === 'loading'" class="muted" role="status">{{ t('services.checking') }}</p>
-    <div v-else-if="healthState === 'error'" class="alert alert-error" role="alert">
-      {{ t('modules.loadError') }}
-      <button type="button" class="btn-link" @click="fetchHealth">{{ t('modules.retry') }}</button>
-    </div>
+    <LoadingState v-if="healthState === 'loading'" />
+    <ErrorState v-else-if="healthState === 'error'" @retry="fetchHealth">{{ t('modules.loadError') }}</ErrorState>
 
     <template v-if="healthState === 'ready'">
       <section class="svc-section" aria-labelledby="svc-sources">
@@ -318,7 +335,7 @@ const more = (shown: number, total: number) => (total > shown ? t('services.more
                   <span v-if="pathText(x.path)" class="muted obj-recalc-path" :title="pathText(x.path)">{{ shortPathText(x.path) }}</span>
                 </th>
                 <td>
-                  <span class="mod-badge ds-state" :class="stateBadge(x.state).cls">{{ t('datasources.state.' + stateBadge(x.state).key) }}</span>
+                  <StatusBadge :variant="variantOf(stateBadge(x.state).cls)" class="ds-state">{{ t('datasources.state.' + stateBadge(x.state).key) }}</StatusBadge>
                   <span v-if="stateBadge(x.state).key === 'error' && x.message" class="ds-error-text">{{ x.message }}</span>
                 </td>
                 <td class="nowrap">{{ ts(x.lastRun) }}</td>
@@ -360,7 +377,7 @@ const more = (shown: number, total: number) => (total > shown ? t('services.more
                 <td class="nowrap">{{ x.cleanLast ? ts(x.cleanLast) : t('services.noValues') }}</td>
                 <td class="nowrap svc-lag">{{ lag(x.lagMs) }}</td>
                 <td>
-                  <button v-if="x.canWrite" type="button" class="edit-btn is-small" data-action="recalc" @click="recalc = { id: x.id, name: x.name }">{{ t('objects.recalc.button') }}</button>
+                  <button v-if="x.canWrite" type="button" class="btn btn-secondary btn-sm" data-action="recalc" @click="recalc = { id: x.id, name: x.name }">{{ t('objects.recalc.button') }}</button>
                 </td>
               </tr>
             </tbody>
@@ -401,7 +418,7 @@ const more = (shown: number, total: number) => (total > shown ? t('services.more
                 </td>
                 <td class="nowrap svc-lag">{{ lag(x.lagMs) }}</td>
                 <td>
-                  <button v-if="x.canWrite" type="button" class="edit-btn is-small" data-action="recalc" @click="recalc = { id: x.id, name: x.name }">{{ t('objects.recalc.button') }}</button>
+                  <button v-if="x.canWrite" type="button" class="btn btn-secondary btn-sm" data-action="recalc" @click="recalc = { id: x.id, name: x.name }">{{ t('objects.recalc.button') }}</button>
                 </td>
               </tr>
             </tbody>
@@ -455,7 +472,7 @@ const more = (shown: number, total: number) => (total > shown ? t('services.more
     <section v-if="!readoutsOnly && servicesState === 'ready' && diskRaw" class="svc-section" aria-labelledby="svc-disk">
       <h2 id="svc-disk" class="adm-subtitle" tabindex="-1">{{ t('services.section.disk') }}</h2>
       <p class="muted adm-hint">{{ t('services.diskHint') }}</p>
-      <p v-if="!disk.length" class="muted">{{ t('services.noDisk') }}</p>
+      <EmptyState v-if="!disk.length">{{ t('services.noDisk') }}</EmptyState>
       <div v-else class="mod-table-wrap">
         <table class="mod-table svc-disk">
           <caption class="visually-hidden">{{ t('services.section.disk') }}</caption>

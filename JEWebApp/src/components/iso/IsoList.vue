@@ -6,6 +6,10 @@ import { localName } from '../../api/navigation'
 import { loadColumnPrefs, orderColumns, saveColumnPrefs, sortRows, toggleColumn, type ColumnContext, type ColumnDef, type SortDirection } from '../../iso/columns'
 import type { PlanFilter, PlanRef } from '../../iso/filter'
 import { useNarrow } from '../../modules/useNarrow'
+import EmptyState from '../page/EmptyState.vue'
+import StatusBadge from '../page/StatusBadge.vue'
+import TableCount from '../page/TableCount.vue'
+import type { BadgeVariant } from '../page/badge'
 
 /*
  * Generic list of the ISO modules (action plans, nonconformities, legal register): filters (plan, module specific
@@ -35,6 +39,8 @@ const from = defineModel<string>('from', { required: true })
 const until = defineModel<string>('until', { required: true })
 
 defineSlots<{
+  /** site filter, first control of the toolbar */
+  site?: () => unknown
   filters?: () => unknown
   stats?: () => unknown
   detail?: (props: { row: R }) => unknown
@@ -146,12 +152,17 @@ function href(column: ColumnDef<R>, row: R): string | null {
 }
 
 const id = (suffix: string) => `${props.module}-${suffix}`
+
+/* design system 11: state of a badge column → badge variant */
+const BADGE_VARIANTS: Record<string, BadgeVariant> = { overdue: 'warn', dueSoon: 'neutral', done: 'ok', relevant: 'info' }
+const badgeVariant = (state: string): BadgeVariant => BADGE_VARIANTS[state] ?? 'neutral'
 </script>
 
 <template>
   <div class="iso-list">
-    <fieldset class="mod-filters iso-filters">
+    <fieldset class="page-toolbar iso-filters">
       <legend class="visually-hidden">{{ t('modules.filters') }}</legend>
+      <slot name="site" />
       <div v-if="plans.length > 1" class="control">
         <label :for="id('plan')">{{ t('iso.filter.plan') }}</label>
         <select :id="id('plan')" v-model="planValue">
@@ -159,7 +170,6 @@ const id = (suffix: string) => `${props.module}-${suffix}`
           <option v-for="p in plans" :key="p.id" :value="String(p.id)">{{ p.name }}</option>
         </select>
       </div>
-      <slot name="filters" />
       <div class="control">
         <label :for="id('datefield')">{{ t('iso.filter.dateField') }}</label>
         <select :id="id('datefield')" v-model="dateField">
@@ -175,18 +185,19 @@ const id = (suffix: string) => `${props.module}-${suffix}`
         <input :id="id('until')" v-model="until" type="date" :min="from || undefined" />
       </div>
       <div v-if="hasDateRange" class="control">
-        <button type="button" class="btn-link iso-clear" @click="clearDates">{{ t('iso.filter.clearDates') }}</button>
+        <button type="button" class="btn btn-ghost iso-clear" @click="clearDates">{{ t('iso.filter.clearDates') }}</button>
       </div>
       <div class="control search">
         <label :for="id('search')">{{ t('modules.search') }}</label>
         <input :id="id('search')" v-model="text" type="search" :placeholder="t('iso.filter.searchPlaceholder')" />
       </div>
+      <slot name="filters" />
     </fieldset>
 
     <slot name="stats" />
 
     <div class="iso-toolbar">
-      <p class="mod-count muted" role="status">{{ t('modules.count', { shown: rows.length, total }) }}</p>
+      <TableCount :shown="rows.length" :total="total" />
       <details class="iso-columns">
         <summary>{{ t('iso.columns.title') }}</summary>
         <div class="iso-columns-panel">
@@ -197,12 +208,12 @@ const id = (suffix: string) => `${props.module}-${suffix}`
               {{ t(c.label) }}
             </label>
           </fieldset>
-          <button type="button" class="btn-link" @click="resetColumns">{{ t('iso.columns.reset') }}</button>
+          <button type="button" class="btn btn-ghost btn-sm" @click="resetColumns">{{ t('iso.columns.reset') }}</button>
         </div>
       </details>
     </div>
 
-    <p v-if="!rows.length" class="muted">{{ emptyText }}</p>
+    <EmptyState v-if="!rows.length" :kind="total ? 'filtered' : 'empty'">{{ emptyText }}</EmptyState>
 
     <ul v-else-if="narrow" class="mod-cards">
       <li v-for="row in sorted" :key="row.item.id" class="mod-card" :class="rowClass?.(row)">
@@ -212,7 +223,7 @@ const id = (suffix: string) => `${props.module}-${suffix}`
             <dt>{{ t(c.label) }}</dt>
             <dd>
               <a v-if="href(c, row)" :href="href(c, row)!" target="_blank" rel="noopener noreferrer">{{ cell(c, row) }}</a>
-              <span v-else-if="c.badge?.(row)" class="mod-badge" :class="'is-' + c.badge(row)">{{ cell(c, row) }}</span>
+              <StatusBadge v-else-if="c.badge?.(row)" :variant="badgeVariant(c.badge(row)!)">{{ cell(c, row) }}</StatusBadge>
               <template v-else>{{ cell(c, row) || t('modules.none') }}</template>
             </dd>
           </template>
@@ -265,7 +276,7 @@ const id = (suffix: string) => `${props.module}-${suffix}`
               </td>
               <td v-for="c in visible" :key="c.id" :class="{ nowrap: c.nowrap, num: c.numeric, 'iso-text': !c.nowrap && !c.numeric }">
                 <a v-if="href(c, row)" :href="href(c, row)!" target="_blank" rel="noopener noreferrer" class="iso-link">{{ cell(c, row) }}</a>
-                <span v-else-if="c.badge?.(row)" class="mod-badge" :class="'is-' + c.badge(row)">{{ cell(c, row) }}</span>
+                <StatusBadge v-else-if="c.badge?.(row)" :variant="badgeVariant(c.badge(row)!)">{{ cell(c, row) }}</StatusBadge>
                 <template v-else>{{ cell(c, row) }}</template>
               </td>
             </tr>

@@ -8,8 +8,20 @@ import { loadObject, setObjectsLanguage, writeAttribute } from '../api/objects'
 import { cycleText, dataSourceErrorText, sourcesOf, stateBadge } from '../admin/datasources'
 import { tsText } from '../admin/objects'
 import { pathText, shortPathText } from '../admin/cleanData'
-import { effectiveSite, siteChoices } from '../nav/catalog'
+import { effectiveSite } from '../nav/catalog'
 import DataSourceDetail from '../components/datasources/DataSourceDetail.vue'
+import SiteFilterSelect from '../components/nav/SiteFilterSelect.vue'
+import EmptyState from '../components/page/EmptyState.vue'
+import ErrorState from '../components/page/ErrorState.vue'
+import InfoStrip from '../components/page/InfoStrip.vue'
+import LoadingState from '../components/page/LoadingState.vue'
+import MoreMenu from '../components/page/MoreMenu.vue'
+import PageHeader from '../components/page/PageHeader.vue'
+import PageToolbar from '../components/page/PageToolbar.vue'
+import StatusBadge from '../components/page/StatusBadge.vue'
+import TableCount from '../components/page/TableCount.vue'
+import type { BadgeVariant } from '../components/page/badge'
+import type { SiteFilter } from '../modules/search'
 import { useAdminStore } from '../stores/admin'
 import { useAuthStore } from '../stores/auth'
 import { useNavigationStore } from '../stores/navigation'
@@ -59,7 +71,6 @@ const notes = ref<Record<number, { ok: boolean; text: string }>>({})
 const pending = ref<Record<number, boolean>>({})
 
 /* site filter: the top bar's site is the default */
-const sites = computed(() => siteChoices(nav.data, locale.value))
 const site = ref<string>(String(effectiveSite(prefs.site, nav.data)))
 watch(
   () => effectiveSite(prefs.site, nav.data),
@@ -67,6 +78,11 @@ watch(
     site.value = String(s)
   },
 )
+/* the site select of the toolbar (SiteFilterSelect works with 'all' or a site id) */
+const siteFilter = computed<SiteFilter>({
+  get: () => (site.value === 'all' ? 'all' : Number(site.value)),
+  set: (v) => (site.value = String(v)),
+})
 const siteParam = computed(() => (site.value === 'all' ? null : Number(site.value)))
 watch(siteParam, () => {
   if (detailId.value == null) void fetchList()
@@ -149,36 +165,31 @@ function onRowKey(e: KeyboardEvent, s: DataSource) {
 }
 
 const badge = (s: DataSource) => stateBadge(s.lastRunState)
+const STATE_VARIANT: Record<string, BadgeVariant> = { ok: 'ok', error: 'error', idle: 'neutral', none: 'neutral' }
+const badgeVariant = (s: DataSource) => STATE_VARIANT[badge(s).key] ?? 'neutral'
 const cycle = (s: DataSource) => cycleText(s.cycleMs, t, locale.value)
 </script>
 
 <template>
   <section class="admin-page ds-page" aria-labelledby="ds-title">
     <template v-if="detailId == null">
-      <div class="mod-head">
-        <h1 id="ds-title">{{ t('admin.nav.adminDataSources') }}</h1>
-        <span v-if="!readOnly" class="adm-actions">
-          <RouterLink :to="{ name: 'adminImport' }" class="edit-btn">{{ t('csvImport.open') }}</RouterLink>
-        </span>
-      </div>
-      <p class="muted adm-hint">{{ t(readOnly ? 'datasources.hintReadOnly' : 'datasources.hint') }}</p>
-      <p v-if="forbidden" class="alert alert-error" role="alert">{{ t('admin.forbidden') }}</p>
+      <PageHeader :title="t('admin.nav.adminDataSources')" title-id="ds-title" :description="t('datasources.description')">
+        <template v-if="!readOnly" #actions>
+          <RouterLink :to="{ name: 'adminImport' }" class="btn btn-secondary">{{ t('csvImport.open') }}</RouterLink>
+        </template>
+      </PageHeader>
 
-      <div v-if="sites.length > 1" class="edit-field ds-site">
-        <label for="ds-site">{{ t('nav.site') }}</label>
-        <select id="ds-site" v-model="site">
-          <option value="all">{{ t('nav.allSites') }}</option>
-          <option v-for="s in sites" :key="s.id" :value="String(s.id)">{{ '   '.repeat(s.depth) + s.name }}</option>
-        </select>
-      </div>
+      <PageToolbar :label="t('modules.filters')">
+        <SiteFilterSelect id="ds-site" v-model="siteFilter" />
+      </PageToolbar>
+      <InfoStrip v-if="readOnly" class="ds-read-only">{{ t('datasources.readOnly') }}</InfoStrip>
+      <ErrorState v-if="forbidden" :retry="false">{{ t('admin.forbidden') }}</ErrorState>
 
-      <p v-if="state === 'loading'" class="muted" role="status">{{ t('admin.loading') }}</p>
-      <div v-else-if="state === 'error'" class="alert alert-error" role="alert">
-        {{ t('modules.loadError') }}
-        <button type="button" class="btn-link" @click="fetchList">{{ t('modules.retry') }}</button>
-      </div>
+      <LoadingState v-if="state === 'loading'" />
+      <ErrorState v-else-if="state === 'error'" @retry="fetchList">{{ t('modules.loadError') }}</ErrorState>
       <template v-else>
-        <p v-if="!sources.length" class="muted">{{ t('datasources.empty') }}</p>
+        <TableCount v-if="sources.length" :shown="sources.length" :total="sources.length" />
+        <EmptyState v-if="!sources.length">{{ t('datasources.empty') }}</EmptyState>
         <div v-else class="mod-table-wrap">
           <table class="mod-table ds-table">
             <caption class="visually-hidden">{{ t('admin.nav.adminDataSources') }}</caption>
@@ -208,11 +219,11 @@ const cycle = (s: DataSource) => cycleText(s.cycleMs, t, locale.value)
                 <th scope="row">
                   <RouterLink :to="{ name: 'adminDataSources', params: { id: s.id } }" class="ds-name" @click.stop>{{ s.name }}</RouterLink>
                   <span v-if="pathText(s.path)" class="muted obj-recalc-path" :title="pathText(s.path)">{{ shortPathText(s.path) }}</span>
-                  <span v-if="s.enabled === false" class="mod-badge adm-badge is-unknown">{{ t('datasources.disabled') }}</span>
+                  <StatusBadge v-if="s.enabled === false" variant="neutral" class="adm-badge">{{ t('datasources.disabled') }}</StatusBadge>
                 </th>
                 <td>{{ s.classLabel || s.className }}</td>
                 <td>
-                  <span class="mod-badge ds-state" :class="badge(s).cls" :data-state="badge(s).key">{{ t('datasources.state.' + badge(s).key) }}</span>
+                  <StatusBadge :variant="badgeVariant(s)" class="ds-state" :data-state="badge(s).key">{{ t('datasources.state.' + badge(s).key) }}</StatusBadge>
                   <span v-if="badge(s).key === 'error' && s.lastRunMessage" class="ds-error-text">{{ s.lastRunMessage }}</span>
                   <span v-if="s.manualTrigger" class="muted adm-reason-line">{{ t('datasources.triggerPending') }}</span>
                 </td>
@@ -230,7 +241,7 @@ const cycle = (s: DataSource) => cycleText(s.cycleMs, t, locale.value)
                     <button
                       v-if="s.canWrite && s.hasManualTrigger"
                       type="button"
-                      class="edit-btn is-small"
+                      class="btn btn-secondary btn-sm"
                       data-action="trigger"
                       :disabled="pending[s.id]"
                       :aria-label="t('datasources.triggerOf', { name: s.name })"
@@ -238,20 +249,21 @@ const cycle = (s: DataSource) => cycleText(s.cycleMs, t, locale.value)
                     >
                       {{ t('datasources.trigger') }}
                     </button>
-                    <button
-                      v-if="s.canWrite"
-                      type="button"
-                      class="edit-btn is-small"
-                      data-action="enabled"
-                      :disabled="pending[s.id]"
-                      :aria-label="t(s.enabled === false ? 'datasources.enableOf' : 'datasources.disableOf', { name: s.name })"
-                      @click="toggleEnabled(s)"
-                    >
-                      {{ s.enabled === false ? t('datasources.enable') : t('datasources.disable') }}
-                    </button>
-                    <RouterLink v-if="!readOnly" :to="{ name: 'adminObjects', params: { id: s.id } }" class="edit-btn is-small" data-action="open" :aria-label="t('datasources.openOf', { name: s.name })">
+                    <RouterLink v-if="!readOnly" :to="{ name: 'adminObjects', params: { id: s.id } }" class="btn btn-secondary btn-sm" data-action="open" :aria-label="t('datasources.openOf', { name: s.name })">
                       {{ t('datasources.open') }}
                     </RouterLink>
+                    <MoreMenu v-if="s.canWrite" small :label="t('datasources.moreOf', { name: s.name })">
+                      <button
+                        type="button"
+                        role="menuitem"
+                        data-action="enabled"
+                        :disabled="pending[s.id]"
+                        :aria-label="t(s.enabled === false ? 'datasources.enableOf' : 'datasources.disableOf', { name: s.name })"
+                        @click="toggleEnabled(s)"
+                      >
+                        {{ s.enabled === false ? t('datasources.enable') : t('datasources.disable') }}
+                      </button>
+                    </MoreMenu>
                   </span>
                   <span v-if="notes[s.id]" :class="notes[s.id].ok ? 'ds-note' : 'iso-field-error'" :role="notes[s.id].ok ? 'status' : 'alert'">{{ notes[s.id].text }}</span>
                 </td>

@@ -19,6 +19,11 @@ import {
   type TemplateKind,
 } from '../api/reports'
 import RowPickerDialog from '../components/analysis/edit/RowPickerDialog.vue'
+import ErrorState from '../components/page/ErrorState.vue'
+import InfoStrip from '../components/page/InfoStrip.vue'
+import LoadingState from '../components/page/LoadingState.vue'
+import PageHeader from '../components/page/PageHeader.vue'
+import StatusBadge from '../components/page/StatusBadge.vue'
 import ConfirmDialog from '../components/edit/ConfirmDialog.vue'
 import PeoplePicker from '../components/edit/PeoplePicker.vue'
 import { useBusy, writeErrorKind, writeErrorText } from '../edit/edit'
@@ -47,6 +52,7 @@ import {
   RUN_SCHEDULES,
   runStatusDetail,
   runStatusKind,
+  runStatusVariant,
   splitPeriod,
   joinPeriod,
   templateFileName,
@@ -446,26 +452,20 @@ const fileTime = (ts: string | null | undefined) => {
 const stateText = computed(() => (dirty.value ? t('registerEdit.unsaved') : t('registerEdit.noChanges')))
 const runnable = computed(() => canRunNow(form.value?.schedule))
 const title = computed(() => current.value?.name ?? '')
+/* design system 6 (detail page): "Auswertungen › Berichte" above the report name; the link opens the report in the list */
+const breadcrumb = computed(() => [{ label: t('nav.groups.analytics') }, { label: t('modules.reports'), to: { name: 'reports', query: { id: String(props.id) } } }])
 </script>
 
 <template>
   <section class="iso reports rep-editor" :aria-labelledby="fid('title')">
-    <p class="rep-edit-back">
-      <RouterLink :to="{ name: 'reports', query: { id: String(id) } }" class="btn-link">‹ {{ t('reportEdit.back') }}</RouterLink>
-    </p>
-    <div class="mod-head">
-      <h1 :id="fid('title')">{{ title ? t('reportEdit.title', { name: title }) : t('reportEdit.titlePlain') }}</h1>
-    </div>
+    <PageHeader :title="title || t('reportEdit.titlePlain')" :title-id="fid('title')" :breadcrumb="breadcrumb" :description="t('reportEdit.description')" />
 
-    <p v-if="loadState === 'loading'" class="muted" role="status">{{ t('reportEdit.loading') }}</p>
-    <div v-else-if="loadState === 'notFound'" class="alert alert-error" role="alert">{{ t('reports.notFound') }}</div>
-    <div v-else-if="loadState === 'error'" class="alert alert-error" role="alert">
-      {{ t('modules.loadError') }}
-      <button type="button" class="btn-link retry" @click="load">{{ t('modules.retry') }}</button>
-    </div>
+    <LoadingState v-if="loadState === 'loading'" />
+    <ErrorState v-else-if="loadState === 'notFound'" :retry="false">{{ t('reports.notFound') }}</ErrorState>
+    <ErrorState v-else-if="loadState === 'error'" @retry="load">{{ t('modules.loadError') }}</ErrorState>
 
     <form v-else-if="form && current" :id="uid + '-form'" class="rep-edit-form" novalidate @submit.prevent="save">
-      <p v-if="!canWrite" class="muted read-only">{{ t('reportEdit.readOnly') }}</p>
+      <InfoStrip v-if="!canWrite" class="read-only">{{ t('reportEdit.readOnly') }}</InfoStrip>
 
       <!-- Allgemein -->
       <section class="iso-edit-section rep-edit-section" :aria-labelledby="fid('general')">
@@ -535,7 +535,7 @@ const title = computed(() => current.value?.name ?? '')
           <dt>{{ t('reports.detail.lastRun') }}</dt>
           <dd class="rep-run">
             <template v-if="statusKind">
-              <span class="mod-badge rep-status" :class="'is-' + statusKind">{{ t('reports.status.' + statusKind) }}</span>
+              <StatusBadge class="rep-status" :class="'is-' + statusKind" :variant="runStatusVariant(statusKind)">{{ t('reports.status.' + statusKind) }}</StatusBadge>
               <span v-if="statusDetail" class="muted rep-run-detail">{{ statusDetail }}</span>
             </template>
             <span v-else class="muted">{{ t('reports.status.none') }}</span>

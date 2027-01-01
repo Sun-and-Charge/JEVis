@@ -19,8 +19,13 @@
       "overdue": "{n} overdue | {n} overdue",
       "limits": "{n} outside limits | {n} outside limits"
     },
-    "kinds": { "site": "Site", "building": "Building" },
-    "missing": { "title": "Without position" },
+    "kinds": {
+      "site": "Site",
+      "building": "Building"
+    },
+    "missing": {
+      "title": "Without position"
+    },
     "position": {
       "set": "Set position",
       "title": "Position of {name}:",
@@ -31,12 +36,18 @@
       "saving": "Saving …",
       "saved": "The position of {name} was saved.",
       "forbidden": "No write permission for this object.",
-      "conflict": "The coordinates were changed meanwhile. Please reload the map.",
+      "conflict": "The coordinates were changed meanwhile. Reload the map.",
       "error": "The position could not be saved."
     },
-    "embed": { "expired": "The login expired. Please reload the widget." }
+    "embed": {
+      "expired": "The login expired. Please reload the widget."
+    },
+    "description": "Sites and buildings with coordinates. Red: open alarms, orange: overdue data, green: no fault."
   },
-  "app": { "name": "JEVis", "skip": "Skip to content" },
+  "app": {
+    "name": "JEVis",
+    "skip": "Skip to content"
+  },
   "login": {
     "title": "Sign in",
     "username": "User name",
@@ -71,13 +82,14 @@
   },
   "password": {
     "title": "Change password",
-    "mustChange": "Please choose a new password.",
+    "mustChange": "Set a new password before you continue.",
     "current": "Current password",
     "submit": "Change password",
     "wrongCurrent": "The current password is not correct.",
     "tooShort": "The password must have at least 8 characters.",
     "mismatch": "The passwords do not match.",
-    "changed": "The password was changed."
+    "changed": "The password was changed.",
+    "description": "Set a new password for your account."
   },
   "mfa": {
     "title": "Two-factor login",
@@ -111,11 +123,12 @@
     "finish": "Done",
     "codesFileHeader": "Recovery codes for two-factor login ({user}). Each code works once.",
     "loginTitle": "Set up two-factor login",
-    "loginText": "Two-factor login is required for your account. Set it up now to log in."
+    "loginText": "Two-factor login is required for your account. Set it up now to log in.",
+    "description": "Protect your account with an additional code from an authenticator app."
   },
   "nav": {
     "readoutsOpen": "no overdue readouts | 1 overdue readout | {n} overdue readouts",
-    "newAnalysis": "New Analysis",
+    "newAnalysis": "New analysis",
     "analyses": "Analyses",
     "dashboards": "Dashboards",
     "empty": "No analyses or dashboards shared with you.",
@@ -124,7 +137,14 @@
     "main": "Main navigation",
     "start": "Start",
     "favouritesOf": "Favourites: {title}",
-    "groups": { "iso": "ISO 50001", "operations": "Operations", "assets": "Meters and data", "finance": "Finance", "analytics": "Analytics", "admin": "Administration" },
+    "groups": {
+      "iso": "ISO 50001",
+      "operations": "Operations",
+      "assets": "Meters and data",
+      "finance": "Finance",
+      "analytics": "Analytics",
+      "admin": "Administration"
+    },
     "groupModules": "no modules | 1 module | {n} modules",
     "collapse": "Collapse",
     "collapseLabel": "Collapse navigation",
@@ -146,7 +166,12 @@
     "count": "No results | 1 result | {n} results",
     "empty": "No results.",
     "hint": "↑ ↓ select · Enter open · Esc close",
-    "kind": { "page": "Page", "module": "Module", "dashboard": "Dashboard", "analysis": "Analysis" }
+    "kind": {
+      "page": "Page",
+      "module": "Module",
+      "dashboard": "Dashboard",
+      "analysis": "Analysis"
+    }
   },
   "overview": {
     "dashboards": "Dashboards",
@@ -166,11 +191,33 @@
     "empty": "Nothing matches this selection.",
     "noDashboards": "No dashboards shared with you.",
     "noAnalyses": "No analyses shared with you.",
-    "kind": { "dashboard": "Dashboard", "analysis": "Analysis" }
+    "kind": {
+      "dashboard": "Dashboard",
+      "analysis": "Analysis"
+    },
+    "description": {
+      "dashboard": "Open the dashboards of your sites and keep frequently used ones as favourites.",
+      "analysis": "Open the analyses of your sites and keep frequently used ones as favourites."
+    },
+    "resetFilter": "Reset filters"
   },
-  "header": { "logout": "Sign out", "changePassword": "Change password", "language": "Language", "mfa": "Two-factor login", "menu": "Menu", "recycle": "Recycle bin",
+  "header": {
+    "logout": "Sign out",
+    "changePassword": "Change password",
+    "language": "Language",
+    "mfa": "Two-factor login",
+    "menu": "Menu",
+    "recycle": "Recycle bin",
     "manual": "Manual",
-    "appearance": "Appearance", "theme": { "system": "Like the system", "light": "Light", "dark": "Dark", "bridge": "Bridge" }, "expert": "Expert mode" },
+    "appearance": "Appearance",
+    "theme": {
+      "system": "Like the system",
+      "light": "Light",
+      "dark": "Dark",
+      "bridge": "Bridge"
+    },
+    "expert": "Expert mode"
+  },
   "home": {
     "title": "Welcome",
     "text": "Your favourite and recently opened dashboards and analyses.",
@@ -304,7 +351,14 @@
     "count": "Count",
     "duration": "Duration [h]",
     "offsetSuffix": "{amount} {unit}",
-    "offsetUnits": { "MINUTES": "min", "HOURS": "h", "DAYS": "day | days", "WEEKS": "week | weeks", "MONTHS": "month | months", "YEARS": "year | years" },
+    "offsetUnits": {
+      "MINUTES": "min",
+      "HOURS": "h",
+      "DAYS": "day | days",
+      "WEEKS": "week | weeks",
+      "MONTHS": "month | months",
+      "YEARS": "year | years"
+    },
     "regression": {
       "model": "Model",
       "formula": "Model equation",
@@ -394,7 +448,11 @@
   "dashboard": {
     "faults": {
       "badge": "Fault: {list}",
-      "kinds": { "ALARM": "Open alarm", "OVERDUE": "Data overdue", "LIMITS": "Outside limits" }
+      "kinds": {
+        "ALARM": "Open alarm",
+        "OVERDUE": "Data overdue",
+        "LIMITS": "Outside limits"
+      }
     },
     "history": {
       "title": "History",
@@ -434,7 +492,12 @@
       "confirm": "Save anyway",
       "save": "Save"
     },
-    "zoom": { "label": "Zoom", "in": "Zoom in", "out": "Zoom out", "reset": "Reset zoom" },
+    "zoom": {
+      "label": "Zoom",
+      "in": "Zoom in",
+      "out": "Zoom out",
+      "reset": "Reset zoom"
+    },
     "export": {
       "label": "Export dashboard",
       "png": "PNG",
@@ -500,7 +563,7 @@
     }
   },
   "modules": {
-    "operation": "Operation",
+    "operation": "Control",
     "loadFigures": "Load profile figures",
     "map": "Map",
     "corrections": "Corrections",
@@ -696,14 +759,19 @@
       "lastError": "{date}: error – {error}",
       "yes": "Yes",
       "no": "No"
-    }
+    },
+    "description": "Store the energy certificates of the buildings with their values and validity and send them to external recipients."
   },
   "appointments": {
     "title": "Appointments",
     "loading": "Loading appointments …",
     "empty": "No appointments for this selection.",
     "today": "As of {date}",
-    "filter": { "open": "Open", "done": "Done", "all": "All" },
+    "filter": {
+      "open": "Open",
+      "done": "Done",
+      "all": "All"
+    },
     "col": {
       "title": "Title",
       "due": "Due",
@@ -714,13 +782,25 @@
       "linkedObject": "Linked object",
       "lastMail": "Last e-mail"
     },
-    "state": { "overdue": "Overdue", "dueSoon": "Due soon", "open": "Open", "done": "Done", "unknown": "Not readable" },
-    "recurrence": { "NONE": "Once", "MONTHLY": "Monthly", "QUARTERLY": "Quarterly", "YEARLY": "Yearly" },
+    "state": {
+      "overdue": "Overdue",
+      "dueSoon": "Due soon",
+      "open": "Open",
+      "done": "Done",
+      "unknown": "Not readable"
+    },
+    "recurrence": {
+      "NONE": "Once",
+      "MONTHLY": "Monthly",
+      "QUARTERLY": "Quarterly",
+      "YEARLY": "Yearly"
+    },
     "reminderDays": "on the due day | 1 day before | {n} days before",
     "reminderOn": "on {date}",
     "nextDue": "Next due",
     "lastDone": "Last done",
-    "noAccess": "No read right (ID {id})"
+    "noAccess": "No read right (ID {id})",
+    "description": "Keep track of recurring appointments such as inspections and readings with their due dates and reminders."
   },
   "maintenance": {
     "title": "Maintenance",
@@ -728,7 +808,11 @@
     "empty": "No maintenance messages for this selection.",
     "type": "Type",
     "allTypes": "All types",
-    "filter": { "active": "Active", "done": "Done", "all": "All" },
+    "filter": {
+      "active": "Active",
+      "done": "Done",
+      "all": "All"
+    },
     "col": {
       "type": "Type",
       "title": "Title",
@@ -738,10 +822,19 @@
       "impact": "Impact",
       "site": "Site"
     },
-    "types": { "MAINTENANCE": "Maintenance", "KNOWN_ISSUE": "Known issue" },
-    "state": { "planned": "Planned", "inProgress": "In progress", "done": "Done", "unknown": "Not readable" },
+    "types": {
+      "MAINTENANCE": "Maintenance",
+      "KNOWN_ISSUE": "Known issue"
+    },
+    "state": {
+      "planned": "Planned",
+      "inProgress": "In progress",
+      "done": "Done",
+      "unknown": "Not readable"
+    },
     "informRequested": "Information requested",
-    "doneAt": "Done on"
+    "doneAt": "Done on",
+    "description": "Follow planned maintenance and known issues with their period and impact."
   },
   "iso": {
     "readOnly": "View only – entries are edited in the Control Center.",
@@ -885,7 +978,8 @@
         "documentCorrection": "Do documents have to be changed?",
         "documentCorrectionText": "If not, is a corrective action necessary?",
         "additionalMeter": "Additional measurement technology necessary?"
-      }
+      },
+      "description": "Plan energy actions, implement them and track their savings."
     },
     "nc": {
       "empty": "No nonconformities for this selection.",
@@ -936,7 +1030,8 @@
         "model": "Model",
         "miscellaneous": "Miscellaneous",
         "metrics": "Metrics"
-      }
+      },
+      "description": "Record nonconformities in energy management and follow them up with corrections until they are closed."
     },
     "legal": {
       "empty": "No legal provisions for this selection.",
@@ -963,7 +1058,8 @@
         "link": "Link",
         "description": "Description",
         "importance": "Importance for the organisation"
-      }
+      },
+      "description": "Record legal requirements, rate their relevance and document compliance."
     }
   },
   "registers": {
@@ -1022,11 +1118,14 @@
       "total": "Meters",
       "overdue": "Verification due by end of {year}",
       "perMedium": "Per medium",
-      "perType": "Per type"
+      "perType": "Per type",
+      "media": "medium | media",
+      "types": "type | types"
     },
     "export": {
       "csv": "CSV",
-      "csvLabel": "Download the visible columns of “{name}” as CSV"
+      "csvLabel": "Download the visible columns of “{name}” as CSV",
+      "button": "Export CSV"
     },
     "detail": {
       "general": "General",
@@ -1057,7 +1156,13 @@
       "alt": "QR code of meter {name}",
       "loading": "Loading QR code …",
       "error": "The QR code could not be loaded."
-    }
+    },
+    "description": {
+      "meters": "Meters of a site with their last value, verification date and details.",
+      "basedata": "Base data of a site such as areas or staff numbers with their last values.",
+      "equipment": "Equipment by type with its key data."
+    },
+    "noSite": "Without site"
   },
   "registerEdit": {
     "hint": {
@@ -1169,9 +1274,14 @@
         "future": "The time must not be in the future.",
         "reading": "Please enter a meter reading of at least 0."
       }
+    },
+    "newButton": {
+      "meters": "New meter",
+      "equipment": "New equipment"
     }
   },
   "notes": {
+    "description": "Notes on data rows, e.g. about conversions, faults or readings, by period, site and tag.",
     "title": "Notes",
     "note": "Note",
     "readOnly": "View only – notes are edited in the Control Center.",
@@ -1191,12 +1301,28 @@
     "searchPlaceholder": "Search for …",
     "noField": "Choose at least one field under “Search in”.",
     "searchIn": "Search in",
-    "in": { "text": "Note", "user": "User", "row": "Data point", "tag": "Tag" },
+    "in": {
+      "text": "Note",
+      "user": "User",
+      "row": "Data point",
+      "tag": "Tag"
+    },
     "tagFilter": "Tags",
     "clearTags": "All tags",
     "noAccess": "No read access",
-    "col": { "date": "Date", "site": "Site", "path": "Path", "row": "Data point", "text": "Note", "tags": "Tags", "user": "User" },
-    "export": { "csv": "CSV", "csvLabel": "Download the shown notes as CSV" },
+    "col": {
+      "date": "Date",
+      "site": "Site",
+      "path": "Path",
+      "row": "Data point",
+      "text": "Note",
+      "tags": "Tags",
+      "user": "User"
+    },
+    "export": {
+      "csv": "CSV",
+      "csvLabel": "Download the shown notes as CSV"
+    },
     "detail": {
       "close": "Close details",
       "chart": "Curve ±1 day",
@@ -1244,7 +1370,12 @@
       "order": "The end date is before the start date.",
       "tooLong": "The time frame may be at most 1 year long."
     },
-    "state": { "label": "Status", "open": "Open", "checked": "Confirmed", "all": "All" },
+    "state": {
+      "label": "Status",
+      "open": "Open",
+      "checked": "Confirmed",
+      "all": "All"
+    },
     "searchPlaceholder": "Configuration, data point, type …",
     "typeFilter": "Type",
     "clearTypes": "All types",
@@ -1284,7 +1415,8 @@
       "noData": "No values around the alarm.",
       "noNumbers": "The data point holds text, not numbers – no curve.",
       "truncated": "Not all values are shown."
-    }
+    },
+    "description": "View the alarms of the data rows in a time frame, confirm them and set up the alarm rules."
   },
   "reports": {
     "title": "Reports",
@@ -1301,7 +1433,16 @@
     "back": "Back to the list",
     "enabled": "Enabled",
     "disabled": "Disabled",
-    "schedule": { "MINUTELY": "Every minute", "HOURLY": "Hourly", "DAILY": "Daily", "WEEKLY": "Weekly", "MONTHLY": "Monthly", "QUARTERLY": "Quarterly", "YEARLY": "Yearly", "NONE": "No schedule" },
+    "schedule": {
+      "MINUTELY": "Every minute",
+      "HOURLY": "Hourly",
+      "DAILY": "Daily",
+      "WEEKLY": "Weekly",
+      "MONTHLY": "Monthly",
+      "QUARTERLY": "Quarterly",
+      "YEARLY": "Yearly",
+      "NONE": "No schedule"
+    },
     "detail": {
       "schedule": "Schedule",
       "state": "Status",
@@ -1408,7 +1549,9 @@
       "hint": "The report is created disabled with a monthly schedule. Set up rows, recipients and template afterwards.",
       "submit": "Create",
       "exists": "The folder already contains a report “{name}”."
-    }
+    },
+    "description": "View and download generated reports and create them on demand.",
+    "resetSearch": "Reset search"
   },
   "reportEdit": {
     "back": "Back to the reports",
@@ -1528,7 +1671,8 @@
       "mails": "No valid e-mail addresses: {list}",
       "subjectLength": "At most {max} characters.",
       "messageLength": "At most {max} characters."
-    }
+    },
+    "description": "Set up the schedule, data rows, recipients and template of the report."
   },
   "contracts": {
     "title": "Contracts",
@@ -1589,7 +1733,18 @@
       "start": "Contract start",
       "end": "Contract end",
       "energyType": "Energy type"
-    }
+    },
+    "description": "Suppliers, grid and metering point operators, contractors, dues and accounting configurations with their prices.",
+    "new": {
+      "suppliers": "New supplier",
+      "meteringOperators": "New metering point operator",
+      "gridOperators": "New grid operator",
+      "contractors": "New contractor",
+      "dues": "New due",
+      "configurations": "New accounting configuration",
+      "other": "New entry"
+    },
+    "resetSearch": "Reset search"
   },
   "invoices": {
     "check": {
@@ -1647,7 +1802,10 @@
         "from": "Valid from",
         "target": "Taken over into",
         "result": "Result",
-        "kinds": { "CALORIFIC_VALUE": "Calorific value (kWh/m³)", "STATE_NUMBER": "State number" },
+        "kinds": {
+          "CALORIFIC_VALUE": "Calorific value (kWh/m³)",
+          "STATE_NUMBER": "State number"
+        },
         "status": {
           "written": "Taken over",
           "unchanged": "Unchanged",
@@ -1675,7 +1833,7 @@
       "from": "From",
       "to": "To",
       "reset": "Last 24 months",
-      "missing": "Please choose a start and an end date.",
+      "missing": "Choose a start and an end date.",
       "order": "The end date is before the start date.",
       "tooLong": "The time frame may be at most 10 years long."
     },
@@ -1767,14 +1925,17 @@
       "previewError": "The preview could not be loaded.",
       "unsupported": "Your browser cannot show the PDF file here.",
       "openTab": "Open PDF in a new tab"
-    }
+    },
+    "description": "Imported and entered energy invoices with totals, monthly history and invoice check.",
+    "new": "New invoice",
+    "resetFilter": "Reset filters"
   },
   "contractEdit": {
     "hint": "Suppliers, grid and metering point operators, contractors, governmental dues and accounting configurations can be created, changed and deleted here as far as your rights allow.",
     "newLabel": "Create a new entry in “{group}”",
     "newTitle": "New: {group}",
     "newHint": "Prices, contractor and further data are entered after creating.",
-    "emptyGroup": "No entries yet – create one with “New”.",
+    "emptyGroup": "No entries in this group yet.",
     "class": "Type",
     "directory": "Folder",
     "where": "Location",
@@ -2118,7 +2279,9 @@
       "name": "Name",
       "value": "Value",
       "unit": "Unit"
-    }
+    },
+    "description": "Calculate the costs and results of accounting configurations and templates for a period.",
+    "resetSearch": "Reset search"
   },
   "banner": {
     "region": "Maintenance notices",
@@ -2127,7 +2290,10 @@
     "details": "Details",
     "dismiss": "Hide notice “{title}”"
   },
-  "notFound": { "title": "Page not found", "home": "To the start page" },
+  "notFound": {
+    "title": "Page not found",
+    "home": "To the start page"
+  },
   "edit": {
     "close": "Close",
     "cancel": "Cancel",
@@ -2832,10 +2998,21 @@
       "decimalAuto": "as chart",
       "timeMode": "Time reference",
       "timeModeHint": "As chart: time frame of the analysis. Shifted: values of a shifted time frame, e.g. -1 year (previous year). Fixed time frame: own time frame on a second time axis.",
-      "timeModes": { "chart": "as chart", "offset": "shifted", "fixed": "fixed time frame" },
+      "timeModes": {
+        "chart": "as chart",
+        "offset": "shifted",
+        "fixed": "fixed time frame"
+      },
       "offset": "Shift",
       "offsetUnit": "Unit of the shift",
-      "offsetUnits": { "MINUTES": "minutes", "HOURS": "hours", "DAYS": "days", "WEEKS": "weeks", "MONTHS": "months", "YEARS": "years" },
+      "offsetUnits": {
+        "MINUTES": "minutes",
+        "HOURS": "hours",
+        "DAYS": "days",
+        "WEEKS": "weeks",
+        "MONTHS": "months",
+        "YEARS": "years"
+      },
       "offsetHint": "Where the values come from: -1 year shows the previous year, -2 hours the values of two hours before.",
       "interval": "Own time frame",
       "start": "Start",
@@ -3243,11 +3420,13 @@
       "restoreTitle": "Restore “{name}” to …",
       "restoreHint": "Choose where “{name}” is restored. Only objects you may create in are offered.",
       "openInTree": "Open in the object tree",
-      "confirmSubtree": "“{name}” and the contained object will be deleted permanently with all their values. This cannot be undone. | “{name}” and {n} contained objects will be deleted permanently with all their values. This cannot be undone."
+      "confirmSubtree": "“{name}” and the contained object will be deleted permanently with all their values. This cannot be undone. | “{name}” and {n} contained objects will be deleted permanently with all their values. This cannot be undone.",
+      "description": "Restore deleted objects or delete them permanently.",
+      "hint": "Objects deleted together with an object above them are not listed on their own; they are restored or deleted with it."
     },
     "target": {
       "title": "Choose a target for the restore",
-      "message": "The original location of “{name}” no longer exists. Please choose a directory.",
+      "message": "The original location of “{name}” no longer exists. Choose a directory.",
       "directory": "Directory",
       "loading": "Loading directories …",
       "none": "There is no directory you may create in."
@@ -3257,9 +3436,10 @@
       "message": "“{name}” will be deleted permanently. This cannot be undone."
     },
     "error": {
-      "parentGone": "The original location no longer exists. Please choose a target.",
+      "parentGone": "The original location no longer exists. Choose a target.",
       "notFound": "The entry is no longer in the recycle bin. The list was reloaded."
-    }
+    },
+    "description": "Restore deleted dashboards and analyses or delete them permanently."
   },
   "readings": {
     "intro": "Record meter readings: due meters first, with expected value, note and photo.",
@@ -3571,11 +3751,29 @@
         "metersUnavailable": "At least one meter is not available at the site – please remove it.",
         "remarksTooLong": "The remarks may be at most {max} characters long."
       }
-    }
+    },
+    "description": "Enter meter readings: due meters first, with expected value, note and photo."
   },
   "admin": {
-    "area": {"ISO": "ISO 50001", "OPERATIONS": "Operations", "DATA": "Data", "ANALYSIS": "Analyses", "CONFIG": "Configuration", "FINANCE": "Finance", "OPERATION": "Operation", "ACCESS": "Access", "groupArea": "{group} (area {area})", "groupAccess": "{group} (access to the site)"},
-    "areaLevel": {"NONE": "None", "VIEW": "View", "OPERATE": "Operate", "EDIT": "Edit", "DELETE": "Edit incl. delete"},
+    "area": {
+      "ISO": "ISO 50001",
+      "OPERATIONS": "Operations",
+      "DATA": "Data",
+      "ANALYSIS": "Analyses",
+      "CONFIG": "Configuration",
+      "FINANCE": "Finance",
+      "OPERATION": "Operation",
+      "ACCESS": "Access",
+      "groupArea": "{group} (area {area})",
+      "groupAccess": "{group} (access to the site)"
+    },
+    "areaLevel": {
+      "NONE": "None",
+      "VIEW": "View",
+      "OPERATE": "Operate",
+      "EDIT": "Edit",
+      "DELETE": "Edit incl. delete"
+    },
     "nav": {
       "adminUsers": "Users",
       "adminGroups": "Groups",
@@ -3683,7 +3881,10 @@
       "addGroupChoose": "Choose group …",
       "removeGroup": "Remove membership",
       "removeGroupOf": "Remove membership in “{name}”",
-      "grantHint": "You can only grant rights that you hold in the group yourself. Groups without write right stay unchanged."
+      "grantHint": "You can only grant rights that you hold in the group yourself. Groups without write right stay unchanged.",
+      "description": "Create users of the sites you manage and maintain their details, passwords and groups.",
+      "none": "No users at this site yet.",
+      "moreGroups": "+ {n} more"
     },
     "groups": {
       "hint": "Groups of the sites you manage. Click a group to open name and members.",
@@ -3710,7 +3911,9 @@
       "removeMember": "Remove “{name}” from the group",
       "delete": "Delete group",
       "deleteQuestion": "Move the group “{name}” to the recycle bin?",
-      "deleteHasMembers": "Only groups without members can be deleted."
+      "deleteHasMembers": "Only groups without members can be deleted.",
+      "description": "Manage the groups of your sites and their members.",
+      "none": "No groups at this site yet."
     },
     "rightsMatrix": {
       "intro": "All accounts with access to the site and what they may do per area. Change it on “Sharing”; a click on an account shows its groups and roles.",
@@ -3758,7 +3961,14 @@
       "allNoneOf": "No areas for {name}",
       "subtreeAreas": "Also make the area groups owners of the existing contents of their folders",
       "subtreeAreasHint": "New objects get the owners of their parent; existing contents only with this option.",
-      "convert": {"title": "Move to areas", "intro": "Moves the members of \"View\", \"Edit\" and \"Manage\" to areas: View → view all areas, Edit → edit all areas, Manage → manage and edit all areas. The old groups stay, empty.", "preview": "Preview the move", "apply": "Move to areas", "manual": "Set areas yourself", "planTitle": "Planned move"},
+      "convert": {
+        "title": "Move to areas",
+        "intro": "Moves the members of \"View\", \"Edit\" and \"Manage\" to areas: View → view all areas, Edit → edit all areas, Manage → manage and edit all areas. The old groups stay, empty.",
+        "preview": "Preview the move",
+        "apply": "Move to areas",
+        "manual": "Set areas yourself",
+        "planTitle": "Planned move"
+      },
       "intro": "Gives users access to a site. Per preset exactly one group is created or reused; every user becomes a member of the group of his preset. Other groups, memberships and roles stay unchanged.",
       "presets": "View: read · Edit: read, write, execute, create · Manage: all rights incl. delete on site, groups and users; managers also become members (read) of “View” and so read all contents of the site without changing them",
       "chooseSite": "Choose site …",
@@ -3822,7 +4032,8 @@
         "ROLE_MEMBER": "Role member",
         "MEMBERSHIP": "Membership",
         "MANAGER_EDIT": "Manager edit rights"
-      }
+      },
+      "description": "Define which users may view, edit or manage what in the areas of a site."
     },
     "rightsView": {
       "hint": "Who may do what: per site all accounts by area, per user the groups and roles, per object the rights and where they come from.",
@@ -3833,9 +4044,9 @@
       "siteOrGroup": "Site or group",
       "objectId": "or object id",
       "show": "Show",
-      "chooseObject": "Please choose an object or enter an object id.",
+      "chooseObject": "Choose an object or enter an object id.",
       "badId": "The object id must be a number.",
-      "chooseUser": "Please choose a user.",
+      "chooseUser": "Choose a user.",
       "owners": "Owner groups",
       "public": "public object",
       "own": "own user object",
@@ -3846,7 +4057,8 @@
       "disabled": "disabled",
       "yes": "yes",
       "viaRoles": "{group} (roles: {roles})",
-      "sysAdminReason": "Sys Admin – has all rights."
+      "sysAdminReason": "Sys Admin – has all rights.",
+      "description": "See who may do what: per site by area, per user with groups and roles, per object with the origin of the rights."
     },
     "apikeys": {
       "hint": "Keys for services and scripts. A key logs in as the chosen user.",
@@ -3854,7 +4066,7 @@
       "create": "Generate",
       "createTitle": "New API key",
       "forbidden": "Only Sys Admins logged in with a password can manage API keys.",
-      "empty": "There are no API keys.",
+      "empty": "No API keys yet.",
       "col": {
         "name": "Name",
         "user": "User",
@@ -3869,8 +4081,8 @@
       "revoked": "revoked",
       "expiresHint": "Leave empty for a key without expiry.",
       "problem": {
-        "user": "Please choose a user.",
-        "name": "Please enter a name.",
+        "user": "Choose a user.",
+        "name": "Enter a name.",
         "expires": "The date must be today or later."
       },
       "created": "The API key “{name}” was generated.",
@@ -3880,7 +4092,8 @@
       "delete": "Delete",
       "deleteOf": "Delete API key “{name}”",
       "deleteQuestion": "Delete API key “{name}”? Services using it can no longer log in.",
-      "deleted": "The API key “{name}” was deleted."
+      "deleted": "The API key “{name}” was deleted.",
+      "description": "Create keys that let services and scripts sign in as a chosen user."
     }
   },
   "objects": {
@@ -3904,7 +4117,7 @@
     "noAttributes": "This class has no attributes.",
     "actionsFor": "Actions for “{name}”",
     "action": {
-      "new": "New",
+      "new": "New object",
       "rename": "Rename",
       "copy": "Copy",
       "link": "Link",
@@ -3954,7 +4167,7 @@
     "removeInput": "Remove input “{name}”",
     "unusedInputs": "Not used in the expression: {names}",
     "discard": "Discard changes",
-    "checkFields": "Please check the marked attributes.",
+    "checkFields": "Check the marked attributes.",
     "saved": "Nothing saved. | One attribute saved. | {n} attributes saved.",
     "saveFailed": "Not saved. | One attribute was not saved. | {n} attributes were not saved.",
     "field": {
@@ -4012,12 +4225,12 @@
       "conflict": "The object was changed meanwhile. The view was reloaded – please check and save again.",
       "CLASS_NOT_ALLOWED": "This class is not allowed here.",
       "INTO_ITSELF": "An object cannot be copied with its subtree into itself.",
-      "JOB_RUNNING": "A copy is already running. Please wait until it has finished.",
+      "JOB_RUNNING": "A copy is already running. Wait until it has finished.",
       "NAME": "The name is not allowed.",
       "INVALID_VALUE": "The value was not accepted.",
       "TARGET": "The target does not exist or is not readable.",
       "TOO_LARGE": "The file is too large (20 MB at most).",
-      "TOO_MANY": "Too many objects (at most 5,000). Please choose a smaller subtree.",
+      "TOO_MANY": "Too many objects (at most 5,000). Choose a smaller subtree.",
       "NOT_RECALCULABLE": "This object cannot be recalculated. For folders use “Bulk change …”."
     },
     "historyTitle": "History: {name}",
@@ -4313,7 +4526,8 @@
         "nothing": "Please enter at least one value."
       }
     },
-    "noChoice": "– none –"
+    "noChoice": "– none –",
+    "description": "Edit all objects you may read; the actions of an object follow your rights."
   },
   "datasources": {
     "hintReadOnly": "The data sources of your sites with the state of the last readout; overdue channels are marked red. View only.",
@@ -4405,17 +4619,38 @@
       "dismissed": "Transaction dismissed.",
       "error": "The changes could not be accepted: {message}",
       "done": "Done transactions ({n})",
-      "status": { "accepted": "accepted", "dismissed": "dismissed", "open": "open" },
+      "status": {
+        "accepted": "accepted",
+        "dismissed": "dismissed",
+        "open": "open"
+      },
       "skipped": "Not read: {list}",
       "empty": "empty",
       "changeField": "{field}: {current} → {proposed}",
       "changeRegister": "Create register {obis}",
       "changeRegisterNamed": "Create register {obis} ({name})",
       "changeMapping": "Create MSCONS data point {key} (values into the register's data row)",
-      "field": { "meterPoint": "Meter point (metering location)", "marketLocation": "Market location", "deviceNumber": "Device number", "balancingMethod": "Balancing method", "conversionFactor": "Transformer factor" },
-      "document": { "E01": "Registration", "E02": "Deregistration", "E03": "Change", "Z14": "Master data", "E35": "Termination", "E44": "Information" }
+      "field": {
+        "meterPoint": "Meter point (metering location)",
+        "marketLocation": "Market location",
+        "deviceNumber": "Device number",
+        "balancingMethod": "Balancing method",
+        "conversionFactor": "Transformer factor"
+      },
+      "document": {
+        "E01": "Registration",
+        "E02": "Deregistration",
+        "E03": "Change",
+        "Z14": "Master data",
+        "E35": "Termination",
+        "E44": "Information"
+      }
     },
-    "missingDays": { "none": "Complete (last {days} days)", "some": "{n} day with gaps (last {days} days) | {n} days with gaps (last {days} days)", "day": "{date}: {found} of {expected} values" },
+    "missingDays": {
+      "none": "Complete (last {days} days)",
+      "some": "{n} day with gaps (last {days} days) | {n} days with gaps (last {days} days)",
+      "day": "{date}: {found} of {expected} values"
+    },
     "targetMissing": "Target {id} is missing",
     "readoutOf": "of {name}",
     "overdue": "overdue",
@@ -4507,11 +4742,14 @@
       "NOT_A_DATA_SOURCE": "The object is not a data source.",
       "NOT_A_TARGET_CLASS": "This class has no target attribute.",
       "NO_TARGET": "The data row of a column is missing or not readable.",
-      "IMPORT_EXPIRED": "The uploaded file has expired. Please upload it again.",
+      "IMPORT_EXPIRED": "The uploaded file has expired. Upload it again.",
       "NO_TIMESTAMP": "The timestamp column is missing or does not match.",
       "BAD_FORMAT": "The date or time format is invalid.",
       "TOO_LARGE": "The file is too large (at most 500,000 values, 50 value columns, 20 MB)."
-    }
+    },
+    "description": "See the state of the last runs and the channels of your data sources; click a row to see the channels and their targets.",
+    "readOnly": "View only – actions are offered only for data sources you may edit.",
+    "moreOf": "More actions for {name}"
   },
   "csvImport": {
     "hint": "Import values from a CSV or XLSX file into data rows. The file is uploaded once and read by the server.",
@@ -4610,22 +4848,23 @@
     "again": "Import another file",
     "uploadAgain": "Upload the file again",
     "problem": {
-      "fileType": "Please choose a CSV, TXT or XLSX file.",
+      "fileType": "Choose a CSV, TXT or XLSX file.",
       "fileSize": "The file is larger than 20 MB.",
-      "headerRows": "Please enter the number of header rows (0 or more).",
-      "delimiter": "Please choose a delimiter.",
+      "headerRows": "Enter the number of header rows (0 or more).",
+      "delimiter": "Choose a delimiter.",
       "thousand": "Thousands and decimal separator must differ.",
-      "timezone": "Please enter a time zone.",
+      "timezone": "Enter a time zone.",
       "timestampTwice": "Timestamp, date and time may each be assigned to one column only.",
-      "timestampMixed": "Please choose either a timestamp column or date and time, not both.",
-      "format": "Please enter the format of the column “{name}”.",
+      "timestampMixed": "Choose either a timestamp column or date and time, not both.",
+      "format": "Enter the format of the column “{name}”.",
       "timeMissing": "The time column for the date column is missing.",
       "dateMissing": "The date column for the time column is missing.",
-      "noTimestamp": "Please set the column with the timestamp.",
-      "noValue": "Please set at least one value column.",
+      "noTimestamp": "Set the column with the timestamp.",
+      "noValue": "Set at least one value column.",
       "tooManyColumns": "At most {n} value columns per import.",
-      "noTarget": "Please choose the data row for the column “{name}”."
-    }
+      "noTarget": "Choose the data row for the column “{name}”."
+    },
+    "description": "Import values from a CSV or XLSX file into data rows; the preview shows what changes before anything is written."
   },
   "services": {
     "notifier": {
@@ -4743,7 +4982,8 @@
     "error": {
       "BAD_CYCLE": "The cycle must be between 10 seconds and 7 days.",
       "conflict": "The service was changed in the meantime. The list has been reloaded – please try again."
-    }
+    },
+    "description": "Monitor the services on the server and see what is stuck in data processing: data sources, clean data, calculations and reports."
   },
   "meterRegisters": {
     "title": "Registers",
@@ -4869,7 +5109,7 @@
       "all": "All",
       "searchPlaceholder": "Data row, reason …",
       "reset": "Reset",
-      "invalid": "Please enter a valid period.",
+      "invalid": "The period is invalid.",
       "order": "The end of the period is before its start."
     },
     "pager": {
@@ -4932,7 +5172,8 @@
       "more": "… and {n} more",
       "checked": "Warnings checked ({n}) – import anyway",
       "confirmMissing": "Please check the warnings and tick “Warnings checked”."
-    }
+    },
+    "description": "Measured values changed or deleted afterwards, with old and new value, user, time and reason."
   },
   "co2": {
     "hint": "CO₂ factors per site and medium (g/kWh, valid from a date) and the CO₂ rows of the consumption rows. Totals of buildings and sites only add rows marked \"Counts to total\".",
@@ -5095,7 +5336,8 @@
       "NITROGEN": "Nitrogen",
       "OIL": "Heating oil",
       "OTHER": "Other"
-    }
+    },
+    "description": "Maintain the CO₂ factors per site and medium and create the CO₂ rows of the consumption rows."
   },
   "targets": {
     "title": "Targets",
@@ -5161,8 +5403,8 @@
     "normalisedHint": "e.g. weather normalised: actual and previous year then come from this row.",
     "chooseNormalised": "Choose row …",
     "show": "Show",
-    "noObject": "Please choose a site or a data row.",
-    "mediumRequired": "Please choose a medium.",
+    "noObject": "Choose a site or a data row.",
+    "mediumRequired": "Choose a medium.",
     "loading": "Computing the comparison …",
     "error": "The comparison could not be computed.",
     "empty": "There are no values in the chosen year.",
@@ -5202,7 +5444,8 @@
       "xlsx": "XLSX",
       "csvLabel": "Download the table as CSV",
       "xlsxLabel": "Download the table as Excel file"
-    }
+    },
+    "description": "Compare actual, previous year and target per month for a site, an object or a data row."
   },
   "planMedia": {
     "title": "Media of the action plan",
@@ -5320,7 +5563,10 @@
       "sheetStatistics": "Statistics"
     }
   },
-  "notices": { "dependentsSkipped": "{n} dependent rows were not recalculated because you lack the rights. They still show the old values; ask someone with the write right or \"Configuration\" to recalculate them.", "close": "Close notice" },
+  "notices": {
+    "dependentsSkipped": "{n} dependent rows were not recalculated because you lack the rights. They still show the old values; ask someone with the write right or \"Configuration\" to recalculate them.",
+    "close": "Close notice"
+  },
   "loadFigures": {
     "title": "Load profile figures",
     "intro": "Monthly figures from the load profile of electricity meters: active and reactive energy in the high and low tariff, peak power with its time, cos φ, full-load hours and reactive energy above the free share.",
@@ -5378,7 +5624,8 @@
       "price": "Reactive energy price",
       "reactive": "Reactive energy",
       "noReactive": "No register \"Reactive energy\" at the meter"
-    }
+    },
+    "description": "Monthly figures from the load profile of electricity meters: energy in the high and low tariff, peak power, cos φ and reactive energy."
   },
   "allocations": {
     "intro": "A consumption is split onto own rows by floor areas or fixed percentages. What no target gets goes to the row “Rest / common area”, so the sum always equals the source.",
@@ -5491,7 +5738,9 @@
       "over100": "The shares add up to more than 100 %.",
       "totalValue": "Total area: the area must be more than 0.",
       "totalValidFrom": "Total area: the date “valid from” is missing."
-    }
+    },
+    "description": "Consumption is split onto own data rows by floor areas or fixed percentages; the remainder goes to “Rest / common area”.",
+    "noSites": "There is no site you may see."
   },
   "groups": {
     "intro": "Groups combine rows and objects (sites, buildings, meters) into a sum row, e.g. “Office buildings” or “Production halls”. The sum row can be used in every module; here the groups are compared month by month.",
@@ -5589,7 +5838,7 @@
       "show": "Compare",
       "loading": "Calculating the comparison …",
       "error": "The comparison could not be calculated.",
-      "chooseCount": "Please choose {min} to {max} groups.",
+      "chooseCount": "Choose {min} to {max} groups.",
       "notes": "Notes",
       "empty": "There are no values in the chosen year.",
       "chartLabel": "Column chart: consumption of the groups per month",
@@ -5608,7 +5857,8 @@
         "perArea": "per m²",
         "status": "Note"
       }
-    }
+    },
+    "description": "Compare groups of data rows and objects month by month with the previous year."
   },
   "savings": {
     "title": "Saving",
@@ -5725,21 +5975,21 @@
     },
     "started": "The export “{name}” has started. You may leave the page; the package appears below once it is finished.",
     "problem": {
-      "scope": "Please choose a site.",
-      "subtree": "Please enter an object ID (digits only) or leave the field empty.",
-      "parts": "Please choose at least one content.",
-      "period": "Please enter the start and end of the period.",
+      "scope": "Choose a site.",
+      "subtree": "Enter an object ID (digits only) or leave the field empty.",
+      "parts": "Choose at least one content.",
+      "period": "Enter the start and end of the period.",
       "order": "The start must be before the end.",
       "years": "The period may cover at most {n} years.",
-      "name": "Please enter a name.",
-      "time": "Please enter a time as HH:MM.",
-      "day": "Please choose a valid day.",
-      "folder": "Please enter a relative sub-folder without “..”.",
-      "sftpHost": "Please enter the SFTP server.",
-      "sftpUser": "Please enter the user name.",
+      "name": "Enter a name.",
+      "time": "Enter a time as HH:MM.",
+      "day": "Choose a valid day.",
+      "folder": "Enter a relative sub-folder without “..”.",
+      "sftpHost": "Enter the SFTP server.",
+      "sftpUser": "Enter the user name.",
       "sftpPort": "The port must be between 1 and 65535.",
-      "sftpSecret": "Please enter a password or a private key.",
-      "recipients": "Please enter at least one valid e-mail address."
+      "sftpSecret": "Enter a password or a private key.",
+      "recipients": "Enter at least one valid e-mail address."
     },
     "state": {
       "queued": "Queued",
@@ -5751,9 +6001,9 @@
       "unknown": "Unknown"
     },
     "failure": {
-      "TOO_LARGE": "The package would be too large. Please choose fewer contents or a shorter period.",
+      "TOO_LARGE": "The package would be too large. Choose fewer contents or a shorter period.",
       "DISK_FULL": "There is not enough free disk space on the server.",
-      "INTERRUPTED": "The export was interrupted by a server restart. Please start it again.",
+      "INTERRUPTED": "The export was interrupted by a server restart. Start it again.",
       "PART_RIGHTS": "Some contents need site manager rights.",
       "SCOPE": "The site is no longer readable."
     },
@@ -5793,11 +6043,11 @@
       "PERIOD": "The period is invalid.",
       "AGGREGATION": "The aggregation is invalid.",
       "PART_RIGHTS": "Some contents are only for site managers and Sys Admins.",
-      "JOB_RUNNING": "One of your exports is already running. Please wait until it is finished or cancel it.",
-      "BUSY": "The server is busy. Please try again in a few minutes.",
+      "JOB_RUNNING": "One of your exports is already running. Wait until it is finished or cancel it.",
+      "BUSY": "The server is busy. Try again in a few minutes.",
       "NOT_READY": "The package is not finished yet.",
       "EXPIRED": "The package has expired and was deleted.",
-      "NAME": "Please enter a name.",
+      "NAME": "Enter a name.",
       "PARENT": "The place of the scheduled export is invalid.",
       "SCHEDULE": "Rhythm, time or day are invalid.",
       "TARGET": "The target is invalid.",
@@ -5806,12 +6056,12 @@
       "FOLDER": "The folder is invalid.",
       "FOLDER_DISABLED": "The target “Folder on the server” is not set up on this server.",
       "RIGHTS": "You may not create or change a scheduled export here.",
-      "RUN_AS": "The scheduled export has no valid owner. Please save it again.",
+      "RUN_AS": "The scheduled export has no valid owner. Save it again.",
       "CONFIRM": "The name you entered does not match the organisation's name.",
-      "BLOCKED": "The organisation cannot be deleted yet. Please resolve the listed obstacles.",
+      "BLOCKED": "The organisation cannot be deleted yet. Resolve the listed obstacles.",
       "SYS_ADMIN": "Only Sys Admins may delete organisations.",
       "notFound": "The entry no longer exists or is not readable.",
-      "failed": "The action failed. Please try again."
+      "failed": "The action failed. Try again."
     },
     "period": {
       "LAST_DAY": "Previous day",
@@ -5897,7 +6147,8 @@
       "hostKeyReset": "Reset fingerprint (only if the server deliberately has a new key)",
       "recipients": "Recipients",
       "recipientsHint": "Separate several addresses with commas. Packages up to 15 MB are attached, larger ones can be downloaded in the web app for 7 days.",
-      "runAsHint": "Saving makes you the owner: the export will run with your rights."
+      "runAsHint": "Saving makes you the owner: the export will run with your rights.",
+      "moreOf": "More actions for {name}"
     },
     "purge": {
       "title": "Delete organisation permanently",
@@ -5955,14 +6206,15 @@
         "time": "Deleted on",
         "by": "Deleted by"
       }
-    }
+    },
+    "description": "Export values, master data and configuration as a ZIP package; the server builds it in the background and includes only what you may read."
   },
   "operation": {
-    "intro": "Set setpoints and enables on devices. JEVis checks the right and the limits, JENotifier writes the value to the device and reports the result; every action is kept in the operation log.",
-    "tabsLabel": "Parts of operation",
+    "intro": "Set setpoints and enables on devices. JEVis checks the right and the limits, JENotifier writes the value to the device and reports the result; every action is kept in the control log.",
+    "tabsLabel": "Parts of control",
     "tab": {
       "points": "Control points",
-      "log": "Operation log"
+      "log": "Control log"
     },
     "loading": "Loading control points …",
     "loadError": "The control points could not be loaded.",
@@ -5985,12 +6237,12 @@
     "sending": "Sending …",
     "cancel": "Cancel",
     "cancelling": "Cancelling …",
-    "showLog": "Operation log",
+    "showLog": "Control log",
     "configure": "Configure",
     "unavailable": {
       "DISABLED": "Disabled",
       "NOTIFIER_UNREACHABLE": "JENotifier not reachable",
-      "NOT_AVAILABLE": "Operation is not set up on this server yet (database migration missing)."
+      "NOT_AVAILABLE": "Control is not set up on this server yet (database migration missing)."
     },
     "status": {
       "PENDING": "Pending",
@@ -6039,7 +6291,7 @@
       "NOT_CANCELLABLE": "The action can no longer be cancelled.",
       "NOT_CANCELLABLEWith": "The action can no longer be cancelled: {value} ({status}).",
       "NOTIFIER_UNREACHABLE": "JENotifier is not reachable (no heartbeat for two minutes). The value was not sent.",
-      "NOT_AVAILABLE": "Operation is not set up on this server yet (database migration missing).",
+      "NOT_AVAILABLE": "Control is not set up on this server yet (database migration missing).",
       "session": "The session has expired. Please log in again.",
       "notFound": "The control point no longer exists or you may not see it.",
       "server": "The server refused the action (error {status})."
@@ -6069,7 +6321,7 @@
         "order": "\"Until\" is before \"From\"."
       },
       "loading": "Loading …",
-      "loadError": "The operation log could not be loaded.",
+      "loadError": "The control log could not be loaded.",
       "empty": "There are no actions in the chosen period.",
       "count": "no actions | 1 action | {n} actions",
       "more": "Load more",
@@ -6106,7 +6358,8 @@
         "notFound": "The control point no longer exists or you may not see it."
       }
     },
-    "noConnections": "No readable connection (OPC UA Server, MQTT Broker, Modbus Master)."
+    "noConnections": "No readable connection (OPC UA Server, MQTT Broker, Modbus Master).",
+    "description": "Set setpoints and enables on devices; every action is kept in the control log."
   },
   "merges": {
     "new": "New series",
@@ -6251,6 +6504,19 @@
       "nameLong": "Name too long.",
       "wait": "Wait time in whole hours (0–744).",
       "parent": "Choose where to store."
-    }
+    },
+    "description": "One consumption row per meter from several sources; per period the first valid source counts, the next one fills gaps.",
+    "newButton": "New merged series",
+    "noSites": "There is no site you may see."
+  },
+  "page": {
+    "breadcrumb": "Breadcrumb",
+    "more": "More actions",
+    "removeFilter": "Remove filter {filter}",
+    "retry": "Try again",
+    "loading": "Loading …",
+    "count": "{n} entry | {n} entries",
+    "countOf": "{shown} of {total} entries",
+    "site": "Site"
   }
 }
