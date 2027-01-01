@@ -27,6 +27,8 @@ const admin = useAdminStore()
 const prefs = useNavPrefsStore()
 const theme = useThemeStore()
 /* "Darstellung" in the user menu; Bridge only in expert mode */
+/* design system 4.3: the manual of the web app (public, on the Sun and Charge website) */
+const MANUAL_URL = 'https://sunandcharge.app/web/handbuch/webapp.html'
 const themeChoices = computed<ThemeChoice[]>(() => (theme.expert ? ['system', 'light', 'dark', 'bridge'] : ['system', 'light', 'dark']))
 const router = useRouter()
 const route = useRoute()
@@ -130,6 +132,13 @@ async function logout() {
             <button role="menuitemcheckbox" type="button" class="menu-choice" :aria-checked="theme.expert" @click="theme.setExpert(!theme.expert)">
               <span class="menu-mark" aria-hidden="true">{{ theme.expert ? '✓' : '' }}</span>{{ t('header.expert') }}
             </button>
+          </li>
+          <li role="separator" class="menu-sep" />
+          <li role="none">
+            <RouterLink role="menuitem" :to="{ name: 'recycle' }">{{ t('header.recycle') }}</RouterLink>
+          </li>
+          <li role="none">
+            <a role="menuitem" :href="MANUAL_URL" target="_blank" rel="noopener">{{ t('header.manual') }}</a>
           </li>
           <li role="separator" class="menu-sep" />
           <li role="none">

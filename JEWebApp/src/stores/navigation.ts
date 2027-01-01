@@ -4,7 +4,7 @@ import { defineStore } from 'pinia'
 import { computed, ref, watch } from 'vue'
 import { loadDirectories as fetchDirectories, type AnalysisDirectory } from '../api/analysis'
 import { loadDashboardDirectories as fetchDashboardDirectories, type DashboardDirectory } from '../api/dashboardEdit'
-import { moduleCounts, readoutCounts, configures as configuresNav, seesReadouts, siteModuleCounts, type Navigation } from '../api/navigation'
+import { moduleAccess, moduleCounts, readoutCounts, configures as configuresNav, seesReadouts, siteModuleCounts, type Navigation } from '../api/navigation'
 import { isSiteWithin, setSiteParents } from '../modules/search'
 import { effectiveSite } from '../nav/catalog'
 import { useNavPrefsStore } from './navPrefs'
@@ -30,6 +30,7 @@ export const useNavigationStore = defineStore('navigation', () => {
 
   /** readable appointments / maintenance entries: the menu shows only modules with entries */
   const modules = computed(() => moduleCounts(data.value))
+  const moduleAccessMap = computed(() => moduleAccess(data.value))
   /** the counts of the site chosen in the top bar and below (sidebar numbers; which modules are shown follows `modules`) */
   const siteModules = computed(() => {
     const choice = effectiveSite(useNavPrefsStore().site, data.value)
@@ -114,6 +115,7 @@ export const useNavigationStore = defineStore('navigation', () => {
     data,
     counts,
     siteModules,
+    moduleAccess: moduleAccessMap,
     modules,
     readouts,
     configures,

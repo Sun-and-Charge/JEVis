@@ -3,9 +3,12 @@
 import type { ModuleCounts } from '../api/navigation'
 
 /*
- * Structure of the sidebar: Start, Dashboards, Analysen, four collapsible module groups and Berichte. A module is
- * shown when the navigation counts readable entries for it (as before); a group without visible modules is left out.
- * The route name of a module is its key.
+ * Structure of the sidebar (design system section 4.1, the same tree as the Control Center): Start and Dashboards,
+ * then the groups Auswertungen, ISO 50001, Betrieb, Zähler und Daten, Finanzen and Verwaltung. A module is shown when
+ * the user may use it: readable entries, or the right to create entries in one of its folders (`access`, so "Neu" is
+ * reachable in an empty module); pages without a module of their own are shown to everyone, some only with entries
+ * (PAGE_COUNT). A group without visible entries is left out. Routes are unchanged; the route name of an entry is its
+ * key.
  */
 
 export type ModuleKey = Exclude<keyof ModuleCounts, 'alarmsOpen' | 'readingsReview' | 'operation'>
@@ -13,68 +16,48 @@ export type GroupId = 'iso' | 'operations' | 'assets' | 'finance' | 'analytics' 
 
 export type NavIconName = GroupId | 'home' | 'dashboard' | 'analysis' | 'reports' | 'collapse' | 'expand' | 'search' | 'star' | 'chevron' | 'site' | 'user'
 
+/* pages of a group (no counted module): R11 Korrekturen, R17 Zielvergleich, R19 Gruppenvergleich and Umlagen,
+ * 06 Karte, R15 Lastgang-Kennzahlen, 14 Steuerung, R07 Zusammengeführte Reihen */
+export type GroupPageKey = 'operation' | 'corrections' | 'compare' | 'groupCompare' | 'allocations' | 'merges' | 'map' | 'loadFigures'
+
+/** An entry of a group: a counted module, a page, or the analyses overview (shown with analyses or a directory). */
+export type MenuItemDef = { module: ModuleKey } | { page: GroupPageKey } | { analyses: true }
+
 export interface MenuGroupDef {
   id: GroupId
-  modules: readonly ModuleKey[]
+  items: readonly MenuItemDef[]
 }
 
 export const MENU_GROUPS: readonly MenuGroupDef[] = [
-  { id: 'iso', modules: ['actionPlans', 'nonconformities', 'legal'] },
-  { id: 'operations', modules: ['readings', 'appointments', 'maintenance', 'alarms', 'notes'] },
-  { id: 'assets', modules: ['meters', 'basedata', 'equipment', 'certificates'] },
-  { id: 'finance', modules: ['contracts', 'invoices', 'costs'] },
-  /* R17: "Analysen und Kennzahlen" has only pages (no counted modules) */
-  { id: 'analytics', modules: [] },
+  { id: 'analytics', items: [{ analyses: true }, { module: 'reports' }, { page: 'compare' }, { page: 'groupCompare' }, { page: 'loadFigures' }] },
+  { id: 'iso', items: [{ module: 'actionPlans' }, { module: 'nonconformities' }, { module: 'legal' }, { module: 'certificates' }] },
+  { id: 'operations', items: [{ module: 'alarms' }, { page: 'operation' }, { module: 'appointments' }, { module: 'maintenance' }, { module: 'notes' }] },
+  {
+    id: 'assets',
+    items: [{ module: 'meters' }, { module: 'readings' }, { module: 'basedata' }, { module: 'equipment' }, { page: 'map' }, { page: 'merges' }, { page: 'allocations' }, { page: 'corrections' }],
+  },
+  { id: 'finance', items: [{ module: 'contracts' }, { module: 'invoices' }, { module: 'costs' }] },
 ]
 
-/*
- * R11: pages of a group shown to everyone (not counted modules): "Betrieb → Korrekturen"; R17: "Analysen und
- * Kennzahlen → Zielvergleich". The route name is the key.
- */
-export type GroupPageKey = 'operation' | 'corrections' | 'compare' | 'groupCompare' | 'allocations' | 'merges' | 'map' | 'loadFigures'
-/* tender point 06: "Anlagen → Karte"; R15: "Anlagen → Lastgang-Kennzahlen"; R19: "Gruppenvergleich" and "Umlagen" */
-export const GROUP_PAGES: Readonly<Partial<Record<GroupId, readonly GroupPageKey[]>>> = {
-  assets: ['loadFigures', 'map'],
-  /* tender point 14: "Steuerung" (control points) placed after "Alarme" (PAGE_AFTER), only with control points (PAGE_COUNT) */
-  operations: ['operation', 'corrections'],
-  /* R07: "Zusammengeführte Reihen" (merged series of a meter) */
-  analytics: ['compare', 'groupCompare', 'allocations', 'merges'],
-}
-
-/*
- * R15: a page that belongs to a module: shown only when the module is shown (readable meters) and placed right after
- * it ("Messstellen → Lastgang-Kennzahlen").
- */
-export const PAGE_OF_MODULE: Readonly<Partial<Record<GroupPageKey, ModuleKey>>> = {
-  loadFigures: 'meters',
-}
-
-/*
- * Tender point 14: a page placed after a module of its group ("Steuerung" after "Alarme") without depending on it:
- * when the module is hidden, the page goes before the next visible module of the group (else to the end).
- */
-export const PAGE_AFTER: Readonly<Partial<Record<GroupPageKey, ModuleKey>>> = {
-  operation: 'alarms',
-}
-
-/*
- * Tender point 14: a page shown only when the navigation counts entries for it in the scope of the top bar (the site
- * chosen there, else all sites): "Steuerung" needs readable control points.
+/**
+ * Pages shown only with entries in the scope of the top bar: "Steuerung" needs readable control points,
+ * "Lastgang-Kennzahlen" readable meters.
  */
 export const PAGE_COUNT: Readonly<Partial<Record<GroupPageKey, keyof ModuleCounts>>> = {
   operation: 'operation',
+  loadFigures: 'meters',
 }
 
-/** Modules outside the groups (own sidebar entry). */
-export const SINGLE_MODULES: readonly ModuleKey[] = ['reports']
+/** Modules the user may use without entries (create right in one of their folders; server `moduleAccess`). */
+export type ModuleAccess = Partial<Record<ModuleKey, boolean>>
 
 export interface MenuModule {
-  key: ModuleKey | GroupPageKey
-  /** R11: a page of the group without count (e.g. "Korrekturen") */
+  key: ModuleKey | GroupPageKey | 'analyses'
+  /** a page of the group without count (e.g. "Korrekturen") */
   page?: boolean
   /** route name */
   route: string
-  /** readable entries (badge, as before) */
+  /** readable entries (badge) */
   count: number
   /** open items (alarms: unconfirmed alarms of the last 7 days; readings: readings to review, E8.5); shown as a warning badge */
   open: number
@@ -87,20 +70,32 @@ export interface MenuGroup {
   open: number
 }
 
-/* `counts` decide which modules are shown (all sites), `shown` gives the numbers (the site chosen in the top bar) */
-function menuModule(key: ModuleKey, counts: ModuleCounts, shown: ModuleCounts = counts): MenuModule | null {
-  if (!(counts[key] > 0)) return null
-  return { key, route: key, count: shown[key], open: openItems(key, shown) }
+export interface MenuOptions {
+  /** numbers shown (the site chosen in the top bar); default `counts` */
+  shown?: ModuleCounts
+  /** modules usable without entries */
+  access?: ModuleAccess
+  /** the analyses overview is shown (readable analyses or a directory to create one in) */
+  analyses?: boolean
+  /** with the pages of the groups (else only counted modules, e.g. for the search) */
+  withPages?: boolean
 }
 
-function groupPage(key: GroupPageKey): MenuModule {
+/* `counts` decide which modules are shown (all sites), `shown` gives the numbers (the site chosen in the top bar) */
+function menuModule(key: ModuleKey, counts: ModuleCounts, shown: ModuleCounts, access: ModuleAccess): MenuModule | null {
+  if (!(counts[key] > 0) && !access[key]) return null
+  return { key, route: key, count: shown[key] ?? 0, open: openItems(key, shown) }
+}
+
+function groupPage(key: GroupPageKey | 'analyses'): MenuModule {
   return { key, route: key, count: 0, open: 0, page: true }
 }
 
 /** The pages of the groups with their group (search); with `counts` the counted pages without entries are left out. */
 export function groupPages(counts?: ModuleCounts): { key: GroupPageKey; group: GroupId }[] {
   return MENU_GROUPS.flatMap((g) =>
-    (GROUP_PAGES[g.id] ?? [])
+    g.items
+      .flatMap((item) => ('page' in item ? [item.page] : []))
       .filter((key) => {
         const counted = PAGE_COUNT[key]
         return !counts || !counted || counts[counted] > 0
@@ -116,30 +111,24 @@ function openItems(key: ModuleKey, counts: ModuleCounts): number {
   return 0
 }
 
-/** Visible groups with their visible modules (empty groups left out); `withPages` adds the pages of the groups (R11). */
-export function menuGroups(counts: ModuleCounts, withPages = false, shown: ModuleCounts = counts): MenuGroup[] {
+/** Visible groups with their visible entries in menu order (empty groups left out). */
+export function menuGroups(counts: ModuleCounts, options: MenuOptions = {}): MenuGroup[] {
+  const shown = options.shown ?? counts
+  const access = options.access ?? {}
   const groups: MenuGroup[] = []
   for (const def of MENU_GROUPS) {
-    const modules = def.modules.map((key) => menuModule(key, counts, shown)).filter((m): m is MenuModule => m !== null)
-    if (withPages) {
-      for (const key of GROUP_PAGES[def.id] ?? []) {
-        const owner = PAGE_OF_MODULE[key]
-        const after = PAGE_AFTER[key]
-        const counted = PAGE_COUNT[key]
+    const modules: MenuModule[] = []
+    for (const item of def.items) {
+      if ('module' in item) {
+        const m = menuModule(item.module, counts, shown, access)
+        if (m) modules.push(m)
+      } else if ('page' in item) {
+        if (!options.withPages) continue
+        const counted = PAGE_COUNT[item.page]
         if (counted && !(shown[counted] > 0)) continue
-        if (after) {
-          const order = def.modules.indexOf(after)
-          const at = modules.findIndex((m) => !m.page && def.modules.indexOf(m.key as ModuleKey) > order)
-          if (at >= 0) modules.splice(at, 0, groupPage(key))
-          else modules.push(groupPage(key))
-          continue
-        }
-        if (!owner) {
-          modules.push(groupPage(key))
-          continue
-        }
-        const at = modules.findIndex((m) => m.key === owner)
-        if (at >= 0) modules.splice(at + 1, 0, groupPage(key))
+        modules.push(groupPage(item.page))
+      } else if (options.withPages && options.analyses) {
+        modules.push(groupPage('analyses'))
       }
     }
     if (modules.length) groups.push({ id: def.id, modules, open: modules.reduce((n, m) => n + m.open, 0) })
@@ -147,14 +136,9 @@ export function menuGroups(counts: ModuleCounts, withPages = false, shown: Modul
   return groups
 }
 
-/** Visible modules outside the groups (Berichte). */
-export function singleModules(counts: ModuleCounts, shown: ModuleCounts = counts): MenuModule[] {
-  return SINGLE_MODULES.map((key) => menuModule(key, counts, shown)).filter((m): m is MenuModule => m !== null)
-}
-
 /** All visible modules in menu order (for the search). */
-export function visibleModules(counts: ModuleCounts): MenuModule[] {
-  return [...menuGroups(counts).flatMap((g) => g.modules), ...singleModules(counts)]
+export function visibleModules(counts: ModuleCounts, access: ModuleAccess = {}): MenuModule[] {
+  return menuGroups(counts, { access }).flatMap((g) => g.modules)
 }
 
 /*
@@ -179,7 +163,8 @@ export type AdminPageKey =
 /* tender point 15: "Rechteübersicht" (accounts × areas of a site) next to "Wer darf was?" */
 /* tender point 16: "Export" (exports, handover package, scheduled exports; "Organisation löschen" for Sys Admins) for
  * every user who reads a site: the server only exports what the user may read */
-export const ADMIN_PAGES: readonly AdminPageKey[] = ['adminUsers', 'adminGroups', 'adminSharing', 'adminRights', 'adminObjects', 'adminDataSources', 'adminImport', 'adminServices', 'adminCo2', 'adminExport', 'adminApiKeys']
+/* design system 4.1: content pages first (Objekte … Export), then users and rights, API keys last */
+export const ADMIN_PAGES: readonly AdminPageKey[] = ['adminObjects', 'adminDataSources', 'adminImport', 'adminServices', 'adminCo2', 'adminExport', 'adminUsers', 'adminGroups', 'adminSharing', 'adminRights', 'adminApiKeys']
 
 /* finer site roles: the pages of "Konfiguration" (edit) users without administration */
 export const CONFIG_PAGES: readonly AdminPageKey[] = ['adminObjects', 'adminDataSources', 'adminImport']
@@ -189,11 +174,7 @@ export const CONFIG_PAGES: readonly AdminPageKey[] = ['adminObjects', 'adminData
  * "Konfiguration" users and "Export" for users who read a site, `exports`), API keys only for Sys Admins.
  */
 export function adminPages(visible: boolean, sysAdmin: boolean, configures = false, exports = false): AdminPageKey[] {
-  if (!visible) {
-    const pages: AdminPageKey[] = configures ? [...CONFIG_PAGES] : []
-    if (exports) pages.push('adminExport')
-    return pages
-  }
+  if (!visible) return ADMIN_PAGES.filter((p) => (configures && CONFIG_PAGES.includes(p)) || (exports && p === 'adminExport'))
   return ADMIN_PAGES.filter((p) => p !== 'adminApiKeys' || sysAdmin)
 }
 
@@ -201,9 +182,10 @@ export function adminPages(visible: boolean, sysAdmin: boolean, configures = fal
 export function groupOfRoute(routeName: unknown): GroupId | null {
   if (typeof routeName !== 'string') return null
   if ((ADMIN_PAGES as readonly string[]).includes(routeName)) return 'admin'
+  if (routeName === 'analyses' || routeName === 'analysis') return 'analytics'
   const page = groupPages().find((p) => p.key === routeName)
   if (page) return page.group
-  return MENU_GROUPS.find((g) => (g.modules as readonly string[]).includes(routeName))?.id ?? null
+  return MENU_GROUPS.find((g) => g.items.some((item) => 'module' in item && item.module === routeName))?.id ?? null
 }
 
 /**

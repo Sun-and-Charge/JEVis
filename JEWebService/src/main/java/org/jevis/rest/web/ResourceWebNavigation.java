@@ -114,6 +114,12 @@ public class ResourceWebNavigation {
             admin.put("readouts", AreaReadouts.addToNavigation(ds, managesObjects, modules, modulesBySite));
             result.put("modules", modules);
             result.put("modulesBySite", modulesBySite);
+            /* design system 4.1: modules usable without entries (create right in one of their folders) */
+            try {
+                result.put("moduleAccess", WebModuleAccess.moduleAccess(editStore));
+            } catch (Exception e) {
+                logger.warn("Could not compute the module access", e);
+            }
             return Response.ok(MAPPER.writeValueAsString(result)).type(MediaType.APPLICATION_JSON)
                     .header("Cache-Control", "no-store").build();
         } catch (AuthenticationException ex) {

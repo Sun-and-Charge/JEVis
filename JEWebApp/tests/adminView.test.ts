@@ -122,7 +122,7 @@ describe('navigation group "Verwaltung"', () => {
     expect(btn.exists()).toBe(true)
     await btn.trigger('click')
     const items = w.findAll('#nav-group-admin a').map((a) => a.text())
-    expect(items).toEqual(['Benutzer', 'Gruppen', 'Freigaben', 'Rechte', 'Objekte', 'Datenquellen', 'CSV-Import', 'Dienste', 'CO₂-Faktoren', 'Export'])
+    expect(items).toEqual(['Objekte', 'Datenquellen', 'CSV-Import', 'Dienste', 'CO₂-Faktoren', 'Export', 'Benutzer', 'Gruppen', 'Freigaben', 'Rechte'])
   })
 
   it('offers API keys to Sys Admins', async () => {

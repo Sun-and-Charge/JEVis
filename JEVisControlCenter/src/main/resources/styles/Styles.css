@@ -836,10 +836,10 @@
     -pluginSVG-background-color: -suc-error-on-brand;
 }
 
-/* "Auslesung": overdue readouts with a count badge (finer site roles) */
+/* "Datenquellen": overdue readouts with a count badge, an entry of "Verwaltung" or "Zähler und Daten" (design system 4.1) */
 .plugin-sidebar-readouts {
-    -fx-border-width: 1 0 0 3;
-    -fx-border-color: derive(-suc-primary, 20%) transparent transparent transparent;
+    -fx-border-width: 0 0 0 3;
+    -fx-border-color: transparent;
 }
 
 .plugin-sidebar-readouts-name {

@@ -391,20 +391,20 @@ describe('menu and services', () => {
   const none = { appointments: 0, maintenance: 0, readings: 0, readingsReview: 0, actionPlans: 0, nonconformities: 0, legal: 0, meters: 0, basedata: 0, equipment: 0, notes: 0, alarms: 0, alarmsOpen: 0, reports: 0, contracts: 0, invoices: 0, costs: 0, certificates: 0 }
 
   it('places "Steuerung" right after "Alarme" in "Betrieb"', () => {
-    const keys = (counts: Record<string, number>) => menuGroups({ ...none, ...counts } as never, true).find((g) => g.id === 'operations')!.modules.map((m) => m.key)
-    expect(keys({ alarms: 1, notes: 2, readings: 1, operation: 2 })).toEqual(['readings', 'alarms', 'operation', 'notes', 'corrections'])
-    expect(keys({ notes: 2, operation: 1 })).toEqual(['operation', 'notes', 'corrections'])
-    expect(keys({ readings: 1, operation: 1 })).toEqual(['readings', 'operation', 'corrections'])
+    const keys = (counts: Record<string, number>) => menuGroups({ ...none, ...counts } as never, { withPages: true }).find((g) => g.id === 'operations')!.modules.map((m) => m.key)
+    expect(keys({ alarms: 1, notes: 2, readings: 1, operation: 2 })).toEqual(['alarms', 'operation', 'notes'])
+    expect(keys({ notes: 2, operation: 1 })).toEqual(['operation', 'notes'])
+    expect(keys({ appointments: 1, operation: 1 })).toEqual(['operation', 'appointments'])
     expect(groupOfRoute('operation')).toBe('operations')
   })
 
   it('hides "Steuerung" without control points in the scope of the top bar', () => {
     const keys = (counts: Record<string, number>, shown: Record<string, number>) =>
-      menuGroups({ ...none, ...counts } as never, true, { ...none, ...shown } as never).find((g) => g.id === 'operations')!.modules.map((m) => m.key)
-    expect(keys({ notes: 2 }, { notes: 2 })).toEqual(['notes', 'corrections'])
+      menuGroups({ ...none, ...counts } as never, { withPages: true, shown: { ...none, ...shown } as never }).find((g) => g.id === 'operations')!.modules.map((m) => m.key)
+    expect(keys({ notes: 2 }, { notes: 2 })).toEqual(['notes'])
     /* points at another site than the chosen one: hidden; at the chosen one: shown */
-    expect(keys({ notes: 2, operation: 3 }, { notes: 1 })).toEqual(['notes', 'corrections'])
-    expect(keys({ notes: 2, operation: 3 }, { notes: 1, operation: 1 })).toEqual(['operation', 'notes', 'corrections'])
+    expect(keys({ notes: 2, operation: 3 }, { notes: 1 })).toEqual(['notes'])
+    expect(keys({ notes: 2, operation: 3 }, { notes: 1, operation: 1 })).toEqual(['operation', 'notes'])
     expect(groupPages({ ...none } as never).map((p) => p.key)).not.toContain('operation')
     expect(groupPages({ ...none, operation: 1 } as never).map((p) => p.key)).toContain('operation')
     expect(groupPages().map((p) => p.key)).toContain('operation')

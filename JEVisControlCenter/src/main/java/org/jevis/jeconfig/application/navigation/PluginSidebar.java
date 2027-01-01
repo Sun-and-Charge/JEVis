@@ -64,22 +64,27 @@ public class PluginSidebar extends VBox {
     /** group key → plugin class names (Plugin.getClassName(), which differs from PLUGIN_NAME for some modules); a null key
      * means: no group header */
     private static final List<Map.Entry<String, List<String>>> LAYOUT = Arrays.asList(
-            new AbstractMap.SimpleEntry<>(null, Arrays.asList("Dashboard Plugin", "Graph Plugin", "Load Profile Plugin")),
-            new AbstractMap.SimpleEntry<>("iso", Arrays.asList("Action Plugin", "Action Plan Plugin", "Deviation Plugin", "Nonconformities Plugin", "Index of Legal Provisions Plugin")),
-            new AbstractMap.SimpleEntry<>("operation", Arrays.asList("Appointment Plugin", "Maintenance Plugin", "Alarm Plugin", "Notes Plugin")),
-            new AbstractMap.SimpleEntry<>("assets", Arrays.asList("Meter Plugin", "Base Data Plugin", "Equipment Plugin", "Energy Certificate Plugin")),
+            /* design system 4.1: the same groups, order and labels as the web app */
+            new AbstractMap.SimpleEntry<>(null, Arrays.asList("Dashboard Plugin")),
+            new AbstractMap.SimpleEntry<>("analytics", Arrays.asList("Graph Plugin", "Report Plugin", "Load Profile Plugin")),
+            new AbstractMap.SimpleEntry<>("iso", Arrays.asList("Action Plugin", "Action Plan Plugin", "Deviation Plugin", "Nonconformities Plugin", "Index of Legal Provisions Plugin", "Energy Certificate Plugin")),
+            new AbstractMap.SimpleEntry<>("operation", Arrays.asList("Alarm Plugin", "Appointment Plugin", "Maintenance Plugin", "Notes Plugin")),
+            new AbstractMap.SimpleEntry<>("assets", Arrays.asList("Meter Plugin", "Base Data Plugin", "Equipment Plugin")),
             new AbstractMap.SimpleEntry<>("finance", Arrays.asList("Accounting Plugin", "Template Result Calculation Plugin")),
-            new AbstractMap.SimpleEntry<>(null, Arrays.asList("Report Plugin", "Configuration Plugin"))
+            new AbstractMap.SimpleEntry<>("admin", Arrays.asList("Configuration Plugin"))
     );
 
     private final Map<Plugin, Button> buttons = new LinkedHashMap<>();
     private final List<Label> groupHeaders = new ArrayList<>();
+    /* bodies of the groups by key, for the readouts entry */
+    private final Map<String, VBox> groupBodies = new HashMap<>();
+    private Label readoutsOnlyHeader;
     private final Button compactToggle = new Button();
     private boolean compact = PREFERENCES.getBoolean("compact", false);
     /* "Auslesung": overdue readouts */
     private final Button readoutsButton = new Button();
     private final Region readoutsIcon = JEConfig.getSVGImage(Icon.FILE_DOWNLOAD, Plugin.IconSize, Plugin.IconSize, Icon.CSS_PLUGIN);
-    private final Label readoutsName = new Label(text("navigation.readouts", "Auslesung", "Readouts"));
+    private final Label readoutsName = new Label(text("navigation.readouts", "Datenquellen", "Data sources"));
     private final Label readoutsBadge = new Label();
     private final FadeTransition readoutsBlink = new FadeTransition(Duration.millis(500), readoutsBadge);
     private OverdueReadouts readouts = OverdueReadouts.hidden();
@@ -115,8 +120,19 @@ public class PluginSidebar extends VBox {
         compactToggle.setOnAction(event -> setCompact(!compact));
 
         buildReadouts();
+        /* design system 4.1: the overdue readouts as "Datenquellen" in "Verwaltung", else at the end of "Zähler und
+           Daten" (the group is added for it) */
+        VBox readoutsHome = groupBodies.get("admin");
+        if (readoutsHome == null) readoutsHome = groupBodies.get("assets");
+        if (readoutsHome == null) {
+            addGroup(items, "assets", Collections.emptyList(), onSelect, true);
+            readoutsHome = groupBodies.get("assets");
+            /* only the readouts in it: the header is shown with them */
+            readoutsOnlyHeader = groupHeaders.get(groupHeaders.size() - 1);
+        }
+        readoutsHome.getChildren().add(readoutsButton);
 
-        getChildren().addAll(scroll, readoutsButton, compactToggle);
+        getChildren().addAll(scroll, compactToggle);
         setCompact(compact);
     }
 
@@ -181,12 +197,16 @@ public class PluginSidebar extends VBox {
         boolean visible = readouts.isVisible();
         readoutsButton.setVisible(visible);
         readoutsButton.setManaged(visible);
+        if (readoutsOnlyHeader != null) {
+            readoutsOnlyHeader.setVisible(visible && !compact);
+            readoutsOnlyHeader.setManaged(visible && !compact);
+        }
         int open = readouts.open(Sites.chosen());
         readoutsBadge.setText(String.valueOf(open));
         readoutsBadge.setVisible(open > 0);
         readoutsBadge.setManaged(open > 0);
         readoutsButton.pseudoClassStateChanged(ATTENTION, open > 0);
-        String name = text("navigation.readouts", "Auslesung", "Readouts");
+        String name = text("navigation.readouts", "Datenquellen", "Data sources");
         readoutsButton.setTooltip(new Tooltip(open > 0
                 ? name + " – " + String.format(text("navigation.readouts.tooltip", "%d überfällige Auslesungen", "%d overdue readouts"), open)
                 : name));
@@ -227,8 +247,13 @@ public class PluginSidebar extends VBox {
     }
 
     private void addGroup(VBox items, String key, List<Plugin> members, Consumer<Plugin> onSelect) {
-        if (members.isEmpty()) return;
+        addGroup(items, key, members, onSelect, false);
+    }
+
+    private void addGroup(VBox items, String key, List<Plugin> members, Consumer<Plugin> onSelect, boolean evenEmpty) {
+        if (members.isEmpty() && !evenEmpty) return;
         VBox body = new VBox();
+        if (key != null) groupBodies.put(key, body);
         if (key != null) {
             Label header = new Label(groupName(key));
             header.getStyleClass().add("plugin-sidebar-group");
@@ -266,12 +291,16 @@ public class PluginSidebar extends VBox {
 
     private static String groupName(String key) {
         switch (key) {
+            case "analytics":
+                return text("navigation.group.analytics", "Auswertungen", "Analytics");
+            case "admin":
+                return text("navigation.group.admin", "Verwaltung", "Administration");
             case "iso":
                 return text("navigation.group.iso", "ISO 50001", "ISO 50001");
             case "operation":
                 return text("navigation.group.operation", "Betrieb", "Operation");
             case "assets":
-                return text("navigation.group.assets", "Anlagen", "Assets");
+                return text("navigation.group.assets", "Zähler und Daten", "Meters and data");
             case "finance":
                 return text("navigation.group.finance", "Finanzen", "Finance");
             default:

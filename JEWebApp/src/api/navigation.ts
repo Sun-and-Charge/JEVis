@@ -24,6 +24,8 @@ export interface Navigation {
   startDashboard?: number | null
   /** number of readable appointments / maintenance entries (W4.1), plans (W4.2) and register objects (W4.3), notes (W4.4), alarms (W4.5), reports (W4.6), contracts and invoices (W4.7), cost calculations (W4.8); missing on older servers */
   modules?: NavModuleCounts | null
+  /** design system 4.1: modules the user may use without entries (create right in one of their folders) */
+  moduleAccess?: Record<string, boolean> | null
   /** the counts per site id ("none": entries without site), for the site chosen in the top bar (2026-12-15) */
   modulesBySite?: Record<string, NavModuleCounts> | null
   /** what the user may administer; the web app takes the "Verwaltung" group from /web/admin/scope */
@@ -203,4 +205,11 @@ export function itemCount(node: SiteNode): number {
 export function startDashboardFor(nav: Pick<Navigation, 'startDashboard'> | null, routeName: unknown): number | null {
   const id = nav?.startDashboard
   return routeName === 'home' && typeof id === 'number' && id > 0 ? id : null
+}
+
+/** Modules usable without entries (navigation `moduleAccess`; only `true` values count). */
+export function moduleAccess(nav: Pick<Navigation, 'moduleAccess'> | null): Partial<Record<keyof ModuleCounts, boolean>> {
+  const out: Partial<Record<keyof ModuleCounts, boolean>> = {}
+  for (const [key, value] of Object.entries(nav?.moduleAccess ?? {})) if (value === true) out[key as keyof ModuleCounts] = true
+  return out
 }

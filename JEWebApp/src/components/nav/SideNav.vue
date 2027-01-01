@@ -6,7 +6,7 @@ import { useI18n } from 'vue-i18n'
 import { useRoute, useRouter } from 'vue-router'
 import { hasModules } from '../../api/navigation'
 import { catalog, entryRoute, favouriteEntries } from '../../nav/catalog'
-import { adminPages, menuGroups, openGroupOfRoute, readoutsEntry, singleModules, type GroupId, type MenuModule } from '../../nav/menu'
+import { adminPages, menuGroups, openGroupOfRoute, readoutsEntry, type GroupId, type MenuModule } from '../../nav/menu'
 import { FAVOURITES_IN_MENU } from '../../nav/prefs'
 import { useAdminStore } from '../../stores/admin'
 import { useNavigationStore } from '../../stores/navigation'
@@ -14,10 +14,11 @@ import { useNavPrefsStore } from '../../stores/navPrefs'
 import NavIcon from './NavIcon.vue'
 
 /*
- * Sidebar: Start, Dashboards and Analysen (overview pages, below them the user's favourites), the module groups
- * (collapsible, state remembered; the group of the current route opens), Berichte and, for Sys Admins and site
- * managers, the group "Verwaltung" (E10.1); the overdue readouts of the data sources as a blinking badge at
- * "Datenquellen", an own entry for users who see them only through their areas. As a rail (`rail`) only the
+ * Sidebar (design system 4.1): Start, Dashboards (below it the user's favourites), the groups Auswertungen (Analysen
+ * with the favourite analyses, Berichte, comparisons), ISO 50001, Betrieb, Zähler und Daten, Finanzen (collapsible,
+ * state remembered; the group of the current route opens) and Verwaltung; the overdue readouts of the data sources as
+ * a blinking badge at "Verwaltung → Datenquellen", or at the end of "Zähler und Daten" for users who see them only
+ * through their areas. As a rail (`rail`) only the
  * icons are shown; their names stay the accessible names and appear as tooltips.
  */
 
@@ -38,12 +39,25 @@ onMounted(() => {
 })
 
 /* R11: with the pages shown to everyone ("Korrekturen"), when the app has their route */
+const showAnalyses = computed(() => nav.counts.analyses > 0 || nav.creatableDirectories.length > 0)
+/* overdue readouts for users without "Verwaltung": an entry at the end of "Zähler und Daten" (the group is shown for
+ * it, also without other entries) */
+const standaloneReadouts = computed(() => !!readouts.value?.standalone)
 const groups = computed(() =>
-  menuGroups(nav.modules, true, nav.siteModules)
+  withReadoutsGroup(menuGroups(nav.modules, { withPages: true, shown: nav.siteModules, access: nav.moduleAccess, analyses: showAnalyses.value })
     .map((g) => ({ ...g, modules: g.modules.filter((m) => !m.page || !!router?.hasRoute(m.route)) }))
     .filter((g) => g.modules.length),
+  ),
 )
-const singles = computed(() => singleModules(nav.modules, nav.siteModules))
+
+function withReadoutsGroup<T extends { id: GroupId; modules: MenuModule[]; open: number }>(list: T[]): T[] {
+  if (!standaloneReadouts.value || list.some((g) => g.id === 'assets')) return list
+  const at = list.findIndex((g) => g.id === 'finance')
+  const group = { id: 'assets', modules: [], open: 0 } as unknown as T
+  return at < 0 ? [...list, group] : [...list.slice(0, at), group, ...list.slice(at)]
+}
+/* overdue readouts on the collapsed "Zähler und Daten" header */
+const groupReadouts = (id: GroupId) => (id === 'assets' && readouts.value?.standalone ? readouts.value.open : 0)
 /* tender point 16: "Export" also for users who only read a site (when the app has the page) */
 const admins = computed(() => adminPages(admin.visible, admin.sysAdmin, nav.configures, (nav.data?.sites?.length ?? 0) > 0).filter((p) => p !== 'adminExport' || !!router?.hasRoute(p)))
 /* finer site roles: overdue readouts (the site picker adds up the counts per site) */
@@ -56,24 +70,23 @@ const scope = useSiteScope()
 const atSite = (list: ReturnType<typeof catalog>) => list.filter((e) => scope.contains(e.siteId == null ? null : { id: e.siteId }))
 
 const sections = computed(() => {
-  const list: { kind: 'dashboard' | 'analysis'; route: string; title: string; favourites: ReturnType<typeof catalog> }[] = []
+  const list: { kind: 'dashboard'; route: string; title: string; favourites: ReturnType<typeof catalog> }[] = []
   if (nav.counts.dashboards > 0) {
     const all = atSite(catalog(nav.data, 'dashboard', locale.value))
     list.push({ kind: 'dashboard', route: 'dashboards', title: t('nav.dashboards'), favourites: favouriteEntries(all, prefs.favourites, FAVOURITES_IN_MENU) })
   }
-  if (nav.counts.analyses > 0 || nav.creatableDirectories.length) {
-    const all = atSite(catalog(nav.data, 'analysis', locale.value))
-    list.push({ kind: 'analysis', route: 'analyses', title: t('nav.analyses'), favourites: favouriteEntries(all, prefs.favourites, FAVOURITES_IN_MENU) })
-  }
   return list
 })
+
+/* the favourite analyses below "Auswertungen → Analysen" */
+const analysisFavourites = computed(() => favouriteEntries(atSite(catalog(nav.data, 'analysis', locale.value)), prefs.favourites, FAVOURITES_IN_MENU))
 
 const startRoute = computed(() => {
   const id = nav.data?.startDashboard
   return typeof id === 'number' && id > 0 ? { name: 'dashboard', params: { id } } : { name: 'home' }
 })
 
-const empty = computed(() => !sections.value.length && !hasModules(nav.modules))
+const empty = computed(() => !sections.value.length && !showAnalyses.value && !hasModules(nav.modules))
 
 /* the group of the current module opens (and stays open until closed) */
 watch(
@@ -94,7 +107,7 @@ function toggle(id: GroupId) {
   prefs.setGroupOpen(id, !isOpen(id))
 }
 
-const label = (m: MenuModule) => t('modules.' + m.key)
+const label = (m: MenuModule) => (m.key === 'analyses' ? t('nav.analyses') : t('modules.' + m.key))
 /* open items: unconfirmed alarms, readings to review (E8.5) */
 const openText = (m: MenuModule) => t(m.key === 'readings' ? 'modules.readingsReview' : 'modules.alarmsOpen', m.open)
 const groupOpenText = (g: { modules: MenuModule[] }) =>
@@ -137,7 +150,11 @@ const tip = (text: string) => (props.rail ? text : undefined)
           <NavIcon :name="g.id" />
           <span class="label">{{ t('nav.groups.' + g.id) }}</span>
           <template v-if="!isOpen(g.id)">
-            <span v-if="g.open > 0" class="module-count is-alert" :class="{ 'rail-badge': rail }">
+            <span v-if="groupReadouts(g.id) > 0" class="module-count is-alert is-blink" :class="{ 'rail-badge': rail }">
+              <span aria-hidden="true">{{ groupReadouts(g.id) }}</span>
+              <span class="visually-hidden">{{ readoutsText(groupReadouts(g.id)) }}</span>
+            </span>
+            <span v-else-if="g.open > 0" class="module-count is-alert" :class="{ 'rail-badge': rail }">
               <span aria-hidden="true">{{ g.open }}</span>
               <span class="visually-hidden">{{ groupOpenText(g) }}</span>
             </span>
@@ -159,23 +176,24 @@ const tip = (text: string) => (props.rail ? text : undefined)
               </span>
               <span v-else class="module-count">{{ m.count }}</span>
             </RouterLink>
+            <ul v-if="m.key === 'analyses' && analysisFavourites.length" class="fav-list" :aria-label="t('nav.favouritesOf', { title: t('nav.analyses') })">
+              <li v-for="e in analysisFavourites" :key="e.key">
+                <RouterLink :to="entryRoute(e)" class="fav-link" :title="e.sitePath ?? undefined" @click="emit('navigate')">
+                  <span class="fav-star" aria-hidden="true">★</span><span class="label">{{ e.name }}</span>
+                </RouterLink>
+              </li>
+            </ul>
+          </li>
+          <li v-if="g.id === 'assets' && readouts?.standalone">
+            <RouterLink :to="{ name: readouts.route }" class="module-item" @click="emit('navigate')">
+              <span class="label">{{ t('admin.nav.adminDataSources') }}</span>
+              <span v-if="readouts.open > 0" class="module-count is-alert is-blink" :title="readoutsText(readouts.open)">
+                <span aria-hidden="true">{{ readouts.open }}</span>
+                <span class="visually-hidden">{{ readoutsText(readouts.open) }}</span>
+              </span>
+            </RouterLink>
           </li>
         </ul>
-      </li>
-      <li v-for="m in singles" :key="m.key">
-        <RouterLink :to="{ name: m.route }" class="nav-link" :class="{ 'router-link-exact-active': route.meta?.navParent === m.route }" :title="tip(label(m))" @click="emit('navigate')">
-          <NavIcon name="reports" /><span class="label">{{ label(m) }}</span>
-          <span v-if="!rail" class="module-count">{{ m.count }}</span>
-        </RouterLink>
-      </li>
-      <li v-if="readouts?.standalone">
-        <RouterLink :to="{ name: readouts.route }" class="nav-link" :title="tip(t('admin.nav.adminDataSources'))" @click="emit('navigate')">
-          <NavIcon name="operations" /><span class="label">{{ t('admin.nav.adminDataSources') }}</span>
-          <span v-if="readouts.open > 0" class="module-count is-alert is-blink" :class="{ 'rail-badge': rail }" :title="readoutsText(readouts.open)">
-            <span aria-hidden="true">{{ readouts.open }}</span>
-            <span class="visually-hidden">{{ readoutsText(readouts.open) }}</span>
-          </span>
-        </RouterLink>
       </li>
       <li v-if="admins.length" class="nav-group">
         <button
