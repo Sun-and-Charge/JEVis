@@ -181,9 +181,9 @@ function onKeydown(e: KeyboardEvent) {
 .pal-scope {
   margin: 0;
   padding: 0.35rem 1rem;
-  font-size: 0.8rem;
-  color: var(--muted, #5b6474);
-  border-bottom: 1px solid var(--border, #e3e6eb);
+  font-size: var(--font-xs);
+  color: var(--text-muted);
+  border-bottom: 1px solid var(--line);
 }
 
 .pal-backdrop {
@@ -203,9 +203,9 @@ function onKeydown(e: KeyboardEvent) {
   width: min(640px, 100%);
   max-height: 75vh;
   background: var(--surface);
-  color: var(--ink);
-  border-radius: var(--radius);
-  border-top: 3px solid var(--sun);
+  color: var(--text);
+  border-radius: var(--radius-md);
+  border-top: 3px solid var(--accent);
   box-shadow: 0 16px 40px rgba(0, 0, 0, 0.28);
   overflow: hidden;
 }
@@ -216,7 +216,7 @@ function onKeydown(e: KeyboardEvent) {
   gap: 0.6rem;
   padding: 0.6rem 0.9rem;
   border-bottom: 1px solid var(--line);
-  color: var(--muted);
+  color: var(--text-muted);
 }
 
 .pal-input {
@@ -224,8 +224,8 @@ function onKeydown(e: KeyboardEvent) {
   min-width: 0;
   padding: 0.45rem 0;
   font: inherit;
-  font-size: 1.05rem;
-  color: var(--ink);
+  font-size: var(--font-md);
+  color: var(--text);
   background: transparent;
   border: none;
 }
@@ -235,16 +235,16 @@ function onKeydown(e: KeyboardEvent) {
 }
 
 .pal-head:focus-within {
-  box-shadow: inset 0 -2px 0 var(--sun);
+  box-shadow: inset 0 -2px 0 var(--focus);
 }
 
 kbd {
   font: inherit;
-  font-size: 0.75rem;
+  font-size: var(--font-xs);
   padding: 0.1rem 0.4rem;
   border: 1px solid var(--line);
-  border-radius: 4px;
-  color: var(--muted);
+  border-radius: var(--radius-sm);
+  color: var(--text-muted);
 }
 
 .pal-list {
@@ -259,22 +259,22 @@ kbd {
   align-items: center;
   gap: 0.7rem;
   padding: 0.5rem 0.6rem;
-  border-radius: 4px;
+  border-radius: var(--radius-sm);
   cursor: pointer;
 }
 
 .pal-option.active {
-  background: var(--blueberry);
-  color: #fff;
+  background: var(--brand);
+  color: var(--on-brand);
 }
 
 .pal-icon {
   display: inline-flex;
-  color: var(--muted);
+  color: var(--text-muted);
 }
 
 .pal-option.active .pal-icon {
-  color: var(--sun);
+  color: var(--accent);
 }
 
 .pal-text {
@@ -292,8 +292,8 @@ kbd {
 }
 
 .pal-detail {
-  font-size: 0.82rem;
-  color: var(--muted);
+  font-size: var(--font-xs);
+  color: var(--text-muted);
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -304,8 +304,8 @@ kbd {
 }
 
 .pal-kind {
-  font-size: 0.75rem;
-  color: var(--muted);
+  font-size: var(--font-xs);
+  color: var(--text-muted);
   white-space: nowrap;
 }
 
@@ -316,14 +316,14 @@ kbd {
 .pal-empty {
   margin: 0;
   padding: 1rem;
-  color: var(--muted);
+  color: var(--text-muted);
 }
 
 .pal-hint {
   margin: 0;
   padding: 0.45rem 0.9rem;
-  font-size: 0.78rem;
-  color: var(--muted);
+  font-size: var(--font-xs);
+  color: var(--text-muted);
   border-top: 1px solid var(--line);
   background: var(--bg);
 }

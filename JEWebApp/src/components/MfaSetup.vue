@@ -188,7 +188,7 @@ onMounted(() => {
 .secret code,
 .codes code {
   font-family: ui-monospace, SFMono-Regular, Consolas, monospace;
-  font-size: 0.95rem;
+  font-size: var(--font-base);
   letter-spacing: 0.05em;
   user-select: all;
 }

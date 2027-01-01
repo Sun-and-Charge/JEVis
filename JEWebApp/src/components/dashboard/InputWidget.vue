@@ -297,7 +297,7 @@ input[type='range'] {
 }
 
 .switch-btn:focus-visible {
-  outline: 3px solid #ffde00;
+  outline: 2px solid #254174;
   outline-offset: 2px;
 }
 

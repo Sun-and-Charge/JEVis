@@ -17,9 +17,9 @@
 .sav-status {
   margin: 0 0 0.5rem;
   padding: 0.35rem 0.6rem;
-  border-left: 3px solid var(--sun);
+  border-left: 3px solid var(--accent);
   background: var(--bg);
-  font-size: 0.9rem;
+  font-size: var(--font-base);
 }
 
 .sav-status.is-model_outside,
@@ -31,7 +31,7 @@
   margin: 0 0 0.5rem;
   padding-left: 1.2rem;
   color: var(--error);
-  font-size: 0.9rem;
+  font-size: var(--font-base);
 }
 
 .sav-chart {
@@ -40,22 +40,22 @@
 }
 
 .sav-table tr.is-marked td {
-  color: var(--muted, #5b6576);
+  color: var(--text-muted);
 }
 
 .sav-month-status {
   display: inline-block;
   margin-left: 0.4rem;
   padding: 0 0.4rem;
-  border: 1px dashed var(--muted, #5b6576);
-  border-radius: 3px;
-  font-size: 0.75rem;
+  border: 1px dashed var(--text-muted);
+  border-radius: var(--radius-sm);
+  font-size: var(--font-xs);
   font-weight: 400;
-  color: var(--muted, #5b6576);
+  color: var(--text-muted);
 }
 
 .sav-hint {
-  font-size: 0.85rem;
+  font-size: var(--font-sm);
 }
 
 .sav-form {
@@ -64,9 +64,9 @@
   max-width: 36rem;
   margin-top: 0.5rem;
   padding: 0.75rem;
-  border: 1px solid var(--line, #d9dee6);
-  border-radius: var(--radius, 4px);
-  background: var(--surface, #fff);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-sm);
+  background: var(--surface);
 }
 
 .sav-mode {

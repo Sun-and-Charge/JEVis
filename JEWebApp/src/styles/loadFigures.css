@@ -29,9 +29,9 @@
 .lf-at,
 .lf-complete {
   display: block;
-  font-size: 0.75rem;
+  font-size: var(--font-xs);
   font-weight: 400;
-  color: var(--muted, #5b6576);
+  color: var(--text-muted);
   white-space: nowrap;
 }
 
@@ -44,8 +44,8 @@
   position: sticky;
   left: 0;
   z-index: 1;
-  background: var(--surface, #fff);
-  box-shadow: inset -1px 0 0 var(--line, #d9dee6);
+  background: var(--surface);
+  box-shadow: inset -1px 0 0 var(--line);
   vertical-align: top;
 }
 
@@ -56,13 +56,13 @@
 
 .lf-table tr.is-incomplete th,
 .lf-table tr.is-incomplete td {
-  color: var(--muted, #5b6576);
+  color: var(--text-muted);
 }
 
 .lf-table tfoot th,
 .lf-table tfoot td {
   font-weight: 700;
-  border-top: 2px solid var(--line, #d9dee6);
+  border-top: 2px solid var(--line);
 }
 
 .lf-warnings {
@@ -74,21 +74,21 @@
 .lf-warning {
   margin: 0 0 0.35rem;
   padding: 0.5rem 0.75rem;
-  border-left: 4px solid #e6c700;
-  background: #fffbe0;
-  border-radius: 4px;
+  border-left: 4px solid var(--accent-hover);
+  background: var(--accent-bg);
+  border-radius: var(--radius-sm);
 }
 
 .lf-settings {
   margin-top: 1.25rem;
   padding: 0.75rem 1rem;
-  border: 1px solid var(--line, #d9dee6);
-  border-radius: 8px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-lg);
 }
 
 .lf-settings h3 {
   margin: 0 0 0.5rem;
-  font-size: 1rem;
+  font-size: var(--font-base);
 }
 
 .lf-settings-list {

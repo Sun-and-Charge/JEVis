@@ -14,9 +14,9 @@
 
 .ctr-tab {
   font: inherit;
-  font-size: 0.9rem;
+  font-size: var(--font-base);
   font-weight: 600;
-  color: var(--ink);
+  color: var(--text);
   display: inline-flex;
   align-items: center;
   gap: 0.4rem;
@@ -29,30 +29,30 @@
 }
 
 .ctr-tab:hover {
-  color: var(--blueberry);
+  color: var(--text);
 }
 
 .ctr-tab[aria-selected='true'] {
-  border-bottom-color: var(--sun);
-  color: var(--blueberry);
+  border-bottom-color: var(--accent);
+  color: var(--text);
 }
 
 .ctr-tab:focus-visible {
-  outline: 3px solid var(--sun);
+  outline: 2px solid var(--focus);
   outline-offset: -3px;
 }
 
 .ctr-tab-count {
-  font-size: 0.75rem;
+  font-size: var(--font-xs);
   font-weight: 600;
   padding: 0 0.45rem;
-  border-radius: 999px;
+  border-radius: var(--radius-pill);
   background: var(--bg);
   border: 1px solid var(--line);
 }
 
 .ctr-panel:focus-visible {
-  outline: 3px solid var(--sun);
+  outline: 2px solid var(--focus);
   outline-offset: 2px;
 }
 
@@ -69,7 +69,7 @@
 
 .ctr-card {
   min-width: 0;
-  border-left: 4px solid var(--sun);
+  border-left: 4px solid var(--accent);
   scroll-margin-top: 4rem;
 }
 
@@ -79,13 +79,13 @@
 
 .ctr-card:focus-visible,
 .ctr-card.is-highlighted {
-  outline: 3px solid var(--sun);
+  outline: 2px solid var(--focus);
   outline-offset: 1px;
 }
 
 .ctr-where {
   margin: 0 0 0.1rem;
-  font-size: 0.8rem;
+  font-size: var(--font-xs);
   overflow-wrap: anywhere;
 }
 
@@ -102,11 +102,11 @@
   grid-template-columns: minmax(7rem, 38%) minmax(0, 1fr);
   gap: 0.35rem 0.75rem;
   margin: 0;
-  font-size: 0.9rem;
+  font-size: var(--font-base);
 }
 
 .ctr-attrs dt {
-  color: var(--muted);
+  color: var(--text-muted);
   font-weight: 600;
   overflow-wrap: anywhere;
 }
@@ -133,7 +133,7 @@
 }
 
 .ctr-since {
-  font-size: 0.78rem;
+  font-size: var(--font-xs);
 }
 
 .ctr-contractor {
@@ -146,7 +146,7 @@
 .ctr-history-btn.notes-btn {
   height: auto;
   padding: 0.1rem 0.5rem;
-  font-size: 0.78rem;
+  font-size: var(--font-xs);
 }
 
 .ctr-history-btn .chevron {
@@ -184,9 +184,9 @@
 }
 
 .ctr-hint {
-  background: #fffbe0;
-  border: 1px solid var(--sun);
-  color: var(--ink);
+  background: var(--accent-bg);
+  border: 1px solid var(--accent);
+  color: var(--text);
   margin: 0 0 0.75rem;
 }
 
@@ -197,9 +197,9 @@
 
 .ctr-config-name .notes-path {
   display: block;
-  font-size: 0.78rem;
+  font-size: var(--font-xs);
   font-weight: 400;
-  color: var(--muted);
+  color: var(--text-muted);
 }
 
 .ctr-config-card .mod-dl dd {
@@ -225,12 +225,12 @@
 .inv-hint {
   flex: 1 1 100%;
   margin: 0;
-  font-size: 0.8rem;
+  font-size: var(--font-xs);
 }
 
 .inv-tile .inv-tile-label {
   font-weight: 400;
-  font-size: 0.78rem;
+  font-size: var(--font-xs);
   margin-top: 0.15rem;
 }
 
@@ -254,12 +254,12 @@
   padding: 0.6rem 0.75rem;
   background: var(--surface);
   border: 1px solid var(--line);
-  border-radius: var(--radius);
+  border-radius: var(--radius-md);
 }
 
 .inv-chart-card figcaption {
   font-weight: 600;
-  font-size: 0.9rem;
+  font-size: var(--font-base);
   margin-bottom: 0.25rem;
 }
 
@@ -351,7 +351,7 @@
   width: min(68rem, 100%);
   min-height: 100%;
   border-radius: 0;
-  border-left: 3px solid var(--sun);
+  border-left: 3px solid var(--accent);
   display: flex;
   flex-direction: column;
 }
@@ -382,14 +382,14 @@
 
 .inv-import-hint {
   margin: 0 0 0.75rem;
-  font-size: 0.85rem;
-  color: var(--muted);
+  font-size: var(--font-sm);
+  color: var(--text-muted);
 }
 
 .inv-import-label {
   display: block;
   font-weight: 600;
-  font-size: 0.9rem;
+  font-size: var(--font-base);
   margin-bottom: 0.3rem;
 }
 
@@ -420,17 +420,17 @@
   align-items: center;
   gap: 0.4rem 0.75rem;
   margin: 0 0 0.75rem;
-  font-size: 0.85rem;
+  font-size: var(--font-sm);
 }
 
 .inv-import-progress progress {
   flex: 1;
   min-width: 8rem;
-  accent-color: var(--blueberry);
+  accent-color: var(--text);
 }
 
 .inv-import-title {
-  font-size: 0.95rem;
+  font-size: var(--font-base);
   margin: 0.5rem 0;
 }
 
@@ -460,10 +460,10 @@
 .inv-import-medium-select,
 .inv-import-medium select {
   font: inherit;
-  font-size: 0.85rem;
+  font-size: var(--font-sm);
   padding: 0.25rem 0.4rem;
-  border: 1px solid var(--line);
-  border-radius: var(--radius);
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius-md);
   background: var(--surface);
   color: inherit;
 }
@@ -471,22 +471,22 @@
 .inv-import-check {
   width: 1.1rem;
   height: 1.1rem;
-  accent-color: var(--blueberry);
+  accent-color: var(--text);
 }
 
 .inv-import-msg {
   margin: 0.2rem 0;
-  font-size: 0.85rem;
+  font-size: var(--font-sm);
 }
 
 .inv-import-warnings {
   margin: 0.2rem 0;
-  font-size: 0.85rem;
+  font-size: var(--font-sm);
 }
 
 .inv-status {
   font: inherit;
-  font-size: 0.75rem;
+  font-size: var(--font-xs);
   font-weight: 600;
 }
 
@@ -495,7 +495,7 @@ button.inv-status {
 }
 
 button.inv-status:focus-visible {
-  outline: 3px solid var(--sun);
+  outline: 2px solid var(--focus);
   outline-offset: 1px;
 }
 
@@ -508,15 +508,15 @@ button.inv-status:focus-visible {
 
 .inv-st-duplicate,
 .inv-st-skipped {
-  background: var(--sun);
-  border-color: var(--sun);
-  color: var(--blueberry);
+  background: var(--accent);
+  border-color: var(--accent);
+  color: var(--on-accent);
 }
 
 .inv-st-error {
   background: var(--error);
   border-color: var(--error);
-  color: #ffffff;
+  color: var(--on-brand);
 }
 
 .inv-st-pending,
@@ -607,7 +607,7 @@ button.inv-status:focus-visible {
   width: min(46rem, 100%);
   min-height: 100%;
   border-radius: 0;
-  border-left: 3px solid var(--sun);
+  border-left: 3px solid var(--accent);
   display: flex;
   flex-direction: column;
 }
@@ -664,12 +664,12 @@ button.inv-status:focus-visible {
   width: 100%;
   min-width: 5rem;
   font: inherit;
-  font-size: 0.9rem;
+  font-size: var(--font-base);
   padding: 0.3rem 0.4rem;
   text-align: right;
   font-variant-numeric: tabular-nums;
-  border: 1px solid var(--line);
-  border-radius: var(--radius);
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius-md);
   background: var(--surface);
   color: inherit;
 }
@@ -689,7 +689,7 @@ button.inv-status:focus-visible {
   align-items: center;
   gap: 0.3rem;
   margin-top: 0.2rem;
-  font-size: 0.78rem;
+  font-size: var(--font-xs);
   white-space: nowrap;
 }
 
@@ -726,7 +726,7 @@ button.inv-status:focus-visible {
 
 .ctr-price-head h4 {
   margin: 0;
-  font-size: 0.95rem;
+  font-size: var(--font-base);
   flex: 1 1 12rem;
 }
 
@@ -767,7 +767,7 @@ button.inv-status:focus-visible {
 
 .ctr-price-done {
   margin: 0.2rem 0 0;
-  font-size: 0.85rem;
+  font-size: var(--font-sm);
 }
 
 .ctr-used-by {

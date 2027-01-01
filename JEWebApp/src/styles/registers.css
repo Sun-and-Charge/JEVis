@@ -14,9 +14,9 @@
 
 .reg-tab {
   font: inherit;
-  font-size: 0.9rem;
+  font-size: var(--font-base);
   font-weight: 600;
-  color: var(--blueberry);
+  color: var(--text);
   padding: 0.45rem 0.8rem;
   margin-bottom: -2px;
   background: none;
@@ -30,19 +30,19 @@
 }
 
 .reg-tab[aria-selected='true'] {
-  border-bottom-color: var(--sun);
-  color: var(--ink);
+  border-bottom-color: var(--accent);
+  color: var(--text);
 }
 
 .reg-tab:focus-visible {
-  outline: 3px solid var(--sun);
+  outline: 2px solid var(--focus);
   outline-offset: -3px;
 }
 
 .reg-tab-count {
   font-weight: 400;
-  font-size: 0.8rem;
-  color: var(--muted);
+  font-size: var(--font-xs);
+  color: var(--text-muted);
   margin-left: 0.25rem;
 }
 
@@ -59,13 +59,13 @@
   align-items: center;
   gap: 0.35rem;
   margin: 0;
-  font-size: 0.9rem;
-  color: var(--ink);
+  font-size: var(--font-base);
+  color: var(--text);
   cursor: pointer;
 }
 
 .reg-check input:focus-visible {
-  outline: 3px solid var(--sun);
+  outline: 2px solid var(--focus);
   outline-offset: 1px;
 }
 
@@ -82,12 +82,12 @@
 
 .reg-export {
   font: inherit;
-  font-size: 0.85rem;
+  font-size: var(--font-sm);
   font-weight: 600;
-  color: var(--blueberry);
+  color: var(--text);
   padding: 0.3rem 0.6rem;
   border: 1px solid var(--line);
-  border-radius: var(--radius);
+  border-radius: var(--radius-md);
   background: var(--surface);
   cursor: pointer;
 }
@@ -98,7 +98,7 @@
 }
 
 .reg-export:focus-visible {
-  outline: 3px solid var(--sun);
+  outline: 2px solid var(--focus);
   outline-offset: 1px;
 }
 
@@ -126,7 +126,7 @@
   max-height: 9rem;
   object-fit: contain;
   border: 1px solid var(--line);
-  border-radius: var(--radius);
+  border-radius: var(--radius-md);
   background: var(--surface);
 }
 
@@ -135,13 +135,13 @@
   width: 10rem;
   height: 10rem;
   padding: 0.4rem;
-  background: #fff;
+  background: var(--surface);
   border: 1px solid var(--line);
-  border-radius: var(--radius);
+  border-radius: var(--radius-md);
 }
 
 .reg-history .reg-exchange td {
-  background: #fffbe0;
+  background: var(--accent-bg);
 }
 
 .reg-history .mod-badge {

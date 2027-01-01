@@ -256,7 +256,7 @@ const tip = (text: string) => (props.rail ? text : undefined)
   text-decoration: none;
   background: none;
   border: none;
-  border-radius: 4px;
+  border-radius: var(--radius-sm);
   cursor: pointer;
 }
 
@@ -277,8 +277,8 @@ const tip = (text: string) => (props.rail ? text : undefined)
 .nav-link.router-link-exact-active,
 .fav-link.router-link-active,
 .module-item.router-link-active {
-  background: var(--sun);
-  color: var(--blueberry);
+  background: var(--accent);
+  color: var(--on-accent);
 }
 
 .fav-list {
@@ -292,8 +292,8 @@ const tip = (text: string) => (props.rail ? text : undefined)
   padding: 0.3rem 0.55rem 0.3rem 2.2rem;
   color: inherit;
   text-decoration: none;
-  border-radius: 4px;
-  font-size: 0.93rem;
+  border-radius: var(--radius-sm);
+  font-size: var(--font-base);
 }
 
 .fav-link .label {
@@ -304,17 +304,17 @@ const tip = (text: string) => (props.rail ? text : undefined)
 }
 
 .fav-star {
-  color: var(--sun);
-  font-size: 0.85rem;
+  color: var(--accent);
+  font-size: var(--font-sm);
 }
 
 .fav-link.router-link-active .fav-star {
-  color: var(--blueberry);
+  color: var(--text);
 }
 
 .group-count {
   font-weight: 400;
-  font-size: 0.85rem;
+  font-size: var(--font-sm);
   opacity: 0.75;
 }
 
@@ -345,35 +345,35 @@ const tip = (text: string) => (props.rail ? text : undefined)
   padding: 0.35rem 0.55rem 0.35rem 2.2rem;
   color: inherit;
   text-decoration: none;
-  border-radius: 4px;
+  border-radius: var(--radius-sm);
 }
 
 .module-count {
   min-width: 1.6rem;
   padding: 0 0.4rem;
-  border-radius: 999px;
+  border-radius: var(--radius-pill);
   background: rgba(255, 255, 255, 0.15);
-  font-size: 0.8rem;
+  font-size: var(--font-xs);
   font-weight: 600;
   text-align: center;
 }
 
 .router-link-active .module-count,
 .router-link-exact-active .module-count {
-  background: var(--blueberry);
-  color: var(--sun);
+  background: var(--brand);
+  color: var(--accent);
 }
 
 /* open alarms: warning colour (the active entry is yellow itself, there the badge turns red) */
 .module-count.is-alert {
-  background: var(--sun);
-  color: var(--blueberry);
+  background: var(--accent);
+  color: var(--on-accent);
   font-weight: 700;
 }
 
 .router-link-active .module-count.is-alert {
   background: var(--error);
-  color: #fff;
+  color: var(--on-brand);
 }
 
 /* overdue readouts: the badge blinks (1 s), not with reduced motion */
@@ -411,7 +411,7 @@ const tip = (text: string) => (props.rail ? text : undefined)
 .nav-link:focus-visible,
 .fav-link:focus-visible,
 .module-item:focus-visible {
-  outline: 3px solid var(--sun);
+  outline: 2px solid var(--focus-on-brand);
   outline-offset: -3px;
 }
 
@@ -437,7 +437,7 @@ const tip = (text: string) => (props.rail ? text : undefined)
   right: 4px;
   min-width: 1.1rem;
   padding: 0 0.25rem;
-  font-size: 0.7rem;
+  font-size: var(--font-xs);
 }
 
 @media (max-width: 800px) {

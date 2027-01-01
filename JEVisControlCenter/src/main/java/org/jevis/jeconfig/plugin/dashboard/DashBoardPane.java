@@ -85,7 +85,6 @@ public class DashBoardPane extends Pane {
     public DashBoardPane(DashboardControl control) {
         super();
         this.defaultBackground = getBackground();
-        this.setStyle("-fx-focus-color: transparent;");
         /* dashboards bring their own colours, see .dashboard-pane in Styles.css */
         this.getStyleClass().add("dashboard-pane");
 //        setStyle("-fx-background-color: orange;");

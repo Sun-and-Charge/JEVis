@@ -32,8 +32,8 @@
 }
 
 .mod-filters .control label {
-  font-size: 0.75rem;
-  color: var(--muted);
+  font-size: var(--font-xs);
+  color: var(--text-muted);
   margin-bottom: 0.15rem;
 }
 
@@ -44,18 +44,18 @@
 .mod-filters select,
 .mod-filters input[type='search'] {
   font: inherit;
-  font-size: 0.9rem;
-  color: var(--ink);
+  font-size: var(--font-base);
+  color: var(--text);
   height: 2.25rem;
   padding: 0 0.5rem;
-  border: 1px solid var(--line);
-  border-radius: var(--radius);
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius-md);
   background: var(--surface);
   max-width: 100%;
 }
 
 .mod-filters input[type='search']:focus-visible {
-  outline: 3px solid var(--sun);
+  outline: 2px solid var(--focus);
   outline-offset: 1px;
 }
 
@@ -63,7 +63,7 @@
 .mod-seg {
   display: inline-flex;
   border: 1px solid var(--line);
-  border-radius: var(--radius);
+  border-radius: var(--radius-md);
   overflow: hidden;
   background: var(--surface);
   height: 2.25rem;
@@ -75,9 +75,9 @@
   align-items: center;
   margin: 0;
   padding: 0 0.8rem;
-  font-size: 0.9rem;
+  font-size: var(--font-base);
   font-weight: 600;
-  color: var(--ink) !important;
+  color: var(--text) !important;
   cursor: pointer;
 }
 
@@ -94,38 +94,38 @@
 }
 
 .mod-seg label:has(input:checked) {
-  background: var(--blueberry);
-  color: #fff !important;
+  background: var(--brand);
+  color: var(--on-brand) !important;
 }
 
 .mod-seg label:has(input:focus-visible) {
-  outline: 3px solid var(--sun);
+  outline: 2px solid var(--focus);
   outline-offset: -3px;
 }
 
 .mod-count {
-  font-size: 0.85rem;
+  font-size: var(--font-sm);
   margin: 0 0 0.5rem;
 }
 
 .mod-table-wrap {
   overflow-x: auto;
   background: var(--surface);
-  border-radius: var(--radius);
+  border-radius: var(--radius-md);
   border: 1px solid var(--line);
 }
 
 .mod-table {
   width: 100%;
   border-collapse: collapse;
-  font-size: 0.9rem;
+  font-size: var(--font-base);
 }
 
 .mod-table th {
   text-align: left;
   font-weight: 600;
-  font-size: 0.8rem;
-  color: var(--muted);
+  font-size: var(--font-xs);
+  color: var(--text-muted);
   padding: 0.55rem 0.6rem;
   border-bottom: 2px solid var(--line);
   white-space: nowrap;
@@ -161,17 +161,17 @@
 .mod-row.is-inProgress > :first-child,
 .mod-card.is-dueSoon,
 .mod-card.is-inProgress {
-  box-shadow: inset 4px 0 0 var(--sun);
+  box-shadow: inset 4px 0 0 var(--accent);
 }
 
 .mod-row.is-dueSoon,
 .mod-row.is-inProgress {
-  background: #fffbe0;
+  background: var(--accent-bg);
 }
 
 .mod-row.is-done,
 .mod-card.is-done {
-  color: var(--muted);
+  color: var(--text-muted);
 }
 
 .mod-toggle {
@@ -181,7 +181,7 @@
   padding: 0;
   font: inherit;
   font-weight: 600;
-  color: var(--blueberry);
+  color: var(--text);
   text-align: left;
   background: none;
   border: none;
@@ -206,26 +206,26 @@
 .mod-badge {
   display: inline-block;
   padding: 0.1rem 0.5rem;
-  border-radius: 999px;
-  font-size: 0.75rem;
+  border-radius: var(--radius-pill);
+  font-size: var(--font-xs);
   font-weight: 600;
   white-space: nowrap;
   background: var(--bg);
-  color: var(--ink);
+  color: var(--text);
   border: 1px solid var(--line);
 }
 
 .mod-badge.is-overdue {
   background: var(--error);
   border-color: var(--error);
-  color: #fff;
+  color: var(--on-brand);
 }
 
 .mod-badge.is-dueSoon,
 .mod-badge.is-inProgress {
-  background: var(--sun);
-  border-color: var(--sun);
-  color: var(--blueberry);
+  background: var(--accent);
+  border-color: var(--accent);
+  color: var(--on-accent);
 }
 
 .mod-badge.is-done {
@@ -243,12 +243,12 @@
   grid-template-columns: max-content minmax(0, 1fr);
   gap: 0.35rem 1rem;
   margin: 0;
-  font-size: 0.9rem;
+  font-size: var(--font-base);
 }
 
 .mod-dl dt {
   font-weight: 600;
-  color: var(--muted);
+  color: var(--text-muted);
 }
 
 .mod-dl dd {
@@ -268,12 +268,12 @@
 .mod-card {
   background: var(--surface);
   border: 1px solid var(--line);
-  border-radius: var(--radius);
+  border-radius: var(--radius-md);
   padding: 0.75rem 0.9rem 0.75rem 1.1rem;
 }
 
 .mod-card h2 {
-  font-size: 1rem;
+  font-size: var(--font-base);
   margin: 0 0 0.4rem;
   overflow-wrap: anywhere;
 }

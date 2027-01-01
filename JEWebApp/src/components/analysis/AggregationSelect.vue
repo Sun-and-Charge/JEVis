@@ -86,12 +86,12 @@ function onUnit(unit: string) {
 select,
 input {
   font: inherit;
-  font-size: 0.9rem;
-  color: var(--ink);
+  font-size: var(--font-base);
+  color: var(--text);
   height: 2.25rem;
   padding: 0 0.5rem;
-  border: 1px solid var(--line);
-  border-radius: var(--radius);
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius-md);
   background: var(--surface);
   max-width: 100%;
 }

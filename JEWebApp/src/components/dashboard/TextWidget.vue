@@ -87,7 +87,7 @@ const display = computed(() => {
 }
 
 .state {
-  color: #8a93a3;
+  color: #5b6576;
   font-weight: 400;
   font-size: 0.85em;
 }

@@ -45,7 +45,7 @@ watch(
       <path v-else d="M6 3h8l4 4v14H6zM14 3v4h4" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" />
     </svg>
     <svg v-if="node.origin === 'channel'" class="obj-icon-badge" viewBox="0 0 12 12" width="9" height="9" aria-hidden="true" focusable="false">
-      <circle cx="6" cy="6" r="5.5" fill="var(--sun, #ffde00)" />
+      <circle cx="6" cy="6" r="5.5" fill="var(--accent)" />
       <path d="M4.5 2.5v2M7.5 2.5v2M3.5 4.5h5v1.5a2.5 2.5 0 0 1-5 0zM6 8.5v1.5" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" />
     </svg>
   </span>
@@ -64,6 +64,6 @@ watch(
   position: absolute;
   right: -3px;
   bottom: -3px;
-  color: var(--blueberry, #1a2a45);
+  color: var(--text);
 }
 </style>

@@ -95,12 +95,12 @@ const kindName = (o: AlarmOutage) => t(o.kind === 'SOURCE' ? 'alarmOutages.kind.
 }
 
 .alm-outages h2 {
-  font-size: 1.05rem;
+  font-size: var(--font-md);
   margin: 0 0 0.25rem;
 }
 
 .alm-outages-hint {
-  font-size: 0.85rem;
+  font-size: var(--font-sm);
   margin: 0 0 0.75rem;
 }
 
@@ -117,12 +117,12 @@ const kindName = (o: AlarmOutage) => t(o.kind === 'SOURCE' ? 'alarmOutages.kind.
   background: var(--surface);
   border: 1px solid var(--line);
   border-left: 4px solid var(--line);
-  border-radius: var(--radius);
+  border-radius: var(--radius-md);
   padding: 0.6rem 0.8rem;
 }
 
 .alm-outage.is-open {
-  border-left-color: #c62828;
+  border-left-color: var(--error);
 }
 
 .alm-outage-head {

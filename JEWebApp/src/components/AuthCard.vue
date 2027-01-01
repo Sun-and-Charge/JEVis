@@ -25,7 +25,7 @@ defineProps<{ title: string }>()
   min-height: 100%;
   display: flex;
   flex-direction: column;
-  background: linear-gradient(180deg, var(--blueberry) 0 220px, var(--bg) 220px);
+  background: linear-gradient(180deg, var(--brand) 0 220px, var(--bg) 220px);
 }
 
 .auth-top {
@@ -33,7 +33,7 @@ defineProps<{ title: string }>()
   justify-content: space-between;
   align-items: center;
   padding: 1rem 1.25rem;
-  color: #fff;
+  color: var(--on-brand);
 }
 
 .logo {
@@ -52,8 +52,8 @@ defineProps<{ title: string }>()
   max-width: 400px;
   align-self: flex-start;
   background: var(--surface);
-  border-radius: 10px;
-  border-top: 4px solid var(--sun);
+  border-radius: var(--radius-lg);
+  border-top: 4px solid var(--accent);
   box-shadow: 0 6px 24px rgba(26, 42, 69, 0.15);
   padding: 1.75rem 1.5rem;
 }

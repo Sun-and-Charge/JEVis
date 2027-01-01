@@ -7,14 +7,14 @@
   display: inline-block;
   margin-left: 0.35rem;
   padding: 0 0.4rem;
-  font-size: 0.7rem;
+  font-size: var(--font-xs);
   font-weight: 600;
   font-style: normal;
   line-height: 1.5;
-  color: var(--blueberry, #1a2a45);
-  background: repeating-linear-gradient(-45deg, #eef1f6 0 3px, #ffffff 3px 6px);
-  border: 1px dashed #8a93a3;
-  border-radius: 999px;
+  color: var(--text);
+  background: repeating-linear-gradient(-45deg, var(--surface-alt) 0 3px, var(--surface) 3px 6px);
+  border: 1px dashed var(--line-strong);
+  border-radius: var(--radius-pill);
   white-space: nowrap;
   vertical-align: middle;
   cursor: help;
@@ -22,7 +22,7 @@
 
 /* marked, but nothing estimated (value changed by hand, meter exchange) */
 .est-tag.is-marked {
-  background: #f3f5f9;
+  background: var(--surface-alt);
   border-style: solid;
 }
 
@@ -35,13 +35,13 @@
 
 /* table cell of an estimated value: lighter number */
 .est-value {
-  color: #5b6576;
+  color: var(--text-muted);
   font-style: italic;
 }
 
 .est-share {
   display: block;
-  font-size: 0.75rem;
+  font-size: var(--font-xs);
   font-weight: 400;
-  color: var(--muted, #5b6576);
+  color: var(--text-muted);
 }

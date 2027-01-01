@@ -93,8 +93,8 @@ function openInCc(kind: 'dashboard' | 'overview', place: MapPlace) {
   position: fixed;
   inset: 0;
   margin: 0;
-  font-size: 13px;
-  background: #fff;
+  font-size: var(--font-sm);
+  background: var(--surface);
 }
 
 .embed-msg {

@@ -4,7 +4,7 @@
 /* Action plans, nonconformities, legal register (view only); builds on modules.css. */
 
 .iso .read-only {
-  font-size: 0.85rem;
+  font-size: var(--font-sm);
   margin: 0 0 1rem;
 }
 
@@ -13,27 +13,27 @@
 }
 
 .iso .seg-label {
-  font-size: 0.75rem;
+  font-size: var(--font-xs);
   font-weight: 600;
-  color: var(--muted);
+  color: var(--text-muted);
   margin-bottom: 0.15rem;
 }
 
 .iso-filters input[type='date'] {
   font: inherit;
-  font-size: 0.9rem;
-  color: var(--ink);
+  font-size: var(--font-base);
+  color: var(--text);
   height: 2.25rem;
   padding: 0 0.5rem;
-  border: 1px solid var(--line);
-  border-radius: var(--radius);
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius-md);
   background: var(--surface);
   max-width: 100%;
 }
 
 .iso-filters input[type='date']:focus-visible,
 .iso-filters select:focus-visible {
-  outline: 3px solid var(--sun);
+  outline: 2px solid var(--focus);
   outline-offset: 1px;
 }
 
@@ -61,12 +61,12 @@
 
 .iso-columns > summary {
   cursor: pointer;
-  font-size: 0.85rem;
+  font-size: var(--font-sm);
   font-weight: 600;
-  color: var(--blueberry);
+  color: var(--text);
   padding: 0.3rem 0.6rem;
   border: 1px solid var(--line);
-  border-radius: var(--radius);
+  border-radius: var(--radius-md);
   background: var(--surface);
   list-style: none;
 }
@@ -80,7 +80,7 @@
 }
 
 .iso-columns > summary:focus-visible {
-  outline: 3px solid var(--sun);
+  outline: 2px solid var(--focus);
   outline-offset: 1px;
 }
 
@@ -95,7 +95,7 @@
   padding: 0.6rem 0.8rem;
   background: var(--surface);
   border: 1px solid var(--line);
-  border-radius: var(--radius);
+  border-radius: var(--radius-md);
   box-shadow: 0 6px 20px rgba(0, 0, 0, 0.12);
 }
 
@@ -111,7 +111,7 @@
   display: flex;
   align-items: center;
   gap: 0.4rem;
-  font-size: 0.9rem;
+  font-size: var(--font-base);
   cursor: pointer;
 }
 
@@ -141,11 +141,11 @@
 }
 
 .iso-sort:hover {
-  color: var(--blueberry);
+  color: var(--text);
 }
 
 .iso-sort:focus-visible {
-  outline: 3px solid var(--sun);
+  outline: 2px solid var(--focus);
   outline-offset: -3px;
 }
 
@@ -181,9 +181,9 @@
 }
 
 .mod-badge.is-relevant {
-  background: var(--blueberry);
-  border-color: var(--blueberry);
-  color: #fff;
+  background: var(--brand);
+  border-color: var(--text);
+  color: var(--on-brand);
 }
 
 /* key figures */
@@ -192,7 +192,7 @@
 }
 
 .iso-stats-title {
-  font-size: 1rem;
+  font-size: var(--font-base);
   margin: 0 0 0.5rem;
 }
 
@@ -208,14 +208,14 @@
   padding: 0.6rem 0.8rem;
   background: var(--surface);
   border: 1px solid var(--line);
-  border-left: 4px solid var(--sun);
-  border-radius: var(--radius);
-  font-size: 0.85rem;
+  border-left: 4px solid var(--accent);
+  border-radius: var(--radius-md);
+  font-size: var(--font-sm);
 }
 
 .iso-tile dt {
   font-weight: 600;
-  color: var(--muted);
+  color: var(--text-muted);
 }
 
 .iso-tile dd {
@@ -224,14 +224,14 @@
 }
 
 .iso-tile .iso-big {
-  font-size: 1.2rem;
+  font-size: var(--font-lg);
   font-weight: 600;
-  color: var(--blueberry);
+  color: var(--text);
 }
 
 .iso-tile .iso-sub {
   font-weight: 400;
-  font-size: 0.78rem;
+  font-size: var(--font-xs);
 }
 
 .iso-status-list {
@@ -262,10 +262,10 @@
 }
 
 .iso-section h3 {
-  font-size: 0.95rem;
+  font-size: var(--font-base);
   margin: 0 0 0.5rem;
   padding-bottom: 0.25rem;
-  border-bottom: 2px solid var(--sun);
+  border-bottom: 2px solid var(--accent);
 }
 
 .iso-state {
@@ -277,8 +277,8 @@
   padding: 0.4rem 0.6rem 0.4rem 1.6rem;
   background: var(--error-bg);
   color: var(--error);
-  border-radius: var(--radius);
-  font-size: 0.9rem;
+  border-radius: var(--radius-md);
+  font-size: var(--font-base);
   font-weight: 600;
 }
 
@@ -294,7 +294,7 @@
 
 .iso-mini {
   border-collapse: collapse;
-  font-size: 0.85rem;
+  font-size: var(--font-sm);
   margin: 0 0 0.75rem;
   min-width: min(100%, 20rem);
   background: var(--surface);
@@ -314,8 +314,8 @@
 }
 
 .iso-mini thead th {
-  color: var(--muted);
-  font-size: 0.78rem;
+  color: var(--text-muted);
+  font-size: var(--font-xs);
 }
 
 .iso-mini tfoot th,
@@ -342,7 +342,7 @@
   flex-wrap: wrap;
   align-items: baseline;
   gap: 0.25rem 0.6rem;
-  font-size: 0.9rem;
+  font-size: var(--font-base);
 }
 
 .iso-file {

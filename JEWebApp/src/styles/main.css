@@ -1,6 +1,8 @@
 /* SPDX-License-Identifier: GPL-3.0-only
  * Copyright (C) 2026 Sun and Charge Germany GmbH */
 
+@import './tokens.css';
+
 /* Montserrat (SIL OFL 1.1, see public/fonts/Montserrat-OFL.txt), served by the app itself */
 @font-face {
   font-family: 'Montserrat';
@@ -17,24 +19,12 @@
 }
 
 :root {
-  --blueberry: #1a2a45;
-  --blueberry-light: #2c3e5c;
-  --sun: #ffde00;
-  --ink: #1a2a45;
-  --muted: #5b6576;
-  --line: #d9dee6;
-  --bg: #f3f5f8;
-  --surface: #ffffff;
-  --error: #b3261e;
-  --error-bg: #fdecea;
-  --ok: #2e7d32;
-  --ok-bg: #e8f5e9;
-  --radius: 6px;
+  /* colours, sizes and shadows come from tokens.css (generated from design/tokens.json) */
   --header-h: 56px;
   --sidebar-w: 300px;
   font-family: 'Montserrat', 'Segoe UI', Arial, sans-serif;
-  font-size: 15px;
-  color: var(--ink);
+  font-size: var(--font-base);
+  color: var(--text);
   background: var(--bg);
 }
 
@@ -50,25 +40,30 @@ body,
 }
 
 a {
-  color: var(--blueberry);
+  color: var(--text);
 }
 
 h1 {
-  font-size: 1.5rem;
+  font-size: var(--font-xl);
   font-weight: 600;
   margin: 0 0 1rem;
 }
 
 h2 {
-  font-size: 1.15rem;
+  font-size: var(--font-lg);
   font-weight: 600;
   margin: 0 0 0.75rem;
+}
+
+h3 {
+  font-size: var(--font-md);
+  font-weight: 600;
 }
 
 label {
   display: block;
   font-weight: 600;
-  font-size: 0.9rem;
+  font-size: var(--font-base);
   margin: 0 0 0.3rem;
 }
 
@@ -79,17 +74,22 @@ input[type='email'] {
   padding: 0.6rem 0.7rem;
   font: inherit;
   color: inherit;
-  border: 1px solid var(--line);
-  border-radius: var(--radius);
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius-sm);
   background: var(--surface);
 }
 
-input:focus-visible,
-button:focus-visible,
-a:focus-visible,
-select:focus-visible {
-  outline: 3px solid var(--sun);
-  outline-offset: 1px;
+/* one visible focus ring everywhere (design system 2.6): drawn with an offset, so it lies on the page or card
+ * background and stays visible around accent (yellow) buttons too */
+:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 2px;
+}
+
+/* on the dark brand areas (top bar, sidebar) the ring uses the accent colour */
+.top :focus-visible,
+.side-nav :focus-visible {
+  outline-color: var(--focus-on-brand);
 }
 
 .field {
@@ -111,18 +111,18 @@ select:focus-visible {
   padding: 0.6rem 1.1rem;
   font: inherit;
   font-weight: 600;
-  border-radius: var(--radius);
+  border-radius: var(--radius-md);
   border: 1px solid transparent;
   cursor: pointer;
 }
 
 .btn-primary {
-  background: var(--sun);
-  color: var(--blueberry);
+  background: var(--accent);
+  color: var(--on-accent);
 }
 
 .btn-primary:hover {
-  filter: brightness(0.95);
+  background: var(--accent-hover);
 }
 
 .btn-primary:disabled {
@@ -134,7 +134,7 @@ select:focus-visible {
   background: none;
   border: none;
   padding: 0;
-  color: var(--blueberry);
+  color: var(--text);
   text-decoration: underline;
   cursor: pointer;
   font: inherit;
@@ -142,7 +142,7 @@ select:focus-visible {
 
 .alert {
   padding: 0.7rem 0.9rem;
-  border-radius: var(--radius);
+  border-radius: var(--radius-md);
   margin-bottom: 1rem;
 }
 
@@ -157,7 +157,7 @@ select:focus-visible {
 }
 
 .muted {
-  color: var(--muted);
+  color: var(--text-muted);
 }
 
 .visually-hidden {

@@ -100,6 +100,6 @@ tbody th {
 
 .off th,
 .state {
-  color: #8a93a3;
+  color: #5b6576;
 }
 </style>

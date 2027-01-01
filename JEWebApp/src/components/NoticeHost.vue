@@ -40,7 +40,7 @@ const { t } = useI18n()
 .notice-close {
   border: 0;
   background: transparent;
-  font-size: 1.25rem;
+  font-size: var(--font-lg);
   line-height: 1;
   cursor: pointer;
   color: inherit;

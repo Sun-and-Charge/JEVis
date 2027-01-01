@@ -10,7 +10,7 @@
 }
 
 .adm-hint {
-  font-size: 0.85rem;
+  font-size: var(--font-sm);
   margin: 0 0 1rem;
 }
 
@@ -30,7 +30,7 @@
 
 .adm-reason-line {
   display: block;
-  font-size: 0.85rem;
+  font-size: var(--font-sm);
 }
 
 .mod-row.adm-disabled,
@@ -39,7 +39,7 @@ tr.adm-disabled {
 }
 
 .adm-small {
-  font-size: 0.8rem;
+  font-size: var(--font-xs);
   font-weight: 400;
 }
 
@@ -60,7 +60,7 @@ tr.adm-disabled {
 }
 
 .adm-rights-table thead .adm-right-cell {
-  font-size: 0.75rem;
+  font-size: var(--font-xs);
 }
 
 .adm-group-site {
@@ -74,7 +74,7 @@ tr.adm-disabled {
 
 tr.adm-readonly th,
 tr.adm-readonly td {
-  color: var(--muted);
+  color: var(--text-muted);
 }
 
 .adm-rights {
@@ -130,7 +130,7 @@ tr.adm-readonly td {
   margin-top: 0.75rem;
   padding: 0.75rem;
   border: 1px solid var(--line);
-  border-radius: 6px;
+  border-radius: var(--radius-md);
 }
 
 .adm-delete-hint {
@@ -144,18 +144,18 @@ tr.adm-readonly td {
   display: flex;
   flex-wrap: wrap;
   gap: 0.25rem 1.5rem;
-  font-size: 0.9rem;
+  font-size: var(--font-base);
 }
 
 tr.adm-changed {
-  background: var(--warn-bg, #fff4cc);
+  background: var(--warn-bg);
 }
 
 /* finer site roles: table users × areas (scrolls horizontally in .mod-table-wrap at narrow widths) */
 .adm-area-table select {
   width: 8.5rem;
   max-width: 100%;
-  font-size: 0.85rem;
+  font-size: var(--font-sm);
   text-overflow: ellipsis;
 }
 
@@ -176,23 +176,23 @@ tr.adm-changed {
 }
 
 .adm-area-table tr.adm-changed th:first-child {
-  background: var(--warn-bg, #fff4cc);
+  background: var(--warn-bg);
 }
 
 /* a changed cell: a bar on the left besides the row colour */
 .adm-area-table td.adm-cell-changed {
-  box-shadow: inset 3px 0 0 var(--blueberry);
+  box-shadow: inset 3px 0 0 var(--text);
 }
 
 /* "inbegriffen": the view another area implies, greyed */
 .adm-area-table td.is-implied select {
-  color: var(--muted);
+  color: var(--text-muted);
 }
 
 .adm-implied {
   display: block;
-  font-size: 0.8rem;
-  color: var(--muted);
+  font-size: var(--font-xs);
+  color: var(--text-muted);
   font-style: italic;
 }
 
@@ -225,7 +225,7 @@ tr.adm-changed {
 
 .adm-plan h2,
 .adm-subtitle {
-  font-size: 1.1rem;
+  font-size: var(--font-md);
   margin: 1rem 0 0.5rem;
 }
 
@@ -243,9 +243,9 @@ tr.adm-changed {
 }
 
 .adm-seg-label {
-  font-size: 0.75rem;
+  font-size: var(--font-xs);
   font-weight: 600;
-  color: var(--muted);
+  color: var(--text-muted);
   margin-bottom: 0.15rem;
 }
 
@@ -266,14 +266,14 @@ tr.adm-changed {
   padding: 0.5rem;
   overflow-wrap: anywhere;
   background: var(--bg);
-  border-radius: 4px;
+  border-radius: var(--radius-sm);
   user-select: all;
 }
 
 /* ---------- E10.5 services ---------- */
 
 .svc-checked {
-  font-size: 0.85rem;
+  font-size: var(--font-sm);
   align-self: center;
 }
 
@@ -297,7 +297,7 @@ tr.adm-changed {
   background: var(--surface);
   border: 1px solid var(--line);
   border-left: 4px solid var(--ok);
-  border-radius: var(--radius);
+  border-radius: var(--radius-md);
   font: inherit;
   color: inherit;
   text-align: left;
@@ -309,7 +309,7 @@ tr.adm-changed {
 }
 
 .svc-tile:focus-visible {
-  outline: 3px solid var(--sun);
+  outline: 2px solid var(--focus);
   outline-offset: 2px;
 }
 
@@ -318,15 +318,15 @@ tr.adm-changed {
 }
 
 .svc-tile-label {
-  font-size: 0.85rem;
+  font-size: var(--font-sm);
   font-weight: 600;
-  color: var(--muted);
+  color: var(--text-muted);
 }
 
 .svc-tile-value {
-  font-size: 1.1rem;
+  font-size: var(--font-md);
   font-weight: 600;
-  color: var(--blueberry);
+  color: var(--text);
 }
 
 .svc-tile.is-alert .svc-tile-value {
@@ -334,8 +334,8 @@ tr.adm-changed {
 }
 
 .svc-tile-sub {
-  font-size: 0.78rem;
-  color: var(--muted);
+  font-size: var(--font-xs);
+  color: var(--text-muted);
 }
 
 .svc-section {
@@ -347,7 +347,7 @@ tr.adm-changed {
 }
 
 .svc-section h2:focus-visible {
-  outline: 3px solid var(--sun);
+  outline: 2px solid var(--focus);
 }
 
 .svc-name {
@@ -371,7 +371,7 @@ tr.adm-changed {
   height: 0.6rem;
   background: var(--bg);
   border: 1px solid var(--line);
-  border-radius: 999px;
+  border-radius: var(--radius-pill);
   overflow: hidden;
 }
 
@@ -412,13 +412,13 @@ tr.adm-changed {
 
 .adm-plan-items {
   margin: 0.25rem 0 0.5rem 1.25rem;
-  font-size: 0.85rem;
-  color: var(--muted);
+  font-size: var(--font-sm);
+  color: var(--text-muted);
 }
 
 /* a planned change the caller may not make */
 .adm-refused {
   margin-left: 0.35rem;
-  color: var(--error, #b42318);
+  color: var(--error);
   font-weight: 600;
 }

@@ -458,13 +458,13 @@ onBeforeUnmount(() => {
   overflow: auto;
   max-height: var(--chart-h, 420px);
   border: 1px solid var(--line);
-  border-radius: 4px;
+  border-radius: var(--radius-sm);
 }
 
 .data {
   border-collapse: separate;
   border-spacing: 0;
-  font-size: 0.85rem;
+  font-size: var(--font-sm);
   font-variant-numeric: tabular-nums;
   min-width: 100%;
 }
@@ -481,10 +481,10 @@ thead th {
   position: sticky;
   top: 0;
   background: var(--surface);
-  font-size: 0.75rem;
+  font-size: var(--font-xs);
   font-weight: 600;
-  color: var(--muted);
-  border-bottom-color: var(--blueberry);
+  color: var(--text-muted);
+  border-bottom-color: var(--text);
   z-index: 1;
 }
 
@@ -501,7 +501,7 @@ thead th.time {
 }
 
 tbody th.time {
-  color: var(--ink);
+  color: var(--text);
 }
 
 .sum,
@@ -515,7 +515,7 @@ tfoot th {
   position: sticky;
   bottom: 0;
   background: var(--surface);
-  border-top: 1px solid var(--blueberry);
+  border-top: 1px solid var(--text);
 }
 
 .col-filter {
@@ -526,31 +526,31 @@ tfoot th {
   padding: 0.2rem 0.4rem;
   font: inherit;
   font-weight: 400;
-  color: var(--ink);
+  color: var(--text);
   border: 1px solid var(--line);
-  border-radius: 4px;
+  border-radius: var(--radius-sm);
 }
 
 .col-filter:focus-visible {
-  outline: 3px solid var(--sun);
+  outline: 2px solid var(--focus);
   outline-offset: 1px;
 }
 
 td.noted {
-  text-decoration: underline dotted var(--muted);
+  text-decoration: underline dotted var(--text-muted);
 }
 
 .swatch {
   display: inline-block;
   width: 10px;
   height: 10px;
-  border-radius: 2px;
+  border-radius: var(--radius-sm);
   margin-right: 0.4rem;
 }
 
 .empty,
 .hint {
-  font-size: 0.85rem;
+  font-size: var(--font-sm);
   margin: 0.5rem 0 0;
 }
 
@@ -558,8 +558,8 @@ td.noted {
   list-style: none;
   margin: 0.5rem 0 0;
   padding: 0;
-  font-size: 0.85rem;
-  color: var(--muted);
+  font-size: var(--font-sm);
+  color: var(--text-muted);
 }
 
 .states .error {
@@ -568,7 +568,7 @@ td.noted {
 
 /* item 04 C: selectable cells and headings, selection, calculated columns */
 .scroll:focus-visible {
-  outline: 3px solid var(--sun);
+  outline: 2px solid var(--focus);
   outline-offset: 1px;
 }
 
@@ -586,7 +586,7 @@ td.fx {
 }
 
 thead th.fx {
-  color: var(--blueberry);
+  color: var(--text);
 }
 
 /* drawn over the colouring of the values (inline background) */
@@ -595,7 +595,7 @@ td.sel {
 }
 
 td.focus {
-  outline: 2px solid var(--blueberry);
+  outline: 2px solid var(--focus);
   outline-offset: -2px;
 }
 </style>

@@ -156,19 +156,19 @@ async function logout() {
   align-items: center;
   gap: 1rem;
   padding: 0 1rem;
-  background: var(--blueberry);
-  color: #fff;
-  border-bottom: 3px solid var(--sun);
+  background: var(--brand);
+  color: var(--on-brand);
+  border-bottom: 3px solid var(--accent);
 }
 
 .brand {
   display: flex;
   align-items: center;
   gap: 0.6rem;
-  color: #fff;
+  color: var(--on-brand);
   text-decoration: none;
   font-weight: 600;
-  font-size: 1.1rem;
+  font-size: var(--font-md);
 }
 
 .brand img {
@@ -181,10 +181,10 @@ async function logout() {
 
 .menu-btn {
   display: none;
-  font-size: 1.3rem;
+  font-size: var(--font-lg);
   background: none;
   border: none;
-  color: #fff;
+  color: var(--on-brand);
   cursor: pointer;
 }
 
@@ -194,7 +194,7 @@ async function logout() {
 
 .user-btn {
   font: inherit;
-  color: #fff;
+  color: var(--on-brand);
   background: none;
   border: none;
   cursor: pointer;
@@ -209,8 +209,8 @@ async function logout() {
   padding: 0.4rem 0;
   list-style: none;
   background: var(--surface);
-  color: var(--ink);
-  border-radius: var(--radius);
+  color: var(--text);
+  border-radius: var(--radius-md);
   box-shadow: 0 6px 20px rgba(0, 0, 0, 0.18);
   z-index: 10;
 }
@@ -231,8 +231,8 @@ async function logout() {
 }
 
 .side {
-  background: var(--blueberry-light);
-  color: #fff;
+  background: var(--brand-hover);
+  color: var(--on-brand);
   overflow-y: auto;
   padding: 0.75rem 0.5rem;
 }
@@ -253,11 +253,11 @@ async function logout() {
   min-width: 0;
   padding: 0.35rem 0.6rem;
   font: inherit;
-  font-size: 0.9rem;
-  color: #fff;
+  font-size: var(--font-base);
+  color: var(--on-brand);
   background: rgba(255, 255, 255, 0.1);
   border: 1px solid rgba(255, 255, 255, 0.35);
-  border-radius: 4px;
+  border-radius: var(--radius-sm);
   cursor: pointer;
 }
 
@@ -273,10 +273,10 @@ async function logout() {
 
 .search-kbd {
   font: inherit;
-  font-size: 0.72rem;
+  font-size: var(--font-xs);
   padding: 0 0.35rem;
   border: 1px solid rgba(255, 255, 255, 0.45);
-  border-radius: 3px;
+  border-radius: var(--radius-sm);
   opacity: 0.85;
 }
 

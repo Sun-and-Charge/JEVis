@@ -9,8 +9,8 @@
   min-width: 0;
   background: var(--surface);
   border: 1px solid var(--line);
-  border-top: 3px solid var(--sun);
-  border-radius: var(--radius);
+  border-top: 3px solid var(--accent);
+  border-radius: var(--radius-md);
   /* stays in view next to the charts */
   position: sticky;
   top: 0;
@@ -28,16 +28,16 @@
 .ae-head h2 {
   flex: 1;
   margin: 0;
-  font-size: 1rem;
+  font-size: var(--font-base);
 }
 
 .ae-state {
-  font-size: 0.78rem;
-  color: var(--muted);
+  font-size: var(--font-xs);
+  color: var(--text-muted);
 }
 
 .ae-state.is-dirty {
-  color: var(--blueberry);
+  color: var(--text);
   font-weight: 600;
 }
 
@@ -48,8 +48,8 @@
   height: 0.5rem;
   margin-right: 0.35rem;
   border-radius: 50%;
-  background: var(--sun);
-  box-shadow: 0 0 0 1px var(--blueberry);
+  background: var(--accent);
+  box-shadow: 0 0 0 1px var(--text);
 }
 
 .ae-toggle {
@@ -65,9 +65,9 @@
 
 .ae-tab {
   font: inherit;
-  font-size: 0.85rem;
+  font-size: var(--font-sm);
   font-weight: 600;
-  color: var(--muted);
+  color: var(--text-muted);
   background: none;
   border: none;
   border-bottom: 3px solid transparent;
@@ -76,18 +76,18 @@
 }
 
 .ae-tab[aria-selected='true'] {
-  color: var(--blueberry);
-  border-bottom-color: var(--sun);
+  color: var(--text);
+  border-bottom-color: var(--accent);
 }
 
 .ae-tab:focus-visible {
-  outline: 3px solid var(--sun);
+  outline: 2px solid var(--focus);
   outline-offset: -3px;
 }
 
 .ae-tab .ae-count {
   margin-left: 0.3rem;
-  font-size: 0.75rem;
+  font-size: var(--font-xs);
   color: var(--error);
 }
 
@@ -104,7 +104,7 @@
   padding: 0.6rem 0.9rem 0.75rem;
   border-top: 1px solid var(--line);
   background: var(--surface);
-  border-radius: 0 0 var(--radius) var(--radius);
+  border-radius: 0 0 var(--radius-md) var(--radius-md);
 }
 
 .ae-foot .ae-delete {
@@ -121,7 +121,7 @@
 
 .ae-notes .alert {
   margin: 0.5rem 0 0;
-  font-size: 0.85rem;
+  font-size: var(--font-sm);
 }
 
 .ae-notes ul {
@@ -130,8 +130,8 @@
 }
 
 .ae-preview {
-  font-size: 0.78rem;
-  color: var(--muted);
+  font-size: var(--font-xs);
+  color: var(--text-muted);
   margin: 0.4rem 0 0;
 }
 
@@ -151,7 +151,7 @@
   margin: 0 0 0.5rem;
   padding: 0 0 0.25rem;
   width: 100%;
-  font-size: 0.9rem;
+  font-size: var(--font-base);
   font-weight: 600;
   border-bottom: 1px solid var(--line);
 }
@@ -171,13 +171,13 @@
 }
 
 .ae-panel .edit-field label {
-  font-size: 0.8rem;
+  font-size: var(--font-xs);
 }
 
 .ae-panel .edit-field input,
 .ae-panel .edit-field select {
   padding: 0.38rem 0.5rem;
-  font-size: 0.88rem;
+  font-size: var(--font-sm);
 }
 
 .ae-check {
@@ -185,25 +185,25 @@
   align-items: flex-start;
   gap: 0.45rem;
   margin: 0 0 0.55rem;
-  font-size: 0.85rem;
+  font-size: var(--font-sm);
   font-weight: 400;
   cursor: pointer;
 }
 
 .ae-check input {
   margin-top: 0.2rem;
-  accent-color: var(--blueberry);
+  accent-color: var(--text);
 }
 
 .ae-hint {
   margin: 0 0 0.6rem;
-  font-size: 0.78rem;
-  color: var(--muted);
+  font-size: var(--font-xs);
+  color: var(--text-muted);
 }
 
 .ae-error {
   margin: 0.2rem 0 0;
-  font-size: 0.78rem;
+  font-size: var(--font-xs);
   color: var(--error);
 }
 
@@ -257,12 +257,12 @@
 
 .ae-card {
   border: 1px solid var(--line);
-  border-radius: var(--radius);
+  border-radius: var(--radius-md);
   background: var(--surface);
 }
 
 .ae-card.is-open {
-  border-color: var(--blueberry);
+  border-color: var(--text);
 }
 
 .ae-card.is-locked {
@@ -285,24 +285,24 @@
   gap: 0.45rem;
   padding: 0.3rem;
   font: inherit;
-  font-size: 0.88rem;
+  font-size: var(--font-sm);
   font-weight: 600;
-  color: var(--ink);
+  color: var(--text);
   text-align: left;
   background: none;
   border: none;
-  border-radius: 4px;
+  border-radius: var(--radius-sm);
   cursor: pointer;
 }
 
 .ae-card-toggle:focus-visible {
-  outline: 3px solid var(--sun);
+  outline: 2px solid var(--focus);
 }
 
 .ae-card-toggle .ae-chevron {
   flex: none;
   width: 1em;
-  color: var(--muted);
+  color: var(--text-muted);
   transition: transform 0.15s;
 }
 
@@ -318,9 +318,9 @@
 
 .ae-card-meta {
   flex: none;
-  font-size: 0.75rem;
+  font-size: var(--font-xs);
   font-weight: 400;
-  color: var(--muted);
+  color: var(--text-muted);
 }
 
 .ae-card-body {
@@ -336,7 +336,7 @@
   flex: none;
   width: 0.8rem;
   height: 0.8rem;
-  border-radius: 3px;
+  border-radius: var(--radius-sm);
   box-shadow: inset 0 0 0 1px rgb(26 42 69 / 20%);
 }
 
@@ -348,17 +348,17 @@
   align-items: center;
   justify-content: center;
   font: inherit;
-  font-size: 0.95rem;
+  font-size: var(--font-base);
   line-height: 1;
-  color: var(--muted);
+  color: var(--text-muted);
   background: none;
   border: 1px solid transparent;
-  border-radius: var(--radius);
+  border-radius: var(--radius-md);
   cursor: pointer;
 }
 
 .ae-icon-btn:hover:not(:disabled) {
-  color: var(--blueberry);
+  color: var(--text);
   border-color: var(--line);
 }
 
@@ -372,22 +372,22 @@
 }
 
 .ae-icon-btn:focus-visible {
-  outline: 3px solid var(--sun);
+  outline: 2px solid var(--focus);
 }
 
 .ae-locked {
   margin: 0;
   padding: 0 0.7rem 0.5rem 2rem;
-  font-size: 0.78rem;
-  color: var(--muted);
+  font-size: var(--font-xs);
+  color: var(--text-muted);
 }
 
 .ae-badge {
   flex: none;
-  font-size: 0.7rem;
+  font-size: var(--font-xs);
   font-weight: 600;
   padding: 0.1rem 0.45rem;
-  border-radius: 999px;
+  border-radius: var(--radius-pill);
   background: var(--error-bg);
   color: var(--error);
 }
@@ -401,7 +401,7 @@
 .ae-legend {
   margin: 0 0 0.3rem;
   padding: 0;
-  font-size: 0.8rem;
+  font-size: var(--font-xs);
   font-weight: 600;
 }
 
@@ -432,9 +432,9 @@
   align-items: center;
   gap: 0.15rem;
   padding: 0.05rem 0.1rem 0.05rem 0.55rem;
-  font-size: 0.8rem;
+  font-size: var(--font-xs);
   border: 1px solid var(--line);
-  border-radius: 999px;
+  border-radius: var(--radius-pill);
 }
 
 .ae-dates .ae-icon-btn {
@@ -467,7 +467,7 @@
   max-height: min(55vh, 28rem);
   overflow-y: auto;
   border: 1px solid var(--line);
-  border-radius: var(--radius);
+  border-radius: var(--radius-md);
   padding: 0.3rem;
 }
 
@@ -477,7 +477,7 @@
   gap: 0.3rem;
   min-height: 2rem;
   padding: 0.1rem 0.2rem;
-  border-radius: 4px;
+  border-radius: var(--radius-sm);
 }
 
 .rp-node:hover {
@@ -501,13 +501,13 @@
   align-items: baseline;
   gap: 0.4rem;
   margin: 0;
-  font-size: 0.88rem;
+  font-size: var(--font-sm);
   font-weight: 400;
   cursor: pointer;
 }
 
 .rp-node input[type='checkbox'] {
-  accent-color: var(--blueberry);
+  accent-color: var(--text);
 }
 
 .rp-name {
@@ -517,14 +517,14 @@
 .rp-dir {
   flex: 1;
   min-width: 0;
-  font-size: 0.88rem;
+  font-size: var(--font-sm);
   font-weight: 600;
   overflow-wrap: anywhere;
 }
 
 .rp-meta {
-  font-size: 0.75rem;
-  color: var(--muted);
+  font-size: var(--font-xs);
+  color: var(--text-muted);
 }
 
 /* tender point 15: a linked row or folder */
@@ -532,10 +532,10 @@
   margin-left: 0.35rem;
   padding: 0 0.3rem;
   border: 1px solid var(--line);
-  border-radius: 3px;
-  font-size: 0.7rem;
+  border-radius: var(--radius-sm);
+  font-size: var(--font-xs);
   font-weight: 400;
-  color: var(--muted);
+  color: var(--text-muted);
   white-space: nowrap;
 }
 
@@ -543,22 +543,22 @@
   flex: none;
   max-width: 8rem;
   font: inherit;
-  font-size: 0.8rem;
+  font-size: var(--font-xs);
   padding: 0.15rem 0.3rem;
-  border: 1px solid var(--line);
-  border-radius: 4px;
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius-sm);
 }
 
 .rp-path {
   display: block;
-  font-size: 0.75rem;
-  color: var(--muted);
+  font-size: var(--font-xs);
+  color: var(--text-muted);
 }
 
 .rp-status {
   margin: 0.4rem 0;
-  font-size: 0.85rem;
-  color: var(--muted);
+  font-size: var(--font-sm);
+  color: var(--text-muted);
 }
 
 /* phone width: the panel is a full-width sheet over the charts; "Vorschau" folds it down to its button bar */

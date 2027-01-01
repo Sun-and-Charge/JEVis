@@ -127,7 +127,7 @@ const estShare = (row: RowView) => (row.state === 'OK' ? estimatedShareText(row.
 .summary {
   width: 100%;
   border-collapse: collapse;
-  font-size: 0.85rem;
+  font-size: var(--font-sm);
   font-variant-numeric: tabular-nums;
 }
 
@@ -141,9 +141,9 @@ td {
 
 thead th {
   font-weight: 600;
-  font-size: 0.75rem;
-  color: var(--muted);
-  border-bottom-color: var(--blueberry);
+  font-size: var(--font-xs);
+  color: var(--text-muted);
+  border-bottom-color: var(--text);
 }
 
 th.name {
@@ -155,14 +155,14 @@ th.name {
 
 .unit {
   text-align: left;
-  color: var(--muted);
+  color: var(--text-muted);
 }
 
 .swatch {
   display: inline-block;
   width: 10px;
   height: 10px;
-  border-radius: 2px;
+  border-radius: var(--radius-sm);
   margin-right: 0.45rem;
   vertical-align: baseline;
 }
@@ -172,13 +172,13 @@ tr.formula th.name {
 }
 
 tr.off th.name {
-  color: var(--muted);
+  color: var(--text-muted);
   font-weight: 400;
 }
 
 td.state {
   text-align: left;
-  color: var(--muted);
+  color: var(--text-muted);
   font-style: italic;
   white-space: normal;
 }
@@ -200,28 +200,28 @@ td.state.error {
 
 .act {
   font: inherit;
-  font-size: 0.75rem;
+  font-size: var(--font-xs);
   font-weight: 600;
-  color: var(--blueberry);
+  color: var(--text);
   padding: 0.15rem 0.45rem;
   border: 1px solid var(--line);
-  border-radius: var(--radius);
+  border-radius: var(--radius-md);
   background: var(--surface);
   cursor: pointer;
 }
 
 .act:hover {
-  border-color: var(--blueberry);
+  border-color: var(--text);
 }
 
 .act.on {
   color: var(--surface);
-  background: var(--blueberry);
-  border-color: var(--blueberry);
+  background: var(--brand);
+  border-color: var(--text);
 }
 
 .act:focus-visible {
-  outline: 3px solid var(--sun);
+  outline: 2px solid var(--focus);
   outline-offset: 1px;
 }
 

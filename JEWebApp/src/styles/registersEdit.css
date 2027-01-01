@@ -37,20 +37,20 @@
 
 .reg-edit-hint {
   margin: 0 0 0.6rem;
-  font-size: 0.8rem;
-  color: var(--muted);
+  font-size: var(--font-xs);
+  color: var(--text-muted);
 }
 
 .reg-edit-label {
   display: block;
   font-weight: 600;
-  font-size: 0.9rem;
+  font-size: var(--font-base);
   margin-bottom: 0.3rem;
 }
 
 /* read-only types: greyed */
 .edit-field.reg-edit-readonly input {
-  color: var(--muted);
+  color: var(--text-muted);
   background: var(--bg);
   border-style: dashed;
   cursor: default;
@@ -68,7 +68,7 @@
 
 .reg-classes legend {
   font-weight: 600;
-  font-size: 0.9rem;
+  font-size: var(--font-base);
   margin-bottom: 0.35rem;
   padding: 0;
 }
@@ -79,27 +79,27 @@
   gap: 0.45rem;
   padding: 0.45rem 0.6rem;
   border: 1px solid var(--line);
-  border-radius: var(--radius);
+  border-radius: var(--radius-md);
   background: var(--surface);
-  color: var(--blueberry);
+  color: var(--text);
   font-weight: 600;
-  font-size: 0.88rem;
+  font-size: var(--font-sm);
   cursor: pointer;
 }
 
 .reg-class.is-selected {
-  border-color: var(--blueberry);
-  box-shadow: inset 0 0 0 1px var(--blueberry);
+  border-color: var(--text);
+  box-shadow: inset 0 0 0 1px var(--text);
   background: rgb(255 222 0 / 18%);
 }
 
 .reg-class input {
   margin: 0;
-  accent-color: var(--blueberry);
+  accent-color: var(--text);
 }
 
 .reg-class:focus-within {
-  outline: 3px solid var(--sun);
+  outline: 2px solid var(--focus);
   outline-offset: 1px;
 }
 
@@ -122,7 +122,7 @@
   align-items: center;
   padding: 0.3rem 0.6rem;
   border: 1px solid var(--line);
-  border-radius: var(--radius);
+  border-radius: var(--radius-md);
   overflow-wrap: anywhere;
 }
 
@@ -144,13 +144,13 @@
 }
 
 .reg-file-upload input[type='file']:focus-visible + label {
-  outline: 3px solid var(--sun);
+  outline: 2px solid var(--focus);
   outline-offset: 1px;
 }
 
 .reg-file-upload .edit-hint {
-  font-size: 0.8rem;
-  color: var(--muted);
+  font-size: var(--font-xs);
+  color: var(--text-muted);
 }
 
 .reg-file-none {
@@ -159,22 +159,22 @@
 
 .reg-file-message {
   margin: 0.3rem 0 0;
-  font-size: 0.85rem;
+  font-size: var(--font-sm);
 }
 
 .reg-file-message.is-ok {
-  color: var(--ok, var(--ink));
+  color: var(--ok);
 }
 
 /* state in the footer, conflict box */
 .reg-edit-state {
-  font-size: 0.82rem;
-  color: var(--muted);
+  font-size: var(--font-xs);
+  color: var(--text-muted);
   align-self: center;
 }
 
 .reg-edit-state.is-dirty {
-  color: var(--blueberry);
+  color: var(--text);
   font-weight: 600;
 }
 
@@ -194,7 +194,7 @@
 /* R05: section "Zählwerke" of a meter and its dialogs */
 .mreg-table .mreg-sub {
   display: block;
-  font-size: 0.78rem;
+  font-size: var(--font-xs);
 }
 
 .mreg-table .mod-badge {
@@ -202,14 +202,14 @@
 }
 
 .mreg-row.is-duplicate td {
-  color: var(--muted);
+  color: var(--text-muted);
 }
 
 .mreg-double {
   margin: 0.6rem 0 0;
   background: var(--bg);
-  color: var(--ink);
-  border-left: 4px solid var(--sun);
+  color: var(--text);
+  border-left: 4px solid var(--accent);
 }
 
 .mreg-empty {
@@ -230,17 +230,17 @@
   gap: 0.6rem;
   padding: 0.55rem 0.75rem;
   border: 1px solid var(--line);
-  border-radius: var(--radius);
+  border-radius: var(--radius-md);
   background: var(--surface);
   cursor: pointer;
 }
 
 .mreg-candidate.is-selected {
-  border-color: var(--blueberry);
+  border-color: var(--text);
 }
 
 .mreg-candidate:focus-within {
-  outline: 3px solid var(--sun);
+  outline: 2px solid var(--focus);
   outline-offset: 1px;
 }
 
@@ -257,7 +257,7 @@
 
 .mreg-candidate-info {
   flex-basis: 100%;
-  font-size: 0.85rem;
+  font-size: var(--font-sm);
 }
 
 .mreg-candidate-channel {
@@ -269,7 +269,7 @@
   margin: 0.75rem 0 0;
   padding: 0.5rem 0.75rem 0.25rem;
   border: 1px solid var(--line);
-  border-radius: var(--radius);
+  border-radius: var(--radius-md);
 }
 
 .reg-xchg-register legend {

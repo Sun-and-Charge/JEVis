@@ -196,10 +196,10 @@ public class ChartPlugin implements Plugin, Sites.SiteAware {
 
         getToolbar();
 
-        this.vBox.setStyle("-fx-faint-focus-color: transparent; -fx-focus-color: transparent;");
         /* charts as panels on the page background (J25.5) */
         this.vBox.getStyleClass().add("suc-analysis-charts");
-        this.sp.setStyle("-fx-faint-focus-color: transparent; -fx-focus-color: transparent;");
+        /* no focus frame around the scroll area; the controls inside keep their focus ring */
+        this.sp.getStyleClass().add("suc-no-focus-frame");
         this.sp.setFitToWidth(true);
         this.sp.setHbarPolicy(ScrollPane.ScrollBarPolicy.NEVER);
         this.sp.setVbarPolicy(ScrollPane.ScrollBarPolicy.AS_NEEDED);

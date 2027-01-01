@@ -90,17 +90,24 @@
     -fx-background-color: -pluginSVG-background-color;
 }
 
+/* scroll areas without a focus frame (analysis, dashboard); the focus-color stays, so the controls inside show it */
+.scroll-pane.suc-no-focus-frame,
+.scroll-pane.suc-no-focus-frame:focused {
+    -fx-background-color: transparent;
+    -fx-background-insets: 0;
+}
+
 /* status icons keep their meaning by colour (the old raster icons were coloured) */
 .warningSVG {
-    -fx-background-color: #f4b400;
+    -fx-background-color: -suc-warn;
 }
 
 .validSVG {
-    -fx-background-color: #2e8b3d;
+    -fx-background-color: -suc-ok;
 }
 
 .invalidSVG {
-    -fx-background-color: #d32f2f;
+    -fx-background-color: -suc-error;
 }
 
 /* plugin tabs on the left side of the main window */
@@ -207,13 +214,13 @@
 
 .dialog-pane > .header-panel .label {
     -fx-text-fill: -suc-text;
-    -fx-font-size: 17px;
+    -fx-font-size: 18px;
     -fx-font-weight: bold;
 }
 
 .dialog-header-title {
     -fx-text-fill: -suc-text;
-    -fx-font-size: 17px;
+    -fx-font-size: 18px;
     -fx-font-weight: bold;
 }
 
@@ -302,7 +309,7 @@
 
 #attributelabel {
     -fx-text-fill: -suc-text;
-    -fx-font-size: 14;
+    -fx-font-size: 14px;
 }
 
 /* nonconformity form validation */
@@ -567,7 +574,7 @@
 
 .chart .axis-label {
     -fx-fill: #6b768a;
-    -fx-font-size: 11px;
+    -fx-font-size: 12px;
 }
 
 .chart-title {
@@ -610,7 +617,7 @@
 }
 
 .suc-chart-header .suc-chart-period {
-    -fx-font-size: 11px;
+    -fx-font-size: 12px;
     -fx-text-fill: #6b768a;
 }
 
@@ -636,7 +643,7 @@
     -fx-background-color: transparent;
     -fx-border-width: 0;
     -fx-text-fill: #6b768a;
-    -fx-font-size: 11px;
+    -fx-font-size: 12px;
     -fx-font-weight: normal;
 }
 
@@ -685,7 +692,7 @@
 }
 
 .suc-crosshair-tip .label {
-    -fx-font-size: 11px;
+    -fx-font-size: 12px;
     -fx-text-fill: #1f2a3c;
 }
 
@@ -702,7 +709,7 @@
     -fx-background-color: rgba(255, 255, 255, 0.85);
     -fx-background-radius: 3;
     -fx-padding: 0 4 0 4;
-    -fx-font-size: 11px;
+    -fx-font-size: 12px;
 }
 
 /*---------------------------------------------------------------------------------------------------------------
@@ -737,12 +744,12 @@
     -color-button-bg: -suc-accent;
     -color-button-fg: -suc-on-accent;
     -color-button-border: -suc-accent;
-    -color-button-bg-hover: #f5d000;
+    -color-button-bg-hover: -suc-accent-hover;
     -color-button-fg-hover: -suc-on-accent;
-    -color-button-border-hover: #f5d000;
+    -color-button-border-hover: -suc-accent-hover;
     -color-button-bg-focused: -suc-accent;
     -color-button-fg-focused: -suc-on-accent;
-    -color-button-bg-pressed: #e6c400;
+    -color-button-bg-pressed: derive(-suc-accent-hover, -8%);
     -color-button-fg-pressed: -suc-on-accent;
 }
 
@@ -793,7 +800,7 @@
 
 .plugin-sidebar-group {
     -fx-text-fill: derive(-suc-on-primary, -35%);
-    -fx-font-size: 11px;
+    -fx-font-size: 12px;
     -fx-font-weight: bold;
     -fx-padding: 12 12 4 12;
     -fx-cursor: hand;
@@ -824,9 +831,9 @@
 }
 
 .plugin-sidebar-item:attention {
-    -fx-border-color: -suc-error;
-    -fx-text-fill: -suc-error;
-    -pluginSVG-background-color: -suc-error;
+    -fx-border-color: -suc-error-on-brand;
+    -fx-text-fill: -suc-error-on-brand;
+    -pluginSVG-background-color: -suc-error-on-brand;
 }
 
 /* "Auslesung": overdue readouts with a count badge (finer site roles) */
@@ -840,21 +847,21 @@
 }
 
 .plugin-sidebar-readouts:attention .plugin-sidebar-readouts-name {
-    -fx-text-fill: -suc-error;
+    -fx-text-fill: -suc-error-on-brand;
 }
 
 .plugin-sidebar-badge {
     -fx-background-color: -suc-error;
     -fx-background-radius: 9;
     -fx-text-fill: white;
-    -fx-font-size: 10px;
+    -fx-font-size: 12px;
     -fx-font-weight: bold;
     -fx-padding: 0 5 0 5;
     -fx-alignment: center;
 }
 
 .plugin-sidebar:compact .plugin-sidebar-badge {
-    -fx-font-size: 9px;
+    -fx-font-size: 12px;
     -fx-padding: 0 3 0 3;
 }
 
@@ -927,7 +934,7 @@
 }
 
 .quick-search-field {
-    -fx-font-size: 15px;
+    -fx-font-size: 16px;
     -fx-padding: 8 10 8 10;
 }
 
@@ -938,7 +945,7 @@
 .quick-search-detail,
 .quick-search-hint {
     -fx-text-fill: -suc-text-muted;
-    -fx-font-size: 11px;
+    -fx-font-size: 12px;
 }
 
 .quick-search-list .list-cell:selected .quick-search-detail {
@@ -947,8 +954,8 @@
 
 .quick-search-star {
     -fx-padding: 0 4 0 4;
-    -fx-text-fill: #d4a800;
-    -fx-font-size: 15px;
+    -fx-text-fill: -suc-warn;
+    -fx-font-size: 16px;
 }
 
 /*---------------------------------------------------------------------------------------------------------------
@@ -961,7 +968,7 @@
 }
 
 .overview-title {
-    -fx-font-size: 22px;
+    -fx-font-size: 24px;
     -fx-font-weight: bold;
     -fx-text-fill: -suc-text;
 }
@@ -994,7 +1001,7 @@
 .overview-card-site,
 .overview-empty {
     -fx-text-fill: -suc-text-muted;
-    -fx-font-size: 11px;
+    -fx-font-size: 12px;
 }
 
 /*---------------------------------------------------------------------------------------------------------------
@@ -1011,7 +1018,7 @@
 }
 
 .suc-dialog-title {
-    -fx-font-size: 17px;
+    -fx-font-size: 18px;
     -fx-font-weight: bold;
     -fx-text-fill: -suc-text;
 }
@@ -1085,7 +1092,7 @@
 }
 
 .suc-toast-success {
-    -fx-border-color: #2da44e;
+    -fx-border-color: -suc-ok;
 }
 
 .suc-toast-error {
@@ -1115,7 +1122,7 @@
 }
 
 .suc-side-panel-title {
-    -fx-font-size: 17px;
+    -fx-font-size: 18px;
     -fx-font-weight: bold;
     -fx-text-fill: -suc-text;
 }
@@ -1142,7 +1149,7 @@
 }
 
 .suc-form-section {
-    -fx-font-size: 11px;
+    -fx-font-size: 12px;
     -fx-font-weight: bold;
     -fx-text-fill: -suc-text-muted;
     -fx-padding: 0 0 4 0;
@@ -1163,7 +1170,7 @@
 
 .suc-form-collapsed > .title > .text {
     -fx-font-family: "Montserrat";
-    -fx-font-size: 11px;
+    -fx-font-size: 12px;
     -fx-font-weight: bold;
     -fx-fill: -suc-text-muted;
 }
@@ -1180,13 +1187,13 @@
 /* editable fields inside table cells (e.g. the note dialog of the analysis): keep a visible frame */
 .suc-cell-input,
 .suc-cell-input .content {
-    -fx-background-color: #c9d1dc, -fx-control-inner-background;
+    -fx-background-color: -suc-line-strong, -fx-control-inner-background;
     -fx-background-insets: 0, 1;
     -fx-background-radius: 3, 2;
 }
 .text-area.suc-cell-input {
     -fx-background-color: -fx-control-inner-background;
-    -fx-border-color: #c9d1dc;
+    -fx-border-color: -suc-line-strong;
     -fx-border-radius: 3;
 }
 .text-area.suc-cell-input .scroll-pane,
@@ -1197,8 +1204,8 @@
 
 /* energy certificates: expired and expiring rows (CertificatePlugin) */
 .table-view .table-row-cell:certificate-expired .table-cell {
-    -fx-text-fill: #e53935;
+    -fx-text-fill: -suc-error;
 }
 .table-view .table-row-cell:certificate-expiring .table-cell {
-    -fx-text-fill: #c77700;
+    -fx-text-fill: -suc-warn;
 }

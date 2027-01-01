@@ -135,12 +135,12 @@ const problemText = computed(() => {
 <style scoped>
 .regression {
   margin: 0.25rem 0 0.75rem;
-  font-size: 0.85rem;
+  font-size: var(--font-sm);
 }
 
 .problem {
   margin: 0.25rem 0;
-  color: var(--muted);
+  color: var(--text-muted);
   font-style: italic;
 }
 
@@ -151,15 +151,15 @@ const problemText = computed(() => {
 
 .formula .label {
   display: block;
-  font-size: 0.75rem;
+  font-size: var(--font-xs);
   font-weight: 600;
-  color: var(--muted);
+  color: var(--text-muted);
 }
 
 .formula code {
   font-family: inherit;
   font-weight: 600;
-  color: var(--blueberry);
+  color: var(--text);
 }
 
 .figures {
@@ -170,9 +170,9 @@ const problemText = computed(() => {
 }
 
 .figures dt {
-  font-size: 0.75rem;
+  font-size: var(--font-xs);
   font-weight: 600;
-  color: var(--muted);
+  color: var(--text-muted);
 }
 
 .figures dd {
@@ -201,9 +201,9 @@ td {
 
 thead th {
   font-weight: 600;
-  font-size: 0.75rem;
-  color: var(--muted);
-  border-bottom-color: var(--blueberry);
+  font-size: var(--font-xs);
+  color: var(--text-muted);
+  border-bottom-color: var(--text);
 }
 
 th.name {
@@ -215,14 +215,14 @@ th.name {
 
 tr.weak td,
 tr.weak th {
-  color: var(--muted);
+  color: var(--text-muted);
 }
 
 .swatch {
   display: inline-block;
   width: 10px;
   height: 10px;
-  border-radius: 2px;
+  border-radius: var(--radius-sm);
   margin-right: 0.45rem;
 }
 
@@ -236,7 +236,7 @@ tr.weak th {
 
 .hint {
   margin: 0.4rem 0 0;
-  font-size: 0.78rem;
-  color: var(--muted);
+  font-size: var(--font-xs);
+  color: var(--text-muted);
 }
 </style>

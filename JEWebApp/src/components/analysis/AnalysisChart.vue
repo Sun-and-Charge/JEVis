@@ -281,7 +281,7 @@ function resetZoom() {
 .chart {
   background: var(--surface);
   border: 1px solid var(--line);
-  border-radius: var(--radius);
+  border-radius: var(--radius-md);
   padding: 0.9rem 1rem 0.6rem;
   min-width: 0;
 }
@@ -297,7 +297,7 @@ h2 {
   flex: 1;
   min-width: 0;
   margin: 0;
-  font-size: 1rem;
+  font-size: var(--font-base);
   overflow-wrap: anywhere;
 }
 
@@ -314,17 +314,17 @@ h2 {
   min-height: 2rem;
   padding: 0.2rem 0.5rem;
   font: inherit;
-  font-size: 0.8rem;
+  font-size: var(--font-xs);
   font-weight: 600;
-  color: var(--muted);
+  color: var(--text-muted);
   background: none;
   border: 1px solid transparent;
-  border-radius: var(--radius);
+  border-radius: var(--radius-md);
   cursor: pointer;
 }
 
 .export:hover {
-  color: var(--blueberry);
+  color: var(--text);
   border-color: var(--line);
 }
 
@@ -345,7 +345,7 @@ h2 {
 
 .note-hint {
   margin: 0 0 0.4rem;
-  font-size: 0.78rem;
-  color: var(--muted);
+  font-size: var(--font-xs);
+  color: var(--text-muted);
 }
 </style>
