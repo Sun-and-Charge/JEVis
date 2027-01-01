@@ -324,14 +324,14 @@ async function runTransfer(tr: CertificateTransfer) {
 }
 
 .ce-hint {
-  font-size: 0.85rem;
+  font-size: var(--font-sm);
   margin: 0 0 1rem;
 }
 
 .seg-label {
-  font-size: 0.75rem;
+  font-size: var(--font-xs);
   font-weight: 600;
-  color: var(--muted);
+  color: var(--text-muted);
   margin-bottom: 0.15rem;
 }
 
@@ -345,17 +345,17 @@ async function runTransfer(tr: CertificateTransfer) {
 }
 
 .mod-badge.ce-EXPIRED {
-  background: var(--danger-bg, #fde8e8);
-  color: var(--danger, #a4161a);
+  background: var(--error-bg);
+  color: var(--error);
 }
 
 .mod-badge.ce-EXPIRING {
-  background: var(--warn-bg, #fff4cc);
-  color: var(--warn, #7a5b00);
+  background: var(--warn-bg);
+  color: var(--warn);
 }
 
 .mod-badge.ce-VALID {
-  background: var(--ok-bg, #e6f4ea);
-  color: var(--ok, #1e6b34);
+  background: var(--ok-bg);
+  color: var(--ok);
 }
 </style>

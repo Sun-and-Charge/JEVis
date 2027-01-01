@@ -181,18 +181,18 @@ function exportXlsx() {
   white-space: nowrap;
 }
 .adm-matrix-cell.is-none {
-  color: var(--muted);
+  color: var(--text-muted);
 }
 .adm-matrix-cell.is-delete {
   font-weight: 600;
 }
 .adm-matrix-cell.is-implied {
-  color: var(--muted);
+  color: var(--text-muted);
   font-style: italic;
 }
 .adm-matrix-groups {
   min-width: 16rem;
-  font-size: 0.8rem;
-  color: var(--muted);
+  font-size: var(--font-xs);
+  color: var(--text-muted);
 }
 </style>

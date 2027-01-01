@@ -129,8 +129,8 @@ async function save() {
 
 <style scoped>
 .co2-values {
-  border: 1px solid var(--line, #d9dee6);
-  border-radius: 4px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-sm);
   padding: 0.5rem 0.75rem 0.75rem;
   margin: 0.75rem 0;
 }

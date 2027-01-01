@@ -13,9 +13,9 @@
 
 .exp-tab {
   font: inherit;
-  font-size: 0.9rem;
+  font-size: var(--font-base);
   font-weight: 600;
-  color: var(--ink);
+  color: var(--text);
   padding: 0.45rem 0.75rem;
   margin-bottom: -2px;
   border: none;
@@ -25,12 +25,12 @@
 }
 
 .exp-tab:hover {
-  color: var(--blueberry);
+  color: var(--text);
 }
 
 .exp-tab[aria-selected='true'] {
-  border-bottom-color: var(--sun);
-  color: var(--blueberry);
+  border-bottom-color: var(--accent);
+  color: var(--text);
 }
 
 .exp-tab.is-danger[aria-selected='true'] {
@@ -40,7 +40,7 @@
 
 .exp-tab:focus-visible,
 .exp-panel:focus-visible {
-  outline: 3px solid var(--sun);
+  outline: 2px solid var(--focus);
   outline-offset: -3px;
 }
 
@@ -73,7 +73,7 @@
 /* ---------- parts with their descriptions ---------- */
 .exp-parts {
   border: 1px solid var(--line);
-  border-radius: var(--radius);
+  border-radius: var(--radius-md);
   padding: 0.6rem 0.9rem 0.8rem;
   margin: 0;
 }
@@ -91,9 +91,9 @@
 }
 
 .exp-preset[aria-pressed='true'] {
-  background: var(--blueberry);
-  color: var(--sun);
-  border-color: var(--blueberry);
+  background: var(--brand);
+  color: var(--accent);
+  border-color: var(--text);
 }
 
 .exp-part-list {
@@ -109,7 +109,7 @@
   grid-template-columns: auto minmax(0, 1fr);
   gap: 0.1rem 0.6rem;
   padding: 0.45rem 0.4rem;
-  border-radius: var(--radius);
+  border-radius: var(--radius-md);
 }
 
 .exp-part:hover {
@@ -128,8 +128,8 @@
 
 .exp-part-desc {
   grid-column: 2;
-  color: var(--muted);
-  font-size: 0.88rem;
+  color: var(--text-muted);
+  font-size: var(--font-sm);
   line-height: 1.4;
 }
 
@@ -159,13 +159,13 @@
 
 .exp-progress {
   display: block;
-  font-size: 0.8rem;
-  color: var(--muted);
+  font-size: var(--font-xs);
+  color: var(--text-muted);
 }
 
 .exp-sha {
   font-family: ui-monospace, SFMono-Regular, Consolas, monospace;
-  font-size: 0.82rem;
+  font-size: var(--font-xs);
 }
 
 .exp-actions {
@@ -178,7 +178,7 @@
 .exp-error-line {
   display: block;
   color: var(--error);
-  font-size: 0.82rem;
+  font-size: var(--font-xs);
 }
 
 /* ---------- schedules ---------- */
@@ -193,14 +193,14 @@
 
 .exp-fingerprint {
   font-family: ui-monospace, SFMono-Regular, Consolas, monospace;
-  font-size: 0.82rem;
+  font-size: var(--font-xs);
   word-break: break-all;
 }
 
 /* ---------- delete organisation ---------- */
 .exp-danger {
   border: 2px solid var(--error);
-  border-radius: var(--radius);
+  border-radius: var(--radius-md);
   background: var(--error-bg);
   padding: 0.9rem 1.1rem;
   margin: 0 0 1rem;
@@ -227,28 +227,28 @@
 
 .exp-counts li {
   border: 1px solid var(--line);
-  border-radius: var(--radius);
+  border-radius: var(--radius-md);
   background: var(--surface);
   padding: 0.5rem 0.7rem;
 }
 
 .exp-count-value {
   display: block;
-  font-size: 1.25rem;
+  font-size: var(--font-lg);
   font-weight: 700;
 }
 
 .exp-count-label {
   display: block;
-  font-size: 0.82rem;
-  color: var(--muted);
+  font-size: var(--font-xs);
+  color: var(--text-muted);
 }
 
 .exp-confirm-name {
   font-family: ui-monospace, SFMono-Regular, Consolas, monospace;
   background: var(--surface);
   border: 1px solid var(--line);
-  border-radius: 4px;
+  border-radius: var(--radius-sm);
   padding: 0 0.3rem;
 }
 

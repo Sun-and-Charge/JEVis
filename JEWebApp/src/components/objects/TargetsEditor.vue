@@ -167,8 +167,8 @@ const label = (d: TargetDraft, i: number) => d.year || String(i + 1)
 
 <style scoped>
 .obj-targets {
-  border: 1px solid var(--line, #d9dee6);
-  border-radius: 4px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-sm);
   padding: 0.5rem 0.75rem 0.75rem;
   margin: 0.75rem 0;
 }
@@ -178,12 +178,12 @@ const label = (d: TargetDraft, i: number) => d.year || String(i + 1)
 }
 .targets-table select.target-mode {
   font: inherit;
-  font-size: 0.95rem;
+  font-size: var(--font-base);
   padding: 0.4rem 0.5rem;
-  border: 1px solid var(--line);
-  border-radius: var(--radius);
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius-md);
   background: var(--surface);
-  color: var(--ink);
+  color: var(--text);
 }
 .targets-table input.target-percent,
 .targets-table input.target-value {

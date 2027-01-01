@@ -200,7 +200,7 @@ const kindKey = (k: string) => (['ALARM', 'OVERDUE', 'LIMITS'].includes(k) ? k :
 }
 
 .hist-row-faults {
-  color: #b71c1c;
+  color: var(--error);
   font-size: 0.85em;
 }
 
@@ -235,15 +235,15 @@ const kindKey = (k: string) => (['ALARM', 'OVERDUE', 'LIMITS'].includes(k) ? k :
 
 .hist-faults li {
   padding: 0.25rem 0.5rem;
-  border-left: 4px solid #f9a825;
+  border-left: 4px solid var(--warn);
 }
 
 .hist-faults .hf-alarm {
-  border-color: #c62828;
+  border-color: var(--error);
 }
 
 .hist-faults .hf-overdue {
-  border-color: #ef6c00;
+  border-color: var(--warn);
 }
 
 .hist-chart {

@@ -389,8 +389,8 @@ const est = (v: number | null) => estimatedText(v, locale.value, t)
   margin: 1rem 0;
 }
 .compare-form fieldset {
-  border: 1px solid var(--line, #d9dee6);
-  border-radius: 4px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-sm);
   padding: 0.5rem 0.75rem;
   margin: 0;
 }
@@ -419,7 +419,7 @@ const est = (v: number | null) => estimatedText(v, locale.value, t)
   flex-wrap: wrap;
 }
 .compare-result-head h2 {
-  font-size: 1.1rem;
+  font-size: var(--font-md);
   margin: 0.5rem 0;
 }
 .compare-exports {
@@ -434,10 +434,10 @@ const est = (v: number | null) => estimatedText(v, locale.value, t)
   text-align: center;
 }
 .compare-table .is-worse {
-  color: #b03a2e;
+  color: var(--error);
 }
 .compare-table .is-better {
-  color: #1e7b45;
+  color: var(--ok);
 }
 .compare-table .is-estimated {
   opacity: 0.75;
@@ -449,19 +449,19 @@ const est = (v: number | null) => estimatedText(v, locale.value, t)
   display: inline-block;
   margin-left: 0.4rem;
   padding: 0 0.4rem;
-  border: 1px dashed var(--muted, #5b6576);
-  border-radius: 3px;
-  font-size: 0.8rem;
+  border: 1px dashed var(--text-muted);
+  border-radius: var(--radius-sm);
+  font-size: var(--font-xs);
   font-weight: 400;
-  color: var(--muted, #5b6576);
+  color: var(--text-muted);
 }
 .compare-month.is-marked td {
-  color: var(--muted, #5b6576);
+  color: var(--text-muted);
 }
 .compare-year-row th,
 .compare-year-row td {
   font-weight: 600;
-  border-top: 2px solid var(--line, #d9dee6);
+  border-top: 2px solid var(--line);
 }
 .compare-notes ul {
   margin: 0.25rem 0 0.75rem;

@@ -583,8 +583,8 @@ h1 {
 .status {
   min-height: 1.6rem;
   padding: 0.3rem 0;
-  font-size: 0.8rem;
-  color: var(--muted);
+  font-size: var(--font-xs);
+  color: var(--text-muted);
 }
 
 .loading {
@@ -596,7 +596,7 @@ h1 {
 .bar {
   width: 2.5rem;
   height: 3px;
-  background: linear-gradient(90deg, var(--sun) 0 40%, var(--line) 40%);
+  background: linear-gradient(90deg, var(--accent) 0 40%, var(--line) 40%);
   background-size: 200% 100%;
   animation: slide 1s linear infinite;
 }
@@ -622,7 +622,7 @@ h1 {
 }
 
 .pick-head {
-  font-size: 0.9rem;
+  font-size: var(--font-base);
   margin: 0 0 0.4rem;
 }
 

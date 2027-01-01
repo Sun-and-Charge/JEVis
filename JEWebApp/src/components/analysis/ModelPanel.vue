@@ -167,8 +167,8 @@ async function refit() {
   margin: 0.5rem 0 0.75rem;
   padding: 0.6rem 0.75rem;
   border: 1px solid var(--line);
-  border-radius: 6px;
-  font-size: 0.85rem;
+  border-radius: var(--radius-md);
+  font-size: var(--font-sm);
 }
 
 .model-head {
@@ -180,14 +180,14 @@ async function refit() {
 
 .model-facts,
 .model-fitted {
-  color: var(--muted);
+  color: var(--text-muted);
   font-variant-numeric: tabular-nums;
 }
 
 .model-changed {
-  background: #fff8d6;
-  border: 1px solid #e6c200;
-  color: var(--blueberry);
+  background: var(--accent-bg);
+  border: 1px solid var(--accent-hover);
+  color: var(--text);
 }
 
 .model-actions {
@@ -198,7 +198,7 @@ async function refit() {
   display: inline-flex;
   margin: 0.5rem 0;
   border: 1px solid var(--line);
-  border-radius: 6px;
+  border-radius: var(--radius-md);
   overflow: hidden;
 }
 
@@ -211,8 +211,8 @@ async function refit() {
 }
 
 .seg.active {
-  background: var(--blueberry);
-  color: #fff;
+  background: var(--brand);
+  color: var(--on-brand);
 }
 
 .model-chart {
@@ -242,8 +242,8 @@ async function refit() {
 }
 
 .model-table thead th {
-  font-size: 0.75rem;
-  color: var(--muted);
-  border-bottom-color: var(--blueberry);
+  font-size: var(--font-xs);
+  color: var(--text-muted);
+  border-bottom-color: var(--text);
 }
 </style>

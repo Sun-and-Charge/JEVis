@@ -9,7 +9,7 @@
 
 .iso-edit-section h3 {
   margin: 0.5rem 0 0.6rem;
-  font-size: 0.95rem;
+  font-size: var(--font-base);
   border-bottom: 1px solid var(--line);
   padding-bottom: 0.25rem;
 }
@@ -37,14 +37,14 @@
 .iso-req-hint,
 .iso-calculated {
   margin: 0 0 0.6rem;
-  font-size: 0.8rem;
-  color: var(--muted);
+  font-size: var(--font-xs);
+  color: var(--text-muted);
 }
 
 .iso-field-error {
   flex-basis: 100%;
   margin: 0.25rem 0 0;
-  font-size: 0.8rem;
+  font-size: var(--font-xs);
   color: var(--error);
 }
 
@@ -69,7 +69,7 @@
   display: flex;
   align-items: flex-start;
   gap: 0.45rem;
-  font-size: 0.88rem;
+  font-size: var(--font-sm);
   cursor: pointer;
 }
 
@@ -99,19 +99,19 @@
 
 .iso-calc-note {
   margin: 0 0 0.5rem;
-  font-size: 0.8rem;
-  color: var(--muted);
+  font-size: var(--font-xs);
+  color: var(--text-muted);
 }
 
 .iso-upload {
   margin-top: 0.6rem;
   padding: 0.6rem;
   border: 1px dashed var(--line);
-  border-radius: var(--radius);
+  border-radius: var(--radius-md);
 }
 
 .iso-upload.is-over {
-  border-color: var(--blueberry);
+  border-color: var(--text);
   background: rgb(26 42 69 / 5%);
 }
 
@@ -124,14 +124,14 @@
 }
 
 .iso-upload input[type='file']:focus-visible + label {
-  outline: 3px solid var(--sun);
+  outline: 2px solid var(--focus);
   outline-offset: 1px;
 }
 
 .iso-upload .edit-hint {
   margin: 0.3rem 0 0;
-  font-size: 0.8rem;
-  color: var(--muted);
+  font-size: var(--font-xs);
+  color: var(--text-muted);
 }
 
 .iso-file-delete {

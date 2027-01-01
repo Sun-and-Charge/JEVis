@@ -43,14 +43,14 @@
   flex: 1 1 16rem;
   max-width: 24rem;
   padding: 0 0.6rem;
-  color: var(--muted);
+  color: var(--text-muted);
   background: var(--surface);
   border: 1px solid var(--line);
-  border-radius: var(--radius);
+  border-radius: var(--radius-md);
 }
 
 .ov-search:focus-within {
-  outline: 3px solid var(--sun);
+  outline: 2px solid var(--focus);
   outline-offset: 1px;
 }
 
@@ -59,7 +59,7 @@
   min-width: 0;
   padding: 0.5rem 0;
   font: inherit;
-  color: var(--ink);
+  color: var(--text);
   background: transparent;
   border: none;
 }
@@ -73,8 +73,8 @@
   font: inherit;
   color: inherit;
   background: var(--surface);
-  border: 1px solid var(--line);
-  border-radius: var(--radius);
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius-md);
 }
 
 .ov-toggle {
@@ -84,17 +84,17 @@
   padding: 0.45rem 0.8rem;
   font: inherit;
   font-weight: 600;
-  color: var(--ink);
+  color: var(--text);
   background: var(--surface);
   border: 1px solid var(--line);
-  border-radius: 999px;
+  border-radius: var(--radius-pill);
   cursor: pointer;
 }
 
 .ov-toggle[aria-pressed='true'] {
-  background: var(--blueberry);
-  color: var(--sun);
-  border-color: var(--blueberry);
+  background: var(--brand);
+  color: var(--accent);
+  border-color: var(--text);
 }
 
 .ov-recent {
@@ -107,8 +107,8 @@
 
 .ov-recent h2 {
   margin: 0;
-  font-size: 0.9rem;
-  color: var(--muted);
+  font-size: var(--font-base);
+  color: var(--text-muted);
 }
 
 .ov-recent ul {
@@ -125,22 +125,22 @@
   align-items: center;
   gap: 0.35rem;
   padding: 0.25rem 0.65rem;
-  font-size: 0.88rem;
+  font-size: var(--font-sm);
   text-decoration: none;
-  color: var(--ink);
+  color: var(--text);
   background: var(--surface);
   border: 1px solid var(--line);
-  border-radius: 999px;
+  border-radius: var(--radius-pill);
 }
 
 .ov-recent a:hover {
-  border-color: var(--blueberry);
+  border-color: var(--text);
 }
 
 .ov-recent svg {
   width: 16px;
   height: 16px;
-  color: var(--muted);
+  color: var(--text-muted);
 }
 
 .ov-grid {
@@ -157,13 +157,13 @@
   display: flex;
   background: var(--surface);
   border: 1px solid var(--line);
-  border-left: 4px solid var(--blueberry);
-  border-radius: var(--radius);
+  border-left: 4px solid var(--text);
+  border-radius: var(--radius-md);
   transition: box-shadow 0.15s, border-color 0.15s;
 }
 
 .ov-card:hover {
-  border-left-color: var(--sun);
+  border-left-color: var(--accent);
   box-shadow: 0 4px 14px rgba(26, 42, 69, 0.12);
 }
 
@@ -176,7 +176,7 @@
   padding: 0.85rem 0.5rem 0.85rem 0.9rem;
   min-height: 5rem;
   text-decoration: none;
-  color: var(--ink);
+  color: var(--text);
 }
 
 .ov-name {
@@ -185,8 +185,8 @@
 }
 
 .ov-site {
-  font-size: 0.82rem;
-  color: var(--muted);
+  font-size: var(--font-xs);
+  color: var(--text-muted);
   overflow-wrap: anywhere;
 }
 
@@ -195,26 +195,26 @@
   display: inline-flex;
   margin: 0.45rem 0.45rem 0 0;
   padding: 0.3rem;
-  color: var(--muted);
+  color: var(--text-muted);
   background: none;
   border: none;
-  border-radius: 4px;
+  border-radius: var(--radius-sm);
   cursor: pointer;
 }
 
 .ov-star:hover {
-  color: var(--blueberry);
+  color: var(--text);
   background: var(--bg);
 }
 
 .ov-star[aria-pressed='true'] {
-  color: #c9a800;
+  color: var(--warn);
 }
 
 .ov-other h2,
 .home-section h2 {
-  font-size: 1rem;
-  color: var(--muted);
+  font-size: var(--font-base);
+  color: var(--text-muted);
   margin: 0.25rem 0 0.6rem;
 }
 
@@ -235,7 +235,7 @@
     grid-template-columns: minmax(0, 1fr);
     gap: 0;
     border: 1px solid var(--line);
-    border-radius: var(--radius);
+    border-radius: var(--radius-md);
     overflow: hidden;
   }
 

@@ -17,24 +17,24 @@
   margin-left: 0.35rem;
   padding: 0 0.4rem;
   font: inherit;
-  font-size: 0.7rem;
+  font-size: var(--font-xs);
   font-weight: 600;
   line-height: 1.5;
-  color: var(--blueberry);
-  background: #fff6bf;
-  border: 1px solid #e6c700;
-  border-radius: 999px;
+  color: var(--text);
+  background: var(--accent-bg);
+  border: 1px solid var(--accent-hover);
+  border-radius: var(--radius-pill);
   cursor: pointer;
   white-space: nowrap;
   vertical-align: middle;
 }
 
 .corr-marker:hover {
-  background: var(--sun);
+  background: var(--accent);
 }
 
 .corr-marker:focus-visible {
-  outline: 3px solid var(--sun);
+  outline: 2px solid var(--focus);
   outline-offset: 1px;
 }
 
@@ -49,7 +49,7 @@
   height: 7px;
   margin-right: 0.3rem;
   border-radius: 50%;
-  background: #e6a700;
+  background: var(--accent-hover);
   vertical-align: middle;
 }
 
@@ -81,7 +81,7 @@
 
 .corr-old {
   text-decoration: line-through;
-  color: var(--muted);
+  color: var(--text-muted);
 }
 
 .corr-new {
@@ -96,12 +96,12 @@
 .corr-page .mod-filters input[type='date'],
 .corr-page .mod-filters input[type='text'] {
   font: inherit;
-  font-size: 0.9rem;
-  color: var(--ink);
+  font-size: var(--font-base);
+  color: var(--text);
   height: 2.25rem;
   padding: 0 0.5rem;
-  border: 1px solid var(--line);
-  border-radius: var(--radius);
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius-md);
   background: var(--surface);
 }
 
@@ -124,8 +124,8 @@
 
 .corr-path {
   display: block;
-  font-size: 0.8rem;
-  color: var(--muted);
+  font-size: var(--font-xs);
+  color: var(--text-muted);
 }
 
 .corr-pager {
@@ -139,7 +139,7 @@
 .corr-import-warnings {
   margin: 0.25rem 0 0;
   padding-left: 1.1rem;
-  font-size: 0.8rem;
+  font-size: var(--font-xs);
 }
 
 .corr-dot-btn {
@@ -152,6 +152,6 @@
 }
 
 .corr-dot-btn:focus-visible {
-  outline: 3px solid var(--sun);
+  outline: 2px solid var(--focus);
   outline-offset: 1px;
 }

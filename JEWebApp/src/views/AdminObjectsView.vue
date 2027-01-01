@@ -448,7 +448,7 @@ const forbidden = computed(() => admin.loaded && !admin.visible && !nav.configur
   margin: 0.5rem 0 0;
   padding: 0.5rem 0.75rem;
   border: 1px solid var(--line);
-  border-radius: 6px;
+  border-radius: var(--radius-md);
 }
 .obj-drop-mode legend {
   font-weight: 600;

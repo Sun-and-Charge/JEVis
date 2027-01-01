@@ -171,9 +171,9 @@ watch(
   max-width: calc(100% - 60px);
   margin: 0;
   padding: 0.25rem 0.5rem;
-  font-size: 0.75rem;
+  font-size: var(--font-xs);
   background: rgba(255, 255, 255, 0.9);
-  border-radius: 4px;
+  border-radius: var(--radius-sm);
 }
 
 .map-box {
@@ -186,9 +186,9 @@ watch(
   gap: 0.25rem;
   max-width: min(22rem, calc(100% - 16px));
   padding: 0.6rem 2rem 0.6rem 0.75rem;
-  font-size: 0.85rem;
-  background: #fff;
-  border-radius: 6px;
+  font-size: var(--font-sm);
+  background: var(--surface);
+  border-radius: var(--radius-md);
   box-shadow: 0 2px 10px rgba(0, 0, 0, 0.25);
 }
 
@@ -198,22 +198,22 @@ watch(
   right: 4px;
   width: 1.6rem;
   height: 1.6rem;
-  font-size: 1.1rem;
+  font-size: var(--font-md);
   background: none;
   border: none;
   cursor: pointer;
 }
 
 .map-box-site {
-  color: var(--muted);
+  color: var(--text-muted);
 }
 
 .st-alarm {
-  color: #c62828;
+  color: var(--error);
 }
 
 .st-overdue {
-  color: #b45309;
+  color: var(--warn);
 }
 
 .map-box-actions {

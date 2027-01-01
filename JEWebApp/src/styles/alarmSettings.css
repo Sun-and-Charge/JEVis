@@ -13,9 +13,9 @@
 
 .alm-tab {
   font: inherit;
-  font-size: 0.95rem;
+  font-size: var(--font-base);
   font-weight: 600;
-  color: var(--ink);
+  color: var(--text);
   padding: 0.45rem 0.85rem;
   margin-bottom: -2px;
   border: none;
@@ -25,17 +25,17 @@
 }
 
 .alm-tab:hover {
-  color: var(--blueberry);
+  color: var(--text);
 }
 
 .alm-tab[aria-selected='true'] {
-  border-bottom-color: var(--sun);
-  color: var(--blueberry);
+  border-bottom-color: var(--accent);
+  color: var(--text);
 }
 
 .alm-tab:focus-visible,
 .alm-panel:focus-visible {
-  outline: 3px solid var(--sun);
+  outline: 2px solid var(--focus);
   outline-offset: -3px;
 }
 
@@ -68,7 +68,7 @@
   padding: 0.75rem 0.9rem;
   background: var(--surface);
   border: 1px solid var(--line);
-  border-radius: var(--radius);
+  border-radius: var(--radius-md);
 }
 
 .alm-cfg-card.is-inactive {
@@ -77,14 +77,14 @@
 
 .alm-cfg-card h2 {
   margin: 0;
-  font-size: 1rem;
+  font-size: var(--font-base);
   overflow-wrap: anywhere;
 }
 
 .alm-cfg-path {
   margin: 0;
-  font-size: 0.8rem;
-  color: var(--muted);
+  font-size: var(--font-xs);
+  color: var(--text-muted);
   overflow-wrap: anywhere;
 }
 
@@ -105,10 +105,10 @@
 .alm-warning {
   margin: 0.35rem 0 0;
   padding: 0.35rem 0.55rem;
-  font-size: 0.85rem;
-  background: #fffbe0;
-  border-left: 3px solid var(--sun);
-  border-radius: var(--radius);
+  font-size: var(--font-sm);
+  background: var(--accent-bg);
+  border-left: 3px solid var(--accent);
+  border-radius: var(--radius-md);
 }
 
 /* ---------- side panels ---------- */
@@ -124,7 +124,7 @@
   width: min(46rem, 100%);
   min-height: 100%;
   border-radius: 0;
-  border-left: 3px solid var(--sun);
+  border-left: 3px solid var(--accent);
   display: flex;
   flex-direction: column;
 }
@@ -168,12 +168,12 @@
   gap: 0.5rem;
   padding: 0.45rem 0.6rem;
   border: 1px solid var(--line);
-  border-radius: var(--radius);
+  border-radius: var(--radius-md);
   cursor: pointer;
 }
 
 .alm-scope-option:has(input:checked) {
-  border-color: var(--blueberry);
+  border-color: var(--text);
   background: var(--bg);
 }
 
@@ -183,13 +183,13 @@
 
 .alm-scope-option strong {
   display: block;
-  font-size: 0.9rem;
+  font-size: var(--font-base);
 }
 
 .alm-scope-option span span {
   display: block;
-  font-size: 0.8rem;
-  color: var(--muted);
+  font-size: var(--font-xs);
+  color: var(--text-muted);
 }
 
 .alm-objects {
@@ -197,7 +197,7 @@
   padding: 0;
   list-style: none;
   border: 1px solid var(--line);
-  border-radius: var(--radius);
+  border-radius: var(--radius-md);
 }
 
 .alm-objects li {
@@ -221,7 +221,7 @@
 
 .alm-object-name small {
   display: block;
-  color: var(--muted);
+  color: var(--text-muted);
 }
 
 .alm-more {
@@ -231,7 +231,7 @@
 .alm-more summary {
   cursor: pointer;
   font-weight: 600;
-  font-size: 0.9rem;
+  font-size: var(--font-base);
   margin-bottom: 0.5rem;
 }
 
@@ -241,7 +241,7 @@
   margin: 0 0 0.75rem;
   padding: 0.6rem 0.75rem 0.1rem;
   border: 1px solid var(--line);
-  border-radius: var(--radius);
+  border-radius: var(--radius-md);
 }
 
 .alm-step legend,
@@ -275,7 +275,7 @@
   display: inline-flex;
   align-items: center;
   gap: 0.35rem;
-  font-size: 0.9rem;
+  font-size: var(--font-base);
   cursor: pointer;
 }
 
@@ -305,7 +305,7 @@
 }
 
 .alm-times label {
-  font-size: 0.85rem;
+  font-size: var(--font-sm);
 }
 
 .alm-schedule {
@@ -315,9 +315,9 @@
 .alm-fixed {
   margin: 0.25rem 0 0;
   padding: 0.35rem 0.55rem;
-  font-size: 0.85rem;
+  font-size: var(--font-sm);
   background: var(--bg);
-  border-radius: var(--radius);
+  border-radius: var(--radius-md);
   overflow-wrap: anywhere;
 }
 

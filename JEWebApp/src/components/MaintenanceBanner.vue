@@ -104,11 +104,11 @@ function typeLabel(e: MaintenanceEntry): string {
   align-items: flex-start;
   gap: 0.75rem;
   padding: 0.65rem 0.75rem 0.65rem 0.9rem;
-  background: #fff8c4;
-  border: 1px solid var(--sun);
-  border-left: 6px solid var(--sun);
-  border-radius: var(--radius);
-  color: var(--blueberry);
+  background: var(--accent-bg);
+  border: 1px solid var(--accent);
+  border-left: 6px solid var(--accent);
+  border-radius: var(--radius-md);
+  color: var(--text);
 }
 
 .icon {
@@ -119,8 +119,8 @@ function typeLabel(e: MaintenanceEntry): string {
   height: 1.5rem;
   margin-top: 0.05rem;
   border-radius: 50%;
-  background: var(--blueberry);
-  color: var(--sun);
+  background: var(--brand);
+  color: var(--accent);
   font-weight: 600;
 }
 
@@ -143,7 +143,7 @@ function typeLabel(e: MaintenanceEntry): string {
 }
 
 .line {
-  font-size: 0.9rem;
+  font-size: var(--font-base);
   font-variant-numeric: tabular-nums;
 }
 
@@ -156,7 +156,7 @@ function typeLabel(e: MaintenanceEntry): string {
 }
 
 .more {
-  font-size: 0.9rem;
+  font-size: var(--font-base);
   font-weight: 600;
 }
 
@@ -165,9 +165,9 @@ function typeLabel(e: MaintenanceEntry): string {
   width: 2rem;
   height: 2rem;
   padding: 0;
-  font-size: 1.3rem;
+  font-size: var(--font-lg);
   line-height: 1;
-  color: var(--blueberry);
+  color: var(--text);
   background: none;
   border: 1px solid transparent;
   border-radius: 50%;
@@ -175,6 +175,6 @@ function typeLabel(e: MaintenanceEntry): string {
 }
 
 .close:hover {
-  border-color: var(--blueberry);
+  border-color: var(--text);
 }
 </style>

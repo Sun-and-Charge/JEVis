@@ -220,11 +220,11 @@ function setDecimals(formula: DraftFormula, value: string) {
 
 .ae-fx-readable {
   margin: 0.35rem 0 0;
-  font-size: 0.8rem;
+  font-size: var(--font-xs);
   overflow-wrap: anywhere;
 }
 
 .ae-fx-readable-label {
-  color: var(--muted);
+  color: var(--text-muted);
 }
 </style>

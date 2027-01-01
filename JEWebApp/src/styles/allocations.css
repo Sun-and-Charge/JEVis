@@ -11,7 +11,7 @@
 }
 
 .alloc-head h2 {
-  font-size: 1.15rem;
+  font-size: var(--font-md);
   margin: 0.25rem 0 0.5rem;
 }
 
@@ -24,8 +24,8 @@
 .alloc-status {
   display: inline-block;
   padding: 0.05rem 0.5rem;
-  border-radius: 999px;
-  font-size: 0.75rem;
+  border-radius: var(--radius-pill);
+  font-size: var(--font-xs);
   font-weight: 600;
   border: 1px solid var(--line);
   background: var(--bg);
@@ -33,20 +33,20 @@
 }
 
 .alloc-status.is-ok {
-  border-color: #1e7b45;
-  color: #1e7b45;
+  border-color: var(--ok);
+  color: var(--ok);
 }
 
 .alloc-status.is-changed {
-  border-color: var(--sun);
-  background: var(--sun);
-  color: var(--ink);
+  border-color: var(--accent);
+  background: var(--accent);
+  color: var(--text);
 }
 
 .alloc-status.is-broken {
   border-color: var(--error);
   background: var(--error);
-  color: #fff;
+  color: var(--on-brand);
 }
 
 .alloc-item .alloc-status {
@@ -57,9 +57,9 @@
 .alloc-status-hint {
   margin: 0 0 0.6rem;
   padding: 0.35rem 0.6rem;
-  border-left: 3px solid var(--sun);
+  border-left: 3px solid var(--accent);
   background: var(--bg);
-  font-size: 0.9rem;
+  font-size: var(--font-base);
 }
 
 .alloc-facts {
@@ -80,10 +80,10 @@
 .alloc-share-title,
 .alloc-links h3,
 .alloc-preview h3 {
-  font-size: 0.95rem;
+  font-size: var(--font-base);
   margin: 1rem 0 0.4rem;
   padding-bottom: 0.25rem;
-  border-bottom: 2px solid var(--sun);
+  border-bottom: 2px solid var(--accent);
 }
 
 .alloc-links ul {
@@ -98,8 +98,8 @@
 }
 
 .alloc-form fieldset {
-  border: 1px solid var(--line, #d9dee6);
-  border-radius: 4px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-sm);
   padding: 0.5rem 0.75rem;
   margin: 0;
 }
@@ -142,7 +142,7 @@
   align-items: flex-end;
   gap: 0.25rem 0.75rem;
   padding-bottom: 0.5rem;
-  border-bottom: 1px dashed var(--line, #d9dee6);
+  border-bottom: 1px dashed var(--line);
 }
 
 .alloc-target .edit-field {
@@ -179,16 +179,16 @@
 .alloc-missing {
   margin: 0;
   padding-left: 1.2rem;
-  color: var(--muted, #5b6576);
-  font-size: 0.9rem;
+  color: var(--text-muted);
+  font-size: var(--font-base);
 }
 
 .alloc-warnings {
   margin: 0 0 0.5rem;
   padding: 0.35rem 0.6rem 0.35rem 1.6rem;
-  border-left: 3px solid var(--sun);
+  border-left: 3px solid var(--accent);
   background: var(--bg);
-  font-size: 0.9rem;
+  font-size: var(--font-base);
 }
 
 .alloc-problems,
@@ -220,7 +220,7 @@
   margin: 0 0 0.75rem;
   padding: 0;
   border: 1px solid var(--line);
-  border-radius: var(--radius);
+  border-radius: var(--radius-md);
   background: var(--surface);
   max-width: 52rem;
 }
@@ -242,8 +242,8 @@
 }
 
 .grp-meta {
-  color: var(--muted);
-  font-size: 0.85rem;
+  color: var(--text-muted);
+  font-size: var(--font-sm);
 }
 
 .grp-form {
@@ -255,8 +255,8 @@
 }
 
 .grp-form fieldset {
-  border: 1px solid var(--line, #d9dee6);
-  border-radius: 4px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-sm);
   padding: 0.5rem 0.75rem;
   margin: 0;
 }
@@ -278,7 +278,7 @@
 }
 
 .grp-result-head h2 {
-  font-size: 1.1rem;
+  font-size: var(--font-md);
   margin: 0.5rem 0;
 }
 
@@ -302,27 +302,27 @@
   width: 0.7rem;
   height: 0.7rem;
   margin-right: 0.35rem;
-  border-radius: 2px;
+  border-radius: var(--radius-sm);
   vertical-align: baseline;
 }
 
 .grp-table .is-worse {
-  color: #b03a2e;
+  color: var(--error);
 }
 
 .grp-table .is-better {
-  color: #1e7b45;
+  color: var(--ok);
 }
 
 .grp-table td.is-marked {
-  color: var(--muted, #5b6576);
+  color: var(--text-muted);
 }
 
 .grp-table .grp-mark {
   display: block;
-  font-size: 0.75rem;
+  font-size: var(--font-xs);
   font-weight: 400;
-  color: var(--muted, #5b6576);
+  color: var(--text-muted);
 }
 
 .grp-table tfoot th,
@@ -342,7 +342,7 @@
   margin: 0.25rem 0;
   padding: 0;
   border: 1px solid var(--line);
-  border-radius: var(--radius);
+  border-radius: var(--radius-md);
   max-height: 14rem;
   overflow-y: auto;
 }
@@ -365,8 +365,8 @@
 
 .grp-member-path {
   display: block;
-  color: var(--muted);
-  font-size: 0.8rem;
+  color: var(--text-muted);
+  font-size: var(--font-xs);
 }
 
 .grp-resolved {

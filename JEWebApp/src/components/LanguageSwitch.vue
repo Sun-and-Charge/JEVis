@@ -30,11 +30,11 @@ const { t, locale } = useI18n()
 
 .lang-btn {
   font: inherit;
-  font-size: 0.8rem;
+  font-size: var(--font-xs);
   font-weight: 600;
   padding: 0.25rem 0.5rem;
   border: 1px solid currentColor;
-  border-radius: 4px;
+  border-radius: var(--radius-sm);
   background: transparent;
   color: inherit;
   opacity: 0.7;
@@ -43,8 +43,8 @@ const { t, locale } = useI18n()
 
 .lang-btn.active {
   opacity: 1;
-  background: var(--sun);
-  color: var(--blueberry);
-  border-color: var(--sun);
+  background: var(--accent);
+  color: var(--on-accent);
+  border-color: var(--accent);
 }
 </style>

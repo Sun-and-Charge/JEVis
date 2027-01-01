@@ -74,25 +74,25 @@ function submit() {
   margin: 0;
   padding: 0.5rem 0.75rem 0.65rem;
   border: 1px solid var(--line);
-  border-radius: var(--radius);
+  border-radius: var(--radius-md);
 }
 
 .export-group legend {
   padding: 0 0.25rem;
-  font-size: 0.8rem;
+  font-size: var(--font-xs);
   font-weight: 600;
-  color: var(--muted);
+  color: var(--text-muted);
 }
 
 .export-check {
   display: flex;
   align-items: center;
   gap: 0.45rem;
-  font-size: 0.9rem;
+  font-size: var(--font-base);
 }
 
 .export-check input:focus-visible {
-  outline: 3px solid var(--sun);
+  outline: 2px solid var(--focus);
   outline-offset: 1px;
 }
 </style>

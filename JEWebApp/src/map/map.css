@@ -16,7 +16,7 @@
 }
 
 .jm-map:focus-visible {
-  outline: 2px solid var(--blueberry, #1a2a45);
+  outline: 2px solid var(--focus);
   outline-offset: -2px;
 }
 
@@ -31,14 +31,14 @@
   height: 18px;
   margin: -9px 0 0 -9px;
   padding: 0;
-  border: 2px solid #fff;
+  border: 2px solid var(--surface);
   border-radius: 50%;
   box-shadow: 0 1px 3px rgba(0, 0, 0, 0.45);
   cursor: pointer;
 }
 
 .jm-marker:focus-visible {
-  outline: 3px solid var(--sun, #ffde00);
+  outline: 2px solid var(--focus);
   outline-offset: 1px;
 }
 
@@ -47,9 +47,9 @@
   width: 14px;
   height: 14px;
   margin: -7px 0 0 -7px;
-  border: 3px solid var(--blueberry, #1a2a45);
+  border: 3px solid var(--brand);
   border-radius: 50%;
-  background: var(--sun, #ffde00);
+  background: var(--accent);
   pointer-events: none;
 }
 
@@ -60,9 +60,9 @@
   display: flex;
   flex-direction: column;
   border: 1px solid rgba(0, 0, 0, 0.2);
-  border-radius: 4px;
+  border-radius: var(--radius-sm);
   overflow: hidden;
-  background: #fff;
+  background: var(--surface);
 }
 
 .jm-zoom button {
@@ -70,8 +70,8 @@
   height: 30px;
   font: inherit;
   font-weight: 700;
-  color: #1a2a45;
-  background: #fff;
+  color: var(--text);
+  background: var(--surface);
   border: none;
   cursor: pointer;
 }
@@ -85,8 +85,8 @@
   right: 0;
   bottom: 0;
   padding: 1px 6px;
-  font-size: 11px;
-  color: #333;
+  font-size: var(--font-xs);
+  color: var(--text);
   background: rgba(255, 255, 255, 0.8);
 }
 
@@ -97,26 +97,26 @@
 }
 
 .jm-lmarker {
-  border: 2px solid #fff;
+  border: 2px solid var(--surface);
   border-radius: 50%;
   box-shadow: 0 1px 3px rgba(0, 0, 0, 0.45);
-  background: #2e7d32;
+  background: var(--ok);
   cursor: pointer;
 }
 
 .jm-lmarker.jm-alarm {
-  background: #c62828;
+  background: var(--error);
 }
 
 .jm-lmarker.jm-overdue {
-  background: #ef6c00;
+  background: var(--warn);
 }
 
 .jm-lmarker:focus-visible {
-  outline: 3px solid var(--sun, #ffde00);
+  outline: 2px solid var(--focus);
   outline-offset: 1px;
 }
 
 .jm-leaflet .leaflet-control-attribution {
-  font-size: 11px;
+  font-size: var(--font-xs);
 }

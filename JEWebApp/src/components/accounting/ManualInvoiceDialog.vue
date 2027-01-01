@@ -311,7 +311,7 @@ async function save() {
 
 <style scoped>
 .inv-manual-head {
-  font-size: 0.95rem;
+  font-size: var(--font-base);
   margin: 1rem 0 0.4rem;
 }
 

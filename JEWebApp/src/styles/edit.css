@@ -18,7 +18,7 @@
 .edit-dialog {
   width: min(32rem, 100%);
   background: var(--surface);
-  border-radius: var(--radius);
+  border-radius: var(--radius-md);
   box-shadow: 0 12px 40px rgb(26 42 69 / 30%);
   outline: none;
 }
@@ -38,7 +38,7 @@
 .edit-head h2 {
   flex: 1;
   margin: 0;
-  font-size: 1.05rem;
+  font-size: var(--font-md);
   overflow-wrap: anywhere;
 }
 
@@ -46,18 +46,18 @@
   width: 2rem;
   height: 2rem;
   font: inherit;
-  font-size: 1.3rem;
+  font-size: var(--font-lg);
   line-height: 1;
-  color: var(--muted);
+  color: var(--text-muted);
   background: none;
   border: 1px solid transparent;
-  border-radius: var(--radius);
+  border-radius: var(--radius-md);
   cursor: pointer;
 }
 
 .edit-close:hover:not(:disabled) {
   border-color: var(--line);
-  color: var(--ink);
+  color: var(--text);
 }
 
 .edit-body {
@@ -89,13 +89,13 @@
   align-items: center;
   gap: 0.3rem;
   font: inherit;
-  font-size: 0.85rem;
+  font-size: var(--font-sm);
   font-weight: 600;
-  color: var(--blueberry);
+  color: var(--text);
   min-height: 2.1rem;
   padding: 0.2rem 0.7rem;
   border: 1px solid var(--line);
-  border-radius: var(--radius);
+  border-radius: var(--radius-md);
   background: var(--surface);
   cursor: pointer;
   white-space: nowrap;
@@ -103,12 +103,12 @@
 
 .edit-btn.is-small {
   min-height: 1.8rem;
-  font-size: 0.78rem;
+  font-size: var(--font-xs);
   padding: 0.1rem 0.5rem;
 }
 
 .edit-btn:hover:not(:disabled) {
-  border-color: var(--blueberry);
+  border-color: var(--text);
 }
 
 .edit-btn:disabled {
@@ -123,12 +123,12 @@
 
 .btn.btn-primary.is-danger {
   background: var(--error);
-  color: #ffffff;
+  color: var(--on-brand);
 }
 
 .edit-btn:focus-visible,
 .edit-close:focus-visible {
-  outline: 3px solid var(--sun);
+  outline: 2px solid var(--focus);
   outline-offset: 1px;
 }
 
@@ -151,8 +151,8 @@
   padding: 0.5rem 0.6rem;
   font: inherit;
   color: inherit;
-  border: 1px solid var(--line);
-  border-radius: var(--radius);
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius-md);
   background: var(--surface);
 }
 
@@ -164,14 +164,14 @@
 .edit-field input:focus-visible,
 .edit-field select:focus-visible,
 .edit-field textarea:focus-visible {
-  outline: 3px solid var(--sun);
+  outline: 2px solid var(--focus);
   outline-offset: 1px;
 }
 
 .edit-field .edit-hint {
   margin: 0.25rem 0 0;
-  font-size: 0.8rem;
-  color: var(--muted);
+  font-size: var(--font-xs);
+  color: var(--text-muted);
 }
 
 .edit-tags {
@@ -185,31 +185,31 @@
 
 .edit-tags legend {
   font-weight: 600;
-  font-size: 0.9rem;
+  font-size: var(--font-base);
   margin-bottom: 0.3rem;
   padding: 0;
 }
 
 .edit-chip {
   font: inherit;
-  font-size: 0.8rem;
+  font-size: var(--font-xs);
   font-weight: 600;
-  color: var(--ink);
+  color: var(--text);
   padding: 0.2rem 0.65rem;
   border: 1px solid var(--line);
-  border-radius: 999px;
+  border-radius: var(--radius-pill);
   background: var(--surface);
   cursor: pointer;
 }
 
 .edit-chip[aria-pressed='true'] {
-  background: var(--blueberry);
-  border-color: var(--blueberry);
-  color: #ffffff;
+  background: var(--brand);
+  border-color: var(--text);
+  color: var(--on-brand);
 }
 
 .edit-chip:focus-visible {
-  outline: 3px solid var(--sun);
+  outline: 2px solid var(--focus);
   outline-offset: 1px;
 }
 
@@ -218,11 +218,11 @@
   grid-template-columns: auto 1fr;
   gap: 0.2rem 0.75rem;
   margin: 0 0 0.85rem;
-  font-size: 0.85rem;
+  font-size: var(--font-sm);
 }
 
 .edit-facts dt {
-  color: var(--muted);
+  color: var(--text-muted);
 }
 
 .edit-facts dd {
@@ -250,8 +250,8 @@
 }
 
 .edit-btn[aria-pressed='true'] {
-  background: var(--blueberry);
-  border-color: var(--blueberry);
-  color: #ffffff;
+  background: var(--brand);
+  border-color: var(--text);
+  color: var(--on-brand);
   opacity: 1;
 }

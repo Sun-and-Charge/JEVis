@@ -116,7 +116,7 @@ a.task:focus-visible .title {
 }
 
 .overdue .due {
-  color: var(--error, #b3261e);
+  color: #b3261e;
   font-weight: 600;
   opacity: 1;
 }

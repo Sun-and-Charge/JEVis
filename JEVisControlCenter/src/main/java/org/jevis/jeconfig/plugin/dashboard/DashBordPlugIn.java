@@ -115,8 +115,8 @@ public class DashBordPlugIn implements Plugin, Sites.SiteAware {
         this.rootPane.setCenter(this.scrollPane);
 
         notificationPane = new NotificationPane(rootPane);
-        notificationPane.setStyle("-fx-focus-color: transparent;");
-        rootPane.setStyle("-fx-focus-color: transparent;");
+        /* no focus frame around the scroll area; widgets and controls inside keep their focus ring */
+        this.scrollPane.getStyleClass().add("suc-no-focus-frame");
         notificationPane.getStyleClass().add(NotificationPane.STYLE_CLASS_DARK);
 
 

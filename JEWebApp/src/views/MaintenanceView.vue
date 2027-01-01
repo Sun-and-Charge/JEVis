@@ -240,14 +240,14 @@ async function changeStatus(e: MaintenanceEntry, status: MaintenanceStatus) {
 
 <style scoped>
 .read-only {
-  font-size: 0.85rem;
+  font-size: var(--font-sm);
   margin: 0 0 1rem;
 }
 
 .seg-label {
-  font-size: 0.75rem;
+  font-size: var(--font-xs);
   font-weight: 600;
-  color: var(--muted);
+  color: var(--text-muted);
   margin-bottom: 0.15rem;
 }
 

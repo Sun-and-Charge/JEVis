@@ -107,7 +107,7 @@ async function submit() {
 
 <style scoped>
 .alm-copy-head {
-  font-size: 0.95rem;
+  font-size: var(--font-base);
   margin: 0.9rem 0 0.4rem;
 }
 

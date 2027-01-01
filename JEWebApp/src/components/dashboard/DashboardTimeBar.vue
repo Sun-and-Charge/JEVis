@@ -100,7 +100,7 @@ function setDate(which: 'from' | 'to', value: string) {
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
-  box-shadow: inset 0 -4px 0 var(--sun);
+  box-shadow: inset 0 -4px 0 var(--accent);
 }
 
 .step {
@@ -113,7 +113,7 @@ function setDate(which: 'from' | 'to', value: string) {
   border: 1px solid var(--line);
   border-radius: 50%;
   background: var(--surface);
-  color: var(--blueberry);
+  color: var(--text);
   cursor: pointer;
 }
 
@@ -128,7 +128,7 @@ function setDate(which: 'from' | 'to', value: string) {
 }
 
 .step:hover:not(:disabled) {
-  border-color: var(--blueberry);
+  border-color: var(--text);
 }
 
 .step:disabled {
@@ -150,21 +150,21 @@ function setDate(which: 'from' | 'to', value: string) {
 }
 
 .control label {
-  font-size: 0.75rem;
+  font-size: var(--font-xs);
   font-weight: 600;
-  color: var(--muted);
+  color: var(--text-muted);
   margin-bottom: 0.15rem;
 }
 
 select,
 input[type='datetime-local'] {
   font: inherit;
-  font-size: 0.9rem;
-  color: var(--ink);
+  font-size: var(--font-base);
+  color: var(--text);
   height: 2.25rem;
   padding: 0 0.5rem;
-  border: 1px solid var(--line);
-  border-radius: var(--radius);
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius-md);
   background: var(--surface);
   max-width: 100%;
 }
@@ -178,7 +178,7 @@ input[type='datetime-local'] {
     flex: 1;
     text-align: center;
     white-space: normal;
-    font-size: 0.9rem;
+    font-size: var(--font-base);
   }
 
   .controls {

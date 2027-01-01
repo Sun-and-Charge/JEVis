@@ -150,7 +150,7 @@ const GAUGES = ['gauge', 'linearGauge', 'battery']
 }
 
 .has-history:focus-visible {
-  outline: 2px solid var(--blueberry, #1a2a45);
+  outline: 2px solid var(--focus);
   outline-offset: 1px;
 }
 

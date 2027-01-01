@@ -6,14 +6,14 @@
 .alarms-hint {
   flex: 1 1 100%;
   margin: 0;
-  font-size: 0.8rem;
+  font-size: var(--font-xs);
 }
 
 /* state badge: open alarms in the warning colour, confirmed ones calm */
 .mod-badge.alarm-state.is-open {
-  background: var(--sun);
-  border-color: var(--sun);
-  color: var(--blueberry);
+  background: var(--accent);
+  border-color: var(--accent);
+  color: var(--on-accent);
 }
 
 .mod-badge.alarm-state.is-checked {

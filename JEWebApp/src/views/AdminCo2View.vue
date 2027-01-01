@@ -468,7 +468,7 @@ function onSetupDone(result: SetupResult) {
   margin-top: 1.25rem;
 }
 .co2-page h2 {
-  font-size: 1.1rem;
+  font-size: var(--font-md);
   margin: 0;
 }
 .co2-value-list {
@@ -491,13 +491,13 @@ function onSetupDone(result: SetupResult) {
   margin-left: 0.4rem;
 }
 .co2-suggestions {
-  border: 1px solid var(--line, #d9dee6);
-  border-radius: 4px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-sm);
   padding: 0.75rem 1rem;
 }
 .co2-media {
-  border: 1px solid var(--line, #d9dee6);
-  border-radius: 4px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-sm);
   padding: 0.75rem 1rem;
 }
 .co2-media-list {
@@ -519,12 +519,12 @@ function onSetupDone(result: SetupResult) {
 }
 .co2-medium {
   font: inherit;
-  font-size: 0.95rem;
+  font-size: var(--font-base);
   padding: 0.3rem 0.4rem;
   border: 1px solid var(--line);
-  border-radius: var(--radius);
+  border-radius: var(--radius-md);
   background: var(--surface);
-  color: var(--ink);
+  color: var(--text);
 }
 .co2-suggested {
   display: block;

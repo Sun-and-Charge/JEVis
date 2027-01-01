@@ -44,7 +44,7 @@ const value = computed({
 
 .site-label {
   margin: 0;
-  font-size: 0.85rem;
+  font-size: var(--font-sm);
   font-weight: 600;
   opacity: 0.85;
   white-space: nowrap;
@@ -55,16 +55,16 @@ select {
   min-width: 0;
   padding: 0.3rem 0.5rem;
   font: inherit;
-  font-size: 0.9rem;
-  color: #fff;
+  font-size: var(--font-base);
+  color: var(--on-brand);
   background: rgba(255, 255, 255, 0.1);
   border: 1px solid rgba(255, 255, 255, 0.35);
-  border-radius: 4px;
+  border-radius: var(--radius-sm);
   cursor: pointer;
 }
 
 select option {
-  color: var(--ink);
+  color: var(--text);
   background: var(--surface);
 }
 

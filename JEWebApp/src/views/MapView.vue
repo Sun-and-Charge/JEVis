@@ -144,7 +144,7 @@ const className = (c: string) => (c === 'Organization' ? t('map.kinds.site') : c
   height: min(70vh, 640px);
   min-height: 320px;
   border: 1px solid var(--line);
-  border-radius: var(--radius);
+  border-radius: var(--radius-md);
   overflow: hidden;
 }
 
@@ -152,7 +152,7 @@ const className = (c: string) => (c === 'Organization' ? t('map.kinds.site') : c
   margin: 0 0 0.75rem;
   padding: 0.75rem;
   border: 1px solid var(--line);
-  border-radius: var(--radius);
+  border-radius: var(--radius-md);
   background: var(--surface);
 }
 
@@ -184,6 +184,6 @@ const className = (c: string) => (c === 'Organization' ? t('map.kinds.site') : c
 
 .map-missing h2 {
   margin: 1.25rem 0 0.4rem;
-  font-size: 1.05rem;
+  font-size: var(--font-md);
 }
 </style>

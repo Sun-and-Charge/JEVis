@@ -186,5 +186,5 @@ function setTarget(text: string) {
 .rk-unit { flex: 0 1 5rem; min-width: 0; }
 .rk-row { flex: 1 1 100%; overflow-wrap: anywhere; }
 .rk-fields select,
-.rk-fields input { box-sizing: border-box; height: 2.1rem; margin: 0; padding: 0 0.45rem; border: 1px solid var(--line); border-radius: var(--radius); background: var(--surface, #fff); font: inherit; }
+.rk-fields input { box-sizing: border-box; height: 2.1rem; margin: 0; padding: 0 0.45rem; border: 1px solid var(--line-strong); border-radius: var(--radius-md); background: var(--surface); font: inherit; }
 </style>

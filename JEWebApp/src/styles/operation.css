@@ -19,9 +19,9 @@
 
 .op-tab {
   font: inherit;
-  font-size: 0.9rem;
+  font-size: var(--font-base);
   font-weight: 600;
-  color: var(--ink);
+  color: var(--text);
   padding: 0.45rem 0.75rem;
   margin-bottom: -2px;
   border: none;
@@ -31,16 +31,16 @@
 }
 
 .op-tab:hover {
-  color: var(--blueberry);
+  color: var(--text);
 }
 
 .op-tab[aria-selected='true'] {
-  border-bottom-color: var(--sun);
-  color: var(--blueberry);
+  border-bottom-color: var(--accent);
+  color: var(--text);
 }
 
 .op-tab:focus-visible {
-  outline: 3px solid var(--sun);
+  outline: 2px solid var(--focus);
   outline-offset: -3px;
 }
 
@@ -57,17 +57,17 @@
   padding: 0.9rem 1rem;
   background: var(--surface);
   border: 1px solid var(--line);
-  border-radius: var(--radius);
+  border-radius: var(--radius-md);
 }
 
 .op-card:focus-visible {
-  outline: 3px solid var(--sun);
+  outline: 2px solid var(--focus);
   outline-offset: 2px;
 }
 
 .op-card.is-highlighted {
-  border-color: var(--blueberry);
-  box-shadow: 0 0 0 2px var(--sun);
+  border-color: var(--text);
+  box-shadow: 0 0 0 2px var(--accent);
 }
 
 .op-card.is-unavailable {
@@ -88,15 +88,15 @@
 
 .op-card-name {
   margin: 0;
-  font-size: 1rem;
+  font-size: var(--font-base);
   font-weight: 600;
 }
 
 .op-card-path {
   display: block;
   width: 100%;
-  font-size: 0.8rem;
-  color: var(--muted);
+  font-size: var(--font-xs);
+  color: var(--text-muted);
 }
 
 .op-unavailable {
@@ -106,7 +106,7 @@
 
 .op-readonly {
   background: var(--bg);
-  color: var(--muted);
+  color: var(--text-muted);
 }
 
 .op-values {
@@ -117,23 +117,23 @@
 }
 
 .op-values dt {
-  font-size: 0.75rem;
+  font-size: var(--font-xs);
   font-weight: 600;
   text-transform: uppercase;
   letter-spacing: 0.03em;
-  color: var(--muted);
+  color: var(--text-muted);
 }
 
 .op-values dd {
   margin: 0;
-  font-size: 1.35rem;
+  font-size: var(--font-lg);
   font-weight: 600;
   font-variant-numeric: tabular-nums;
 }
 
 .op-last {
   margin: 0;
-  font-size: 0.85rem;
+  font-size: var(--font-sm);
 }
 
 .op-controls {
@@ -164,7 +164,7 @@ input.op-input {
 }
 
 .op-unit {
-  color: var(--muted);
+  color: var(--text-muted);
 }
 
 .op-limits {
@@ -172,11 +172,11 @@ input.op-input {
 }
 
 .op-bool-label {
-  color: var(--muted);
+  color: var(--text-muted);
 }
 
 .op-bool-label.is-active {
-  color: var(--ink);
+  color: var(--text);
   font-weight: 600;
 }
 
@@ -194,7 +194,7 @@ input.op-input {
 }
 
 .op-switch:focus-visible {
-  outline: 3px solid var(--sun);
+  outline: 2px solid var(--focus);
   outline-offset: 2px;
 }
 
@@ -204,7 +204,7 @@ input.op-input {
   width: 3rem;
   height: 1.6rem;
   border-radius: 0.8rem;
-  background: #b9c0cc;
+  background: var(--line-strong);
 }
 
 .op-track.on {
@@ -218,7 +218,7 @@ input.op-input {
   width: 1.2rem;
   height: 1.2rem;
   border-radius: 50%;
-  background: #fff;
+  background: var(--surface);
   transition: left 0.15s;
 }
 
@@ -231,7 +231,7 @@ input.op-input {
   gap: 1rem;
   margin-top: auto;
   padding-top: 0.25rem;
-  font-size: 0.85rem;
+  font-size: var(--font-sm);
 }
 
 /* command state */
@@ -242,8 +242,8 @@ input.op-input {
   gap: 0.4rem;
   margin: 0;
   padding: 0.4rem 0.6rem;
-  border-radius: var(--radius);
-  font-size: 0.9rem;
+  border-radius: var(--radius-md);
+  font-size: var(--font-base);
   background: var(--bg);
 }
 
@@ -258,18 +258,18 @@ input.op-input {
 }
 
 .op-state-line.is-warn {
-  background: #fff4e5;
-  color: #8a4b00;
+  background: var(--warn-bg);
+  color: var(--warn);
 }
 
 .op-state-msg {
   flex-basis: 100%;
-  font-size: 0.8rem;
+  font-size: var(--font-xs);
 }
 
 .op-state.is-compact .op-state-line {
   padding: 0.1rem 0.3rem;
-  font-size: 0.7rem;
+  font-size: var(--font-xs);
 }
 
 .op-spinner {
@@ -306,14 +306,14 @@ input.op-input {
 }
 
 .op-status.is-warn {
-  background: #fff4e5;
-  color: #8a4b00;
+  background: var(--warn-bg);
+  color: var(--warn);
 }
 
 .op-status.is-open,
 .op-status.is-muted {
   background: var(--bg);
-  color: var(--muted);
+  color: var(--text-muted);
 }
 
 /* dialog */
@@ -324,7 +324,7 @@ input.op-input {
 
 .op-label {
   font-weight: 600;
-  font-size: 0.9rem;
+  font-size: var(--font-base);
 }
 
 .op-question {
@@ -345,8 +345,8 @@ input.op-input {
 
 .op-log-reason {
   display: block;
-  font-size: 0.8rem;
-  color: var(--muted);
+  font-size: var(--font-xs);
+  color: var(--text-muted);
 }
 
 .op-log-more {
@@ -375,5 +375,5 @@ input.op-input {
   gap: 0.75rem;
   padding: 0.3rem 0.5rem;
   border: 1px solid var(--line);
-  border-radius: var(--radius);
+  border-radius: var(--radius-md);
 }

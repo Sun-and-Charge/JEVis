@@ -627,7 +627,7 @@ h1 {
 
 .db-edit-hint {
   margin: 0 0 0.6rem;
-  font-size: 0.8rem;
+  font-size: var(--font-xs);
 }
 
 .layout,
@@ -647,7 +647,7 @@ h1 {
   align-items: center;
   height: 2.25rem;
   border: 1px solid var(--line);
-  border-radius: var(--radius);
+  border-radius: var(--radius-md);
   background: var(--surface);
   overflow: hidden;
 }
@@ -658,7 +658,7 @@ h1 {
   padding: 0 0.5rem;
   font: inherit;
   font-weight: 600;
-  color: var(--blueberry);
+  color: var(--text);
   background: none;
   border: none;
   cursor: pointer;
@@ -668,19 +668,19 @@ h1 {
   height: 2.25rem;
   padding: 0 0.75rem;
   font: inherit;
-  font-size: 0.85rem;
+  font-size: var(--font-sm);
   font-weight: 600;
-  color: var(--blueberry);
+  color: var(--text);
   background: var(--surface);
   border: 1px solid var(--line);
-  border-radius: var(--radius);
+  border-radius: var(--radius-md);
   cursor: pointer;
 }
 
 .db-original[aria-pressed='true'] {
-  color: #fff;
-  background: var(--blueberry);
-  border-color: var(--blueberry);
+  color: var(--on-brand);
+  background: var(--brand);
+  border-color: var(--text);
 }
 
 /* tender point 06: phone list */
@@ -698,14 +698,14 @@ h1 {
   min-width: 0;
   background: var(--surface);
   border: 1px solid var(--line);
-  border-radius: var(--radius);
+  border-radius: var(--radius-md);
   overflow: hidden;
 }
 
 .card-heading {
   margin: 0;
   padding: 0.5rem 0.75rem 0.25rem;
-  font-size: 1rem;
+  font-size: var(--font-base);
 }
 
 .card-body {
@@ -716,7 +716,7 @@ h1 {
 
 .zoom .pct {
   min-width: 4rem;
-  font-size: 0.8rem;
+  font-size: var(--font-xs);
   font-variant-numeric: tabular-nums;
   border-left: 1px solid var(--line);
   border-right: 1px solid var(--line);
@@ -738,8 +738,8 @@ h1 {
 .status {
   min-height: 1.6rem;
   padding: 0.3rem 0;
-  font-size: 0.8rem;
-  color: var(--muted);
+  font-size: var(--font-xs);
+  color: var(--text-muted);
 }
 
 .loading {
@@ -751,7 +751,7 @@ h1 {
 .bar {
   width: 2.5rem;
   height: 3px;
-  background: linear-gradient(90deg, var(--sun) 0 40%, var(--line) 40%);
+  background: linear-gradient(90deg, var(--accent) 0 40%, var(--line) 40%);
   background-size: 200% 100%;
   animation: slide 1s linear infinite;
 }
@@ -786,7 +786,7 @@ h1 {
 
 .canvas {
   position: relative;
-  background: #fff;
+  background: var(--surface);
   font-family: 'Montserrat', 'Segoe UI', Arial, sans-serif;
   transition: opacity 0.2s;
 }

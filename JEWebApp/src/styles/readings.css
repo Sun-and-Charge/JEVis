@@ -6,9 +6,9 @@
 
 .rd-head-count {
   margin: 0;
-  font-size: 0.9rem;
+  font-size: var(--font-base);
   font-weight: 600;
-  color: var(--muted);
+  color: var(--text-muted);
 }
 
 .rd-head-count.is-alert {
@@ -22,9 +22,9 @@
 /* filter chips */
 .rd-filter-label {
   display: block;
-  font-size: 0.75rem;
+  font-size: var(--font-xs);
   font-weight: 600;
-  color: var(--muted);
+  color: var(--text-muted);
   margin-bottom: 0.15rem;
 }
 
@@ -41,18 +41,18 @@
   align-items: center;
   gap: 0.35rem;
   min-height: 2rem;
-  font-size: 0.85rem;
+  font-size: var(--font-sm);
 }
 
 .rd-chip-count {
   font-weight: 400;
-  font-size: 0.78rem;
+  font-size: var(--font-xs);
   opacity: 0.85;
 }
 
 /* due badge: OK neutral, "Kein Turnus" grey */
 .mod-badge.rd-due.is-none {
-  color: var(--muted);
+  color: var(--text-muted);
   border-style: dashed;
   background: var(--surface);
 }
@@ -60,7 +60,7 @@
 /* table */
 .rd-icon-col {
   width: 2rem;
-  color: var(--blueberry);
+  color: var(--text);
 }
 
 .mod-table td.rd-icon-col {
@@ -71,7 +71,7 @@
   padding: 0;
   font: inherit;
   font-weight: 600;
-  color: var(--blueberry);
+  color: var(--text);
   text-align: left;
   background: none;
   border: none;
@@ -84,15 +84,15 @@
 }
 
 .rd-name:focus-visible {
-  outline: 3px solid var(--sun);
+  outline: 2px solid var(--focus);
   outline-offset: 1px;
 }
 
 .rd-problem-text {
   display: block;
   margin: 0.15rem 0 0;
-  font-size: 0.8rem;
-  color: var(--muted);
+  font-size: var(--font-xs);
+  color: var(--text-muted);
   font-style: italic;
 }
 
@@ -122,7 +122,7 @@
 
 .rd-icon {
   flex: none;
-  color: var(--blueberry);
+  color: var(--text);
   line-height: 0;
   padding-top: 0.1rem;
 }
@@ -145,7 +145,7 @@
   width: min(32rem, 100%);
   min-height: 100%;
   border-radius: 0;
-  border-left: 3px solid var(--sun);
+  border-left: 3px solid var(--accent);
   display: flex;
   flex-direction: column;
 }
@@ -180,9 +180,9 @@
   display: inline-flex;
   align-items: center;
   gap: 0.35rem;
-  font-size: 0.85rem;
+  font-size: var(--font-sm);
   font-weight: 600;
-  color: var(--blueberry);
+  color: var(--text);
 }
 
 .rd-exchange {
@@ -201,11 +201,11 @@
   padding: 0.85rem 0.85rem 0.1rem;
   margin: 0 0 1rem;
   background: var(--bg);
-  border-radius: var(--radius);
+  border-radius: var(--radius-md);
 }
 
 .rd-form .rd-value {
-  font-size: 1.35rem;
+  font-size: var(--font-lg);
   font-weight: 600;
   font-variant-numeric: tabular-nums;
   letter-spacing: 0.02em;
@@ -218,31 +218,31 @@
   gap: 0.15rem 0.5rem;
   margin-top: 0.4rem;
   padding: 0.4rem 0.6rem;
-  font-size: 0.85rem;
+  font-size: var(--font-sm);
   font-variant-numeric: tabular-nums;
   background: var(--surface);
   border: 1px solid var(--line);
   border-left: 4px solid var(--line);
-  border-radius: var(--radius);
+  border-radius: var(--radius-md);
 }
 
 .rd-expected.is-outside {
-  border-left-color: var(--sun);
-  background: #fffbe0;
+  border-left-color: var(--accent);
+  background: var(--accent-bg);
 }
 
 .rd-expected-label {
-  color: var(--muted);
+  color: var(--text-muted);
 }
 
 .rd-expected-range {
-  color: var(--muted);
+  color: var(--text-muted);
 }
 
 .rd-expected-warn {
   flex-basis: 100%;
   font-weight: 600;
-  color: var(--blueberry);
+  color: var(--text);
 }
 
 /* photo */
@@ -267,7 +267,7 @@
   max-height: 14rem;
   margin-top: 0.5rem;
   border: 1px solid var(--line);
-  border-radius: var(--radius);
+  border-radius: var(--radius-md);
   object-fit: contain;
 }
 
@@ -277,21 +277,21 @@
 
 /* history */
 .rd-history h3 {
-  font-size: 0.95rem;
+  font-size: var(--font-base);
   margin: 0 0 0.4rem;
 }
 
 .rd-history-table {
   width: 100%;
   border-collapse: collapse;
-  font-size: 0.85rem;
+  font-size: var(--font-sm);
 }
 
 .rd-history-table th {
   text-align: left;
-  font-size: 0.75rem;
+  font-size: var(--font-xs);
   font-weight: 600;
-  color: var(--muted);
+  color: var(--text-muted);
   padding: 0.3rem 0.4rem;
   border-bottom: 2px solid var(--line);
 }
@@ -319,11 +319,11 @@
   display: inline-block;
   margin-right: 0.25rem;
   padding: 0 0.35rem;
-  font-size: 0.7rem;
+  font-size: var(--font-xs);
   font-weight: 600;
-  color: var(--muted);
+  color: var(--text-muted);
   border: 1px solid var(--line);
-  border-radius: 999px;
+  border-radius: var(--radius-pill);
 }
 
 .rd-photo-col {
@@ -334,10 +334,10 @@
 .rd-photo-btn {
   display: inline-flex;
   padding: 0.2rem;
-  color: var(--blueberry);
+  color: var(--text);
   background: none;
   border: 1px solid transparent;
-  border-radius: var(--radius);
+  border-radius: var(--radius-md);
   cursor: pointer;
 }
 
@@ -347,7 +347,7 @@
 }
 
 .rd-photo-btn:focus-visible {
-  outline: 3px solid var(--sun);
+  outline: 2px solid var(--focus);
   outline-offset: 1px;
 }
 
@@ -361,14 +361,14 @@
   max-width: min(16rem, 60vw);
   max-height: 12rem;
   margin-left: auto;
-  border-radius: var(--radius);
+  border-radius: var(--radius-md);
   border: 1px solid var(--line);
 }
 
 /* state in the footer */
 .rd-state {
-  font-size: 0.78rem;
-  color: var(--blueberry);
+  font-size: var(--font-xs);
+  color: var(--text);
   font-weight: 600;
 }
 
@@ -381,25 +381,25 @@
   gap: 0.2rem;
   background: var(--bg);
   border: 1px solid var(--line);
-  border-radius: 999px;
+  border-radius: var(--radius-pill);
 }
 
 .rd-view {
   min-height: 2.25rem;
   padding: 0.3rem 1.1rem;
   font: inherit;
-  font-size: 0.9rem;
+  font-size: var(--font-base);
   font-weight: 600;
-  color: var(--blueberry);
+  color: var(--text);
   background: none;
   border: none;
-  border-radius: 999px;
+  border-radius: var(--radius-pill);
   cursor: pointer;
 }
 
 .rd-view[aria-selected='true'] {
-  background: var(--blueberry);
-  color: #ffffff;
+  background: var(--brand);
+  color: var(--on-brand);
 }
 
 .rd-view:hover:not([aria-selected='true']) {
@@ -407,13 +407,13 @@
 }
 
 .rd-view:focus-visible {
-  outline: 3px solid var(--sun);
+  outline: 2px solid var(--focus);
   outline-offset: 1px;
 }
 
 /* round state: Offen neutral, Nicht gestartet / Inaktiv grey (Erledigt / Verspätet / Eskaliert as the module badges) */
 .mod-badge.rd-round-state.is-none {
-  color: var(--muted);
+  color: var(--text-muted);
   border-style: dashed;
   background: var(--surface);
 }
@@ -431,7 +431,7 @@
   vertical-align: middle;
   background: var(--bg);
   border: 1px solid var(--line);
-  border-radius: 999px;
+  border-radius: var(--radius-pill);
   overflow: hidden;
 }
 
@@ -448,8 +448,8 @@
 
 .rd-round-sub {
   display: block;
-  font-size: 0.78rem;
-  color: var(--muted);
+  font-size: var(--font-xs);
+  color: var(--text-muted);
 }
 
 /* E8.3: error of the mail service for a round */
@@ -460,7 +460,7 @@
 p.rd-round-mail,
 p.rd-round-mail-error {
   margin: 0.4rem 0 0;
-  font-size: 0.85rem;
+  font-size: var(--font-sm);
 }
 
 p.rd-round-mail-error {
@@ -469,7 +469,7 @@ p.rd-round-mail-error {
 
 .rd-mine {
   font-weight: 600;
-  color: var(--blueberry);
+  color: var(--text);
 }
 
 .rd-round-btns {
@@ -506,8 +506,8 @@ p.rd-round-mail-error {
   margin: 0 0 1rem;
   padding: 0.6rem 0.85rem;
   background: var(--bg);
-  border-left: 4px solid var(--sun);
-  border-radius: var(--radius);
+  border-left: 4px solid var(--accent);
+  border-radius: var(--radius-md);
 }
 
 .rd-round-banner-text {
@@ -519,9 +519,9 @@ p.rd-round-mail-error {
 }
 
 .rd-round-banner-label {
-  font-size: 0.75rem;
+  font-size: var(--font-xs);
   font-weight: 600;
-  color: var(--muted);
+  color: var(--text-muted);
   text-transform: uppercase;
   letter-spacing: 0.04em;
 }
@@ -531,8 +531,8 @@ p.rd-round-mail-error {
 }
 
 .rd-round-banner-due {
-  font-size: 0.85rem;
-  color: var(--muted);
+  font-size: var(--font-sm);
+  color: var(--text-muted);
 }
 
 .rd-round-banner-actions {
@@ -545,7 +545,7 @@ p.rd-round-mail-error {
 .rd-pos-col {
   width: 2.5rem;
   font-variant-numeric: tabular-nums;
-  color: var(--muted);
+  color: var(--text-muted);
 }
 
 .rd-pos {
@@ -554,11 +554,11 @@ p.rd-round-mail-error {
   height: 1.6rem;
   line-height: 1.6rem;
   text-align: center;
-  font-size: 0.8rem;
+  font-size: var(--font-xs);
   font-weight: 600;
-  color: var(--blueberry);
+  color: var(--text);
   background: var(--bg);
-  border-radius: 999px;
+  border-radius: var(--radius-pill);
 }
 
 /* ---- round editor (side panel, wider than the entry panel) ---- */
@@ -583,22 +583,22 @@ p.rd-round-mail-error {
 
 .rd-count-inline {
   font-weight: 400;
-  font-size: 0.85rem;
-  color: var(--muted);
+  font-size: var(--font-sm);
+  color: var(--text-muted);
 }
 
 .rd-meters-hint {
   margin: -0.3rem 0 0.6rem;
-  font-size: 0.8rem;
-  color: var(--muted);
+  font-size: var(--font-xs);
+  color: var(--text-muted);
 }
 
 .rd-overlap {
   margin: 0.6rem 0 0;
   padding: 0.5rem 0.75rem;
-  border-left: 4px solid var(--sun);
-  background: color-mix(in srgb, var(--sun) 12%, transparent);
-  font-size: 0.85rem;
+  border-left: 4px solid var(--accent);
+  background: color-mix(in srgb, var(--accent) 12%, transparent);
+  font-size: var(--font-sm);
 }
 
 .rd-overlap p {
@@ -616,7 +616,7 @@ p.rd-round-mail-error {
 
 /* meter picker */
 .rd-meter-match:focus-visible {
-  outline: 3px solid var(--sun);
+  outline: 2px solid var(--focus);
   outline-offset: 1px;
 }
 
@@ -628,7 +628,7 @@ p.rd-round-mail-error {
   list-style: none;
   background: var(--surface);
   border: 1px solid var(--line);
-  border-radius: var(--radius);
+  border-radius: var(--radius-md);
 }
 
 .rd-meter-match {
@@ -639,12 +639,12 @@ p.rd-round-mail-error {
   min-height: 2.4rem;
   padding: 0.3rem 0.5rem;
   font: inherit;
-  font-size: 0.88rem;
+  font-size: var(--font-sm);
   text-align: left;
   color: inherit;
   background: none;
   border: none;
-  border-radius: var(--radius);
+  border-radius: var(--radius-md);
   cursor: pointer;
 }
 
@@ -658,7 +658,7 @@ p.rd-round-mail-error {
   padding: 0;
   list-style: none;
   border: 1px solid var(--line);
-  border-radius: var(--radius);
+  border-radius: var(--radius-md);
 }
 
 .rd-order-item {
@@ -679,7 +679,7 @@ p.rd-round-mail-error {
 }
 
 .rd-order-item.is-over {
-  box-shadow: inset 0 3px 0 var(--sun);
+  box-shadow: inset 0 3px 0 var(--accent);
 }
 
 .rd-order-item.is-unavailable {
@@ -688,7 +688,7 @@ p.rd-round-mail-error {
 
 .rd-order-handle {
   flex: none;
-  color: var(--muted);
+  color: var(--text-muted);
   cursor: grab;
   user-select: none;
 }
@@ -697,22 +697,22 @@ p.rd-round-mail-error {
   flex: none;
   min-width: 1.5rem;
   text-align: right;
-  font-size: 0.8rem;
+  font-size: var(--font-xs);
   font-weight: 600;
   font-variant-numeric: tabular-nums;
-  color: var(--muted);
+  color: var(--text-muted);
 }
 
 .rd-order-icon {
   flex: none;
   line-height: 0;
-  color: var(--blueberry);
+  color: var(--text);
 }
 
 .rd-order-name {
   flex: 1;
   min-width: 0;
-  font-size: 0.88rem;
+  font-size: var(--font-sm);
   overflow-wrap: anywhere;
 }
 
@@ -722,15 +722,15 @@ p.rd-round-mail-error {
 
 .rd-order-loc {
   margin-left: 0.35rem;
-  font-size: 0.78rem;
-  color: var(--muted);
+  font-size: var(--font-xs);
+  color: var(--text-muted);
 }
 
 .mod-badge.rd-tag {
   margin-left: 0.35rem;
   padding: 0 0.4rem;
-  font-size: 0.68rem;
-  color: var(--muted);
+  font-size: var(--font-xs);
+  color: var(--text-muted);
   background: var(--bg);
 }
 
@@ -770,11 +770,11 @@ p.rd-round-mail-error {
 }
 
 .rd-meter-match {
-  color: var(--blueberry);
+  color: var(--text);
 }
 
 .rd-meter-match .rd-order-name {
-  color: var(--ink);
+  color: var(--text);
 }
 
 .rd-meter-match:disabled {
@@ -784,7 +784,7 @@ p.rd-round-mail-error {
 
 .rd-meter-none {
   margin: 0.4rem 0 0;
-  font-size: 0.85rem;
+  font-size: var(--font-sm);
 }
 
 @media (max-width: 36rem) {
@@ -811,23 +811,23 @@ p.rd-round-mail-error {
   min-width: 1.4rem;
   margin-left: 0.35rem;
   padding: 0 0.4rem;
-  font-size: 0.75rem;
+  font-size: var(--font-xs);
   line-height: 1.3rem;
   text-align: center;
   font-weight: 700;
-  color: var(--blueberry);
-  background: var(--sun);
-  border-radius: 999px;
+  color: var(--on-accent);
+  background: var(--accent);
+  border-radius: var(--radius-pill);
 }
 
 .rd-review-intro {
   margin: 0 0 0.75rem;
-  font-size: 0.9rem;
+  font-size: var(--font-base);
 }
 
 .rd-review-truncated {
   margin: 0 0 0.5rem;
-  font-size: 0.85rem;
+  font-size: var(--font-sm);
 }
 
 .rd-issues {
@@ -858,7 +858,7 @@ p.rd-round-mail-error {
 .rd-review-row .rd-note {
   min-width: 6rem;
   max-width: 16rem;
-  font-size: 0.85rem;
+  font-size: var(--font-sm);
   overflow-wrap: break-word;
 }
 
@@ -900,11 +900,11 @@ p.rd-review-ignore-note {
 .rd-correction {
   margin: 0 0 0.75rem;
   padding: 0.6rem 0.75rem;
-  font-size: 0.9rem;
-  background: #fffbe0;
+  font-size: var(--font-base);
+  background: var(--accent-bg);
   border: 1px solid var(--line);
-  border-left: 4px solid var(--sun);
-  border-radius: var(--radius);
+  border-left: 4px solid var(--accent);
+  border-radius: var(--radius-md);
 }
 
 .rd-correction p {
@@ -966,7 +966,7 @@ p.rd-review-ignore-note {
     top: 0;
     width: 100%;
     color: #000;
-    background: #fff;
+    background: var(--surface);
     font-size: 9.5pt;
   }
 
@@ -1057,8 +1057,8 @@ p.rd-review-ignore-note {
 .rd-register {
   padding: 0.6rem 0.75rem;
   border: 1px solid var(--line);
-  border-left: 3px solid var(--sun);
-  border-radius: var(--radius);
+  border-left: 3px solid var(--accent);
+  border-radius: var(--radius-md);
   background: var(--surface);
 }
 
@@ -1084,9 +1084,9 @@ p.rd-review-ignore-note {
 .rd-register-count,
 .rd-review-register {
   display: block;
-  font-size: 0.78rem;
+  font-size: var(--font-xs);
   font-weight: normal;
-  color: var(--muted);
+  color: var(--text-muted);
 }
 
 .rd-other-registers {

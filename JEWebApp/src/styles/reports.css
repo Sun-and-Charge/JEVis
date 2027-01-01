@@ -35,11 +35,11 @@
 
 .rep-group-title {
   margin: 0 0 0.35rem;
-  font-size: 0.8rem;
+  font-size: var(--font-xs);
   font-weight: 700;
   text-transform: uppercase;
   letter-spacing: 0.03em;
-  color: var(--muted);
+  color: var(--text-muted);
 }
 
 .rep-list {
@@ -48,7 +48,7 @@
   padding: 0;
   background: var(--surface);
   border: 1px solid var(--line);
-  border-radius: var(--radius);
+  border-radius: var(--radius-md);
   overflow: hidden;
 }
 
@@ -65,7 +65,7 @@
   padding: 0.55rem 0.75rem;
   border: none;
   background: transparent;
-  color: var(--ink);
+  color: var(--text);
   font: inherit;
   text-align: left;
   cursor: pointer;
@@ -77,24 +77,24 @@
 }
 
 .rep-item:focus-visible {
-  outline: 3px solid var(--sun);
+  outline: 2px solid var(--focus);
   outline-offset: -3px;
 }
 
 .rep-item.is-selected {
   background: var(--bg);
-  box-shadow: inset 4px 0 0 var(--sun);
+  box-shadow: inset 4px 0 0 var(--accent);
 }
 
 .rep-item:disabled {
   cursor: default;
-  color: var(--muted);
+  color: var(--text-muted);
 }
 
 .rep-item-path,
 .rep-item-meta {
-  font-size: 0.78rem;
-  color: var(--muted);
+  font-size: var(--font-xs);
+  color: var(--text-muted);
   overflow-wrap: anywhere;
 }
 
@@ -120,26 +120,26 @@
   text-align: center;
   background: var(--surface);
   border: 1px dashed var(--line);
-  border-radius: var(--radius);
+  border-radius: var(--radius-md);
 }
 
 .rep-detail {
   background: var(--surface);
   border: 1px solid var(--line);
-  border-radius: var(--radius);
+  border-radius: var(--radius-md);
   padding: 1rem;
   min-width: 0;
 }
 
 .rep-where {
   margin: 0 0 0.15rem;
-  font-size: 0.85rem;
+  font-size: var(--font-sm);
   overflow-wrap: anywhere;
 }
 
 .rep-title {
   margin: 0 0 0.75rem;
-  font-size: 1.25rem;
+  font-size: var(--font-lg);
   overflow-wrap: anywhere;
 }
 
@@ -173,26 +173,26 @@
 }
 
 .rep-output-select label {
-  font-size: 0.75rem;
-  color: var(--muted);
+  font-size: var(--font-xs);
+  color: var(--text-muted);
   margin-bottom: 0.15rem;
 }
 
 .rep-output-select select {
   font: inherit;
-  font-size: 0.9rem;
-  color: var(--ink);
+  font-size: var(--font-base);
+  color: var(--text);
   height: 2.25rem;
   padding: 0 0.5rem;
-  border: 1px solid var(--line);
-  border-radius: var(--radius);
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius-md);
   background: var(--surface);
   width: 100%;
   min-width: 0;
 }
 
 .rep-output-select select:focus-visible {
-  outline: 3px solid var(--sun);
+  outline: 2px solid var(--focus);
   outline-offset: 1px;
 }
 
@@ -205,7 +205,7 @@
 .rep-hint {
   flex: 1 1 100%;
   margin: 0;
-  font-size: 0.8rem;
+  font-size: var(--font-xs);
 }
 
 .rep-pdf {
@@ -214,7 +214,7 @@
   height: min(75vh, 60rem);
   min-height: 20rem;
   border: 1px solid var(--line);
-  border-radius: var(--radius);
+  border-radius: var(--radius-md);
   background: var(--bg);
 }
 
@@ -233,12 +233,12 @@
   padding: 0.75rem 1rem;
   background: var(--surface);
   border: 1px solid var(--line);
-  border-radius: var(--radius);
+  border-radius: var(--radius-md);
 }
 
 .rep-od-title {
   margin: 0 0 0.5rem;
-  font-size: 1rem;
+  font-size: var(--font-base);
 }
 
 .rep-od-form {
@@ -274,14 +274,14 @@
 .rep-od-meta,
 .rep-od-message {
   margin: 0.2rem 0 0.35rem;
-  font-size: 0.875rem;
+  font-size: var(--font-sm);
 }
 
 .mod-badge.rep-od-status.is-pending,
 .mod-badge.rep-od-status.is-running {
-  background: var(--sun);
-  border-color: var(--sun);
-  color: var(--blueberry);
+  background: var(--accent);
+  border-color: var(--accent);
+  color: var(--on-accent);
 }
 
 .mod-badge.rep-od-status.is-done {
@@ -305,9 +305,9 @@
 
 .mod-badge.rep-status.is-waiting,
 .mod-badge.rep-status.is-running {
-  background: var(--sun);
-  border-color: var(--sun);
-  color: var(--blueberry);
+  background: var(--accent);
+  border-color: var(--accent);
+  color: var(--on-accent);
 }
 
 .mod-badge.rep-status.is-skipped,
@@ -318,7 +318,7 @@
 .mod-badge.rep-status.is-failed {
   background: var(--error);
   border-color: var(--error);
-  color: #fff;
+  color: var(--on-brand);
 }
 
 .rep-run .mod-badge.rep-status {
@@ -328,7 +328,7 @@
 .rep-run-detail {
   display: block;
   margin-top: 0.2rem;
-  font-size: 0.85rem;
+  font-size: var(--font-sm);
   overflow-wrap: anywhere;
 }
 
@@ -365,19 +365,19 @@ a.notes-btn.rep-edit-link {
   margin-bottom: 1rem;
   background: var(--surface);
   border: 1px solid var(--line);
-  border-radius: var(--radius);
+  border-radius: var(--radius-md);
 }
 
 .rep-edit-section h2 {
   margin: 0 0 0.6rem;
-  font-size: 1.05rem;
+  font-size: var(--font-md);
   border-bottom: 1px solid var(--line);
   padding-bottom: 0.3rem;
 }
 
 .rep-edit-section h3 {
   margin: 0.75rem 0 0.35rem;
-  font-size: 0.95rem;
+  font-size: var(--font-base);
 }
 
 .rep-rows-wrap {
@@ -387,7 +387,7 @@ a.notes-btn.rep-edit-link {
 .rep-rows {
   width: 100%;
   border-collapse: collapse;
-  font-size: 0.9rem;
+  font-size: var(--font-base);
 }
 
 .rep-rows th,
@@ -399,8 +399,8 @@ a.notes-btn.rep-edit-link {
 }
 
 .rep-rows th {
-  font-size: 0.8rem;
-  color: var(--muted);
+  font-size: var(--font-xs);
+  color: var(--text-muted);
   white-space: nowrap;
 }
 
@@ -411,14 +411,14 @@ a.notes-btn.rep-edit-link {
   padding: 0.4rem 0.5rem;
   font: inherit;
   color: inherit;
-  border: 1px solid var(--line);
-  border-radius: var(--radius);
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius-md);
   background: var(--surface);
 }
 
 .rep-rows input[type='text']:focus-visible,
 .rep-rows select:focus-visible {
-  outline: 3px solid var(--sun);
+  outline: 2px solid var(--focus);
   outline-offset: 1px;
 }
 
@@ -441,7 +441,7 @@ a.notes-btn.rep-edit-link {
 
 .rep-row-var {
   display: block;
-  font-size: 0.75rem;
+  font-size: var(--font-xs);
 }
 
 .rep-row-actions {
@@ -473,7 +473,7 @@ a.notes-btn.rep-edit-link {
 .rep-tpl-check {
   margin-top: 0.75rem;
   padding: 0.5rem 0.75rem;
-  border-left: 4px solid var(--sun);
+  border-left: 4px solid var(--accent);
   background: var(--bg);
 }
 
