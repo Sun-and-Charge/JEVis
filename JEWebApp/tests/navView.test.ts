@@ -100,17 +100,17 @@ afterEach(() => {
 })
 
 describe('sidebar', () => {
-  it('Start, Dashboards, Analysen, the groups with visible modules and Berichte', async () => {
+  it('Start, Dashboards and the groups of the menu tree with visible entries (design system 4.1)', async () => {
     const { w } = await mountShell()
     const nav = side(w)
     expect(nav.attributes('aria-label')).toBe('Hauptnavigation')
     const top = nav.findAll('.nav-list > li > .nav-link').map((l) => sp(l.text()))
     expect(top[0]).toBe('Start')
     expect(top[1]).toBe('Dashboards')
-    expect(top[2]).toBe('Analysen')
-    expect(nav.findAll('button.group-btn .label').map((b) => b.text())).toEqual(['ISO 50001', 'Betrieb', 'Anlagen'])
+    expect(nav.findAll('button.group-btn .label').map((b) => b.text())).toEqual(['Auswertungen', 'ISO 50001', 'Betrieb', 'Zähler und Daten'])
     expect(nav.text()).not.toContain('Finanzen')
-    expect(top[top.length - 1]).toContain('Berichte')
+    // "Auswertungen" starts with the analyses overview and the reports (pages follow when the app has their route)
+    expect(nav.findAll('#nav-group-analytics a .label').map((a) => a.text()).slice(0, 2)).toEqual(['Analysen', 'Berichte'])
     // no dashboards / analyses tree any more, no "Neue Analyse" in the sidebar
     expect(nav.text()).not.toContain('Lageplan')
     expect(nav.find('.new-analysis').exists()).toBe(false)
@@ -129,8 +129,8 @@ describe('sidebar', () => {
     expect(groupBtn(w, 'Betrieb').attributes('aria-expanded')).toBe('true')
     const list = side(w).get('#nav-group-operations')
     expect(list.isVisible()).toBe(true)
-    expect(list.findAll('a .label').map((a) => a.text())).toEqual(['Ablesung', 'Termine', 'Alarme'])
-    expect(list.findAll('a .module-count').map((c) => c.text())).toEqual(['5', '3', '44 offene Alarme (7 Tage)'])
+    expect(list.findAll('a .label').map((a) => a.text())).toEqual(['Alarme', 'Termine'])
+    expect(list.findAll('a .module-count').map((c) => c.text())).toEqual(['44 offene Alarme (7 Tage)', '3'])
     expect(list.get('a .module-count.is-alert').attributes('title')).toBe('4 offene Alarme (7 Tage)')
     // open: the badges are on the modules, not on the header
     expect(groupBtn(w, 'Betrieb').find('.module-count').exists()).toBe(false)
@@ -143,13 +143,13 @@ describe('sidebar', () => {
   it('shows the readings to review as the open-item badge of "Ablesung" (E8.5)', async () => {
     const base = navigation()
     const { w } = await mountShell('/', { ...base, modules: { ...base.modules, readingsReview: 2 } })
-    const ops = groupBtn(w, 'Betrieb')
-    expect(ops.find('.module-count.is-alert').text()).toContain('6')
-    expect(ops.find('.visually-hidden').text()).toBe('2 Ablesungen zu prüfen, 4 offene Alarme (7 Tage)')
-    await ops.trigger('click')
-    const list = side(w).get('#nav-group-operations')
-    expect(list.findAll('a .module-count').map((c) => c.text())).toEqual(['22 Ablesungen zu prüfen', '3', '44 offene Alarme (7 Tage)'])
-    expect(list.findAll('a .module-count.is-alert').map((c) => c.attributes('title'))).toEqual(['2 Ablesungen zu prüfen', '4 offene Alarme (7 Tage)'])
+    const assets = groupBtn(w, 'Zähler und Daten')
+    expect(assets.find('.module-count.is-alert').text()).toContain('2')
+    expect(assets.find('.visually-hidden').text()).toBe('2 Ablesungen zu prüfen')
+    await assets.trigger('click')
+    const list = side(w).get('#nav-group-assets')
+    expect(list.findAll('a .label').map((a) => a.text()).slice(0, 2)).toEqual(['Messstellen', 'Ablesung'])
+    expect(list.findAll('a .module-count.is-alert').map((c) => c.attributes('title'))).toEqual(['2 Ablesungen zu prüfen'])
   })
 
   it('the group of the current route opens, the module is the current page', async () => {
@@ -159,7 +159,7 @@ describe('sidebar', () => {
     expect(side(w).get('a[aria-current="page"]').text()).toContain('Rechtskataster')
     await router.push('/meters')
     await flushPromises()
-    expect(groupBtn(w, 'Anlagen').attributes('aria-expanded')).toBe('true')
+    expect(groupBtn(w, 'Zähler und Daten').attributes('aria-expanded')).toBe('true')
     expect(storedPrefs().groups).toEqual({ iso: true, assets: true })
   })
 
@@ -204,9 +204,9 @@ describe('sidebar', () => {
     expect(side(w).find('.fav-list').exists()).toBe(false)
     expect(side(w).get('.collapse-btn').attributes('aria-label')).toBe('Navigation ausklappen')
     // a group in the rail: expands the sidebar with the group open
-    await groupBtn(w, 'Anlagen').trigger('click')
+    await groupBtn(w, 'Zähler und Daten').trigger('click')
     expect(w.get('.shell').classes()).not.toContain('rail')
-    expect(groupBtn(w, 'Anlagen').attributes('aria-expanded')).toBe('true')
+    expect(groupBtn(w, 'Zähler und Daten').attributes('aria-expanded')).toBe('true')
     expect(storedPrefs().collapsed).toBe(false)
   })
 
@@ -262,8 +262,8 @@ describe('search (command palette)', () => {
     input.value = 'lage'
     input.dispatchEvent(new Event('input'))
     await flushPromises()
-    // label start first, then hits in the group / site path ("Anlagen", "Lager Nord"), modules before analyses
-    expect(options()).toEqual(['Lageplan', 'Messstellen', 'Wasser'])
+    // label start first, then hits in the site path ("Lager Nord")
+    expect(options()).toEqual(['Lageplan', 'Wasser'])
     expect(input.getAttribute('aria-expanded')).toBe('true')
     expect(input.getAttribute('aria-activedescendant')).toBe('palette-opt-0')
     expect(document.querySelector('#palette-opt-0')!.getAttribute('aria-selected')).toBe('true')
@@ -417,7 +417,7 @@ describe('overview pages', () => {
   it('analyses entry and page without analyses but with a directory to create in', async () => {
     const nav = navigation({ sites: [], other: { dashboards: [], analyses: [] } })
     const { w } = await mountShell('/analyses', nav, directories)
-    expect(side(w).findAll('.nav-list > li > .nav-link').map((l) => sp(l.text()))).toContain('Analysen')
+    expect(side(w).findAll('#nav-group-analytics a .label').map((l) => l.text())).toContain('Analysen')
     expect(w.text()).toContain('Keine Analysen freigegeben.')
     expect(w.find('.new-analysis').exists()).toBe(true)
   })

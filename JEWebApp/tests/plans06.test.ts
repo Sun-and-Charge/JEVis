@@ -256,7 +256,7 @@ describe('map', () => {
   })
 
   it('adds "Karte" to the assets group', () => {
-    const groups = menuGroups({} as never, true)
+    const groups = menuGroups({} as never, { withPages: true })
     expect(groups.find((g) => g.id === 'assets')?.modules.map((m) => m.key)).toContain('map')
     expect(groupOfRoute('map')).toBe('assets')
   })

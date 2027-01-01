@@ -230,37 +230,39 @@ describe('CSV import plausibility', () => {
 })
 
 describe('menu', () => {
-  it('"Korrekturen" is a page of "Betrieb" for everyone', () => {
+  it('"Korrekturen" is a page of "Zähler und Daten" for everyone (design system 4.1)', () => {
     const none = { appointments: 0, maintenance: 0, readings: 0, readingsReview: 0, actionPlans: 0, nonconformities: 0, legal: 0, meters: 0, basedata: 0, equipment: 0, notes: 0, alarms: 0, alarmsOpen: 0, reports: 0, contracts: 0, invoices: 0, costs: 0, certificates: 0 }
     expect(menuGroups(none as never)).toEqual([])
-    const groups = menuGroups(none as never, true)
-    /* R17: "Analysen und Kennzahlen → Zielvergleich" is such a page too; tender point 06: "Anlagen → Karte" */
-    expect(groups.map((g) => g.id)).toEqual(['operations', 'assets', 'analytics'])
+    const groups = menuGroups(none as never, { withPages: true })
+    /* Auswertungen: Zielvergleich, Gruppenvergleich; Zähler und Daten: Karte, merged series, allocations, corrections */
+    expect(groups.map((g) => g.id)).toEqual(['analytics', 'assets'])
+    expect(groups[1].modules.at(-1)).toEqual({ key: 'corrections', route: 'corrections', count: 0, open: 0, page: true })
     /* tender point 14: "Steuerung" only with readable control points, placed after "Alarme" */
-    expect(groups[0].modules).toEqual([{ key: 'corrections', route: 'corrections', count: 0, open: 0, page: true }])
-    expect(menuGroups({ ...none, alarms: 2, operation: 1 } as never, true)[0].modules.map((m) => m.key)).toEqual(['alarms', 'operation', 'corrections'])
-    expect(groupOfRoute('corrections')).toBe('operations')
+    expect(menuGroups({ ...none, alarms: 2, operation: 1 } as never, { withPages: true }).find((g) => g.id === 'operations')!.modules.map((m) => m.key)).toEqual(['alarms', 'operation'])
+    expect(groupOfRoute('corrections')).toBe('assets')
     expect(groupPages()).toEqual([
-      { key: 'operation', group: 'operations' },
-      { key: 'corrections', group: 'operations' },
-      { key: 'loadFigures', group: 'assets' },
-      { key: 'map', group: 'assets' },
       { key: 'compare', group: 'analytics' },
       { key: 'groupCompare', group: 'analytics' },
-      { key: 'allocations', group: 'analytics' },
-      { key: 'merges', group: 'analytics' },
+      { key: 'loadFigures', group: 'analytics' },
+      { key: 'operation', group: 'operations' },
+      { key: 'map', group: 'assets' },
+      { key: 'merges', group: 'assets' },
+      { key: 'allocations', group: 'assets' },
+      { key: 'corrections', group: 'assets' },
     ])
     expect(groupOfRoute('compare')).toBe('analytics')
     /* R19: "Gruppenvergleich" and "Umlagen" */
     expect(groupOfRoute('groupCompare')).toBe('analytics')
-    expect(groupOfRoute('allocations')).toBe('analytics')
-    expect(groups[2].modules.map((m) => m.key)).toEqual(['compare', 'groupCompare', 'allocations', 'merges'])
+    expect(groupOfRoute('allocations')).toBe('assets')
+    expect(groups[0].modules.map((m) => m.key)).toEqual(['compare', 'groupCompare'])
     /* R07: "Zusammengeführte Reihen" */
-    expect(groupOfRoute('merges')).toBe('analytics')
-    /* R15: "Lastgang-Kennzahlen" only with meters, right after "Messstellen" */
-    expect(groups[1].modules.map((m) => m.key)).toEqual(['map'])
-    const assets = menuGroups({ ...none, meters: 3, equipment: 1 } as never, true).find((g) => g.id === 'assets')!
-    expect(assets.modules.map((m) => m.key)).toEqual(['meters', 'loadFigures', 'equipment', 'map'])
-    expect(groupOfRoute('loadFigures')).toBe('assets')
+    expect(groupOfRoute('merges')).toBe('assets')
+    expect(groups[1].modules.map((m) => m.key)).toEqual(['map', 'merges', 'allocations', 'corrections'])
+    /* R15: "Lastgang-Kennzahlen" only with meters, in "Auswertungen" */
+    const all = menuGroups({ ...none, meters: 3, equipment: 1, reports: 2 } as never, { withPages: true, analyses: true })
+    expect(all[0].modules.map((m) => m.key)).toEqual(['analyses', 'reports', 'compare', 'groupCompare', 'loadFigures'])
+    expect(all.find((g) => g.id === 'assets')!.modules.map((m) => m.key)).toEqual(['meters', 'equipment', 'map', 'merges', 'allocations', 'corrections'])
+    expect(groupOfRoute('loadFigures')).toBe('analytics')
+    expect(groupOfRoute('analysis')).toBe('analytics')
   })
 })

@@ -15,7 +15,7 @@ import {
   siteAndDescendants,
   siteChoices,
 } from '../src/nav/catalog'
-import { groupOfRoute, menuGroups, openGroupOfRoute, singleModules, visibleModules } from '../src/nav/menu'
+import { groupOfRoute, menuGroups, openGroupOfRoute, visibleModules } from '../src/nav/menu'
 import { isPaletteShortcut, isTyping, paletteKey, paletteSearch, type PaletteItem } from '../src/nav/palette'
 import { emptyPrefs, itemKey, loadPrefs, parseItemKey, parsePrefs, prefsKey, pushRecent, RECENT_MAX, savePrefs, toggleKey } from '../src/nav/prefs'
 import { useAuthStore } from '../src/stores/auth'
@@ -25,11 +25,21 @@ import { item, navigation, noModules, site } from './fixtures/nav'
 describe('sidebar groups', () => {
   it('groups the visible modules, hides modules without entries and empty groups', () => {
     const groups = menuGroups(moduleCounts(navigation()))
-    expect(groups.map((g) => g.id)).toEqual(['iso', 'operations', 'assets'])
-    expect(groups[0].modules.map((m) => m.key)).toEqual(['actionPlans', 'legal'])
-    expect(groups[1].modules.map((m) => m.key)).toEqual(['readings', 'appointments', 'alarms'])
-    expect(groups[1].modules[1]).toEqual({ key: 'appointments', route: 'appointments', count: 3, open: 0 })
-    expect(groups[2].modules.map((m) => m.key)).toEqual(['meters'])
+    expect(groups.map((g) => g.id)).toEqual(['analytics', 'iso', 'operations', 'assets'])
+    expect(groups[0].modules.map((m) => m.key)).toEqual(['reports'])
+    expect(groups[1].modules.map((m) => m.key)).toEqual(['actionPlans', 'legal'])
+    expect(groups[2].modules.map((m) => m.key)).toEqual(['alarms', 'appointments'])
+    expect(groups[2].modules[1]).toEqual({ key: 'appointments', route: 'appointments', count: 3, open: 0 })
+    expect(groups[3].modules.map((m) => m.key)).toEqual(['meters', 'readings'])
+  })
+
+  it('shows modules the user may use without entries (create right, design system 4.1)', () => {
+    const groups = menuGroups(noModules, { access: { actionPlans: true, invoices: true } })
+    expect(groups.map((g) => [g.id, g.modules.map((m) => m.key)])).toEqual([
+      ['iso', ['actionPlans']],
+      ['finance', ['invoices']],
+    ])
+    expect(groups[0].modules[0].count).toBe(0)
   })
 
   it('sums the open-item badges per group (open alarms)', () => {
@@ -40,37 +50,34 @@ describe('sidebar groups', () => {
     expect(menuGroups({ ...noModules, alarmsOpen: 3 })).toEqual([])
     /* E8.5: readings to review are the open-item badge of "Ablesung" and count for the group */
     const review = menuGroups({ ...noModules, readings: 5, readingsReview: 2, alarms: 1, alarmsOpen: 3 })
-    expect(review[0].modules.find((m) => m.key === 'readings')).toEqual({ key: 'readings', route: 'readings', count: 5, open: 2 })
-    expect(review[0].open).toBe(5)
+    expect(review.find((g) => g.id === 'assets')!.modules.find((m) => m.key === 'readings')).toEqual({ key: 'readings', route: 'readings', count: 5, open: 2 })
+    expect(review.find((g) => g.id === 'assets')!.open).toBe(2)
+    expect(review.find((g) => g.id === 'operations')!.open).toBe(3)
     expect(menuGroups({ ...noModules, readingsReview: 2 })).toEqual([])
   })
 
-  it('all four groups in order when everything is readable', () => {
+  it('all groups in the order of the menu tree when everything is readable', () => {
     const all = Object.fromEntries(Object.keys(noModules).map((k) => [k, 1])) as unknown as typeof noModules
-    expect(menuGroups(all).map((g) => [g.id, g.modules.length])).toEqual([
-      ['iso', 3],
-      ['operations', 5],
-      ['assets', 4],
-      ['finance', 3],
+    expect(menuGroups(all).map((g) => [g.id, g.modules.map((m) => m.key)])).toEqual([
+      ['analytics', ['reports']],
+      ['iso', ['actionPlans', 'nonconformities', 'legal', 'certificates']],
+      ['operations', ['alarms', 'appointments', 'maintenance', 'notes']],
+      ['assets', ['meters', 'readings', 'basedata', 'equipment']],
+      ['finance', ['contracts', 'invoices', 'costs']],
     ])
-    expect(menuGroups(all)[1].modules.map((m) => m.key)).toEqual(['readings', 'appointments', 'maintenance', 'alarms', 'notes'])
-    expect(menuGroups(all)[2].modules.map((m) => m.key)).toEqual(['meters', 'basedata', 'equipment', 'certificates'])
-    expect(menuGroups(all)[3].modules.map((m) => m.key)).toEqual(['contracts', 'invoices', 'costs'])
   })
 
-  it('Berichte stands alone; the search lists all visible modules', () => {
-    expect(singleModules(moduleCounts(navigation())).map((m) => m.key)).toEqual(['reports'])
-    expect(singleModules(noModules)).toEqual([])
-    expect(visibleModules(moduleCounts(navigation())).map((m) => m.key)).toEqual(['actionPlans', 'legal', 'readings', 'appointments', 'alarms', 'meters', 'reports'])
+  it('the search lists all visible modules in menu order', () => {
+    expect(visibleModules(moduleCounts(navigation())).map((m) => m.key)).toEqual(['reports', 'actionPlans', 'legal', 'alarms', 'appointments', 'meters', 'readings'])
   })
 
   it('finds the group of a route and opens it', () => {
     expect(groupOfRoute('nonconformities')).toBe('iso')
     expect(groupOfRoute('alarms')).toBe('operations')
     expect(groupOfRoute('equipment')).toBe('assets')
-    expect(groupOfRoute('certificates')).toBe('assets')
+    expect(groupOfRoute('certificates')).toBe('iso')
     expect(groupOfRoute('costs')).toBe('finance')
-    expect(groupOfRoute('reports')).toBeNull()
+    expect(groupOfRoute('reports')).toBe('analytics')
     expect(groupOfRoute('dashboard')).toBeNull()
     expect(groupOfRoute(undefined)).toBeNull()
     const state = { iso: false }

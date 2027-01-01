@@ -53,7 +53,7 @@ const pages = computed<PaletteItem[]>(() => {
 })
 
 const modules = computed<PaletteItem[]>(() => [
-  ...visibleModules(nav.modules).map((m): PaletteItem => {
+  ...visibleModules(nav.modules, nav.moduleAccess).map((m): PaletteItem => {
     const group = groupOfRoute(m.route)
     return { id: 'm:' + m.key, kind: 'module', label: t('modules.' + m.key), detail: group ? t('nav.groups.' + group) : null, route: { name: m.route } }
   }),

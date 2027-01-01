@@ -142,7 +142,7 @@ describe('sidebar counts of the chosen site', () => {
     const all = useNavigationStore()
     all.data = nav()
     useNavPrefsStore().setSite(4)
-    const groups = menuGroups(all.modules, false, all.siteModules)
+    const groups = menuGroups(all.modules, { shown: all.siteModules })
     const alarms = groups.flatMap((g) => g.modules).find((m) => m.key === 'alarms')!
     expect(alarms.count).toBe(2)
     expect(alarms.open).toBe(0)

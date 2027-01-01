@@ -124,7 +124,7 @@
     "main": "Main navigation",
     "start": "Start",
     "favouritesOf": "Favourites: {title}",
-    "groups": { "iso": "ISO 50001", "operations": "Operations", "assets": "Assets", "finance": "Finance", "analytics": "Analytics and KPIs", "admin": "Administration" },
+    "groups": { "iso": "ISO 50001", "operations": "Operations", "assets": "Meters and data", "finance": "Finance", "analytics": "Analytics", "admin": "Administration" },
     "groupModules": "no modules | 1 module | {n} modules",
     "collapse": "Collapse",
     "collapseLabel": "Collapse navigation",
@@ -168,7 +168,9 @@
     "noAnalyses": "No analyses shared with you.",
     "kind": { "dashboard": "Dashboard", "analysis": "Analysis" }
   },
-  "header": { "logout": "Sign out", "changePassword": "Change password", "language": "Language", "mfa": "Two-factor login", "menu": "Menu", "appearance": "Appearance", "theme": { "system": "Like the system", "light": "Light", "dark": "Dark", "bridge": "Bridge" }, "expert": "Expert mode" },
+  "header": { "logout": "Sign out", "changePassword": "Change password", "language": "Language", "mfa": "Two-factor login", "menu": "Menu", "recycle": "Recycle bin",
+    "manual": "Manual",
+    "appearance": "Appearance", "theme": { "system": "Like the system", "light": "Light", "dark": "Dark", "bridge": "Bridge" }, "expert": "Expert mode" },
   "home": {
     "title": "Welcome",
     "text": "Your favourite and recently opened dashboards and analyses.",
