@@ -2,6 +2,7 @@
  * Copyright (C) 2026 Sun and Charge Germany GmbH */
 import type { RowNote } from '../api/analysis'
 import { escapeHtml, formatDateTime } from './format'
+import { chart as tc } from '../theme/chartColors'
 
 /*
  * Notes of a data row as markers on its curve (W4.4): one pin per timestamp (several notes at the same time are
@@ -118,7 +119,7 @@ export function noteMarkPoint(markers: readonly NoteMarker[], rowName: string, c
     symbolSize: 26,
     animation: false,
     z: 5,
-    itemStyle: { color, borderColor: '#ffffff', borderWidth: 1.5 },
+    itemStyle: { color, borderColor: tc.surface, borderWidth: 1.5 },
     label: { show: true, formatter: (p: { dataIndex?: number }) => (markers[p.dataIndex ?? -1]?.notes.length ?? 0) > 1 ? String(markers[p.dataIndex!].notes.length) : '', color: '#ffffff', fontSize: 10, fontWeight: 600 },
     emphasis: { scale: 1.2 },
     tooltip: {

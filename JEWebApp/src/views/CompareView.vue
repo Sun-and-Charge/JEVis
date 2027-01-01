@@ -306,7 +306,7 @@ const est = (v: number | null) => estimatedText(v, locale.value, t)
 
         <p v-if="!hasValues" class="muted">{{ t('compare.empty') }}</p>
         <div v-if="option && hasValues" class="compare-chart" role="img" :aria-label="t('compare.chartLabel')">
-          <VChart :option="option" :init-options="initOptions" :update-options="{ notMerge: true }" autoresize />
+          <VChart :theme="$chartTheme?.name" :option="option" :init-options="initOptions" :update-options="{ notMerge: true }" autoresize />
         </div>
 
         <div class="mod-table-wrap">

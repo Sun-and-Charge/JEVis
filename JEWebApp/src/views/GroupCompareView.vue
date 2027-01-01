@@ -277,7 +277,7 @@ function onDeleted(name: string) {
       </div>
       <p v-if="!hasValues(r)" class="muted">{{ t('groups.compare.empty') }}</p>
       <div v-if="option" class="grp-chart" role="img" :aria-label="t('groups.compare.chartLabel')">
-        <VChart :option="option" :init-options="initOptions" :update-options="{ notMerge: true }" autoresize />
+        <VChart :theme="$chartTheme?.name" :option="option" :init-options="initOptions" :update-options="{ notMerge: true }" autoresize />
       </div>
 
       <div class="mod-table-wrap">

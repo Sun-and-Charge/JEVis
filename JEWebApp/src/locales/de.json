@@ -168,7 +168,7 @@
     "noAnalyses": "Keine Analysen freigegeben.",
     "kind": { "dashboard": "Dashboard", "analysis": "Analyse" }
   },
-  "header": { "logout": "Abmelden", "changePassword": "Passwort ändern", "language": "Sprache", "mfa": "Zwei-Faktor-Anmeldung", "menu": "Menü" },
+  "header": { "logout": "Abmelden", "changePassword": "Passwort ändern", "language": "Sprache", "mfa": "Zwei-Faktor-Anmeldung", "menu": "Menü", "appearance": "Darstellung", "theme": { "system": "Wie System", "light": "Hell", "dark": "Dunkel", "bridge": "Bridge" }, "expert": "Expertenmodus" },
   "home": {
     "title": "Willkommen",
     "text": "Ihre Favoriten und zuletzt geöffneten Dashboards und Analysen.",

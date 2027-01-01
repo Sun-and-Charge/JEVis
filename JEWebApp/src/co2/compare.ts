@@ -6,6 +6,7 @@ import { escapeHtml, formatNumber } from '../analysis/format'
 import { ESTIMATED_DECAL } from '../analysis/options'
 import { CSV_BOM, csvField, csvNumber, csvSeparators } from '../analysis/table'
 import { sharePercent } from '../analysis/marks'
+import { chart as tc } from '../theme/chartColors'
 
 /*
  * "Analysen und Kennzahlen → Zielvergleich" (R17, docs/CO2-TARGETS.md 2.2 and 3): texts of the table (a missing
@@ -179,13 +180,9 @@ export function compareCsv(grid: { header: string[]; rows: (string | number | nu
 
 /* ---------- chart ---------- */
 
-const INK = '#1a2a45'
-const MUTED = '#5b6576'
-const LINE = '#d9dee6'
 const ACTUAL = '#00538a'
 const PREVIOUS = '#9aa3b2'
 const TARGET = '#c0392b'
-const FONT = 'Montserrat, Segoe UI, Arial, sans-serif'
 
 export interface ChartLabels {
   actual: string
@@ -201,21 +198,21 @@ export function compareChartOption(result: CompareResult, year: number, labels: 
   const value = (v: number | null) => (v === null ? '' : escapeHtml(formatNumber(v, locale, DECIMALS) + suffix))
   return {
     animation: false,
-    textStyle: { fontFamily: FONT, color: INK },
+    textStyle: { fontFamily: tc.font, color: tc.ink },
     grid: { left: 8, right: 16, top: 40, bottom: 8, containLabel: true },
-    legend: { top: 0, textStyle: { color: INK } },
+    legend: { top: 0, textStyle: { color: tc.ink } },
     xAxis: {
       type: 'category',
       data: months.map((m) => monthText(m.month, locale, true)),
-      axisLine: { lineStyle: { color: LINE } },
-      axisLabel: { color: MUTED },
+      axisLine: { lineStyle: { color: tc.line } },
+      axisLabel: { color: tc.muted },
     },
     yAxis: {
       type: 'value',
       name: unit,
-      nameTextStyle: { color: MUTED, align: 'left' },
-      splitLine: { lineStyle: { color: LINE } },
-      axisLabel: { color: MUTED, formatter: (v: number) => formatNumber(v, locale, { min: 0, max: 0 }) },
+      nameTextStyle: { color: tc.muted, align: 'left' },
+      splitLine: { lineStyle: { color: tc.line } },
+      axisLabel: { color: tc.muted, formatter: (v: number) => formatNumber(v, locale, { min: 0, max: 0 }) },
     },
     tooltip: {
       trigger: 'axis',
@@ -227,8 +224,8 @@ export function compareChartOption(result: CompareResult, year: number, labels: 
         const est = estimatedText(m.est, locale, t)
         const marked = statusText(m, t)
         const lines = [
-          `<div style="font-weight:600">${escapeHtml(monthText(m.month, locale))}${marked ? ` <span style="color:${MUTED};font-weight:400">(${escapeHtml(marked)})</span>` : ''}</div>`,
-          `<div>${escapeHtml(labels.actual)}: <b>${value(m.actual) || DASH}</b>${est ? ` <span style="color:${MUTED}">(${escapeHtml(est)})</span>` : ''}</div>`,
+          `<div style="font-weight:600">${escapeHtml(monthText(m.month, locale))}${marked ? ` <span style="color:${tc.muted};font-weight:400">(${escapeHtml(marked)})</span>` : ''}</div>`,
+          `<div>${escapeHtml(labels.actual)}: <b>${value(m.actual) || DASH}</b>${est ? ` <span style="color:${tc.muted}">(${escapeHtml(est)})</span>` : ''}</div>`,
           `<div>${escapeHtml(labels.previous)}: ${value(m.previousYear) || DASH}</div>`,
           `<div>${escapeHtml(labels.target)}: ${value(m.target) || DASH}</div>`,
         ]

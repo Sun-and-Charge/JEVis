@@ -7,6 +7,7 @@ import type { HttpClient } from '../api/http'
 import { loadSavings } from '../api/iso'
 import { escapeHtml, formatNumber } from '../analysis/format'
 import { DASH, monthText } from '../co2/compare'
+import { chart as tc } from '../theme/chartColors'
 
 /*
  * Measured saving of an action against a baseline (R19 part 3): the baseline form of the "Einsparung" section, the
@@ -58,13 +59,6 @@ export function hasMonths(s: Pick<Savings, 'months'>): boolean {
 
 /* ---------- chart ---------- */
 
-const INK = '#1a2a45'
-const MUTED = '#5b6576'
-const LINE = '#d9dee6'
-const EXPECTED = '#9aa3b2'
-const MEASURED = '#00538a'
-const CUMULATIVE = '#2e7d32'
-const FONT = 'Montserrat, Segoe UI, Arial, sans-serif'
 
 export interface SavingsLabels {
   expected: string
@@ -90,17 +84,17 @@ export function savingsChartOption(s: Savings, labels: SavingsLabels, locale: st
   const months = s.months
   return {
     animation: false,
-    textStyle: { fontFamily: FONT, color: INK },
+    textStyle: { fontFamily: tc.font, color: tc.ink },
     grid: { left: 8, right: 8, top: 40, bottom: 8, containLabel: true },
-    legend: { top: 0, textStyle: { color: INK } },
-    xAxis: { type: 'category', data: months.map((m) => monthText(m.month, locale, true) + ' ' + m.month.slice(2, 4)), axisLine: { lineStyle: { color: LINE } }, axisLabel: { color: MUTED } },
+    legend: { top: 0, textStyle: { color: tc.ink } },
+    xAxis: { type: 'category', data: months.map((m) => monthText(m.month, locale, true) + ' ' + m.month.slice(2, 4)), axisLine: { lineStyle: { color: tc.line } }, axisLabel: { color: tc.muted } },
     yAxis: [
       {
         type: 'value',
         name: unit,
-        nameTextStyle: { color: MUTED, align: 'left' },
-        splitLine: { lineStyle: { color: LINE } },
-        axisLabel: { color: MUTED, formatter: (v: number) => formatNumber(v, locale, { min: 0, max: 0 }) },
+        nameTextStyle: { color: tc.muted, align: 'left' },
+        splitLine: { lineStyle: { color: tc.line } },
+        axisLabel: { color: tc.muted, formatter: (v: number) => formatNumber(v, locale, { min: 0, max: 0 }) },
       },
     ],
     tooltip: {
@@ -112,7 +106,7 @@ export function savingsChartOption(s: Savings, labels: SavingsLabels, locale: st
         if (!m) return ''
         const marked = monthStatusText(m, t)
         return [
-          `<div style="font-weight:600">${escapeHtml(monthText(m.month, locale))}${marked ? ` <span style="color:${MUTED};font-weight:400">(${escapeHtml(marked)})</span>` : ''}</div>`,
+          `<div style="font-weight:600">${escapeHtml(monthText(m.month, locale))}${marked ? ` <span style="color:${tc.muted};font-weight:400">(${escapeHtml(marked)})</span>` : ''}</div>`,
           `<div>${escapeHtml(labels.expected)}: ${value(m.expected)}</div>`,
           `<div>${escapeHtml(labels.measured)}: <b>${value(m.measured)}</b></div>`,
           `<div>${escapeHtml(t('savings.col.saving'))}: ${value(m.saving)}</div>`,
@@ -124,23 +118,23 @@ export function savingsChartOption(s: Savings, labels: SavingsLabels, locale: st
       {
         type: 'bar',
         name: labels.expected,
-        color: EXPECTED,
+        color: tc.grey,
         barMaxWidth: 24,
         data: months.map((m) => (m.expected === null ? null : m.status === 'RUNNING' ? { value: m.expected, itemStyle: { opacity: 0.45 } } : m.expected)),
       },
       {
         type: 'bar',
         name: labels.measured,
-        color: MEASURED,
+        color: tc.accent,
         barMaxWidth: 24,
         data: months.map((m) =>
-          m.measured === null ? null : m.status === 'RUNNING' ? { value: m.measured, itemStyle: { opacity: 0.4, borderColor: MEASURED, borderType: 'dashed', borderWidth: 1 } } : m.measured,
+          m.measured === null ? null : m.status === 'RUNNING' ? { value: m.measured, itemStyle: { opacity: 0.4, borderColor: tc.accent, borderType: 'dashed', borderWidth: 1 } } : m.measured,
         ),
       },
       {
         type: 'line',
         name: labels.cumulative,
-        color: CUMULATIVE,
+        color: tc.ok,
         symbolSize: 6,
         lineStyle: { width: 2 },
         connectNulls: false,

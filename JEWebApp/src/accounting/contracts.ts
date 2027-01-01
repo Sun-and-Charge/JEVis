@@ -16,6 +16,7 @@ import {
 } from '../api/contracts'
 import { formatLocalDate } from '../modules/dates'
 import { matchesSite, matchesTerms, searchTerms, siteOptions, type SiteFilter, type SiteOption } from '../modules/search'
+import { chart as tc } from '../theme/chartColors'
 
 /*
  * Contracts (W4.7, view only) like the Control Center's Accounting Plugin: the contract objects per group (tabs),
@@ -202,11 +203,6 @@ export function historyLines(history: ContractHistory | null | undefined, locale
   }))
 }
 
-const INK = '#1a2a45'
-const MUTED = '#5b6576'
-const LINE = '#d9dee6'
-const ACCENT = '#00538a'
-const FONT = 'Montserrat, Segoe UI, Arial, sans-serif'
 
 /**
  * Step chart of a price history: each value holds until the next one (step "end"); the last value is drawn on to
@@ -220,16 +216,16 @@ export function historyChartOption(points: readonly [number, number][], name: st
   const fmt = (v: number) => formatNumber(v, locale, priceDecimals(v))
   return {
     animation: false,
-    textStyle: { fontFamily: FONT, color: INK },
+    textStyle: { fontFamily: tc.font, color: tc.ink },
     grid: { left: 8, right: 16, top: 24, bottom: 8, containLabel: true },
-    xAxis: { type: 'time', axisLine: { lineStyle: { color: LINE } }, axisLabel: { color: MUTED, hideOverlap: true }, splitLine: { show: false } },
+    xAxis: { type: 'time', axisLine: { lineStyle: { color: tc.line } }, axisLabel: { color: tc.muted, hideOverlap: true }, splitLine: { show: false } },
     yAxis: {
       type: 'value',
       scale: true,
       name: unit ?? '',
-      nameTextStyle: { color: MUTED, align: 'left' },
-      splitLine: { lineStyle: { color: LINE } },
-      axisLabel: { color: MUTED, formatter: fmt },
+      nameTextStyle: { color: tc.muted, align: 'left' },
+      splitLine: { lineStyle: { color: tc.line } },
+      axisLabel: { color: tc.muted, formatter: fmt },
     },
     tooltip: {
       trigger: 'axis',
@@ -242,7 +238,7 @@ export function historyChartOption(points: readonly [number, number][], name: st
         return `<div style="font-weight:600">${escapeHtml(day)}</div><div>${escapeHtml(name)}: <b>${escapeHtml(fmt(v))}</b>${escapeHtml(suffix)}</div>`
       },
     },
-    series: [{ type: 'line', name, step: 'end', data, color: ACCENT, showSymbol: true, symbolSize: 5, lineStyle: { width: 2 } }],
+    series: [{ type: 'line', name, step: 'end', data, color: tc.accent, showSymbol: true, symbolSize: 5, lineStyle: { width: 2 } }],
   } as EChartsOption
 }
 

@@ -168,7 +168,7 @@
     "noAnalyses": "No analyses shared with you.",
     "kind": { "dashboard": "Dashboard", "analysis": "Analysis" }
   },
-  "header": { "logout": "Sign out", "changePassword": "Change password", "language": "Language", "mfa": "Two-factor login", "menu": "Menu" },
+  "header": { "logout": "Sign out", "changePassword": "Change password", "language": "Language", "mfa": "Two-factor login", "menu": "Menu", "appearance": "Appearance", "theme": { "system": "Like the system", "light": "Light", "dark": "Dark", "bridge": "Bridge" }, "expert": "Expert mode" },
   "home": {
     "title": "Welcome",
     "text": "Your favourite and recently opened dashboards and analyses.",

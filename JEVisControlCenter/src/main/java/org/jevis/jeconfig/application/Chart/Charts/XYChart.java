@@ -1500,7 +1500,9 @@ public class XYChart implements Chart {
         /* the grid style line is not reached by Styles.css (the chartfx user agent sheet wins): set its values directly */
         xyChart.getGridRenderer().setDrawOnTop(false);
         javafx.scene.shape.Line grid = xyChart.getGridRenderer().getHorizontalMajorGrid();
-        grid.setStroke(Color.web("#d5dae3"));
+        /* colours of the active theme (design tokens) */
+        final String theme = org.jevis.jeconfig.TopMenu.activeThemeName();
+        grid.setStroke(Color.web(org.jevis.jeconfig.application.ui.DesignTokens.color(theme, "line")));
         grid.setStrokeWidth(1);
         grid.getStrokeDashArray().clear();
         for (de.gsi.chart.axes.spi.AbstractAxis axis : java.util.Arrays.asList(primaryDateAxis, secondaryDateAxis, y1Axis, y2Axis)) {
@@ -1509,8 +1511,8 @@ public class XYChart implements Chart {
             axis.getMajorTickStyle().setStroke(Color.TRANSPARENT);
             axis.setMaxMajorTickLabelCount(10);
             axis.setMinorTickVisible(false);
-            axis.setTickLabelFont(javafx.scene.text.Font.font(11));
-            axis.setTickLabelFill(Color.web("#6b768a"));
+            axis.setTickLabelFont(javafx.scene.text.Font.font(12));
+            axis.setTickLabelFill(Color.web(org.jevis.jeconfig.application.ui.DesignTokens.color(theme, "text-muted")));
         }
 
         secondaryDateAxis.setName("");

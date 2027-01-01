@@ -103,6 +103,16 @@ public class TopMenu extends MenuBar {
     private static String activeTheme = THEMES.get(selectedThemeKey());
 
     /**
+     * Name of the active colour theme for {@link org.jevis.jeconfig.application.ui.DesignTokens}: "light", "dark"
+     * or "bridge".
+     */
+    public static String activeThemeName() {
+        if (THEMES.get("sunchargedark").equals(activeTheme)) return "dark";
+        if (THEMES.get(BRIDGE_THEME).equals(activeTheme)) return "bridge";
+        return "light";
+    }
+
+    /**
      * Base stylesheet of all windows (J25.5, docs/DESIGN-CC.md): AtlantaFX Primer light/dark, coloured by the
      * Sun and Charge tokens of the theme stylesheet; the Bridge theme keeps Modena.
      */

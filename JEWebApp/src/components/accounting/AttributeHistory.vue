@@ -62,7 +62,7 @@ const total = computed(() => history.value?.samples?.length ?? 0)
       <p v-if="!lines.length" class="muted">{{ t('contracts.history.empty') }}</p>
       <template v-else>
         <div v-if="option" class="ctr-chart" role="img" :aria-label="t('contracts.history.chartLabel', { name: attribute.label })">
-          <VChart :option="option" :init-options="initOptions" :update-options="{ notMerge: true }" autoresize />
+          <VChart :theme="$chartTheme?.name" :option="option" :init-options="initOptions" :update-options="{ notMerge: true }" autoresize />
         </div>
         <div class="iso-mini-wrap">
           <table class="iso-mini ctr-history-table">

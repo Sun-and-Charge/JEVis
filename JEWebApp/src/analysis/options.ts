@@ -9,6 +9,7 @@ import { isEstimated, markOf, marksByTime } from './marks'
 import { drawnRows, lastValue, numericSamples, rowTotal, type ChartView, type RowView, type XyType } from './model'
 import { noteMarkers, noteMarkPoint } from './notes'
 import { regression } from './regression'
+import { chart as tc } from '../theme/chartColors'
 
 /** Texts and locale for the chart options. */
 export interface OptionContext {
@@ -52,10 +53,6 @@ export function durationSamples(samples: [number, number, string | null][]): [nu
   return samples.map(([, v, note], i) => [((i + 1) * step) / 3_600_000, v, note])
 }
 
-const GREY = '#9aa3b2'
-const INK = '#1a2a45'
-const LINE = '#d9dee6'
-const MUTED = '#5b6576'
 
 /** Short text for a row that has no values, or null for OK rows. */
 export function stateText(row: Pick<RowView, 'state' | 'message'>, ctx: OptionContext): string | null {
@@ -92,8 +89,8 @@ function legend(rows: RowView[], ctx: OptionContext): EChartsOption['legend'] {
     icon: 'roundRect',
     itemWidth: 14,
     itemHeight: 8,
-    textStyle: { color: INK, fontFamily: 'Montserrat, Segoe UI, Arial, sans-serif', rich: { off: { color: GREY }, est: { color: MUTED } } },
-    data: rows.map((row) => (suffix.has(row.name) ? { name: row.name, itemStyle: { color: GREY, opacity: 0.5 } } : { name: row.name })),
+    textStyle: { color: tc.ink, fontFamily: 'Montserrat, Segoe UI, Arial, sans-serif', rich: { off: { color: tc.grey }, est: { color: tc.muted } } },
+    data: rows.map((row) => (suffix.has(row.name) ? { name: row.name, itemStyle: { color: tc.grey, opacity: 0.5 } } : { name: row.name })),
     formatter: (name: string) =>
       suffix.has(name)
         ? `{off|${rich(name)} (${rich(suffix.get(name)!)})}`
@@ -111,16 +108,16 @@ function valueLabelFormatter(chart: ChartView, ctx: OptionContext) {
   return (value: number) => formatNumber(value, ctx.locale, { min: 0, max: Math.max(chart.decimals.max, 0) })
 }
 
-const baseText = { fontFamily: 'Montserrat, Segoe UI, Arial, sans-serif', color: INK }
+const baseText = { fontFamily: 'Montserrat, Segoe UI, Arial, sans-serif', color: tc.ink }
 
 function valueLine(row: RowView, value: unknown, note: string | null, ctx: OptionContext, marker: string, ts?: number, mark?: ValueMark | null): string {
   const v = typeof value === 'number' || typeof value === 'string' ? formatValue(value, ctx.locale, row.decimals) : ''
   const unit = row.unit ? ' ' + escapeHtml(row.unit) : ''
   /* R12: a marked value shows the readable text of its mark instead of the raw note tokens */
   const noteText = mark
-    ? `<div style="color:${MUTED};margin-left:14px;font-style:italic">${escapeHtml(mark.text)}</div>`
+    ? `<div style="color:${tc.muted};margin-left:14px;font-style:italic">${escapeHtml(mark.text)}</div>`
     : note
-      ? `<div style="color:${MUTED};margin-left:14px">${escapeHtml(note)}</div>`
+      ? `<div style="color:${tc.muted};margin-left:14px">${escapeHtml(note)}</div>`
       : ''
   /* R11: a corrected value is marked (the table shows its changes on click) */
   const corrected = ts != null && row.corrected?.has(ts) ? ` <span style="color:#b07d00;font-weight:600">● ${escapeHtml(ctx.labels.corrected ?? 'corrected')}</span>` : ''
@@ -134,8 +131,8 @@ function expectedLine(row: RowView, value: unknown[] | undefined, ctx: OptionCon
   const f = (v: unknown) => (typeof v === 'number' ? escapeHtml(formatValue(v, ctx.locale, row.decimals)) : '')
   const unit = row.unit ? ' ' + escapeHtml(row.unit) : ''
   const dayText = typeof ts === 'number' ? ctx.bandDays?.[row.key]?.(ts) : null
-  const day = dayText ? `<div style="color:${MUTED};margin-left:14px">${escapeHtml(dayText)}</div>` : ''
-  return `<div style="color:${MUTED};margin-left:14px">${escapeHtml(ctx.labels.expected ?? 'Expected')}: <b>${f(expected)}</b>${unit} (${f(lower)} – ${f(upper)})</div>${day}`
+  const day = dayText ? `<div style="color:${tc.muted};margin-left:14px">${escapeHtml(dayText)}</div>` : ''
+  return `<div style="color:${tc.muted};margin-left:14px">${escapeHtml(ctx.labels.expected ?? 'Expected')}: <b>${f(expected)}</b>${unit} (${f(lower)} – ${f(upper)})</div>${day}`
 }
 
 interface TooltipParam {
@@ -341,15 +338,15 @@ export function xyOption(chart: ChartView, ctx: OptionContext): EChartsOption {
     return {
       type: 'value' as const,
       name,
-      nameTextStyle: { ...baseText, color: MUTED, align: axis === 0 ? ('left' as const) : ('right' as const) },
+      nameTextStyle: { ...baseText, color: tc.muted, align: axis === 0 ? ('left' as const) : ('right' as const) },
       position: axis === 0 ? ('left' as const) : ('right' as const),
       scale: !chart.fixYAxisToZero && !hasBars,
       // limit lines outside the values widen the axis, so they stay visible
       min: fixedMin ?? (range?.below ? (v: { min: number }) => Math.min(v.min, range.min) : undefined),
       max: onlyLogical ? 1 : range?.above ? (v: { max: number }) => Math.max(v.max, range.max) : undefined,
       interval: onlyLogical ? 1 : undefined,
-      splitLine: { show: axis === 0, lineStyle: { color: LINE } },
-      axisLabel: { ...baseText, color: MUTED, formatter: valueLabelFormatter(chart, ctx) },
+      splitLine: { show: axis === 0, lineStyle: { color: tc.line } },
+      axisLabel: { ...baseText, color: tc.muted, formatter: valueLabelFormatter(chart, ctx) },
     }
   })
   series.push(...limits.series)
@@ -377,8 +374,8 @@ export function xyOption(chart: ChartView, ctx: OptionContext): EChartsOption {
           nameLocation: 'middle',
           nameGap: 28,
           min: 0,
-          axisLine: { lineStyle: { color: LINE } },
-          axisLabel: { ...baseText, color: MUTED, hideOverlap: true, formatter: (v: number) => formatNumber(v, ctx.locale, { min: 0, max: 0 }) },
+          axisLine: { lineStyle: { color: tc.line } },
+          axisLabel: { ...baseText, color: tc.muted, hideOverlap: true, formatter: (v: number) => formatNumber(v, ctx.locale, { min: 0, max: 0 }) },
           splitLine: { show: false },
         }
       : {
@@ -386,8 +383,8 @@ export function xyOption(chart: ChartView, ctx: OptionContext): EChartsOption {
           name: chart.xAxisTitle ?? undefined,
           nameLocation: 'middle',
           nameGap: 28,
-          axisLine: { lineStyle: { color: LINE } },
-          axisLabel: { ...baseText, color: MUTED, hideOverlap: true },
+          axisLine: { lineStyle: { color: tc.line } },
+          axisLabel: { ...baseText, color: tc.muted, hideOverlap: true },
           splitLine: { show: false },
         },
     yAxis,
@@ -443,17 +440,17 @@ export function barOption(chart: ChartView, ctx: OptionContext): EChartsOption {
       name: chart.yAxisTitle || units,
       nameLocation: 'middle',
       nameGap: 26,
-      nameTextStyle: { color: MUTED },
+      nameTextStyle: { color: tc.muted },
       min: chart.fixYAxisToZero ? 0 : undefined,
-      splitLine: { lineStyle: { color: LINE } },
-      axisLabel: { color: MUTED, formatter: valueLabelFormatter(chart, ctx), hideOverlap: true },
+      splitLine: { lineStyle: { color: tc.line } },
+      axisLabel: { color: tc.muted, formatter: valueLabelFormatter(chart, ctx), hideOverlap: true },
     },
     yAxis: {
       type: 'category',
       inverse: true,
       data: rows.map((r) => r.name),
-      axisLabel: { color: INK, width: 160, overflow: 'truncate' },
-      axisLine: { lineStyle: { color: LINE } },
+      axisLabel: { color: tc.ink, width: 160, overflow: 'truncate' },
+      axisLine: { lineStyle: { color: tc.line } },
     },
     tooltip: {
       trigger: 'item',
@@ -475,7 +472,7 @@ export function barOption(chart: ChartView, ctx: OptionContext): EChartsOption {
         label: {
           show: true,
           position: 'right',
-          color: INK,
+          color: tc.ink,
           formatter: (p: { dataIndex: number; value: unknown }) => formatValue(p.value as number, ctx.locale, rows[p.dataIndex].decimals),
         },
       },
@@ -503,7 +500,7 @@ export function pieOption(chart: ChartView, ctx: OptionContext): EChartsOption {
         const slice = slices[p.dataIndex ?? -1]
         if (!slice || slice.value === null) return ''
         const percent = formatNumber(p.percent ?? 0, ctx.locale, { min: 1, max: 1 })
-        return valueLine(slice.row, slice.value, null, ctx, markerOf(p)) + `<div style="color:${MUTED}">${percent} %</div>`
+        return valueLine(slice.row, slice.value, null, ctx, markerOf(p)) + `<div style="color:${tc.muted}">${percent} %</div>`
       },
     },
     series: [
@@ -514,7 +511,7 @@ export function pieOption(chart: ChartView, ctx: OptionContext): EChartsOption {
         avoidLabelOverlap: true,
         itemStyle: { borderColor: '#fff', borderWidth: 2 },
         label: {
-          color: INK,
+          color: tc.ink,
           formatter: (p: { percent?: number; name?: string }) => `${p.name}\n${formatNumber(p.percent ?? 0, ctx.locale, { min: 0, max: 1 })} %`,
         },
         data: slices.map(({ row, value }) => ({ name: row.name, value: value ?? '-', itemStyle: { color: row.color } })),
@@ -558,8 +555,8 @@ export function heatMapOption(chart: ChartView, ctx: OptionContext, from?: numbe
         return `<div style="font-weight:600;margin-bottom:4px">${escapeHtml(head)}</div>` + valueLine(row, v, null, ctx, '')
       },
     },
-    xAxis: { type: 'category', data: xLabels, splitArea: { show: false }, axisLabel: { color: MUTED, hideOverlap: true } },
-    yAxis: { type: 'category', data: yLabels, inverse: true, axisLabel: { color: MUTED, hideOverlap: true } },
+    xAxis: { type: 'category', data: xLabels, splitArea: { show: false }, axisLabel: { color: tc.muted, hideOverlap: true } },
+    yAxis: { type: 'category', data: yLabels, inverse: true, axisLabel: { color: tc.muted, hideOverlap: true } },
     visualMap: {
       type: 'continuous',
       min: matrix.min ?? 0,
@@ -571,7 +568,7 @@ export function heatMapOption(chart: ChartView, ctx: OptionContext, from?: numbe
       itemHeight: 160,
       itemWidth: 12,
       text: [row.unit, ''],
-      textStyle: { color: MUTED },
+      textStyle: { color: tc.muted },
       formatter: (v: unknown) => formatNumber(Number(v), ctx.locale, row.decimals),
       inRange: { color: colorScale(chart.colorMapping) },
     },
@@ -581,7 +578,7 @@ export function heatMapOption(chart: ChartView, ctx: OptionContext, from?: numbe
           { type: 'slider', yAxisIndex: 0, right: 4, width: 14, labelFormatter: '' },
         ]
       : undefined,
-    series: [{ type: 'heatmap', name: row.name, data: matrix.cells, emphasis: { itemStyle: { borderColor: INK, borderWidth: 1 } } }],
+    series: [{ type: 'heatmap', name: row.name, data: matrix.cells, emphasis: { itemStyle: { borderColor: tc.ink, borderWidth: 1 } } }],
   } as EChartsOption
 }
 
@@ -641,18 +638,18 @@ export function bubbleOption(chart: ChartView, ctx: OptionContext): EChartsOptio
       name: chart.xAxisTitle || (xRow.unit ? `${xRow.name} [${xRow.unit}]` : xRow.name),
       nameLocation: 'middle',
       nameGap: 26,
-      nameTextStyle: { color: MUTED },
-      axisLabel: { color: MUTED, formatter: valueLabelFormatter(chart, ctx) },
-      splitLine: { lineStyle: { color: LINE } },
+      nameTextStyle: { color: tc.muted },
+      axisLabel: { color: tc.muted, formatter: valueLabelFormatter(chart, ctx) },
+      splitLine: { lineStyle: { color: tc.line } },
     },
     yAxis: {
       type: 'value',
       scale: !chart.fixYAxisToZero,
       min: chart.fixYAxisToZero ? 0 : undefined,
       name: chart.yAxisTitle || yUnit,
-      nameTextStyle: { color: MUTED, align: 'left' },
-      axisLabel: { color: MUTED, formatter: valueLabelFormatter(chart, ctx) },
-      splitLine: { lineStyle: { color: LINE } },
+      nameTextStyle: { color: tc.muted, align: 'left' },
+      axisLabel: { color: tc.muted, formatter: valueLabelFormatter(chart, ctx) },
+      splitLine: { lineStyle: { color: tc.line } },
     },
     tooltip: {
       trigger: 'item',
@@ -666,7 +663,7 @@ export function bubbleOption(chart: ChartView, ctx: OptionContext): EChartsOptio
         const yText = yRow
           ? valueLine(yRow, value[1], null, ctx, markerOf(p))
           : `<div>${escapeHtml(ctx.labels.count)}: <b>${value[1]}</b></div>`
-        return xText + yText + `<div style="color:${MUTED}">${escapeHtml(ctx.labels.count)}: ${value[2]}</div>`
+        return xText + yText + `<div style="color:${tc.muted}">${escapeHtml(ctx.labels.count)}: ${value[2]}</div>`
       },
     },
     series: pointSets.map((points, i) => ({
@@ -694,7 +691,7 @@ export function regressionOption(chart: ChartView, ctx: OptionContext): EChartsO
       ...target,
       key: target.key + '#model',
       name: `${ctx.labels.model ?? 'Model'}: ${target.name}`,
-      color: INK,
+      color: tc.ink,
       axis: 0,
       type: 'LINE',
       notes: [],

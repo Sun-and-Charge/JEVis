@@ -5,6 +5,7 @@ import { escapeHtml, formatDateTime, formatNumber } from '../analysis/format'
 import { expectedSeries, type BandPoint } from '../analysis/expected'
 import { sampleAt } from '../analysis/notes'
 import type { RowSamples } from '../api/notes'
+import { chart as tc } from '../theme/chartColors'
 
 /*
  * Small chart of a data row around a note (W4.4): the raw values from one day before to one day after the note,
@@ -33,13 +34,6 @@ function decimalsOf(values: readonly [number, number][]): { min: number; max: nu
   return { min: 0, max: max >= 1000 ? 1 : max >= 10 ? 2 : 3 }
 }
 
-const INK = '#1a2a45'
-const MUTED = '#5b6576'
-const LINE = '#d9dee6'
-const ACCENT = '#00538a'
-const SUN = '#ffde00'
-const LIMIT = '#b3261e'
-const FONT = 'Montserrat, Segoe UI, Arial, sans-serif'
 
 export interface NoteChartContext {
   locale: string
@@ -59,26 +53,26 @@ export function noteChartOption(samples: readonly [number, number][], ts: number
   const at = sampleAt(samples, ts)
   const limit = ctx.limit && Number.isFinite(ctx.limit.value) ? ctx.limit : null
   const band = ctx.band?.points.length ? ctx.band : null
-  const bandSeries = band ? expectedSeries({ key: 'row', name, color: ACCENT, axis: 0 }, band.points) : []
+  const bandSeries = band ? expectedSeries({ key: 'row', name, color: tc.accent, axis: 0 }, band.points) : []
   const bandValue = new Map(band ? band.points.map((p) => [p[0], p] as const) : [])
   const markData: Record<string, unknown>[] = [{ xAxis: ts }]
   if (limit) {
     markData.push({
       yAxis: limit.value,
-      lineStyle: { color: LIMIT, type: 'dashed', width: 1.5 },
-      label: { show: true, position: 'insideStartTop', formatter: limit.label, color: LIMIT, fontFamily: FONT, fontWeight: 600 },
+      lineStyle: { color: tc.error, type: 'dashed', width: 1.5 },
+      label: { show: true, position: 'insideStartTop', formatter: limit.label, color: tc.error, fontFamily: tc.font, fontWeight: 600 },
     })
   }
   return {
     animation: false,
-    textStyle: { fontFamily: FONT, color: INK },
+    textStyle: { fontFamily: tc.font, color: tc.ink },
     grid: { left: 8, right: 16, top: 28, bottom: 8, containLabel: true },
     xAxis: {
       type: 'time',
       min: from,
       max: to,
-      axisLine: { lineStyle: { color: LINE } },
-      axisLabel: { color: MUTED, hideOverlap: true },
+      axisLine: { lineStyle: { color: tc.line } },
+      axisLabel: { color: tc.muted, hideOverlap: true },
       splitLine: { show: false },
     },
     yAxis: {
@@ -87,9 +81,9 @@ export function noteChartOption(samples: readonly [number, number][], ts: number
       min: limit ? (e: { min: number }) => Math.min(e.min, limit.value) : undefined,
       max: limit ? (e: { max: number }) => Math.max(e.max, limit.value) : undefined,
       name: unit ?? '',
-      nameTextStyle: { color: MUTED, align: 'left' },
-      splitLine: { lineStyle: { color: LINE } },
-      axisLabel: { color: MUTED, formatter: (v: number) => formatNumber(v, ctx.locale, decimals) },
+      nameTextStyle: { color: tc.muted, align: 'left' },
+      splitLine: { lineStyle: { color: tc.line } },
+      axisLabel: { color: tc.muted, formatter: (v: number) => formatNumber(v, ctx.locale, decimals) },
     },
     tooltip: {
       trigger: 'axis',
@@ -104,8 +98,8 @@ export function noteChartOption(samples: readonly [number, number][], ts: number
         const f = (x: number) => escapeHtml(formatNumber(x, ctx.locale, decimals))
         const e = bandValue.get(t)
         const dayText = e && band?.day ? band.day(t) : null
-        const day = dayText ? `<div style="color:${MUTED}">${escapeHtml(dayText)}</div>` : ''
-        const expected = e && band ? `<div style="color:${MUTED}">${escapeHtml(band.label)}: <b>${f(e[1])}</b>${escapeHtml(suffix)} (${f(e[2])} – ${f(e[3])})</div>${day}` : ''
+        const day = dayText ? `<div style="color:${tc.muted}">${escapeHtml(dayText)}</div>` : ''
+        const expected = e && band ? `<div style="color:${tc.muted}">${escapeHtml(band.label)}: <b>${f(e[1])}</b>${escapeHtml(suffix)} (${f(e[2])} – ${f(e[3])})</div>${day}` : ''
         const value = (p.seriesIndex ?? 0) === 0 ? `<div>${escapeHtml(name)}: <b>${f(p.value[1])}</b>${escapeHtml(suffix)}</div>` : ''
         return value || expected ? `<div style="font-weight:600">${escapeHtml(formatDateTime(t, ctx.locale))}</div>${value}${expected}` : ''
       },
@@ -115,7 +109,7 @@ export function noteChartOption(samples: readonly [number, number][], ts: number
         type: 'line',
         name,
         data: samples.map(([t, v]) => [t, v]),
-        color: ACCENT,
+        color: tc.accent,
         showSymbol: samples.length <= 60,
         symbolSize: 4,
         lineStyle: { width: 2 },
@@ -124,8 +118,8 @@ export function noteChartOption(samples: readonly [number, number][], ts: number
           silent: true,
           symbol: 'none',
           animation: false,
-          lineStyle: { color: INK, type: 'dashed', width: 1.5 },
-          label: { show: true, position: 'insideEndTop', formatter: ctx.noteLabel, color: INK, fontFamily: FONT, fontWeight: 600 },
+          lineStyle: { color: tc.ink, type: 'dashed', width: 1.5 },
+          label: { show: true, position: 'insideEndTop', formatter: ctx.noteLabel, color: tc.ink, fontFamily: tc.font, fontWeight: 600 },
           data: markData,
         },
         markPoint: at
@@ -134,7 +128,7 @@ export function noteChartOption(samples: readonly [number, number][], ts: number
               symbolSize: 30,
               animation: false,
               silent: true,
-              itemStyle: { color: SUN, borderColor: INK, borderWidth: 1.5 },
+              itemStyle: { color: tc.highlight, borderColor: tc.ink, borderWidth: 1.5 },
               label: { show: false },
               data: [{ name: 'note', coord: [ts, at[1]] }],
             }

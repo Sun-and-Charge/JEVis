@@ -353,7 +353,7 @@ const numericColumns = new Set(['consumption', 'net', 'tax', 'gross'])
           <figure v-for="c in charts" :key="c.s.medium" class="inv-chart-card" :data-medium="c.s.medium">
             <figcaption>{{ mediumName(c.s.medium) }}</figcaption>
             <div class="inv-chart" role="img" :aria-label="t('invoices.chart.label', { medium: mediumName(c.s.medium) })">
-              <VChart :option="c.option" :init-options="initOptions" :update-options="{ notMerge: true }" autoresize />
+              <VChart :theme="$chartTheme?.name" :option="c.option" :init-options="initOptions" :update-options="{ notMerge: true }" autoresize />
             </div>
           </figure>
         </div>

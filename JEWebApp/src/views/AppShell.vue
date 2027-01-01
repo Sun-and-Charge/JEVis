@@ -17,12 +17,17 @@ import { useAuthStore } from '../stores/auth'
 import { useAdminStore } from '../stores/admin'
 import { useNavigationStore } from '../stores/navigation'
 import { useNavPrefsStore } from '../stores/navPrefs'
+import { useThemeStore } from '../stores/theme'
+import type { ThemeChoice } from '../theme/theme'
 
 const { t } = useI18n()
 const auth = useAuthStore()
 const nav = useNavigationStore()
 const admin = useAdminStore()
 const prefs = useNavPrefsStore()
+const theme = useThemeStore()
+/* "Darstellung" in the user menu; Bridge only in expert mode */
+const themeChoices = computed<ThemeChoice[]>(() => (theme.expert ? ['system', 'light', 'dark', 'bridge'] : ['system', 'light', 'dark']))
 const router = useRouter()
 const route = useRoute()
 const narrow = useNarrow()
@@ -114,6 +119,19 @@ async function logout() {
           <li role="none">
             <RouterLink role="menuitem" :to="{ name: 'mfa' }">{{ t('header.mfa') }}</RouterLink>
           </li>
+          <li role="separator" class="menu-sep" />
+          <li role="presentation" class="menu-heading">{{ t('header.appearance') }}</li>
+          <li v-for="choice in themeChoices" :key="choice" role="none">
+            <button role="menuitemradio" type="button" class="menu-choice" :aria-checked="theme.theme === choice" @click="theme.setTheme(choice)">
+              <span class="menu-mark" aria-hidden="true">{{ theme.theme === choice ? '●' : '' }}</span>{{ t('header.theme.' + choice) }}
+            </button>
+          </li>
+          <li role="none">
+            <button role="menuitemcheckbox" type="button" class="menu-choice" :aria-checked="theme.expert" @click="theme.setExpert(!theme.expert)">
+              <span class="menu-mark" aria-hidden="true">{{ theme.expert ? '✓' : '' }}</span>{{ t('header.expert') }}
+            </button>
+          </li>
+          <li role="separator" class="menu-sep" />
           <li role="none">
             <button role="menuitem" type="button" class="btn-link" @click="logout">{{ t('header.logout') }}</button>
           </li>
@@ -211,12 +229,13 @@ async function logout() {
   background: var(--surface);
   color: var(--text);
   border-radius: var(--radius-md);
-  box-shadow: 0 6px 20px rgba(0, 0, 0, 0.18);
+  box-shadow: var(--shadow-lg);
   z-index: 10;
 }
 
 .user-menu a,
-.user-menu .btn-link {
+.user-menu .btn-link,
+.user-menu .menu-choice {
   display: block;
   width: 100%;
   padding: 0.5rem 1rem;
@@ -226,8 +245,39 @@ async function logout() {
 }
 
 .user-menu a:hover,
-.user-menu .btn-link:hover {
+.user-menu .btn-link:hover,
+.user-menu .menu-choice:hover {
   background: var(--bg);
+}
+
+.user-menu .menu-choice {
+  display: flex;
+  align-items: center;
+  font: inherit;
+  background: none;
+  border: none;
+  cursor: pointer;
+}
+
+.menu-mark {
+  width: 1.25rem;
+  flex: none;
+  color: var(--text-muted);
+}
+
+.menu-heading {
+  padding: 0.4rem 1rem 0.2rem;
+  font-size: var(--font-xs);
+  font-weight: 600;
+  color: var(--text-muted);
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+
+.menu-sep {
+  height: 1px;
+  margin: 0.3rem 0;
+  background: var(--line);
 }
 
 .side {

@@ -550,16 +550,16 @@
 
 /*---------------------------------------------------------------------------------------------------------------
                                          Analyses (charts)
-   Charts always use a light palette, also in the dark themes, so plot area, axes, grid and legend stay readable
-   and look like exported charts. Series colours are set per data set in the analysis and are not touched here.
+   Charts follow the colour theme (design system section 3): plot area, axes, legend and crosshair use the tokens.
+   Series colours are set per data set in the analysis and are not touched here.
 ---------------------------------------------------------------------------------------------------------------*/
 .chart {
-    -fx-base: #eef1f6;
-    -fx-background: #ffffff;
-    -fx-control-inner-background: #ffffff;
-    -fx-text-background-color: #1f2a3c;
-    -fx-text-base-color: #1f2a3c;
-    -fx-background-color: #ffffff;
+    -fx-base: -suc-surface-alt;
+    -fx-background: -suc-surface;
+    -fx-control-inner-background: -suc-surface;
+    -fx-text-background-color: -suc-text;
+    -fx-text-base-color: -suc-text;
+    -fx-background-color: -suc-surface;
 }
 
 /* chart widgets in dashboards: the widget's configured background shows through */
@@ -569,18 +569,18 @@
 
 /* Grafana-like plot (J25.5): muted axis labels; the grid is styled in XYChart (its style lines are not in the scene) */
 .chart .axis {
-    -fx-tick-label-fill: #6b768a;
+    -fx-tick-label-fill: -suc-text-muted;
 }
 
 .chart .axis-label {
-    -fx-fill: #6b768a;
+    -fx-fill: -suc-text-muted;
     -fx-font-size: 12px;
 }
 
 .chart-title {
     -fx-font-size: 14px;
     -fx-font-weight: bold;
-    -fx-text-fill: #1f2a3c;
+    -fx-text-fill: -suc-text;
 }
 
 /* one chart of an analysis as a panel: card with header (title, period) and the legend table below */
@@ -591,9 +591,9 @@
 }
 
 .suc-chart-panel {
-    -fx-background-color: #ffffff;
+    -fx-background-color: -suc-surface;
     -fx-background-radius: 6;
-    -fx-border-color: #d3d9e3;
+    -fx-border-color: -suc-border;
     -fx-border-radius: 6;
     -fx-border-width: 1;
     -fx-padding: 8 12 8 12;
@@ -613,12 +613,12 @@
 .suc-chart-header .suc-chart-title {
     -fx-font-size: 14px;
     -fx-font-weight: bold;
-    -fx-text-fill: #1f2a3c;
+    -fx-text-fill: -suc-text;
 }
 
 .suc-chart-header .suc-chart-period {
     -fx-font-size: 12px;
-    -fx-text-fill: #6b768a;
+    -fx-text-fill: -suc-text-muted;
 }
 
 /* legend table under the chart: no grid, small muted header, plain rows */
@@ -635,14 +635,14 @@
 .suc-legend-table .column-header-background .filler {
     -fx-background-color: transparent;
     -fx-border-width: 0 0 1 0;
-    -fx-border-color: #d5dae3;
+    -fx-border-color: -suc-border;
 }
 
 .suc-legend-table .column-header,
 .suc-legend-table .column-header .label {
     -fx-background-color: transparent;
     -fx-border-width: 0;
-    -fx-text-fill: #6b768a;
+    -fx-text-fill: -suc-text-muted;
     -fx-font-size: 12px;
     -fx-font-weight: normal;
 }
@@ -654,12 +654,12 @@
 }
 
 .suc-legend-table .table-row-cell:hover {
-    -fx-background-color: #f4f6f9;
+    -fx-background-color: -suc-background;
 }
 
 .suc-legend-table .table-row-cell .table-cell {
     -fx-border-width: 0;
-    -fx-text-fill: #1f2a3c;
+    -fx-text-fill: -suc-text;
 }
 
 .suc-legend-table .suc-legend-marker {
@@ -671,20 +671,20 @@
 }
 
 .suc-legend-table .table-row-cell.hidden-series .table-cell {
-    -fx-text-fill: #9aa3b2;
+    -fx-text-fill: -suc-line-strong;
 }
 
 /* shared crosshair over all charts of an analysis, with the values of all rows next to the mouse */
 .suc-crosshair {
-    -fx-stroke: #8a94a6;
+    -fx-stroke: -suc-line-strong;
     -fx-stroke-width: 1;
     -fx-stroke-dash-array: 4 3;
 }
 
 .suc-crosshair-tip {
-    -fx-background-color: #ffffff;
+    -fx-background-color: -suc-surface;
     -fx-background-radius: 4;
-    -fx-border-color: #d3d9e3;
+    -fx-border-color: -suc-border;
     -fx-border-radius: 4;
     -fx-padding: 6 8 6 8;
     -fx-spacing: 2;
@@ -693,11 +693,11 @@
 
 .suc-crosshair-tip .label {
     -fx-font-size: 12px;
-    -fx-text-fill: #1f2a3c;
+    -fx-text-fill: -suc-text;
 }
 
 .suc-crosshair-tip .suc-crosshair-time {
-    -fx-text-fill: #6b768a;
+    -fx-text-fill: -suc-text-muted;
 }
 
 .suc-crosshair-tip .suc-crosshair-value {
@@ -706,7 +706,7 @@
 
 /* user limit lines: dashed with a small label */
 .suc-limit-label {
-    -fx-background-color: rgba(255, 255, 255, 0.85);
+    -fx-background-color: -suc-surface;
     -fx-background-radius: 3;
     -fx-padding: 0 4 0 4;
     -fx-font-size: 12px;
@@ -714,14 +714,14 @@
 
 /*---------------------------------------------------------------------------------------------------------------
                                          Calendar (date picker)
-   The calendar popup stays light in every theme.
+   The calendar popup follows the colour theme.
 ---------------------------------------------------------------------------------------------------------------*/
 .date-picker-popup {
-    -fx-background-color: #ffffff;
+    -fx-background-color: -suc-surface;
 }
 
 .date-picker-popup > * > .spinner > .label {
-    -fx-text-fill: #313131;
+    -fx-text-fill: -suc-text;
 }
 
 /* Modena draws week numbers in -fx-accent (Sun yellow on the white popup) */
@@ -731,7 +731,7 @@
 
 .date-picker-popup > * > .spinner > .button > .left-arrow,
 .date-picker-popup > * > .spinner > .button > .right-arrow {
-    -fx-background-color: #313131;
+    -fx-background-color: -suc-text;
 }
 
 /*---------------------------------------------------------------------------------------------------------------

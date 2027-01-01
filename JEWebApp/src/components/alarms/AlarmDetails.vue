@@ -221,7 +221,7 @@ const buttonLabel = computed(() =>
       <template v-else>
         <p v-if="!option" class="muted">{{ hasText ? t('alarms.detail.noNumbers') : t('alarms.detail.noData') }}</p>
         <div v-else class="note-chart" role="img" :aria-label="t('alarms.detail.chartLabel', { name: rowLabel })">
-          <VChart :option="option" :init-options="initOptions" :update-options="{ notMerge: true }" autoresize />
+          <VChart :theme="$chartTheme?.name" :option="option" :init-options="initOptions" :update-options="{ notMerge: true }" autoresize />
         </div>
         <p v-if="result?.truncated" class="muted note-small">{{ t('alarms.detail.truncated') }}</p>
         <p v-if="bandText" class="muted note-small alarm-band-hint" role="status">{{ bandText }}</p>

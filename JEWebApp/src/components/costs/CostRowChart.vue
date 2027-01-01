@@ -62,7 +62,7 @@ const initOptions = computed(() => ({ locale: echartsLocale(locale.value) }))
     <template v-else>
       <p v-if="!option" class="muted">{{ t('costs.chart.noData') }}</p>
       <div v-else class="note-chart" role="img" :aria-label="t('costs.chart.label', { name })">
-        <VChart :option="option" :init-options="initOptions" :update-options="{ notMerge: true }" autoresize />
+        <VChart :theme="$chartTheme?.name" :option="option" :init-options="initOptions" :update-options="{ notMerge: true }" autoresize />
       </div>
       <p v-if="answer?.truncated" class="muted note-small">{{ t('costs.chart.truncated') }}</p>
     </template>

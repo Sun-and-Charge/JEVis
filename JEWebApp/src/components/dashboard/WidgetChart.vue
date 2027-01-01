@@ -18,7 +18,7 @@ const initOptions = computed(() => ({ locale: echartsLocale(props.locale) }))
 
 <template>
   <div class="wchart" role="img" :aria-label="label || undefined">
-    <VChart v-if="fontsReady && option" :option="option" :init-options="initOptions" :update-options="{ notMerge: true }" autoresize />
+    <VChart theme="jevis-content" v-if="fontsReady && option" :option="option" :init-options="initOptions" :update-options="{ notMerge: true }" autoresize />
   </div>
 </template>
 

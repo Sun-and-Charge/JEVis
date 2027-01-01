@@ -130,7 +130,7 @@ async function refit() {
       </div>
       <p v-if="!points.length" class="muted">{{ t('analysis.model.noPoints') }}</p>
       <div v-else-if="view === 'cusum'" class="model-chart">
-        <VChart :option="option" :init-options="initOptions" autoresize />
+        <VChart :theme="$chartTheme?.name" :option="option" :init-options="initOptions" autoresize />
       </div>
       <div v-else class="scroll">
         <table class="model-table">
