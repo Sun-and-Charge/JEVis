@@ -129,11 +129,11 @@ const canAccept = (r: MasterDataRecord) => (r.meter ? (checked[key(r)]?.length ?
         </ul>
         <p v-if="r.skipped.length" class="muted adm-reason-line">{{ t('datasources.masterData.skipped', { list: r.skipped.join(', ') }) }}</p>
         <div v-if="!readOnly" class="ds-md-actions">
+          <button type="button" class="btn btn-secondary" data-action="dismiss" :disabled="busy" @click="dismiss(r)">
+            {{ nothingToDo(r) ? t('datasources.masterData.close') : t('datasources.masterData.dismiss') }}
+          </button>
           <button v-if="!nothingToDo(r)" type="button" class="btn btn-primary" data-action="accept" :disabled="busy || !canAccept(r)" @click="accept(r)">
             {{ t('datasources.masterData.accept') }}
-          </button>
-          <button type="button" class="edit-btn" data-action="dismiss" :disabled="busy" @click="dismiss(r)">
-            {{ nothingToDo(r) ? t('datasources.masterData.close') : t('datasources.masterData.dismiss') }}
           </button>
         </div>
       </li>

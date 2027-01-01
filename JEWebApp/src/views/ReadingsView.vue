@@ -3,7 +3,15 @@
 import { computed, nextTick, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useRoute, useRouter } from 'vue-router'
-import { loadReadings, type ReadingMeter } from '../api/readings'
+import { loadReadings, type ReadingGroup, type ReadingMeter } from '../api/readings'
+import EmptyState from '../components/page/EmptyState.vue'
+import ErrorState from '../components/page/ErrorState.vue'
+import LoadingState from '../components/page/LoadingState.vue'
+import PageHeader from '../components/page/PageHeader.vue'
+import PageToolbar from '../components/page/PageToolbar.vue'
+import SiteSelect from '../components/page/SiteSelect.vue'
+import StatusBadge from '../components/page/StatusBadge.vue'
+import TableCount from '../components/page/TableCount.vue'
 import DueBadge from '../components/readings/DueBadge.vue'
 import ReadingPanel from '../components/readings/ReadingPanel.vue'
 import ReadingPrintSheet from '../components/readings/ReadingPrintSheet.vue'
@@ -14,9 +22,8 @@ import MediumIcon from '../components/registers/MediumIcon.vue'
 import MeterExchangeDialog from '../components/registers/MeterExchangeDialog.vue'
 import { useLoader } from '../iso/useLoader'
 import { useNarrow } from '../modules/useNarrow'
-import { useSitePreselection } from '../nav/useSitePreselection'
-import { useSiteScope } from '../nav/useLinkedSite'
-import { preferredBySite } from '../nav/catalog'
+import { useSingleSite } from '../nav/useSingleSite'
+import { groupSites, groupsOfSite } from '../registers/siteGroups'
 import { useNavPrefsStore } from '../stores/navPrefs'
 import {
   canRead,
@@ -44,8 +51,8 @@ import '../styles/edit.css'
 import '../styles/readings.css'
 
 /*
- * Meter reading (E8.1), the web counterpart of the Sun and Charge app: one tab per site (preselected by the site
- * picker), filter "Fällig" / "Alle", search, cards on phones and a table on wide screens; a meter opens the entry
+ * Meter reading (E8.1), the web counterpart of the Sun and Charge app: a single-site page (design system 5: site
+ * select linked with the site picker; a tab per meter directory only when a site has several), filter "Fällig" / "Alle", search, cards on phones and a table on wide screens; a meter opens the entry
  * panel (also via ?meter=<id> for links and QR codes). "Ableseliste drucken" prints the filtered list.
  * E8.2: second view "Runden" (?view=rounds) with the reading rounds; ?round=<id> shows the meters of a round in round
  * order with done marks, and "Speichern & weiter" follows the round order, skipping done meters.
@@ -84,7 +91,6 @@ const reviewCount = computed(() => reviewLoaded.value ?? nav.modules.readingsRev
 const { data, state, reload } = useLoader(() => loadReadings(auth.http, locale.value, null, roundId.value))
 watch(locale, () => reload())
 
-const preselect = useSitePreselection()
 const selected = ref<string | null>(null)
 const filter = ref<ReadingFilter>('all')
 /* the filter is chosen per tab once ("Fällig" if any is due); the user's choice stays while the tab stays */
@@ -96,13 +102,20 @@ const message = ref<{ ok: boolean; text: string } | null>(null)
 
 /* sites without meters are left out (the register shows empty measurement directories too) */
 const meterGroups = computed(() => (data.value?.groups ?? []).filter((g) => g.meters.length > 0))
-/* the sites chosen in the top bar (and below); a round shows all its meters; a new choice selects its tab */
-const scope = useSiteScope()
-const groups = computed(() => (roundMode.value ? meterGroups.value : meterGroups.value.filter((g) => scope.contains(g.site))))
-watch(scope.choice, () => {
-  if (roundMode.value) return
-  const list = groups.value.map((g) => ({ key: g.key, site: g.site }))
-  selected.value = preferredBySite(list, scope.choice.value, nav.data) ?? list[0]?.key ?? null
+/* the groups of the last list without round (the answer of a round has one group named after the round) */
+const siteGroups = ref<ReadingGroup[]>([])
+watch(
+  () => data.value,
+  (d) => {
+    if (d && !d.round && !roundMode.value) siteGroups.value = d.groups.filter((g) => g.meters.length > 0)
+  },
+)
+const { site, options: siteOptions } = useSingleSite(() => groupSites(siteGroups.value, nav.data, locale.value))
+/* the groups of the chosen site; a round shows all its meters */
+const groups = computed(() => (roundMode.value ? meterGroups.value : groupsOfSite(meterGroups.value, site.value)))
+/* another site starts with its first tab */
+watch(site, () => {
+  if (!groups.value.some((g) => g.key === selected.value)) selected.value = null
 })
 const group = computed(() => groups.value.find((g) => g.key === selected.value) ?? groups.value[0] ?? null)
 const meters = computed(() => group.value?.meters ?? [])
@@ -114,20 +127,12 @@ const list = computed(() => filterMeters(meters.value, activeFilter.value, text.
 const round = computed(() => (roundMode.value ? (data.value?.round ?? null) : null))
 const roundDone = computed(() => meters.value.filter((m) => m.doneInRound).length)
 const position = computed(() => new Map(meters.value.map((m, i) => [m.id, i + 1])))
-/* sites with meters (for new rounds; the answer of a round has one group named after the round, so the sites of the
-   last list without round are kept); the site of the current tab is preselected */
-const lastSites = ref<{ id: number; name: string }[]>([])
-watch(data, (d) => {
-  if (!d || d.round || roundMode.value) return
-  const map = new Map<number, string>()
-  for (const g of d.groups) if (g.site && g.meters.length) map.set(g.site.id, g.site.name)
-  lastSites.value = [...map].map(([id, name]) => ({ id, name }))
-})
-const roundSite = computed(() => (roundMode.value ? null : (group.value?.site?.id ?? null)))
+/* sites with meters (for new rounds); the site of the page is preselected */
+const lastSites = computed(() => siteOptions.value.map((s) => ({ id: s.id, name: s.name })))
+const roundSite = computed(() => (roundMode.value ? null : (group.value?.site?.id ?? site.value)))
 
 watch(data, (d) => {
   if (!d) return
-  if (selected.value === null && !d.round) selected.value = preselect.pick(d.groups)
   applyDeepLink()
 })
 
@@ -143,7 +148,8 @@ watch(
 )
 
 /* ---- the open meter (panel) ---- */
-const allMeters = computed(() => groups.value.flatMap((g) => g.meters))
+/* all meters of the list (the review lists readings of every site) */
+const allMeters = computed(() => meterGroups.value.flatMap((g) => g.meters))
 const openMeter = computed(() => (openId.value == null ? null : (allMeters.value.find((m) => m.id === openId.value) ?? null)))
 const nextMeter = computed(() => {
   if (!openMeter.value) return null
@@ -169,7 +175,10 @@ function applyDeepLink() {
     return
   }
   /* a link to a meter of another site (e.g. from a route sheet mail) switches the site picker to it */
-  if (!roundMode.value && !groups.value.includes(g)) prefs.setSite(g.site ? g.site.id : 'all')
+  if (!roundMode.value && g.site && g.site.id !== site.value) {
+    prefs.setSite(g.site.id)
+    site.value = g.site.id
+  }
   selected.value = g.key
   openId.value = id
 }
@@ -329,11 +338,14 @@ function print() {
 
 <template>
   <section class="iso registers readings" :aria-labelledby="id('title')">
-    <div class="mod-head">
-      <h1 :id="id('title')">{{ t('modules.readings') }}</h1>
-      <p v-if="view === 'meters' && data && group" class="rd-head-count" :class="{ 'is-alert': counts.overdue > 0 }" role="status">{{ headCount }}</p>
-    </div>
-    <p class="muted read-only">{{ t('readings.intro') }}</p>
+    <PageHeader :title="t('modules.readings')" :title-id="id('title')" :description="t('readings.description')">
+      <template v-if="view === 'meters' && data && group" #below>
+        <p class="rd-head-count" :class="{ 'is-alert': counts.overdue > 0 }" role="status">{{ headCount }}</p>
+      </template>
+      <template v-if="view === 'meters' && data && group" #actions>
+        <button type="button" class="btn btn-secondary rd-print-btn" :disabled="!list.length" @click="print">{{ t('readings.print.action') }}</button>
+      </template>
+    </PageHeader>
     <div class="rd-views" role="tablist" :aria-label="t('readings.views.label')">
       <button
         v-for="v in VIEWS"
@@ -361,7 +373,9 @@ function print() {
 
     <div :id="id('view')" role="tabpanel" :aria-labelledby="id('view-' + view)">
       <ReadingRounds v-if="view === 'rounds'" :sites="lastSites" :site="roundSite" />
-      <ReadingReview v-else-if="view === 'review'" :meters="allMeters" @count="reviewLoaded = $event" @changed="reload" />
+      <ReadingReview v-else-if="view === 'review'" :meters="allMeters" :site="site" @count="reviewLoaded = $event" @changed="reload">
+        <template #site><SiteSelect v-if="site != null" :id="id('site')" v-model="site" :options="siteOptions" /></template>
+      </ReadingReview>
       <template v-else>
         <div v-if="roundMode" class="rd-round-banner">
           <div class="rd-round-banner-text">
@@ -372,20 +386,36 @@ function print() {
             <span v-else-if="round?.nextDue" class="rd-round-banner-due">{{ t('readings.rounds.startsOn', { date: formatLocalDate(round.nextDue, locale) }) }}</span>
           </div>
           <div class="rd-round-banner-actions">
-            <button v-if="round" type="button" class="edit-btn is-small rd-round-sheet" :disabled="sheetBusy" @click="roundSheet">{{ t('readings.rounds.sheet') }}</button>
-            <button type="button" class="edit-btn is-small rd-round-back" @click="backToRounds">{{ t('readings.rounds.back') }}</button>
+            <button v-if="round" type="button" class="btn btn-secondary btn-sm rd-round-sheet" :disabled="sheetBusy" @click="roundSheet">{{ t('readings.rounds.sheet') }}</button>
+            <button type="button" class="btn btn-secondary btn-sm rd-round-back" @click="backToRounds">{{ t('readings.rounds.back') }}</button>
           </div>
         </div>
 
-        <p v-if="state === 'loading' && !data" class="muted" role="status">{{ t('readings.loading') }}</p>
-        <div v-else-if="state === 'error'" class="alert alert-error" role="alert">
-          {{ roundMode ? t('readings.rounds.roundLoadError') : t('modules.loadError') }}
-          <button type="button" class="btn-link retry" @click="reload">{{ t('modules.retry') }}</button>
-        </div>
+        <LoadingState v-if="state === 'loading' && !data" />
+        <ErrorState v-else-if="state === 'error'" @retry="reload">{{ roundMode ? t('readings.rounds.roundLoadError') : t('modules.loadError') }}</ErrorState>
 
-        <p v-if="data && !meterGroups.length" class="muted">{{ roundMode ? t('readings.rounds.noMeters') : t('readings.empty') }}</p>
-        <p v-else-if="data && !groups.length" class="muted">{{ t('modules.noneAtSite') }}</p>
+        <EmptyState v-if="data && !meterGroups.length">{{ roundMode ? t('readings.rounds.noMeters') : t('readings.empty') }}</EmptyState>
+        <EmptyState v-else-if="data && !groups.length">{{ t('modules.noneAtSite') }}</EmptyState>
         <template v-else-if="data && group">
+          <PageToolbar :label="t('modules.filters')" class="rd-filters">
+            <SiteSelect v-if="!roundMode && site != null" :id="id('site')" v-model="site" :options="siteOptions" />
+            <div class="control search">
+              <label :for="id('search')">{{ t('modules.search') }}</label>
+              <input :id="id('search')" v-model="text" type="search" :placeholder="t('readings.searchPlaceholder')" />
+            </div>
+            <div v-if="!roundMode" class="control">
+              <span class="rd-filter-label" :id="id('filter')">{{ t('readings.filter.label') }}</span>
+              <div class="rd-chips" role="group" :aria-labelledby="id('filter')">
+                <button type="button" class="edit-chip rd-chip" :aria-pressed="filter === 'due'" @click="filter = 'due'">
+                  {{ t('readings.filter.due') }} <span class="rd-chip-count">{{ counts.due }}</span>
+                </button>
+                <button type="button" class="edit-chip rd-chip" :aria-pressed="filter === 'all'" @click="filter = 'all'">
+                  {{ t('readings.filter.all') }} <span class="rd-chip-count">{{ meters.length }}</span>
+                </button>
+              </div>
+            </div>
+          </PageToolbar>
+
           <div v-if="groups.length > 1" class="reg-tabs" role="tablist" :aria-label="t('registers.groups')">
             <button
               v-for="(g, i) in groups"
@@ -400,39 +430,15 @@ function print() {
               @click="selected = g.key"
               @keydown="onTabKey($event, i)"
             >
-              {{ g.name }} <span class="reg-tab-count">{{ dueCounts(g.meters).due }}/{{ g.meters.length }}</span>
+              {{ g.name || t('registers.noSite') }} <span class="reg-tab-count">{{ dueCounts(g.meters).due }}/{{ g.meters.length }}</span>
             </button>
           </div>
 
           <div :id="id('panel')" :role="groups.length > 1 ? 'tabpanel' : undefined" :aria-labelledby="groups.length > 1 ? tabId(group.key) : undefined">
-            <fieldset class="mod-filters rd-filters">
-              <legend class="visually-hidden">{{ t('modules.filters') }}</legend>
-              <div v-if="!roundMode" class="control">
-                <span class="rd-filter-label" :id="id('filter')">{{ t('readings.filter.label') }}</span>
-                <div class="rd-chips" role="group" :aria-labelledby="id('filter')">
-                  <button type="button" class="edit-chip rd-chip" :aria-pressed="filter === 'due'" @click="filter = 'due'">
-                    {{ t('readings.filter.due') }} <span class="rd-chip-count">{{ counts.due }}</span>
-                  </button>
-                  <button type="button" class="edit-chip rd-chip" :aria-pressed="filter === 'all'" @click="filter = 'all'">
-                    {{ t('readings.filter.all') }} <span class="rd-chip-count">{{ meters.length }}</span>
-                  </button>
-                </div>
-              </div>
-              <div class="control search">
-                <label :for="id('search')">{{ t('modules.search') }}</label>
-                <input :id="id('search')" v-model="text" type="search" :placeholder="t('readings.searchPlaceholder')" />
-              </div>
-            </fieldset>
+            <TableCount v-if="meters.length" :shown="list.length" :total="meters.length" />
 
-            <div class="iso-toolbar">
-              <p class="mod-count muted" role="status">{{ t('readings.count', { shown: list.length, total: meters.length }) }}</p>
-              <div class="reg-actions">
-                <button type="button" class="edit-btn rd-print-btn" :disabled="!list.length" @click="print">{{ t('readings.print.action') }}</button>
-              </div>
-            </div>
-
-            <p v-if="!meters.length" class="muted">{{ t('readings.emptyGroup') }}</p>
-            <p v-else-if="!list.length" class="muted">{{ emptyText }}</p>
+            <EmptyState v-if="!meters.length">{{ t('readings.emptyGroup') }}</EmptyState>
+            <EmptyState v-else-if="!list.length" kind="filtered">{{ emptyText }}</EmptyState>
 
             <ul v-else-if="narrow" class="mod-cards rd-cards">
               <li v-for="m in list" :key="m.id" class="mod-card rd-card" :class="rowClass(m)">
@@ -440,7 +446,7 @@ function print() {
                   <span v-if="roundMode" class="rd-pos">{{ position.get(m.id) }}</span>
                   <span class="rd-icon"><MediumIcon :medium="m.medium" /></span>
                   <h2>{{ m.name }}<span v-if="registerCount(m)" class="rd-register-count">{{ registerCount(m) }}</span></h2>
-                  <span v-if="roundMode && m.doneInRound" class="mod-badge rd-round-state is-done rd-done">{{ t('readings.rounds.done') }}</span>
+                  <StatusBadge v-if="roundMode && m.doneInRound" variant="ok" class="rd-done">{{ t('readings.rounds.done') }}</StatusBadge>
                   <DueBadge v-else :due="badgeState(m)" />
                 </div>
                 <dl class="mod-dl">
@@ -459,7 +465,7 @@ function print() {
                   </dd>
                 </dl>
                 <p v-if="problemText(m)" class="rd-problem-text">{{ problemText(m) }}</p>
-                <button type="button" class="btn rd-open" :class="canRead(m) ? 'btn-primary' : 'edit-btn'" :aria-label="actionLabel(m)" @click="open(m)">
+                <button type="button" class="btn rd-open" :class="canRead(m) ? 'btn-primary' : 'btn-secondary'" :aria-label="actionLabel(m)" @click="open(m)">
                   {{ canRead(m) ? t('readings.read') : t('readings.show') }}
                 </button>
               </li>
@@ -495,11 +501,11 @@ function print() {
                     <td class="num nowrap">{{ lastText(m) }}</td>
                     <td class="nowrap">{{ lastTime(m) }}</td>
                     <td>
-                      <span v-if="roundMode && m.doneInRound" class="mod-badge rd-round-state is-done rd-done">{{ t('readings.rounds.done') }}</span>
+                      <StatusBadge v-if="roundMode && m.doneInRound" variant="ok" class="rd-done">{{ t('readings.rounds.done') }}</StatusBadge>
                       <DueBadge v-else :due="badgeState(m)" />
                     </td>
                     <td class="rd-action-col">
-                      <button v-if="canRead(m)" type="button" class="edit-btn is-small rd-open" :aria-label="actionLabel(m)" @click="open(m)">{{ t('readings.read') }}</button>
+                      <button v-if="canRead(m)" type="button" class="btn btn-secondary btn-sm rd-open" :aria-label="actionLabel(m)" @click="open(m)">{{ t('readings.read') }}</button>
                     </td>
                   </tr>
                 </tbody>

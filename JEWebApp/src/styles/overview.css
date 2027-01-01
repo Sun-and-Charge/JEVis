@@ -1,7 +1,8 @@
 /* SPDX-License-Identifier: GPL-3.0-only
  * Copyright (C) 2026 Sun and Charge Germany GmbH */
 
-/* Overview pages "Dashboards" / "Analysen" and the start page: cards with favourite star, filters, recent items */
+/* Overview pages "Dashboards" / "Analysen" and the start page: cards with favourite star, filters, recent items.
+ * .ov-head / .ov-actions are still used by the recycle bin page. */
 
 .ov-head {
   display: flex;
@@ -21,55 +22,8 @@
   gap: 0.5rem;
 }
 
-.ov-filters {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 0.6rem 1rem;
-  margin-bottom: 1rem;
-}
-
-.ov-control {
-  display: flex;
-  align-items: center;
-  gap: 0.45rem;
-}
-
-.ov-control label {
-  margin: 0;
-}
-
-.ov-search {
-  flex: 1 1 16rem;
-  max-width: 24rem;
-  padding: 0 0.6rem;
-  color: var(--text-muted);
-  background: var(--surface);
-  border: 1px solid var(--line);
-  border-radius: var(--radius-md);
-}
-
-.ov-search:focus-within {
-  outline: 2px solid var(--focus);
-  outline-offset: 1px;
-}
-
-.ov-search input {
-  flex: 1;
-  min-width: 0;
-  padding: 0.5rem 0;
-  font: inherit;
-  color: var(--text);
-  background: transparent;
-  border: none;
-}
-
-.ov-search input:focus-visible {
-  outline: none;
-}
-
 .ov-control select {
-  padding: 0.45rem 0.5rem;
+  padding: 0 var(--space-2);
   font: inherit;
   color: inherit;
   background: var(--surface);
@@ -79,6 +33,7 @@
 
 .ov-toggle {
   display: inline-flex;
+  min-height: var(--control-md);
   align-items: center;
   gap: 0.4rem;
   padding: 0.45rem 0.8rem;

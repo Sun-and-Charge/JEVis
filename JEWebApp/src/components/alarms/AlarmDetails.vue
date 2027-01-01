@@ -14,6 +14,7 @@ import { HttpError } from '../../api/http'
 import { loadRowSamples, type RowSamples } from '../../api/notes'
 import { noteChartOption, noteWindow, numericRowSamples } from '../../notes/chart'
 import { useAuthStore } from '../../stores/auth'
+import StatusBadge from '../page/StatusBadge.vue'
 import '../../styles/edit.css'
 
 /*
@@ -172,7 +173,7 @@ const buttonLabel = computed(() =>
         <dd>{{ alarm.logValueName || t('modules.none') }}</dd>
         <dt>{{ t('alarms.col.status') }}</dt>
         <dd>
-          <span class="mod-badge alarm-state" :class="checked ? 'is-checked' : 'is-open'">{{ t(checked ? 'alarms.state.checked' : 'alarms.state.open') }}</span>
+          <StatusBadge class="alarm-state" :variant="checked ? 'ok' : 'error'">{{ t(checked ? 'alarms.state.checked' : 'alarms.state.open') }}</StatusBadge>
         </dd>
         <dt>{{ t('alarmEdit.reportedBy') }}</dt>
         <dd>
@@ -189,7 +190,7 @@ const buttonLabel = computed(() =>
         <button
           v-if="canConfirm"
           type="button"
-          class="edit-btn alarm-confirm-detail"
+          class="btn btn-secondary btn-sm alarm-confirm-detail"
           :disabled="busy"
           :aria-label="buttonLabel"
           @click="emit('confirm', !undo)"
@@ -199,7 +200,7 @@ const buttonLabel = computed(() =>
         <button
           v-if="alarm.row?.readable"
           type="button"
-          class="edit-btn alarm-row-settings"
+          class="btn btn-secondary btn-sm alarm-row-settings"
           :aria-label="t('alarmSettings.rowSettingsLabel', { name: alarm.row.name || '#' + alarm.row.id })"
           @click="emit('settings')"
         >

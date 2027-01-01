@@ -205,7 +205,7 @@ describe('alarms view (mocked API)', () => {
     const get = api(new HttpError(500, ''))
     w = await mountView(get)
     expect(w.find('.alert-error').exists()).toBe(true)
-    await w.find('.alert-error .retry').trigger('click')
+    await w.find('.error-state button').trigger('click')
     expect(get).toHaveBeenCalledTimes(2)
     w.unmount()
   })

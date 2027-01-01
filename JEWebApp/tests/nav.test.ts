@@ -112,7 +112,7 @@ describe('navigation settings in the browser', () => {
 
   it('stores per user and reads only valid values', () => {
     const storage = memoryStorage()
-    const prefs = { ...emptyPrefs(), favourites: ['d:1'], site: 2, collapsed: true, groups: { iso: true } }
+    const prefs = { ...emptyPrefs(), favourites: ['d:1'], site: 2, lastSite: 2, collapsed: true, groups: { iso: true } }
     expect(savePrefs(7, prefs, storage)).toBe(true)
     expect(storage.getItem(prefsKey(7))).not.toBeNull()
     expect(loadPrefs(7, storage)).toEqual(prefs)
@@ -124,7 +124,7 @@ describe('navigation settings in the browser', () => {
     expect(loadPrefs(9, storage)).toEqual(emptyPrefs())
     expect(
       parsePrefs({ favourites: ['d:1', 'd:1', 5, 'bad'], recent: ['a:1', 'a:2', 'a:3', 'a:4', 'a:5', 'a:6', 'a:7'], site: -1, collapsed: 'yes', groups: { iso: true, x: 1 } }),
-    ).toEqual({ favourites: ['d:1'], recent: ['a:1', 'a:2', 'a:3', 'a:4', 'a:5', 'a:6'], site: 'all', collapsed: false, groups: { iso: true } })
+    ).toEqual({ favourites: ['d:1'], recent: ['a:1', 'a:2', 'a:3', 'a:4', 'a:5', 'a:6'], site: 'all', lastSite: null, collapsed: false, groups: { iso: true } })
     expect(parsePrefs(null)).toEqual(emptyPrefs())
   })
 
@@ -170,7 +170,7 @@ describe('navigation settings in the browser', () => {
       prefs.setSite(2)
       prefs.setCollapsed(true)
       prefs.setGroupOpen('iso', true)
-      expect(JSON.parse(window.localStorage.getItem('jevis.nav.7')!)).toEqual({ favourites: ['d:100'], recent: ['a:301'], site: 2, collapsed: true, groups: { iso: true } })
+      expect(JSON.parse(window.localStorage.getItem('jevis.nav.7')!)).toEqual({ favourites: ['d:100'], recent: ['a:301'], site: 2, lastSite: 2, collapsed: true, groups: { iso: true } })
       expect(prefs.isFavourite('d:100')).toBe(true)
 
       auth.user = { id: 8, name: 'Andere' }

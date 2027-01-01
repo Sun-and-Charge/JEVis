@@ -34,6 +34,15 @@ export function statusClass(status: unknown): 'is-ok' | 'is-error' | 'is-warn' |
   return 'is-open'
 }
 
+/** Design system 11: badge variant of a command status (written ok, failed error, timeout warn, running info). */
+export function statusVariant(status: unknown): 'ok' | 'error' | 'warn' | 'info' | 'neutral' {
+  if (status === 'WRITTEN') return 'ok'
+  if (status === 'FAILED') return 'error'
+  if (status === 'TIMEOUT') return 'warn'
+  if (status === 'CANCELLED') return 'neutral'
+  return 'info'
+}
+
 /* ---------- answers ---------- */
 
 const isObject = (v: unknown): v is Record<string, unknown> => typeof v === 'object' && v !== null && !Array.isArray(v)

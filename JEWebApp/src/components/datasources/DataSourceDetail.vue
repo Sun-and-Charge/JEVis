@@ -11,6 +11,12 @@ import { pathText } from '../../admin/cleanData'
 import { useBusy, writeErrorKind } from '../../edit/edit'
 import { useAuthStore } from '../../stores/auth'
 import ObjectPickerDialog from '../objects/ObjectPickerDialog.vue'
+import EmptyState from '../page/EmptyState.vue'
+import ErrorState from '../page/ErrorState.vue'
+import LoadingState from '../page/LoadingState.vue'
+import PageHeader from '../page/PageHeader.vue'
+import StatusBadge from '../page/StatusBadge.vue'
+import type { BadgeVariant } from '../page/badge'
 import NewChannelDialog from './NewChannelDialog.vue'
 import MqttTopicsDialog from './MqttTopicsDialog.vue'
 import MasterDataSection from './MasterDataSection.vue'
@@ -57,6 +63,9 @@ async function load() {
 onMounted(load)
 
 const badge = computed(() => stateBadge(detail.value?.lastRunState))
+const STATE_VARIANT: Record<string, BadgeVariant> = { ok: 'ok', error: 'error', idle: 'neutral', none: 'neutral' }
+const badgeVariant = computed<BadgeVariant>(() => STATE_VARIANT[badge.value.key] ?? 'neutral')
+const breadcrumb = computed(() => [{ label: t('nav.groups.admin') }, { label: t('admin.nav.adminDataSources'), to: { name: 'adminDataSources' } }])
 const failedFiles = computed(() => detail.value?.failedFiles ?? [])
 
 async function downloadFailed(f: FailedFile) {
@@ -130,22 +139,27 @@ const firstTarget = (x: TargetObject) => x.targets?.find((r) => !r.missing)?.id 
 
 <template>
   <div class="ds-detail">
-    <p class="ds-back"><RouterLink :to="{ name: 'adminDataSources' }" class="btn-link">← {{ t('datasources.back') }}</RouterLink></p>
-    <p v-if="state === 'loading'" class="muted" role="status">{{ t('admin.loading') }}</p>
-    <p v-else-if="state === 'notFound'" class="alert alert-error" role="alert">{{ t('datasources.notFound') }}</p>
-    <div v-else-if="state === 'error'" class="alert alert-error" role="alert">
-      {{ t('modules.loadError') }} <button type="button" class="btn-link" @click="load">{{ t('modules.retry') }}</button>
-    </div>
+    <LoadingState v-if="state === 'loading'" />
+    <ErrorState v-else-if="state === 'notFound'" :retry="false">{{ t('datasources.notFound') }}</ErrorState>
+    <ErrorState v-else-if="state === 'error'" @retry="load">{{ t('modules.loadError') }}</ErrorState>
+    <p v-if="state !== 'ready' || !detail" class="ds-back"><RouterLink :to="{ name: 'adminDataSources' }" class="btn-link">← {{ t('datasources.back') }}</RouterLink></p>
     <template v-else-if="detail">
-      <div class="mod-head">
-        <h1 id="ds-title">{{ detail.name }}</h1>
-        <span class="adm-actions">
-          <button v-if="detail.canWrite && detail.hasManualTrigger" type="button" class="edit-btn" data-action="trigger" :disabled="busy" @click="trigger">{{ t('datasources.trigger') }}</button>
-          <button v-if="canBrowse" type="button" class="edit-btn" data-action="mqtt-topics" :disabled="busy" @click="browsing = true">{{ t('datasources.mqtt.open') }}</button>
-          <button v-if="canCreate" type="button" class="btn btn-primary" data-action="new-channel" :disabled="busy" @click="newChannel(null)">{{ t('datasources.newChannel') }}</button>
-          <RouterLink v-if="!readOnly" :to="{ name: 'adminObjects', params: { id: detail.id } }" class="edit-btn" data-action="open">{{ t('datasources.open') }}</RouterLink>
-        </span>
-      </div>
+      <PageHeader :title="detail.name" title-id="ds-title" :breadcrumb="breadcrumb">
+        <template #title-after>
+          <StatusBadge :variant="badgeVariant" class="ds-state ds-title-badge" :data-state="badge.key" :title="t('datasources.col.state')">{{ t('datasources.state.' + badge.key) }}</StatusBadge>
+          <StatusBadge v-if="detail.enabled === false" variant="neutral" class="ds-title-badge">{{ t('datasources.disabled') }}</StatusBadge>
+        </template>
+        <template #actions>
+          <button v-if="detail.canWrite && detail.hasManualTrigger" type="button" class="btn btn-secondary" data-action="trigger" :disabled="busy" @click="trigger">{{ t('datasources.trigger') }}</button>
+          <button v-if="canBrowse" type="button" class="btn btn-secondary" data-action="mqtt-topics" :disabled="busy" @click="browsing = true">{{ t('datasources.mqtt.open') }}</button>
+        </template>
+        <template v-if="!readOnly" #more>
+          <RouterLink role="menuitem" :to="{ name: 'adminObjects', params: { id: detail.id } }" data-action="open">{{ t('datasources.open') }}</RouterLink>
+        </template>
+        <template v-if="canCreate" #primary>
+          <button type="button" class="btn btn-primary" data-action="new-channel" :disabled="busy" @click="newChannel(null)">{{ t('datasources.newChannel') }}</button>
+        </template>
+      </PageHeader>
       <dl class="edit-facts obj-facts ds-facts">
         <dt>{{ t('datasources.col.type') }}</dt>
         <dd>{{ detail.classLabel || detail.className }}</dd>
@@ -153,11 +167,6 @@ const firstTarget = (x: TargetObject) => x.targets?.find((r) => !r.missing)?.id 
           <dt>{{ t('datasources.col.path') }}</dt>
           <dd>{{ pathText(detail.path) }}</dd>
         </template>
-        <dt>{{ t('datasources.col.state') }}</dt>
-        <dd>
-          <span class="mod-badge ds-state" :class="badge.cls" :data-state="badge.key">{{ t('datasources.state.' + badge.key) }}</span>
-          <span v-if="detail.enabled === false" class="mod-badge adm-badge is-unknown">{{ t('datasources.disabled') }}</span>
-        </dd>
         <dt>{{ t('datasources.col.lastRun') }}</dt>
         <dd>{{ tsText(detail.lastRun, locale) }}</dd>
         <dt>{{ t('datasources.col.nextRun') }}</dt>
@@ -174,7 +183,7 @@ const firstTarget = (x: TargetObject) => x.targets?.find((r) => !r.missing)?.id 
       <p v-if="error" class="alert alert-error" role="alert">{{ error }}</p>
 
       <h2 class="adm-subtitle">{{ t('datasources.channels') }}</h2>
-      <p v-if="!detail.targets.length" class="muted">{{ t('datasources.noChannels') }}</p>
+      <EmptyState v-if="!detail.targets.length">{{ t('datasources.noChannels') }}</EmptyState>
       <div v-else class="mod-table-wrap">
         <table class="mod-table ds-channel-table">
           <caption class="visually-hidden">{{ t('datasources.channelsOf', { name: detail.name }) }}</caption>
@@ -220,14 +229,14 @@ const firstTarget = (x: TargetObject) => x.targets?.find((r) => !r.missing)?.id 
                 <span v-if="x.channel && x.channel.id !== x.id" class="muted adm-reason-line">{{ t('datasources.readoutOf', { name: x.channel.name }) }}</span>
               </td>
               <td>
-                <span v-if="x.overdue" class="mod-badge is-overdue ds-overdue-badge" :title="overdueReasonText(x.overdueReason, detail.limitHours, t) ?? undefined">{{ t('datasources.overdue') }}</span>
+                <StatusBadge v-if="x.overdue" variant="warn" class="ds-overdue-badge" :title="overdueReasonText(x.overdueReason, detail.limitHours, t) ?? undefined">{{ t('datasources.overdue') }}</StatusBadge>
                 <span v-else class="muted">{{ t('admin.no') }}</span>
               </td>
               <td>
                 <button
                   v-if="x.canWrite"
                   type="button"
-                  class="edit-btn is-small"
+                  class="btn btn-secondary btn-sm"
                   data-action="target"
                   :disabled="busy"
                   :aria-label="t('datasources.changeTargetOf', { name: x.name })"
@@ -271,7 +280,7 @@ const firstTarget = (x: TargetObject) => x.targets?.find((r) => !r.missing)?.id 
               </td>
               <td><pre class="ds-failed-errors">{{ f.errors || '–' }}</pre></td>
               <td>
-                <button v-if="!readOnly" type="button" class="edit-btn is-small" data-action="download-failed" :disabled="busy" :aria-label="t('datasources.failedFiles.downloadOf', { name: f.name })" @click="downloadFailed(f)">
+                <button v-if="!readOnly" type="button" class="btn btn-secondary btn-sm" data-action="download-failed" :disabled="busy" :aria-label="t('datasources.failedFiles.downloadOf', { name: f.name })" @click="downloadFailed(f)">
                   {{ t('datasources.failedFiles.download') }}
                 </button>
               </td>

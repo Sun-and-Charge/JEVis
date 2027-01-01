@@ -51,7 +51,7 @@ const initOptions = computed(() => ({ locale: echartsLocale(locale.value) }))
   <section :id="id" class="cost-chart" :aria-labelledby="id + '-title'">
     <div class="cost-chart-head">
       <h4 :id="id + '-title'">{{ t('costs.chart.title', { name }) }}<span v-if="answer?.unit" class="muted"> [{{ answer.unit }}]</span></h4>
-      <button type="button" class="notes-btn cost-chart-close" @click="emit('close')">{{ t('costs.chart.close') }}</button>
+      <button type="button" class="btn btn-secondary btn-sm cost-chart-close" @click="emit('close')">{{ t('costs.chart.close') }}</button>
     </div>
     <p v-if="state === 'loading'" class="muted" role="status">{{ t('costs.chart.loading') }}</p>
     <p v-else-if="state === 'notFound'" class="muted">{{ t('costs.chart.notFound') }}</p>

@@ -25,6 +25,7 @@ export const useNavPrefsStore = defineStore('navPrefs', () => {
   const favouriteSet = computed(() => new Set(prefs.value.favourites))
   const recent = computed(() => prefs.value.recent)
   const site = computed(() => prefs.value.site)
+  const lastSite = computed(() => prefs.value.lastSite)
   const collapsed = computed(() => prefs.value.collapsed)
   const groups = computed(() => prefs.value.groups)
 
@@ -33,6 +34,7 @@ export const useNavPrefsStore = defineStore('navPrefs', () => {
     favouriteSet,
     recent,
     site,
+    lastSite,
     collapsed,
     groups,
     isFavourite: (key: string) => favouriteSet.value.has(key),
@@ -40,7 +42,7 @@ export const useNavPrefsStore = defineStore('navPrefs', () => {
     recordOpened: (key: string) => {
       if (prefs.value.recent[0] !== key) update({ recent: pushRecent(prefs.value.recent, key) })
     },
-    setSite: (value: SiteChoiceValue) => update({ site: value }),
+    setSite: (value: SiteChoiceValue) => update(value === 'all' ? { site: value } : { site: value, lastSite: value }),
     setCollapsed: (value: boolean) => update({ collapsed: value }),
     setGroups: (value: Record<string, boolean>) => {
       if (value !== prefs.value.groups) update({ groups: { ...value } })

@@ -9,20 +9,7 @@
   font-size: var(--font-xs);
 }
 
-/* state badge: open alarms in the warning colour, confirmed ones calm */
-.mod-badge.alarm-state.is-open {
-  background: var(--accent);
-  border-color: var(--accent);
-  color: var(--on-accent);
-}
-
-.mod-badge.alarm-state.is-checked {
-  background: var(--ok-bg);
-  border-color: var(--ok-bg);
-  color: var(--ok);
-}
-
-.mod-badge.alarm-state[title] {
+.alarm-state[title] {
   cursor: help;
 }
 

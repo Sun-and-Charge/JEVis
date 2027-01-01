@@ -15,6 +15,10 @@ import { formatDateTime, formatNumber } from '../analysis/format'
 import type { RowNote, RowTimeOffset } from '../api/analysis'
 import type { SavedValue, EntryInfo } from '../api/entry'
 import EditDialog from '../components/edit/EditDialog.vue'
+import EmptyState from '../components/page/EmptyState.vue'
+import ErrorState from '../components/page/ErrorState.vue'
+import LoadingState from '../components/page/LoadingState.vue'
+import PageHeader from '../components/page/PageHeader.vue'
 import EntryDialog from '../components/edit/EntryDialog.vue'
 import NoteDialog from '../components/edit/NoteDialog.vue'
 import { formatEntryTime } from '../edit/entry'
@@ -380,28 +384,23 @@ watch(editing, (now) => {
 
 <template>
   <section class="analysis" :class="{ 'is-editing': editing }" :style="{ '--per-screen': perScreen }" aria-labelledby="an-title">
-    <p v-if="configState === 'loading'" class="muted" role="status">{{ t('analysis.loading') }}</p>
-    <div v-else-if="configState !== 'ready'" class="alert alert-error" role="alert">
+    <LoadingState v-if="configState === 'loading'" kind="chart" />
+    <ErrorState v-else-if="configState !== 'ready'" :retry="configState === 'error'" @retry="fetchConfig">
       {{ configState === 'notFound' ? t('analysis.notFound') : t('analysis.loadError') }}
-      <button v-if="configState === 'error'" type="button" class="btn-link retry" @click="fetchConfig">{{ t('analysis.retry') }}</button>
-    </div>
+    </ErrorState>
 
     <template v-else-if="config">
-      <div class="top">
-        <div class="title-line">
-          <h1 id="an-title">{{ title }}</h1>
-          <span v-if="unsaved" class="muted an-unsaved">{{ t('analysis.unsaved') }}</span>
-          <button
-            v-if="canEdit && !editing"
-            type="button"
-            class="edit-btn an-edit"
-            :aria-label="t('analysisEdit.editLabel', { name: title })"
-            @click="ed.start()"
-          >
-            <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3 13l1-3.5L10.5 3 13 5.5 6.5 12zM9.5 4l2.5 2.5" /></svg>
-            {{ t('analysisEdit.edit') }}
-          </button>
-        </div>
+      <!-- design system 7 (viewer): title, period control and "Bearbeiten" in the header -->
+      <div class="an-top">
+        <PageHeader :title="title" title-id="an-title">
+          <template v-if="unsaved" #below><span class="muted an-unsaved">{{ t('analysis.unsaved') }}</span></template>
+          <template v-if="canEdit && !editing" #actions>
+            <button type="button" class="btn btn-secondary an-edit" :aria-label="t('analysisEdit.editLabel', { name: title })" @click="ed.start()">
+              <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3 13l1-3.5L10.5 3 13 5.5 6.5 12zM9.5 4l2.5 2.5" /></svg>
+              {{ t('analysisEdit.edit') }}
+            </button>
+          </template>
+        </PageHeader>
         <AnalysisToolbar :settings="settings" :range="range" :busy="busy" @change="applySettings" @shift="shift" />
       </div>
 
@@ -410,14 +409,11 @@ watch(editing, (now) => {
           <div class="status" role="status">
             <span v-if="busy" class="loading"><span class="bar" aria-hidden="true" />{{ t('analysis.updating') }}</span>
           </div>
-          <div v-if="!editing && dataState === 'error'" class="alert alert-error" role="alert">
-            {{ t('analysis.dataError') }}
-            <button type="button" class="btn-link retry" @click="fetchData">{{ t('analysis.retry') }}</button>
-          </div>
+          <ErrorState v-if="!editing && dataState === 'error'" @retry="fetchData">{{ t('analysis.dataError') }}</ErrorState>
 
           <p v-if="message" class="alert alert-ok edit-result analysis-message" role="status">{{ message }}</p>
           <p v-if="result" class="alert edit-result analysis-edit-result" :class="result.ok ? 'alert-ok' : 'alert-error'" role="status">{{ result.text }}</p>
-          <p v-if="!charts.length" class="muted">{{ t('analysis.noCharts') }}</p>
+          <EmptyState v-if="!charts.length">{{ t('analysis.noCharts') }}</EmptyState>
           <div class="charts" :class="{ stale: busy }">
             <div v-for="block in blocks" :key="block.key" class="block" :style="{ '--columns': block.columns }">
               <AnalysisChart
@@ -564,7 +560,7 @@ watch(editing, (now) => {
   min-width: 0;
 }
 
-.top {
+.an-top {
   position: sticky;
   /* the sticky offset counts from inside the padding of <main> */
   top: -1.5rem;
@@ -575,8 +571,11 @@ watch(editing, (now) => {
   border-bottom: 1px solid var(--line);
 }
 
-h1 {
-  margin: 0 0 0.6rem;
+.an-top :deep(.page-header) {
+  margin-bottom: var(--space-3);
+}
+
+.an-top :deep(h1) {
   overflow-wrap: anywhere;
 }
 
@@ -616,11 +615,6 @@ h1 {
   }
 }
 
-.retry {
-  margin-left: 0.5rem;
-  color: inherit;
-}
-
 .pick-head {
   font-size: var(--font-base);
   margin: 0 0 0.4rem;
@@ -646,21 +640,10 @@ h1 {
   overflow-wrap: anywhere;
 }
 
-.title-line {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: baseline;
-  gap: 0.4rem 0.75rem;
-}
-
-.title-line h1 {
-  flex: 1 1 auto;
-  min-width: 0;
-}
-
 .an-edit svg {
-  width: 14px;
-  height: 14px;
+  width: 0.875rem;
+  height: 0.875rem;
+  margin-right: var(--space-1);
   fill: none;
   stroke: currentColor;
   stroke-width: 1.5;
@@ -672,7 +655,7 @@ h1 {
 }
 
 /* while editing the panel stays in view instead of the toolbar */
-.analysis.is-editing .top {
+.analysis.is-editing .an-top {
   position: static;
 }
 
@@ -705,7 +688,7 @@ h1 {
 }
 
 @media (max-width: 800px) {
-  .top {
+  .an-top {
     top: -1rem;
     margin: -1rem -1rem 0;
     padding: 1rem 1rem 0.75rem;
@@ -725,7 +708,7 @@ h1 {
     --chart-h: 320px;
   }
 
-  .top {
+  .an-top {
     position: static;
   }
 

@@ -1,5 +1,10 @@
 <!-- SPDX-License-Identifier: GPL-3.0-only · Copyright (C) 2026 Sun and Charge Germany GmbH -->
 <script setup lang="ts">
+import EmptyState from '../page/EmptyState.vue'
+import ErrorState from '../page/ErrorState.vue'
+import LoadingState from '../page/LoadingState.vue'
+import PageToolbar from '../page/PageToolbar.vue'
+import TableCount from '../page/TableCount.vue'
 import { computed, ref, shallowRef, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useRouter } from 'vue-router'
@@ -192,26 +197,11 @@ const id = (suffix: string) => `rd-rounds-${suffix}`
     <p v-if="message" class="alert edit-result rd-message" :class="message.ok ? 'alert-ok' : 'alert-error'" :role="message.ok ? 'status' : 'alert'">
       {{ message.text }}
     </p>
-    <p v-if="state === 'loading' && !data" class="muted" role="status">{{ t('readings.rounds.loading') }}</p>
-    <div v-else-if="state === 'error' && !data" class="alert alert-error" role="alert">
-      {{ t('modules.loadError') }}
-      <button type="button" class="btn-link retry" @click="reload">{{ t('modules.retry') }}</button>
-    </div>
+    <LoadingState v-if="state === 'loading' && !data" />
+    <ErrorState v-else-if="state === 'error' && !data" @retry="reload">{{ t('modules.loadError') }}</ErrorState>
 
     <template v-if="data">
-      <fieldset class="mod-filters rd-filters">
-        <legend class="visually-hidden">{{ t('modules.filters') }}</legend>
-        <div class="control">
-          <span :id="id('filter')" class="rd-filter-label">{{ t('readings.filter.label') }}</span>
-          <div class="rd-chips" role="group" :aria-labelledby="id('filter')">
-            <button type="button" class="edit-chip rd-chip" :aria-pressed="filter === 'mine'" @click="filter = 'mine'">
-              {{ t('readings.rounds.filter.mine') }} <span class="rd-chip-count">{{ mineCount }}</span>
-            </button>
-            <button type="button" class="edit-chip rd-chip" :aria-pressed="filter === 'all'" @click="filter = 'all'">
-              {{ t('readings.filter.all') }} <span class="rd-chip-count">{{ rounds.length }}</span>
-            </button>
-          </div>
-        </div>
+      <PageToolbar :label="t('modules.filters')" class="rd-filters">
         <div v-if="showSite" class="control">
           <label :for="id('site')">{{ t('readings.rounds.field.site') }}</label>
           <select :id="id('site')" v-model="siteFilter">
@@ -223,16 +213,24 @@ const id = (suffix: string) => `rd-rounds-${suffix}`
           <label :for="id('search')">{{ t('modules.search') }}</label>
           <input :id="id('search')" v-model="text" type="search" :placeholder="t('readings.rounds.searchPlaceholder')" />
         </div>
-      </fieldset>
-
-      <div class="iso-toolbar">
-        <p class="mod-count muted" role="status">{{ t('readings.rounds.count', { shown: list.length, total: rounds.length }) }}</p>
-        <div class="reg-actions">
-          <button v-if="canCreate" type="button" class="btn btn-primary rd-round-new" @click="openCreate">{{ t('readings.rounds.new') }}</button>
+        <div class="control">
+          <span :id="id('filter')" class="rd-filter-label">{{ t('readings.filter.label') }}</span>
+          <div class="rd-chips" role="group" :aria-labelledby="id('filter')">
+            <button type="button" class="edit-chip rd-chip" :aria-pressed="filter === 'mine'" @click="filter = 'mine'">
+              {{ t('readings.rounds.filter.mine') }} <span class="rd-chip-count">{{ mineCount }}</span>
+            </button>
+            <button type="button" class="edit-chip rd-chip" :aria-pressed="filter === 'all'" @click="filter = 'all'">
+              {{ t('readings.filter.all') }} <span class="rd-chip-count">{{ rounds.length }}</span>
+            </button>
+          </div>
         </div>
-      </div>
+        <template v-if="canCreate" #end>
+          <button type="button" class="btn btn-primary rd-round-new" @click="openCreate">{{ t('readings.rounds.new') }}</button>
+        </template>
+      </PageToolbar>
 
-      <p v-if="!list.length" class="muted rd-rounds-empty">{{ emptyText }}</p>
+      <TableCount v-if="rounds.length" :shown="list.length" :total="rounds.length" />
+      <EmptyState v-if="!list.length" class="rd-rounds-empty" :kind="rounds.length ? 'filtered' : 'empty'">{{ emptyText }}</EmptyState>
 
       <ul v-else-if="narrow" class="mod-cards rd-cards rd-round-cards">
         <li v-for="r in list" :key="r.id" class="mod-card rd-card rd-round-card" :class="roundRowClass(r.state)">
@@ -261,13 +259,13 @@ const id = (suffix: string) => `rd-rounds-${suffix}`
             <button type="button" class="btn btn-primary rd-round-read" :aria-label="t('readings.rounds.readLabel', { name: r.name })" @click="read(r)">
               {{ t('readings.read') }}
             </button>
-            <button type="button" class="edit-btn rd-round-sheet" :disabled="sheetBusy === r.id" :aria-label="t('readings.rounds.sheetLabel', { name: r.name })" @click="sheet(r)">
+            <button type="button" class="btn btn-secondary rd-round-sheet" :disabled="sheetBusy === r.id" :aria-label="t('readings.rounds.sheetLabel', { name: r.name })" @click="sheet(r)">
               {{ t('readings.rounds.sheet') }}
             </button>
-            <button v-if="r.canWrite" type="button" class="edit-btn rd-round-edit" :aria-label="t('registerEdit.editLabel', { name: r.name })" @click="openEdit(r)">
+            <button v-if="r.canWrite" type="button" class="btn btn-secondary rd-round-edit" :aria-label="t('registerEdit.editLabel', { name: r.name })" @click="openEdit(r)">
               {{ t('registerEdit.edit') }}
             </button>
-            <button v-if="r.canDelete" type="button" class="edit-btn is-danger rd-round-delete" :aria-label="t('registerEdit.deleteLabel', { name: r.name })" @click="askDelete(r)">
+            <button v-if="r.canDelete" type="button" class="btn btn-danger rd-round-delete" :aria-label="t('registerEdit.deleteLabel', { name: r.name })" @click="askDelete(r)">
               {{ t('registerEdit.delete') }}
             </button>
           </div>
@@ -310,25 +308,25 @@ const id = (suffix: string) => `rd-rounds-${suffix}`
               </td>
               <td class="rd-action-col">
                 <div class="rd-round-btns">
-                  <button type="button" class="edit-btn is-small rd-round-read" :aria-label="t('readings.rounds.readLabel', { name: r.name })" @click="read(r)">
+                  <button type="button" class="btn btn-secondary btn-sm rd-round-read" :aria-label="t('readings.rounds.readLabel', { name: r.name })" @click="read(r)">
                     {{ t('readings.read') }}
                   </button>
                   <button
                     type="button"
-                    class="edit-btn is-small rd-round-sheet"
+                    class="btn btn-secondary btn-sm rd-round-sheet"
                     :disabled="sheetBusy === r.id"
                     :aria-label="t('readings.rounds.sheetLabel', { name: r.name })"
                     @click="sheet(r)"
                   >
                     {{ t('readings.rounds.sheet') }}
                   </button>
-                  <button v-if="r.canWrite" type="button" class="edit-btn is-small rd-round-edit" :aria-label="t('registerEdit.editLabel', { name: r.name })" @click="openEdit(r)">
+                  <button v-if="r.canWrite" type="button" class="btn btn-secondary btn-sm rd-round-edit" :aria-label="t('registerEdit.editLabel', { name: r.name })" @click="openEdit(r)">
                     {{ t('registerEdit.edit') }}
                   </button>
                   <button
                     v-if="r.canDelete"
                     type="button"
-                    class="edit-btn is-small is-danger rd-round-delete"
+                    class="btn btn-danger btn-sm rd-round-delete"
                     :aria-label="t('registerEdit.deleteLabel', { name: r.name })"
                     @click="askDelete(r)"
                   >

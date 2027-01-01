@@ -6,6 +6,13 @@ import { useI18n } from 'vue-i18n'
 import { listGroups, listUsers, type AdminGroup, type AdminUser } from '../api/admin'
 import { filterUsers, refId, sortByName, userDirectories, userName } from '../admin/admin'
 import UserEditDialog from '../components/admin/UserEditDialog.vue'
+import EmptyState from '../components/page/EmptyState.vue'
+import ErrorState from '../components/page/ErrorState.vue'
+import LoadingState from '../components/page/LoadingState.vue'
+import PageHeader from '../components/page/PageHeader.vue'
+import PageToolbar from '../components/page/PageToolbar.vue'
+import StatusBadge from '../components/page/StatusBadge.vue'
+import TableCount from '../components/page/TableCount.vue'
 import { useNarrow } from '../modules/useNarrow'
 import { useAdminStore } from '../stores/admin'
 import { useAuthStore } from '../stores/auth'
@@ -78,22 +85,21 @@ function onSaved(u: AdminUser, created: boolean) {
 }
 
 const groupNames = (u: AdminUser) => u.groups.map((g) => g.name).join(', ')
+/* design system 10: a list in a cell shows the first entry and "+ n weitere" with the full list as tooltip */
+const firstGroup = (u: AdminUser) => u.groups[0]?.name ?? ''
+const moreGroups = (u: AdminUser) => Math.max(0, u.groups.length - 1)
 const yes = (v: boolean) => (v ? t('admin.yes') : t('admin.no'))
 </script>
 
 <template>
   <section class="admin-page" aria-labelledby="adm-users-title">
-    <div class="mod-head">
-      <h1 id="adm-users-title">{{ t('admin.nav.adminUsers') }}</h1>
-      <span class="adm-actions">
-        <button v-if="canCreate" type="button" class="btn btn-primary" @click="editing = 'new'">{{ t('admin.users.new') }}</button>
-      </span>
-    </div>
-    <p class="muted adm-hint">{{ t('admin.users.hint') }}</p>
-    <p v-if="message" class="alert alert-ok edit-result" role="status">{{ message }}</p>
+    <PageHeader :title="t('admin.nav.adminUsers')" title-id="adm-users-title" :description="t('admin.users.description')">
+      <template v-if="canCreate" #primary>
+        <button type="button" class="btn btn-primary" @click="editing = 'new'">{{ t('admin.users.new') }}</button>
+      </template>
+    </PageHeader>
 
-    <fieldset class="mod-filters">
-      <legend class="visually-hidden">{{ t('modules.filters') }}</legend>
+    <PageToolbar :label="t('modules.filters')">
       <div v-if="sites.length > 1" class="control">
         <label for="adm-users-site">{{ t('modules.site') }}</label>
         <select id="adm-users-site" v-model="site">
@@ -105,18 +111,17 @@ const yes = (v: boolean) => (v ? t('admin.yes') : t('admin.no'))
         <label for="adm-users-search">{{ t('modules.search') }}</label>
         <input id="adm-users-search" v-model="text" type="search" :placeholder="t('admin.users.searchPlaceholder')" />
       </div>
-    </fieldset>
+    </PageToolbar>
+    <p v-if="message" class="alert alert-ok edit-result" role="status">{{ message }}</p>
 
-    <p v-if="state === 'loading' && !users.length" class="muted" role="status">{{ t('admin.loading') }}</p>
-    <p v-else-if="state === 'forbidden'" class="alert alert-error" role="alert">{{ t('admin.forbidden') }}</p>
-    <div v-else-if="state === 'error'" class="alert alert-error" role="alert">
-      {{ t('modules.loadError') }}
-      <button type="button" class="btn-link" @click="fetchList">{{ t('modules.retry') }}</button>
-    </div>
+    <LoadingState v-if="state === 'loading' && !users.length" />
+    <ErrorState v-else-if="state === 'forbidden'" :retry="false">{{ t('admin.forbidden') }}</ErrorState>
+    <ErrorState v-else-if="state === 'error'" @retry="fetchList">{{ t('modules.loadError') }}</ErrorState>
 
     <template v-if="state === 'ready' || users.length">
-      <p class="mod-count muted" role="status">{{ t('modules.count', { shown: rows.length, total: users.length }) }}</p>
-      <p v-if="!rows.length" class="muted">{{ t('admin.users.empty') }}</p>
+      <TableCount v-if="users.length" :shown="rows.length" :total="users.length" />
+      <EmptyState v-if="!users.length">{{ t('admin.users.none') }}</EmptyState>
+      <EmptyState v-else-if="!rows.length" kind="filtered">{{ t('admin.users.empty') }}</EmptyState>
 
       <ul v-else-if="narrow" class="mod-cards">
         <li v-for="u in rows" :key="u.id" class="mod-card">
@@ -129,7 +134,7 @@ const yes = (v: boolean) => (v ? t('admin.yes') : t('admin.no'))
             <dt>{{ t('admin.col.email') }}</dt>
             <dd>{{ u.email || '–' }}</dd>
             <dt>{{ t('admin.col.enabled') }}</dt>
-            <dd>{{ yes(u.enabled) }}</dd>
+            <dd><StatusBadge :variant="u.enabled ? 'ok' : 'neutral'">{{ yes(u.enabled) }}</StatusBadge></dd>
             <dt>{{ t('admin.col.groups') }}</dt>
             <dd>{{ groupNames(u) || '–' }}</dd>
           </dl>
@@ -157,10 +162,15 @@ const yes = (v: boolean) => (v ? t('admin.yes') : t('admin.no'))
               </th>
               <td>{{ userName(u) === u.account ? '–' : userName(u) }}</td>
               <td>{{ u.email || '–' }}</td>
-              <td>{{ yes(u.enabled) }}</td>
+              <td><StatusBadge :variant="u.enabled ? 'ok' : 'neutral'">{{ yes(u.enabled) }}</StatusBadge></td>
               <td>{{ u.sysAdmin ? t('admin.yes') : '–' }}</td>
               <td>{{ u.mfa ? t('admin.yes') : '–' }}</td>
-              <td class="adm-groups">{{ groupNames(u) || '–' }}</td>
+              <td class="adm-groups" :title="moreGroups(u) ? groupNames(u) : undefined">
+                <template v-if="u.groups.length">
+                  {{ firstGroup(u) }} <span v-if="moreGroups(u)" class="adm-more muted">{{ t('admin.users.moreGroups', { n: moreGroups(u) }) }}</span>
+                </template>
+                <template v-else>–</template>
+              </td>
             </tr>
           </tbody>
         </table>

@@ -170,10 +170,10 @@ describe('contracts: accounting configurations (E6.3)', () => {
 
   it('shows "Neu" and "Bearbeiten"; the hint no longer sends to the Control Center', async () => {
     const w = await mountView({ get: api(editableList) })
-    expect(w.text()).toContain('Abgaben und Abrechnungen können hier angelegt')
+    expect(w.find('.read-only').exists()).toBe(false)
     expect(w.text()).not.toContain('im Control Center gepflegt')
     await openConfigTab(w)
-    expect(w.find('.cfg-new').attributes('aria-label')).toBe('Neue Abrechnung anlegen')
+    expect(w.find('.page-header .cfg-new').text()).toBe('Neue Abrechnung')
     expect(w.find('.cfg-edit').attributes('aria-label')).toBe('„Strom Musterwerk“ bearbeiten')
   })
 

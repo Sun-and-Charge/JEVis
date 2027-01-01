@@ -5,6 +5,14 @@ import { computed, onMounted, ref, shallowRef, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useRoute, useRouter } from 'vue-router'
 import RightsMatrixPanel from '../components/admin/RightsMatrixPanel.vue'
+import ErrorState from '../components/page/ErrorState.vue'
+import EmptyState from '../components/page/EmptyState.vue'
+import InfoStrip from '../components/page/InfoStrip.vue'
+import LoadingState from '../components/page/LoadingState.vue'
+import PageHeader from '../components/page/PageHeader.vue'
+import PageToolbar from '../components/page/PageToolbar.vue'
+import SegmentedControl from '../components/page/SegmentedControl.vue'
+import StatusBadge from '../components/page/StatusBadge.vue'
 import { listGroups, listUsers, loadObjectRights, loadUserRights, type AdminGroup, type AdminUser, type ObjectRights, type UserRights } from '../api/admin'
 import { flagRights, groupWithArea, refName, rightReasons, RIGHTS, sortByName, userName } from '../admin/admin'
 import { writeErrorText } from '../edit/edit'
@@ -123,6 +131,10 @@ function setMode(m: Mode) {
   if (router && route) void router.replace({ query: { ...route.query, tab: m === 'site' ? undefined : m, user: m === 'user' && userChoice.value != null ? String(userChoice.value) : undefined } })
 }
 
+/* the three views answer the same question "wer darf was?": a segmented control (design system 11) */
+const modeOptions = computed(() => (['site', 'user', 'object'] as const).map((value) => ({ value, label: t('admin.rightsView.' + value) })))
+const modeModel = computed<Mode>({ get: () => mode.value, set: (m) => m !== mode.value && setMode(m) })
+
 /** a click on an account in the site table: its groups and roles */
 async function openUser(id: number) {
   userChoice.value = id
@@ -137,25 +149,18 @@ const userLabel = (u: AdminUser) => u.account + (userName(u) !== u.account ? ' (
 
 <template>
   <section class="admin-page" aria-labelledby="adm-rights-title">
-    <div class="mod-head">
-      <h1 id="adm-rights-title">{{ t('admin.nav.adminRights') }}</h1>
-    </div>
-    <p class="muted adm-hint">{{ t('admin.rightsView.hint') }}</p>
+    <PageHeader :title="t('admin.nav.adminRights')" title-id="adm-rights-title" :description="t('admin.rightsView.description')" />
 
-    <div class="mod-filters adm-rights-tabs">
+    <PageToolbar class="adm-rights-tabs" :label="t('admin.rightsView.by')">
       <div class="control">
         <span class="adm-seg-label" aria-hidden="true">{{ t('admin.rightsView.by') }}</span>
-        <div class="mod-seg" role="radiogroup" :aria-label="t('admin.rightsView.by')">
-          <label><input type="radio" name="adm-rights-mode" value="site" :checked="mode === 'site'" @change="setMode('site')" /> {{ t('admin.rightsView.site') }}</label>
-          <label><input type="radio" name="adm-rights-mode" value="user" :checked="mode === 'user'" @change="setMode('user')" /> {{ t('admin.rightsView.user') }}</label>
-          <label><input type="radio" name="adm-rights-mode" value="object" :checked="mode === 'object'" @change="setMode('object')" /> {{ t('admin.rightsView.object') }}</label>
-        </div>
+        <SegmentedControl v-model="modeModel" :options="modeOptions" :label="t('admin.rightsView.by')" />
       </div>
-    </div>
+    </PageToolbar>
 
     <RightsMatrixPanel v-if="mode === 'site'" @user="openUser" />
 
-    <form v-else class="mod-filters adm-rights-form" novalidate @submit.prevent="show">
+    <form v-else class="page-toolbar adm-rights-form" novalidate @submit.prevent="show">
       <template v-if="mode === 'object'">
         <div class="control">
           <label for="adm-rights-object">{{ t('admin.rightsView.siteOrGroup') }}</label>
@@ -187,8 +192,8 @@ const userLabel = (u: AdminUser) => u.account + (userName(u) !== u.account ? ' (
     </form>
     <p v-if="problem" class="iso-field-error" role="alert">{{ t(problem) }}</p>
 
-    <p v-if="state === 'loading'" class="muted" role="status">{{ t('admin.loading') }}</p>
-    <p v-else-if="state === 'error'" class="alert alert-error" role="alert">{{ error }}</p>
+    <LoadingState v-if="state === 'loading'" />
+    <ErrorState v-else-if="state === 'error'" @retry="show">{{ error }}</ErrorState>
 
     <template v-if="state === 'ready' && objectResult">
       <h2 class="adm-subtitle">{{ objectResult.objectName ?? objectResult.objectId }} <span class="muted">({{ objectResult.jevisClass }}, {{ objectResult.objectId }})</span></h2>
@@ -196,8 +201,8 @@ const userLabel = (u: AdminUser) => u.account + (userName(u) !== u.account ? ' (
         {{ t('admin.rightsView.owners') }}: {{ objectResult.ownerGroups.map((g) => groupWithArea(refName(g), t)).join(', ') || '–' }}
         <template v-if="objectResult.publicObject"> · {{ t('admin.rightsView.public') }}</template>
       </p>
-      <p v-if="!objectResult.complete" class="muted">{{ t('admin.rightsView.incomplete') }}</p>
-      <p v-if="!objectResult.users.length" class="muted">{{ t('admin.rightsView.nobody') }}</p>
+      <InfoStrip v-if="!objectResult.complete">{{ t('admin.rightsView.incomplete') }}</InfoStrip>
+      <EmptyState v-if="!objectResult.users.length">{{ t('admin.rightsView.nobody') }}</EmptyState>
       <div v-else class="mod-table-wrap">
         <table class="mod-table adm-rights-table">
           <caption class="visually-hidden">{{ t('admin.nav.adminRights') }}</caption>
@@ -212,8 +217,8 @@ const userLabel = (u: AdminUser) => u.account + (userName(u) !== u.account ? ' (
             <tr v-for="u in objectResult.users" :key="u.userId" :class="{ 'adm-disabled': !u.enabled }">
               <th scope="row">
                 {{ u.userName ?? u.userId }}
-                <span v-if="u.sysAdmin" class="mod-badge adm-badge">{{ t('admin.col.sysAdmin') }}</span>
-                <span v-if="!u.enabled" class="muted adm-small">({{ t('admin.rightsView.disabled') }})</span>
+                <StatusBadge v-if="u.sysAdmin" variant="accent" class="adm-badge">{{ t('admin.col.sysAdmin') }}</StatusBadge>
+                <StatusBadge v-if="!u.enabled" variant="neutral" class="adm-badge">{{ t('admin.rightsView.disabled') }}</StatusBadge>
               </th>
               <td v-for="r in rightReasons(u)" :key="r.right" class="adm-right-cell" :title="reasonText(r.sources) || undefined">
                 <span v-if="r.granted" :aria-label="t('admin.rightsView.yes')">✓</span>
@@ -238,11 +243,11 @@ const userLabel = (u: AdminUser) => u.account + (userName(u) !== u.account ? ' (
     <template v-if="state === 'ready' && userResult">
       <h2 class="adm-subtitle">
         {{ userResult.userName ?? userResult.userId }}
-        <span v-if="userResult.sysAdmin" class="mod-badge adm-badge">{{ t('admin.col.sysAdmin') }}</span>
-        <span v-if="!userResult.enabled" class="muted adm-small">({{ t('admin.rightsView.disabled') }})</span>
+        <StatusBadge v-if="userResult.sysAdmin" variant="accent" class="adm-badge">{{ t('admin.col.sysAdmin') }}</StatusBadge>
+        <StatusBadge v-if="!userResult.enabled" variant="neutral" class="adm-badge">{{ t('admin.rightsView.disabled') }}</StatusBadge>
       </h2>
       <p v-if="userResult.sysAdmin" class="muted">{{ t('admin.rightsView.sysAdminReason') }}</p>
-      <p v-if="!userResult.groups.length" class="muted">{{ t('admin.users.noGroups') }}</p>
+      <EmptyState v-if="!userResult.groups.length">{{ t('admin.users.noGroups') }}</EmptyState>
       <div v-else class="mod-table-wrap">
         <table class="mod-table adm-rights-table">
           <caption class="visually-hidden">{{ t('admin.users.section.groups') }}</caption>

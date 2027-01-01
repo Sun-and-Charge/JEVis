@@ -1,6 +1,16 @@
 <!-- SPDX-License-Identifier: GPL-3.0-only · Copyright (C) 2026 Sun and Charge Germany GmbH -->
 <script setup lang="ts">
 import { matchesSite } from '../modules/search'
+import EmptyState from '../components/page/EmptyState.vue'
+import ErrorState from '../components/page/ErrorState.vue'
+import InfoStrip from '../components/page/InfoStrip.vue'
+import KpiTile from '../components/page/KpiTile.vue'
+import KpiTiles from '../components/page/KpiTiles.vue'
+import LoadingState from '../components/page/LoadingState.vue'
+import PageHeader from '../components/page/PageHeader.vue'
+import StatusBadge from '../components/page/StatusBadge.vue'
+import TableCount from '../components/page/TableCount.vue'
+import type { BadgeVariant } from '../components/page/badge'
 import SiteFilterSelect from '../components/nav/SiteFilterSelect.vue'
 import { useLinkedSiteFilter } from '../nav/useLinkedSite'
 import { computed, reactive, ref, watch } from 'vue'
@@ -53,6 +63,8 @@ import '../styles/accounting.css'
  * and site filter, totals and a monthly column chart per medium, the table (cards on phone width) with a detail
  * panel (line items, original file) and CSV export.
  * E6.1: "Rechnungen importieren" (with canImport) and "Löschen" in the details (with canDelete; version → 409).
+ * Design system 6: page header ("Neue Rechnung" = R01 manual invoice as the primary action, import and CSV as
+ * secondary actions), KPI tiles per medium, status badges of the invoice check, empty/loading/error states.
  */
 
 const { t, locale } = useI18n()
@@ -98,10 +110,17 @@ watch(data, () => {
 
 /* R03: invoice check */
 const checks = computed(() => checkOptions(atSite.value))
-const checkClass = (inv: Invoice) => ({ OK: 'is-done', DEVIATION: 'is-overdue', NOT_CHECKABLE: 'is-unknown', NONE: 'is-unknown' })[checkStatus(inv)]
+const CHECK_VARIANT: Record<ReturnType<typeof checkStatus>, BadgeVariant> = { OK: 'ok', DEVIATION: 'warn', NOT_CHECKABLE: 'neutral', NONE: 'accent' }
+const checkVariant = (inv: Invoice) => CHECK_VARIANT[checkStatus(inv)]
 
 function toggleMedium(m: InvoiceMedium) {
   filter.media = toggleTag(filter.media, m) as InvoiceMedium[]
+}
+
+const filtered = computed(() => !!filter.text.trim() || filter.media.length > 0 || filter.check !== 'all')
+/* the site stays: it is the context of the top bar */
+function resetFilter() {
+  Object.assign(filter, { ...defaultInvoiceFilter(), site: filter.site })
 }
 
 function toggle(id: number) {
@@ -127,6 +146,13 @@ const sumText = (list: Amount[], kind: 'unit' | 'currency') =>
         })
         .join(' · ')
     : t('modules.none')
+
+const tileNote = (s: (typeof summaries.value)[number]) =>
+  [
+    t('invoices.summary.invoices', s.count) + (s.credits ? ', ' + t('invoices.summary.credits', s.credits) : ''),
+    t('invoices.summary.net') + ' ' + sumText(s.net, 'currency'),
+    t('invoices.summary.gross') + ' ' + sumText(s.gross, 'currency'),
+  ].join(' · ')
 
 const chartLabels = computed(() => ({
   consumption: t('invoices.chart.consumption'),
@@ -233,20 +259,23 @@ const numericColumns = new Set(['consumption', 'net', 'tax', 'gross'])
 
 <template>
   <section class="iso notes invoices" aria-labelledby="invoices-title">
-    <div class="mod-head">
-      <h1 id="invoices-title">{{ t('invoices.title') }}</h1>
-      <div v-if="canImport" class="inv-head-actions">
-        <button type="button" class="btn inv-manual" @click="openManual">{{ t('invoiceEdit.manual.action') }}</button>
-        <button type="button" class="btn btn-primary inv-import" @click="openImport">{{ t('invoiceEdit.importAction') }}</button>
-      </div>
-    </div>
-    <p v-if="writable" class="muted read-only">{{ t('invoiceEdit.hint') }}</p>
-    <p v-else class="muted read-only">{{ t('invoices.readOnly') }}</p>
+    <PageHeader :title="t('modules.invoices')" title-id="invoices-title" :description="t('invoices.description')">
+      <template v-if="canImport || data" #actions>
+        <button v-if="canImport" type="button" class="btn btn-secondary inv-import" @click="openImport">{{ t('invoiceEdit.importAction') }}</button>
+        <button v-if="data" type="button" class="btn btn-secondary inv-csv" :disabled="!rows.length" :aria-label="t('invoices.export.csvLabel')" @click="exportCsv">
+          {{ t('invoices.export.csv') }}
+        </button>
+      </template>
+      <template v-if="canImport" #primary>
+        <button type="button" class="btn btn-primary inv-manual" @click="openManual">{{ t('invoices.new') }}</button>
+      </template>
+    </PageHeader>
+    <InfoStrip v-if="data && !writable" class="read-only">{{ t('invoices.readOnly') }}</InfoStrip>
     <p v-if="message" class="alert edit-result inv-message" :class="message.ok ? 'alert-ok' : 'alert-error'" :role="message.ok ? 'status' : 'alert'">
       {{ message.text }}
     </p>
 
-    <fieldset class="mod-filters iso-filters notes-range">
+    <fieldset class="page-toolbar mod-filters notes-range">
       <legend class="visually-hidden">{{ t('invoices.range.label') }}</legend>
       <div class="control">
         <label for="invoices-from">{{ t('invoices.range.from') }}</label>
@@ -271,7 +300,7 @@ const numericColumns = new Set(['consumption', 'net', 'tax', 'gross'])
         />
       </div>
       <div class="control">
-        <button type="button" class="notes-btn notes-reset" @click="resetRange">{{ t('invoices.range.reset') }}</button>
+        <button type="button" class="btn btn-secondary notes-reset" @click="resetRange">{{ t('invoices.range.reset') }}</button>
       </div>
       <p id="invoices-range-hint" class="muted inv-hint">{{ t('invoices.rangeHint') }}</p>
       <p id="invoices-range-msg" class="notes-range-msg" :class="{ 'iso-error': rangeCheck !== 'ok' }" role="status">
@@ -279,20 +308,17 @@ const numericColumns = new Set(['consumption', 'net', 'tax', 'gross'])
       </p>
     </fieldset>
 
-    <p v-if="state === 'loading' && !data" class="muted" role="status">{{ t('invoices.loading') }}</p>
-    <div v-else-if="state === 'error'" class="alert alert-error" role="alert">
-      {{ t('modules.loadError') }}
-      <button type="button" class="btn-link retry" @click="reload">{{ t('modules.retry') }}</button>
-    </div>
+    <LoadingState v-if="state === 'loading' && !data" />
+    <ErrorState v-else-if="state === 'error'" @retry="reload">{{ t('modules.loadError') }}</ErrorState>
 
     <template v-if="data">
-      <fieldset class="mod-filters iso-filters">
+      <fieldset class="page-toolbar mod-filters">
         <legend class="visually-hidden">{{ t('modules.filters') }}</legend>
+        <SiteFilterSelect id="invoices-site" v-model="filter.site" :without-site="withoutSite" />
         <div class="control search">
           <label for="invoices-search">{{ t('modules.search') }}</label>
           <input id="invoices-search" v-model="filter.text" type="search" :placeholder="t('invoices.searchPlaceholder')" />
         </div>
-        <SiteFilterSelect id="invoices-site" v-model="filter.site" :without-site="withoutSite" />
       </fieldset>
 
       <div v-if="media.length" class="notes-tags" role="group" :aria-label="t('invoices.mediumFilter')">
@@ -327,25 +353,19 @@ const numericColumns = new Set(['consumption', 'net', 'tax', 'gross'])
         </button>
       </div>
 
-      <div v-if="data.truncated" class="alert notes-truncated" role="note">{{ t('invoices.truncated', { n: all.length }) }}</div>
+      <InfoStrip v-if="data.truncated" variant="warn" class="notes-truncated">{{ t('invoices.truncated', { n: all.length }) }}</InfoStrip>
 
-      <section v-if="summaries.length" class="iso-stats inv-summary" aria-labelledby="invoices-summary-title">
-        <h2 id="invoices-summary-title" class="iso-stats-title">{{ t('invoices.summary.title') }}</h2>
-        <div class="iso-tiles">
-          <dl v-for="s in summaries" :key="s.medium" class="iso-tile inv-tile" :data-medium="s.medium">
-            <dt>{{ mediumName(s.medium) }}</dt>
-            <dd class="iso-sub">
-              {{ t('invoices.summary.invoices', s.count) }}<template v-if="s.credits">, {{ t('invoices.summary.credits', s.credits) }}</template>
-            </dd>
-            <dt class="visually-hidden">{{ t('invoices.summary.consumption') }}</dt>
-            <dd class="iso-big inv-sum-consumption">{{ sumText(s.consumption, 'unit') }}</dd>
-            <dt class="inv-tile-label">{{ t('invoices.summary.net') }}</dt>
-            <dd class="inv-sum-net">{{ sumText(s.net, 'currency') }}</dd>
-            <dt class="inv-tile-label">{{ t('invoices.summary.gross') }}</dt>
-            <dd class="inv-sum-gross">{{ sumText(s.gross, 'currency') }}</dd>
-          </dl>
-        </div>
-      </section>
+      <KpiTiles v-if="summaries.length" class="inv-summary" :label="t('invoices.summary.title')">
+        <KpiTile
+          v-for="s in summaries"
+          :key="s.medium"
+          class="inv-tile"
+          :data-medium="s.medium"
+          :label="mediumName(s.medium)"
+          :value="sumText(s.consumption, 'unit')"
+          :note="tileNote(s)"
+        />
+      </KpiTiles>
 
       <section v-if="charts.length" class="inv-charts" aria-labelledby="invoices-charts-title">
         <h2 id="invoices-charts-title" class="iso-stats-title">{{ t('invoices.chart.title') }}</h2>
@@ -359,23 +379,21 @@ const numericColumns = new Set(['consumption', 'net', 'tax', 'gross'])
         </div>
       </section>
 
-      <div class="iso-toolbar">
-        <p class="mod-count muted" role="status">{{ t('invoices.count', { shown: rows.length, total: all.length }) }}</p>
-        <button type="button" class="notes-btn" :disabled="!rows.length" :aria-label="t('invoices.export.csvLabel')" @click="exportCsv">
-          {{ t('invoices.export.csv') }}
-        </button>
-      </div>
+      <TableCount v-if="all.length" class="mod-count" :shown="rows.length" :total="all.length" />
 
-      <p v-if="!all.length" class="muted">{{ t('invoices.empty') }}</p>
-      <p v-else-if="!rows.length" class="muted">{{ t('invoices.noMatch') }}</p>
+      <EmptyState v-if="!all.length">{{ t('invoices.empty') }}</EmptyState>
+      <EmptyState v-else-if="!rows.length" kind="filtered">
+        {{ t('invoices.noMatch') }}
+        <template v-if="filtered" #action><button type="button" class="btn btn-secondary inv-reset" @click="resetFilter">{{ t('invoices.resetFilter') }}</button></template>
+      </EmptyState>
 
       <ul v-else-if="narrow" class="mod-cards">
         <li v-for="inv in rows" :key="inv.id" class="mod-card notes-card inv-card" :class="{ 'is-credit': inv.credit }">
           <h2>{{ period(inv) || date(inv) }}</h2>
           <p class="inv-card-head">
             {{ inv.seller }}
-            <span class="mod-badge inv-medium">{{ medium(inv) }}</span>
-            <span v-if="inv.credit" class="mod-badge inv-credit">{{ t('invoices.credit') }}</span>
+            <StatusBadge class="inv-medium">{{ medium(inv) }}</StatusBadge>
+            <StatusBadge v-if="inv.credit" variant="info" class="inv-credit">{{ t('invoices.credit') }}</StatusBadge>
           </p>
           <dl class="mod-dl">
             <dt>{{ t('invoices.col.number') }}</dt>
@@ -393,7 +411,7 @@ const numericColumns = new Set(['consumption', 'net', 'tax', 'gross'])
               {{ amount(inv.gross) || t('modules.none') }} {{ inv.gross != null ? inv.currency ?? '' : '' }}
             </dd>
             <dt>{{ t('invoices.col.check') }}</dt>
-            <dd><span class="mod-badge inv-check-badge" :class="checkClass(inv)">{{ t('invoices.check.short.' + checkStatus(inv)) }}</span></dd>
+            <dd><StatusBadge :variant="checkVariant(inv)" class="inv-check-badge">{{ t('invoices.check.short.' + checkStatus(inv)) }}</StatusBadge></dd>
           </dl>
           <button
             type="button"
@@ -439,7 +457,7 @@ const numericColumns = new Set(['consumption', 'net', 'tax', 'gross'])
                 <td class="nowrap">{{ period(inv) }}</td>
                 <td class="iso-text">
                   {{ inv.number }}
-                  <span v-if="inv.credit" class="mod-badge inv-credit">{{ t('invoices.credit') }}</span>
+                  <StatusBadge v-if="inv.credit" variant="info" class="inv-credit">{{ t('invoices.credit') }}</StatusBadge>
                 </td>
                 <td class="nowrap">{{ date(inv) }}</td>
                 <td class="iso-text">{{ inv.seller }}</td>
@@ -450,7 +468,7 @@ const numericColumns = new Set(['consumption', 'net', 'tax', 'gross'])
                 <td class="num nowrap" :class="{ 'is-negative': negative(inv.tax) }">{{ amount(inv.tax) }}</td>
                 <td class="num nowrap" :class="{ 'is-negative': negative(inv.gross) }">{{ amount(inv.gross) }}</td>
                 <td class="nowrap">{{ inv.currency }}</td>
-                <td class="nowrap"><span class="mod-badge inv-check-badge" :class="checkClass(inv)">{{ t('invoices.check.short.' + checkStatus(inv)) }}</span></td>
+                <td class="nowrap"><StatusBadge :variant="checkVariant(inv)" class="inv-check-badge">{{ t('invoices.check.short.' + checkStatus(inv)) }}</StatusBadge></td>
               </tr>
               <tr v-if="selected === inv.id" :id="domId(inv, 'd')" class="mod-detail">
                 <td :colspan="tableColumns.length + 1"><InvoiceDetails :invoice="inv" removable @remove="askDelete(inv)" @changed="reload" /></td>

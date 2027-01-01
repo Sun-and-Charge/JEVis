@@ -1,7 +1,13 @@
 <!-- SPDX-License-Identifier: GPL-3.0-only · Copyright (C) 2026 Sun and Charge Germany GmbH -->
 <script setup lang="ts">
+import EmptyState from '../components/page/EmptyState.vue'
+import ErrorState from '../components/page/ErrorState.vue'
+import InfoStrip from '../components/page/InfoStrip.vue'
+import LoadingState from '../components/page/LoadingState.vue'
+import PageHeader from '../components/page/PageHeader.vue'
+import TableCount from '../components/page/TableCount.vue'
 import { useSiteScope } from '../nav/useLinkedSite'
-import { computed, nextTick, ref } from 'vue'
+import { computed, nextTick, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useRoute, useRouter } from 'vue-router'
 import { loadCosts } from '../api/costs'
@@ -20,7 +26,8 @@ import '../styles/costs.css'
  * Cost and result calculation (W4.8, view only) like the Control Center's Accounting Plugin tab "View" and the
  * Template Result Calculation plugin: accounting configurations and templates grouped by site on the left, the
  * selected one (?id=) with time frame, inputs and the calculated result on the right. On phone width the list comes
- * first; selecting shows the calculation with a back button.
+ * first; selecting shows the calculation with a back button. Design system 6/7 (list and detail): page header,
+ * info strip, count and empty/loading/error states.
  */
 
 const { t, locale } = useI18n()
@@ -74,34 +81,40 @@ async function back() {
 
 const showList = computed(() => !narrow.value || selectedId.value == null)
 const showDetail = computed(() => !narrow.value || selectedId.value != null)
+/* design system 7 (list and detail): on wide screens the first entry is selected, so the right side is never empty */
+watch(
+  () => (narrow.value || selectedId.value != null ? null : (sections.value[0]?.groups[0]?.entries[0] ?? null)),
+  (first) => {
+    if (first) void router.replace({ query: { ...baseQuery(), id: String(first.id) } })
+  },
+  { immediate: true },
+)
 </script>
 
 <template>
   <section class="iso reports costs" aria-labelledby="costs-title">
-    <div class="mod-head">
-      <h1 id="costs-title">{{ t('costs.title') }}</h1>
-    </div>
-    <p class="muted read-only">{{ t('costs.readOnly') }}</p>
+    <PageHeader :title="t('modules.costs')" title-id="costs-title" :description="t('costs.description')" />
+    <InfoStrip class="read-only">{{ t('costs.readOnly') }}</InfoStrip>
 
-    <p v-if="state === 'loading' && !data" class="muted" role="status">{{ t('costs.loading') }}</p>
-    <div v-else-if="state === 'error'" class="alert alert-error" role="alert">
-      {{ t('modules.loadError') }}
-      <button type="button" class="btn-link retry" @click="reload">{{ t('modules.retry') }}</button>
-    </div>
+    <LoadingState v-if="state === 'loading' && !data" />
+    <ErrorState v-else-if="state === 'error'" @retry="reload">{{ t('modules.loadError') }}</ErrorState>
 
-    <p v-if="data && !all.length" class="muted">{{ t('costs.empty') }}</p>
-    <p v-else-if="data && !atSite.length" class="muted">{{ t('modules.noneAtSite') }}</p>
+    <EmptyState v-if="data && !all.length">{{ t('costs.empty') }}</EmptyState>
+    <EmptyState v-else-if="data && !atSite.length">{{ t('modules.noneAtSite') }}</EmptyState>
 
     <div v-else-if="data" class="rep-layout cost-layout" :class="{ 'is-narrow': narrow }">
       <nav v-if="showList" class="rep-side" :aria-label="t('costs.listLabel')">
-        <div class="mod-filters rep-search">
+        <div class="page-toolbar mod-filters rep-search">
           <div class="control search">
             <label for="costs-search">{{ t('modules.search') }}</label>
             <input id="costs-search" v-model="search" type="search" :placeholder="t('costs.searchPlaceholder')" />
           </div>
         </div>
-        <p class="mod-count muted" role="status">{{ t('costs.count', { shown: shown.length, total: all.length }) }}</p>
-        <p v-if="!shown.length" class="muted">{{ t('costs.noMatch') }}</p>
+        <TableCount class="mod-count" :shown="shown.length" :total="atSite.length" />
+        <EmptyState v-if="!shown.length" kind="filtered">
+          {{ t('costs.noMatch') }}
+          <template #action><button type="button" class="btn btn-secondary cost-reset" @click="search = ''">{{ t('costs.resetSearch') }}</button></template>
+        </EmptyState>
         <section v-for="s in sections" :key="s.kind" class="cost-section" :aria-labelledby="'cost-section-' + s.kind">
           <h2 :id="'cost-section-' + s.kind" class="cost-section-title">{{ t('costs.section.' + s.kind) }}</h2>
           <div v-for="g in s.groups" :key="g.key" class="rep-group">
@@ -130,12 +143,12 @@ const showDetail = computed(() => !narrow.value || selectedId.value != null)
       </nav>
 
       <div v-if="showDetail" class="rep-main">
-        <button v-if="narrow" type="button" class="notes-btn rep-back" @click="back">
+        <button v-if="narrow" type="button" class="btn btn-ghost btn-sm rep-back" @click="back">
           <span aria-hidden="true">‹ </span>{{ t('costs.back') }}
         </button>
         <CostDetails v-if="selected" :key="selected.id" :entry="selected" heading-id="cost-detail-title" />
-        <div v-else-if="selectedId != null" class="alert alert-error rep-missing" role="alert">{{ t('costs.notFound') }}</div>
-        <p v-else class="muted rep-placeholder">{{ t('costs.select') }}</p>
+        <ErrorState v-else-if="selectedId != null" :retry="false" class="rep-missing">{{ t('costs.notFound') }}</ErrorState>
+        <EmptyState v-else class="rep-placeholder">{{ t('costs.select') }}</EmptyState>
       </div>
     </div>
   </section>

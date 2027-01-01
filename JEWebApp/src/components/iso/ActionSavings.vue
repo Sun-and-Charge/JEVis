@@ -203,7 +203,7 @@ const modelLabel = (m: RegressionModelInfo) => (m.rSquared !== null ? `${m.name}
     <p v-if="state === 'loading' && !s" class="muted" role="status">{{ t('savings.loading') }}</p>
     <p v-else-if="state === 'error'" class="alert alert-error" role="alert">
       {{ loadError || t('savings.error') }}
-      <button type="button" class="btn-link retry" @click="load">{{ t('modules.retry') }}</button>
+      <button type="button" class="btn btn-ghost btn-sm retry" @click="load">{{ t('modules.retry') }}</button>
     </p>
     <p v-if="statusText" class="sav-status" :class="'is-' + s!.status.toLowerCase()" role="note">{{ statusText }}</p>
     <ul v-if="s && s.warnings.length && s.status !== 'MODEL_OUTSIDE'" class="sav-warnings">
@@ -256,7 +256,7 @@ const modelLabel = (m: RegressionModelInfo) => (m.rSquared !== null ? `${m.name}
     </template>
 
     <p v-if="a.canWrite && !editing" class="sav-actions">
-      <button type="button" class="edit-btn is-small sav-edit" @click="openForm">{{ hasBaseline ? t('savings.edit') : t('savings.set') }}</button>
+      <button type="button" class="btn btn-secondary btn-sm sav-edit" @click="openForm">{{ hasBaseline ? t('savings.edit') : t('savings.set') }}</button>
     </p>
 
     <form v-if="editing" class="sav-form" novalidate @submit.prevent="save">
@@ -281,7 +281,7 @@ const modelLabel = (m: RegressionModelInfo) => (m.rSquared !== null ? `${m.name}
         <span class="sav-label">{{ t('savings.form.row') }}</span>
         <p class="sav-row-line">
           <span v-if="draft.row" class="sav-row-name">{{ draft.row.name }}</span>
-          <button type="button" class="edit-btn is-small sav-pick-row" @click="picking = true">{{ t('savings.form.chooseRow') }}</button>
+          <button type="button" class="btn btn-secondary btn-sm sav-pick-row" @click="picking = true">{{ t('savings.form.chooseRow') }}</button>
         </p>
         <p class="edit-hint">{{ t('savings.form.rowHint') }}</p>
       </div>
@@ -305,8 +305,8 @@ const modelLabel = (m: RegressionModelInfo) => (m.rSquared !== null ? `${m.name}
       <p v-if="saveError" class="alert alert-error" role="alert">{{ saveError }}</p>
       <div class="edit-actions sav-form-actions">
         <button type="submit" class="btn btn-primary sav-save" :disabled="busy">{{ busy ? t('edit.saving') : t('edit.save') }}</button>
-        <button type="button" class="edit-btn" :disabled="busy" @click="editing = false">{{ t('edit.cancel') }}</button>
-        <button v-if="hasBaseline" type="button" class="edit-btn sav-remove" :disabled="busy" @click="removeBaseline">{{ t('savings.form.remove') }}</button>
+        <button type="button" class="btn btn-secondary" :disabled="busy" @click="editing = false">{{ t('edit.cancel') }}</button>
+        <button v-if="hasBaseline" type="button" class="btn btn-danger sav-remove" :disabled="busy" @click="removeBaseline">{{ t('savings.form.remove') }}</button>
       </div>
     </form>
 

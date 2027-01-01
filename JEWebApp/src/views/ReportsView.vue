@@ -1,7 +1,14 @@
 <!-- SPDX-License-Identifier: GPL-3.0-only · Copyright (C) 2026 Sun and Charge Germany GmbH -->
 <script setup lang="ts">
+import EmptyState from '../components/page/EmptyState.vue'
+import ErrorState from '../components/page/ErrorState.vue'
+import InfoStrip from '../components/page/InfoStrip.vue'
+import LoadingState from '../components/page/LoadingState.vue'
+import PageHeader from '../components/page/PageHeader.vue'
+import StatusBadge from '../components/page/StatusBadge.vue'
+import TableCount from '../components/page/TableCount.vue'
 import { useSiteScope } from '../nav/useLinkedSite'
-import { computed, nextTick, onMounted, ref, shallowRef } from 'vue'
+import { computed, nextTick, onMounted, ref, shallowRef, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useRoute, useRouter } from 'vue-router'
 import { formatDateTime } from '../analysis/format'
@@ -10,7 +17,7 @@ import NewReportDialog from '../components/reports/NewReportDialog.vue'
 import ReportDetails from '../components/reports/ReportDetails.vue'
 import { useLoader } from '../iso/useLoader'
 import { useNarrow } from '../modules/useNarrow'
-import { runStatusDetail, runStatusKind } from '../reports/edit'
+import { runStatusDetail, runStatusKind, runStatusVariant } from '../reports/edit'
 import { filterReports, groupReports, hasOutput, outputTime, parseReportId } from '../reports/reports'
 import { useAuthStore } from '../stores/auth'
 import '../styles/modules.css'
@@ -21,7 +28,8 @@ import '../styles/reports.css'
 /*
  * Reports (W4.6, view only) like the Control Center's Report Plugin: the readable reports grouped by site on the
  * left, the selected report (?id=) with its outputs, downloads and PDF preview on the right. On phone width the
- * list comes first; selecting shows the report with a back button.
+ * list comes first; selecting shows the report with a back button. Design system 6/7 (list and detail): page header
+ * with "Neuer Bericht", info strip, count, status badges and empty/loading/error states.
  */
 
 const { t, locale } = useI18n()
@@ -99,35 +107,47 @@ async function back() {
 
 const showList = computed(() => !narrow.value || selectedId.value == null)
 const showDetail = computed(() => !narrow.value || selectedId.value != null)
+/* design system 7 (list and detail): on wide screens the first report is selected, so the right side is never empty */
+watch(
+  () => (narrow.value || selectedId.value != null ? null : (groups.value.flatMap((g) => g.reports).find((r) => selectable(r)) ?? null)),
+  (first) => {
+    if (first) void router.replace({ query: { ...route.query, id: String(first.id) } })
+  },
+  { immediate: true },
+)
 </script>
 
 <template>
   <section class="iso reports" aria-labelledby="reports-title">
-    <div class="mod-head">
-      <h1 id="reports-title">{{ t('reports.title') }}</h1>
-      <button v-if="directories.length" type="button" class="btn btn-primary rep-new" @click="creating = true">{{ t('reports.create.button') }}</button>
-    </div>
-    <p v-if="readOnly" class="muted read-only">{{ t('reports.readOnly') }}</p>
+    <PageHeader :title="t('modules.reports')" title-id="reports-title" :description="t('reports.description')">
+      <template v-if="directories.length" #primary>
+        <button type="button" class="btn btn-primary rep-new" @click="creating = true">{{ t('reports.create.button') }}</button>
+      </template>
+    </PageHeader>
+    <InfoStrip v-if="readOnly" class="read-only">{{ t('reports.readOnly') }}</InfoStrip>
 
-    <p v-if="state === 'loading' && !data" class="muted" role="status">{{ t('reports.loading') }}</p>
-    <div v-else-if="state === 'error'" class="alert alert-error" role="alert">
-      {{ t('modules.loadError') }}
-      <button type="button" class="btn-link retry" @click="reload">{{ t('modules.retry') }}</button>
-    </div>
+    <LoadingState v-if="state === 'loading' && !data" />
+    <ErrorState v-else-if="state === 'error'" @retry="reload">{{ t('modules.loadError') }}</ErrorState>
 
-    <p v-if="data && !all.length" class="muted">{{ t('reports.empty') }}</p>
-    <p v-else-if="data && !atSite.length" class="muted">{{ t('modules.noneAtSite') }}</p>
+    <EmptyState v-if="data && !all.length">
+      {{ t('reports.empty') }}
+      <template v-if="directories.length" #action><button type="button" class="btn btn-primary" @click="creating = true">{{ t('reports.create.button') }}</button></template>
+    </EmptyState>
+    <EmptyState v-else-if="data && !atSite.length">{{ t('modules.noneAtSite') }}</EmptyState>
 
     <div v-else-if="data" class="rep-layout" :class="{ 'is-narrow': narrow }">
       <nav v-if="showList" class="rep-side" :aria-label="t('reports.listLabel')">
-        <div class="mod-filters rep-search">
+        <div class="page-toolbar mod-filters rep-search">
           <div class="control search">
             <label for="reports-search">{{ t('modules.search') }}</label>
             <input id="reports-search" v-model="search" type="search" :placeholder="t('reports.searchPlaceholder')" />
           </div>
         </div>
-        <p class="mod-count muted" role="status">{{ t('reports.count', { shown: shown.length, total: all.length }) }}</p>
-        <p v-if="!shown.length" class="muted">{{ t('reports.noMatch') }}</p>
+        <TableCount class="mod-count" :shown="shown.length" :total="atSite.length" />
+        <EmptyState v-if="!shown.length" kind="filtered">
+          {{ t('reports.noMatch') }}
+          <template #action><button type="button" class="btn btn-secondary rep-reset" @click="search = ''">{{ t('reports.resetSearch') }}</button></template>
+        </EmptyState>
         <div v-for="g in groups" :key="g.key" class="rep-group">
           <h2 :id="'report-group-' + g.key" class="rep-group-title">{{ g.site ?? t('modules.noSite') }}</h2>
           <ul class="rep-list" :aria-labelledby="'report-group-' + g.key">
@@ -145,9 +165,9 @@ const showDetail = computed(() => !narrow.value || selectedId.value != null)
                 <span class="rep-item-name">{{ r.name }}</span>
                 <span class="rep-item-meta">
                   {{ latestText(r) }}
-                  <span v-if="statusKind(r)" class="mod-badge rep-status" :class="'is-' + statusKind(r)" :title="statusTitle(r)">
+                  <StatusBadge v-if="statusKind(r)" class="rep-status" :class="'is-' + statusKind(r)" :variant="runStatusVariant(statusKind(r)!)" :title="statusTitle(r)">
                     {{ t('reports.status.' + statusKind(r)) }}
-                  </span>
+                  </StatusBadge>
                 </span>
               </button>
             </li>
@@ -156,12 +176,12 @@ const showDetail = computed(() => !narrow.value || selectedId.value != null)
       </nav>
 
       <div v-if="showDetail" class="rep-main">
-        <button v-if="narrow" type="button" class="notes-btn rep-back" @click="back">
+        <button v-if="narrow" type="button" class="btn btn-ghost btn-sm rep-back" @click="back">
           <span aria-hidden="true">‹ </span>{{ t('reports.back') }}
         </button>
         <ReportDetails v-if="selected" :key="selected.id" :report="selected" heading-id="report-detail-title" @changed="refreshQuietly" />
-        <div v-else-if="selectedId != null" class="alert alert-error rep-missing" role="alert">{{ t('reports.notFound') }}</div>
-        <p v-else class="muted rep-placeholder">{{ t('reports.select') }}</p>
+        <ErrorState v-else-if="selectedId != null" :retry="false" class="rep-missing">{{ t('reports.notFound') }}</ErrorState>
+        <EmptyState v-else class="rep-placeholder">{{ t('reports.select') }}</EmptyState>
       </div>
     </div>
 

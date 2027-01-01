@@ -1,5 +1,6 @@
 <!-- SPDX-License-Identifier: GPL-3.0-only · Copyright (C) 2026 Sun and Charge Germany GmbH -->
 <script setup lang="ts">
+import StatusBadge from '../page/StatusBadge.vue'
 import { computed, reactive } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { attributeText, contractWhere, hasHistory, isRanging, rangingRows, sampleDate } from '../../accounting/contracts'
@@ -43,11 +44,11 @@ const attrId = (index: number) => domId('h' + index)
     <p v-if="where" class="ctr-where muted">{{ where }}</p>
     <h2 :id="domId('title')" class="ctr-title">{{ object.name }}</h2>
     <p class="ctr-class">
-      <span class="mod-badge">{{ object.classLabel || object.className }}</span>
+      <StatusBadge>{{ object.classLabel || object.className }}</StatusBadge>
       <button
         v-if="editable"
         type="button"
-        class="edit-btn is-small ctr-edit"
+        class="btn btn-secondary btn-sm ctr-edit"
         :aria-label="t('registerEdit.editLabel', { name: object.name })"
         @click="emit('edit', object)"
       >
@@ -101,7 +102,7 @@ const attrId = (index: number) => domId('h' + index)
             <button
               v-if="hasHistory(a)"
               type="button"
-              class="notes-btn ctr-history-btn"
+              class="btn btn-ghost btn-sm ctr-history-btn"
               :aria-expanded="!!open[a.name]"
               :aria-controls="attrId(i)"
               :aria-label="t('contracts.history.toggleLabel', { name: a.label || a.name })"

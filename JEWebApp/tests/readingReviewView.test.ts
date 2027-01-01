@@ -151,7 +151,7 @@ afterEach(() => {
 })
 
 describe('reading review view', () => {
-  it('shows the count on the tab and lists the items with issues, site tabs and period', async () => {
+  it('shows the count on the tab and lists the items with issues of the site and period', async () => {
     const nav = useNavigationStore()
     nav.data = { user: { id: 1, name: 'Muster', sysAdmin: false }, sites: [], other: { analyses: [], dashboards: [] }, modules: { readings: 3, readingsReview: 2 } }
     const { wrapper: w, router, get } = await mountView('/readings')
@@ -167,14 +167,15 @@ describe('reading review view', () => {
     /* the loaded list's count replaces the navigation's */
     expect(sp(w.findAll('.rd-view')[2].find('.rd-view-count [aria-hidden="true"]').text())).toBe('3')
 
-    expect(w.findAll('.reg-tab').map((t) => sp(t.text()))).toEqual(['Alle 3', 'Lager Nord 1', 'Musterwerk 2'])
-    expect(meterNames(w)).toEqual(['Hauptzähler Strom', 'Wasser Kantine', 'Lager Strom'])
+    /* single-site page: the readings of the page's site, no site tabs */
+    expect(w.find('.reg-tab').exists()).toBe(false)
+    expect((w.get('#rd-site').element as HTMLSelectElement).value).toBe('1001')
+    expect(meterNames(w)).toEqual(['Hauptzähler Strom', 'Wasser Kantine'])
     const first = w.findAll('.rd-review-row')[0]
     expect(first.text()).toContain('01.10.2026')
     expect(first.find('.rd-review-value').text()).toBe('11.800,0 kWh')
     expect(first.text()).toContain('12.100,0 kWh')
     expect(first.text()).toContain('12.200,0 … 12.500,0 kWh')
-    expect(first.text()).toContain('Musterwerk')
     expect(first.find('.rd-note').text()).toBe('Zähler verschmutzt')
     expect(first.findAll('.rd-issue').map((b) => b.text())).toEqual(['Rücklauf'])
     expect(first.find('.rd-issue').classes()).toContain('is-overdue')
@@ -186,13 +187,14 @@ describe('reading review view', () => {
     expect(second.find('.rd-review-ignore').exists()).toBe(false)
     expect(second.find('.rd-review-confirm').exists()).toBe(true)
 
-    await button(w, 'Lager Nord 1')!.trigger('click')
+    await w.get('#rd-site').setValue('1002')
+    await flushPromises()
     expect(meterNames(w)).toEqual(['Lager Strom'])
 
     await w.find('#rd-review-days').setValue('90')
     await flushPromises()
     expect(get.mock.calls.some((c) => c[0] === '/web/readings/review?lang=de&days=90')).toBe(true)
-    expect(w.find('.rd-review-empty').text()).toBe('Keine widersprüchlichen Stände in den letzten 90 Tagen.')
+    expect(w.find('.rd-review-empty .empty-state-text').text()).toBe('Keine widersprüchlichen Stände in den letzten 90 Tagen.')
   })
 
   it('confirms a value with a comment, then reloads the list and the navigation', async () => {
@@ -221,6 +223,8 @@ describe('reading review view', () => {
       throw httpError(409, { meterId: 5201 })
     })
     const { wrapper: w, get } = await mountView('/readings?view=review', { post })
+    await w.get('#rd-site').setValue('1002')
+    await flushPromises()
     await byLabel(w, 'Wert von „Lager Strom“ vom 01.10.2026 ignorieren')!.trigger('click')
     let dialog = lastDialog(w)
     expect(sp(dialog.find('h2').text())).toBe('Wert ignorieren')
@@ -245,6 +249,8 @@ describe('reading review view', () => {
 
   it('ignores a value and shows the result', async () => {
     const { wrapper: w, post } = await mountView('/readings?view=review')
+    await w.get('#rd-site').setValue('1002')
+    await flushPromises()
     await byLabel(w, 'Wert von „Lager Strom“ vom 01.10.2026 ignorieren')!.trigger('click')
     /* R11: the comment is the required reason */
     expect(lastDialog(w).find('label').text()).toContain('Grund der Korrektur')
@@ -301,7 +307,7 @@ describe('reading review view', () => {
     vi.stubGlobal('matchMedia', (q: string) => ({ matches: true, media: q, addEventListener: () => undefined, removeEventListener: () => undefined }))
     const { wrapper: w } = await mountView('/readings?view=review', {}, () => ({ ...review(), count: 500, truncated: true }))
     const cards = w.findAll('.rd-review-card')
-    expect(cards.map((c) => sp(c.find('h2').text()))).toEqual(['Hauptzähler Strom', 'Wasser Kantine', 'Lager Strom'])
+    expect(cards.map((c) => sp(c.find('h2').text()))).toEqual(['Hauptzähler Strom', 'Wasser Kantine'])
     expect(cards[0].find('.rd-review-correct').exists()).toBe(true)
     expect(cards[0].findAll('.rd-issue').map((b) => b.text())).toEqual(['Rücklauf'])
     expect(w.find('.rd-review-table').exists()).toBe(false)

@@ -18,10 +18,10 @@ const mayDelete = computed(() => !!props.item.canDelete && !!props.item.version)
 
 <template>
   <div v-if="mayEdit || mayDelete" class="iso-item-actions">
-    <button v-if="mayEdit" type="button" class="edit-btn iso-edit" :aria-label="t('isoEdit.editLabel', { title: label })" @click="emit('edit')">
+    <button v-if="mayEdit" type="button" class="btn btn-secondary btn-sm iso-edit" :aria-label="t('isoEdit.editLabel', { title: label })" @click="emit('edit')">
       {{ t('isoEdit.edit') }}
     </button>
-    <button v-if="mayDelete" type="button" class="edit-btn is-danger iso-delete" :aria-label="t('isoEdit.deleteLabel', { title: label })" @click="emit('remove')">
+    <button v-if="mayDelete" type="button" class="btn btn-danger btn-sm iso-delete" :aria-label="t('isoEdit.deleteLabel', { title: label })" @click="emit('remove')">
       {{ t('isoEdit.delete') }}
     </button>
   </div>

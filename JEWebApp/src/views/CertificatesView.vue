@@ -3,6 +3,14 @@
 import { matchesSite } from '../modules/search'
 import SiteFilterSelect from '../components/nav/SiteFilterSelect.vue'
 import { useLinkedSiteFilter } from '../nav/useLinkedSite'
+import EmptyState from '../components/page/EmptyState.vue'
+import ErrorState from '../components/page/ErrorState.vue'
+import InfoStrip from '../components/page/InfoStrip.vue'
+import LoadingState from '../components/page/LoadingState.vue'
+import PageHeader from '../components/page/PageHeader.vue'
+import StatusBadge from '../components/page/StatusBadge.vue'
+import TableCount from '../components/page/TableCount.vue'
+import type { BadgeVariant } from '../components/page/badge'
 import { computed, onMounted, reactive, ref, shallowRef } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { loadCertificates, requestTransfer, type Certificate, type CertificateList, type CertificateTransfer } from '../api/certificates'
@@ -68,6 +76,10 @@ function chipCount(s: StatusFilter): number {
   if (s === 'attention') return counts.value.EXPIRED + counts.value.EXPIRING
   return counts.value[s]
 }
+
+/* design system 11: expired = error, expiring = warn, valid = ok */
+const STATUS_BADGE: Record<string, BadgeVariant> = { EXPIRED: 'error', EXPIRING: 'warn', VALID: 'ok' }
+const statusVariant = (c: Certificate): BadgeVariant => STATUS_BADGE[c.status] ?? 'neutral'
 
 const typeLabel = (c: Certificate) => (c.data.type ? t('certificates.type.' + c.data.type) : c.name)
 const buildingLabel = (c: Certificate) => (c.building ? localName(c.building, locale.value) : c.site ? localName(c.site, locale.value) : t('certificates.field.none'))
@@ -154,22 +166,21 @@ async function runTransfer(tr: CertificateTransfer) {
 
 <template>
   <section class="certificates" aria-labelledby="ce-title">
-    <div class="mod-head">
-      <h1 id="ce-title">{{ t('certificates.title') }}</h1>
-      <span v-if="list?.today" class="muted">{{ t('certificates.today', { date: formatLocalDate(list.today, locale) }) }}</span>
-      <span class="ce-actions">
-        <button v-if="list && rows.length && tab === 'list'" type="button" class="edit-btn" @click="exportCsv">{{ t('certificates.export') }}</button>
-        <button v-if="canCreate" type="button" class="btn btn-primary" @click="editing = 'new'">{{ t('certificates.new') }}</button>
-      </span>
-    </div>
-    <p class="muted ce-hint">{{ t('certificates.hint') }}</p>
+    <PageHeader :title="t('modules.certificates')" title-id="ce-title" :description="t('certificates.description')">
+      <template v-if="list?.today" #below>
+        <p class="mod-asof">{{ t('certificates.today', { date: formatLocalDate(list.today, locale) }) }}</p>
+      </template>
+      <template v-if="list && rows.length && tab === 'list'" #actions>
+        <button type="button" class="btn btn-secondary ce-export" @click="exportCsv">{{ t('certificates.export') }}</button>
+      </template>
+      <template v-if="canCreate" #primary>
+        <button type="button" class="btn btn-primary ce-new" @click="editing = 'new'">{{ t('certificates.new') }}</button>
+      </template>
+    </PageHeader>
     <p v-if="message" class="alert edit-result" :class="message.ok ? 'alert-ok' : 'alert-error'" :role="message.ok ? 'status' : 'alert'">{{ message.text }}</p>
 
-    <p v-if="state === 'loading' && !list" class="muted" role="status">{{ t('certificates.loading') }}</p>
-    <div v-else-if="state === 'error'" class="alert alert-error" role="alert">
-      {{ t('modules.loadError') }}
-      <button type="button" class="btn-link" @click="fetchList">{{ t('modules.retry') }}</button>
-    </div>
+    <LoadingState v-if="state === 'loading' && !list" />
+    <ErrorState v-else-if="state === 'error'" @retry="fetchList">{{ t('modules.loadError') }}</ErrorState>
 
     <template v-if="list">
       <div class="reg-tabs" role="tablist" :aria-label="t('certificates.title')">
@@ -183,8 +194,13 @@ async function runTransfer(tr: CertificateTransfer) {
 
       <div id="ce-panel" role="tabpanel" :aria-labelledby="tab === 'list' ? 'ce-tab-list' : 'ce-tab-transfers'">
         <template v-if="tab === 'list'">
-          <fieldset class="mod-filters">
+          <fieldset class="page-toolbar">
             <legend class="visually-hidden">{{ t('modules.filters') }}</legend>
+            <SiteFilterSelect id="ce-site" v-model="filter.site" />
+            <div class="control search">
+              <label for="ce-search">{{ t('modules.search') }}</label>
+              <input id="ce-search" v-model="filter.text" type="search" :placeholder="t('modules.searchPlaceholder')" />
+            </div>
             <div class="control">
               <span class="seg-label" aria-hidden="true">{{ t('modules.status') }}</span>
               <div class="mod-seg" role="radiogroup" :aria-label="t('modules.status')">
@@ -194,15 +210,13 @@ async function runTransfer(tr: CertificateTransfer) {
                 </label>
               </div>
             </div>
-            <SiteFilterSelect id="ce-site" v-model="filter.site" />
-            <div class="control search">
-              <label for="ce-search">{{ t('modules.search') }}</label>
-              <input id="ce-search" v-model="filter.text" type="search" :placeholder="t('modules.searchPlaceholder')" />
-            </div>
           </fieldset>
 
-          <p class="mod-count muted" role="status">{{ t('modules.count', { shown: rows.length, total: all.length }) }}</p>
-          <p v-if="!rows.length" class="muted">{{ t('certificates.empty') }}</p>
+          <TableCount v-if="all.length" :shown="rows.length" :total="all.length" />
+          <EmptyState v-if="!rows.length" :kind="all.length ? 'filtered' : 'empty'">
+            {{ t('certificates.empty') }}
+            <template v-if="canCreate && !all.length" #action><button type="button" class="btn btn-primary" @click="editing = 'new'">{{ t('certificates.new') }}</button></template>
+          </EmptyState>
 
           <ul v-else-if="narrow" class="mod-cards">
             <li v-for="c in rows" :key="c.id" class="mod-card" :class="'is-' + c.status.toLowerCase()">
@@ -211,7 +225,7 @@ async function runTransfer(tr: CertificateTransfer) {
               </h2>
               <dl class="mod-dl">
                 <dt>{{ t('certificates.col.status') }}</dt>
-                <dd><span class="mod-badge" :class="'ce-' + c.status">{{ t('certificates.status.' + c.status) }}</span> {{ daysText(c) }}</dd>
+                <dd><StatusBadge :variant="statusVariant(c)">{{ t('certificates.status.' + c.status) }}</StatusBadge> {{ daysText(c) }}</dd>
                 <dt>{{ t('certificates.col.validUntil') }}</dt>
                 <dd>{{ formatLocalDate(c.validUntil, locale) || '–' }}</dd>
                 <dt>{{ t('certificates.col.energyClass') }}</dt>
@@ -251,7 +265,7 @@ async function runTransfer(tr: CertificateTransfer) {
                   <td>{{ c.data.registrationNumber || '–' }}</td>
                   <td class="nowrap">{{ formatLocalDate(c.data.issued, locale) || '–' }}</td>
                   <td class="nowrap">{{ formatLocalDate(c.validUntil, locale) || '–' }}<br /><span class="muted">{{ daysText(c) }}</span></td>
-                  <td><span class="mod-badge" :class="'ce-' + c.status">{{ t('certificates.status.' + c.status) }}</span></td>
+                  <td><StatusBadge :variant="statusVariant(c)">{{ t('certificates.status.' + c.status) }}</StatusBadge></td>
                   <td class="ce-class">{{ c.data.energyClass || '–' }}</td>
                   <td class="nowrap">{{ mainValue(c) }}</td>
                   <td>{{ c.data.issuer || '–' }}</td>
@@ -264,8 +278,8 @@ async function runTransfer(tr: CertificateTransfer) {
         </template>
 
         <template v-else>
-          <p class="muted ce-hint">{{ t('certificates.transfer.hint') }}</p>
-          <p v-if="!transfers.length" class="muted">{{ t('certificates.transfer.empty') }}</p>
+          <InfoStrip class="ce-hint">{{ t('certificates.transfer.hint') }}</InfoStrip>
+          <EmptyState v-if="!transfers.length">{{ t('certificates.transfer.empty') }}</EmptyState>
           <div v-else class="mod-table-wrap">
             <table class="mod-table">
               <caption class="visually-hidden">{{ t('certificates.tabs.transfers') }}</caption>
@@ -291,7 +305,7 @@ async function runTransfer(tr: CertificateTransfer) {
                   <td>{{ lastLabel(tr) }}</td>
                   <td>{{ requestedLabel(tr) }}</td>
                   <td>
-                    <button v-if="tr.canRun" type="button" class="edit-btn is-small" :disabled="busy" @click="runTransfer(tr)">{{ t('certificates.transfer.run') }}</button>
+                    <button v-if="tr.canRun" type="button" class="btn btn-secondary btn-sm" :disabled="busy" @click="runTransfer(tr)">{{ t('certificates.transfer.run') }}</button>
                   </td>
                 </tr>
               </tbody>
@@ -317,22 +331,11 @@ async function runTransfer(tr: CertificateTransfer) {
 </template>
 
 <style scoped>
-.ce-actions {
-  margin-left: auto;
-  display: flex;
-  gap: 0.5rem;
-}
-
-.ce-hint {
-  font-size: var(--font-sm);
-  margin: 0 0 1rem;
-}
-
 .seg-label {
   font-size: var(--font-xs);
   font-weight: 600;
   color: var(--text-muted);
-  margin-bottom: 0.15rem;
+  margin-bottom: var(--space-1);
 }
 
 .ce-title {
@@ -342,20 +345,5 @@ async function runTransfer(tr: CertificateTransfer) {
 
 .ce-class {
   font-weight: 700;
-}
-
-.mod-badge.ce-EXPIRED {
-  background: var(--error-bg);
-  color: var(--error);
-}
-
-.mod-badge.ce-EXPIRING {
-  background: var(--warn-bg);
-  color: var(--warn);
-}
-
-.mod-badge.ce-VALID {
-  background: var(--ok-bg);
-  color: var(--ok);
 }
 </style>

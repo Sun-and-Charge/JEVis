@@ -105,9 +105,12 @@ describe('reports view (mocked API)', () => {
     const empty = items(w)[2]
     expect(empty.attributes('disabled')).toBeDefined()
     expect(empty.text()).toContain('Noch kein Bericht')
-    expect(w.find('.rep-placeholder').exists()).toBe(true)
-    expect(client.get.mock.calls.map((c) => (c as unknown[])[0])).toEqual(['/web/reports', '/web/reports/directories'])
-    expect(client.getBlob).not.toHaveBeenCalled()
+    /* design system 7: the first entry is selected on open */
+    expect(items(w)[0].attributes('aria-current')).toBe('true')
+    expect(w.find('.rep-placeholder').exists()).toBe(false)
+    expect(client.get.mock.calls.map((c) => (c as unknown[])[0]).slice(0, 2)).toEqual(['/web/reports', '/web/reports/directories'])
+    /* only the PDF preview of the report selected on open */
+    expect(client.getBlob).toHaveBeenCalledTimes(1)
     w.unmount()
   })
 
@@ -255,7 +258,7 @@ describe('reports view (mocked API)', () => {
     const { wrapper: w } = await mountView(api(LIST))
     await w.find('#reports-search').setValue('gas')
     expect(items(w)).toHaveLength(1)
-    expect(w.find('.mod-count').text()).toBe('1 von 3 Berichten')
+    expect(w.find('.mod-count').text()).toBe('1 von 3 Einträgen')
     await w.find('#reports-search').setValue('nichts davon')
     expect(items(w)).toHaveLength(0)
     expect(w.text()).toContain('Kein Bericht passt')
@@ -267,7 +270,7 @@ describe('reports view (mocked API)', () => {
     const client = api(() => (++calls === 1 ? new HttpError(500, '') : LIST))
     let { wrapper: w } = await mountView(client)
     expect(w.find('.alert-error').exists()).toBe(true)
-    await w.find('.alert-error .retry').trigger('click')
+    await w.find('.error-state button').trigger('click')
     await flushPromises()
     expect(items(w)).toHaveLength(3)
     w.unmount()

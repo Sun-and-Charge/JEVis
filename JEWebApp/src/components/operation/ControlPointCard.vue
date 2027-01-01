@@ -10,7 +10,7 @@ import {
   limitsText,
   parseNumberInput,
   setpointValue,
-  statusClass,
+  statusVariant,
   stepValue,
   valueProblem,
   valueProblemText,
@@ -21,6 +21,7 @@ import { useAuthStore } from '../../stores/auth'
 import CommandState from './CommandState.vue'
 import OperationDialog from './OperationDialog.vue'
 import ReleaseDialog from './ReleaseDialog.vue'
+import StatusBadge from '../page/StatusBadge.vue'
 
 /*
  * One control point on "Steuerung" (tender point 14): Ist (read back; "nicht sichtbar" without read right on that
@@ -120,8 +121,8 @@ const statusLabel = (s: string) => (te('operation.status.' + s) ? t('operation.s
     <header class="op-card-head">
       <h3 :id="uid + '-name'" class="op-card-name">{{ point.name }}</h3>
       <span v-if="point.path" class="op-card-path">{{ point.path }}</span>
-      <span v-if="unavailableText" class="mod-badge op-unavailable" data-unavailable>{{ unavailableText }}</span>
-      <span v-else-if="readOnly" class="mod-badge op-readonly">{{ t('operation.readOnly') }}</span>
+      <StatusBadge v-if="unavailableText" variant="error" data-unavailable>{{ unavailableText }}</StatusBadge>
+      <StatusBadge v-else-if="readOnly" variant="neutral">{{ t('operation.readOnly') }}</StatusBadge>
     </header>
 
     <dl class="op-values">
@@ -139,7 +140,7 @@ const statusLabel = (s: string) => (te('operation.status.' + s) ? t('operation.s
     </dl>
     <p class="op-last muted">
       {{ lastText }}
-      <span v-if="point.last" class="mod-badge op-status" :class="statusClass(point.last.status)">{{ statusLabel(point.last.status) }}</span>
+      <StatusBadge v-if="point.last" :variant="statusVariant(point.last.status)">{{ statusLabel(point.last.status) }}</StatusBadge>
     </p>
 
     <div v-if="point.canOperate" class="op-controls">
@@ -159,7 +160,7 @@ const statusLabel = (s: string) => (te('operation.status.' + s) ? t('operation.s
         <span class="op-bool-label" :class="{ 'is-active': start === true }" aria-hidden="true">{{ point.labels.on }}</span>
       </template>
       <form v-else class="op-number" @submit.prevent="setNumber">
-        <button type="button" class="edit-btn op-minus" :disabled="!usable" :aria-label="t('operation.minus', { name: point.name })" @click="step(-1)">−</button>
+        <button type="button" class="btn btn-secondary btn-icon op-minus" :disabled="!usable" :aria-label="t('operation.minus', { name: point.name })" @click="step(-1)">−</button>
         <label :for="uid + '-value'" class="visually-hidden">{{ t('operation.newValueOf', { name: point.name }) }}</label>
         <input
           :id="uid + '-value'"
@@ -173,7 +174,7 @@ const statusLabel = (s: string) => (te('operation.status.' + s) ? t('operation.s
           :aria-describedby="uid + '-limits ' + uid + '-problem'"
         />
         <span v-if="point.unit" class="op-unit">{{ point.unit }}</span>
-        <button type="button" class="edit-btn op-plus" :disabled="!usable" :aria-label="t('operation.plus', { name: point.name })" @click="step(1)">+</button>
+        <button type="button" class="btn btn-secondary btn-icon op-plus" :disabled="!usable" :aria-label="t('operation.plus', { name: point.name })" @click="step(1)">+</button>
         <button type="submit" class="btn btn-primary op-set" :disabled="!usable || parsed == null || !!problem">{{ cmd.sending.value ? t('operation.sending') : t('operation.set') }}</button>
       </form>
     </div>
@@ -183,9 +184,9 @@ const statusLabel = (s: string) => (te('operation.status.' + s) ? t('operation.s
     <CommandState :point="point" :command="cmd.command.value" :error="cmd.error.value" :cancelling="cmd.cancelling.value" @cancel="cmd.cancel()" />
 
     <footer class="op-card-foot">
-      <button type="button" class="btn-link op-to-log" @click="emit('log', point.id)">{{ t('operation.showLog') }}</button>
-      <RouterLink v-if="point.canEdit" class="btn-link op-edit" :to="{ name: 'adminObjects', params: { id: point.id } }">{{ t('operation.configure') }}</RouterLink>
-      <button v-if="point.canRelease" type="button" class="btn-link op-release-open" :aria-label="t('operation.release.actionFor', { name: point.name })" @click="releasing = true">
+      <button type="button" class="btn btn-ghost btn-sm op-to-log" @click="emit('log', point.id)">{{ t('operation.showLog') }}</button>
+      <RouterLink v-if="point.canEdit" class="btn btn-ghost btn-sm op-edit" :to="{ name: 'adminObjects', params: { id: point.id } }">{{ t('operation.configure') }}</RouterLink>
+      <button v-if="point.canRelease" type="button" class="btn btn-ghost btn-sm op-release-open" :aria-label="t('operation.release.actionFor', { name: point.name })" @click="releasing = true">
         {{ t('operation.release.action') }}
       </button>
     </footer>

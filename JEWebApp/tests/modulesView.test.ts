@@ -140,7 +140,7 @@ describe('module views (mocked API)', () => {
     const get = vi.fn().mockRejectedValueOnce(new HttpError(500, '')).mockResolvedValueOnce({ today: '2026-11-06', appointments: [] })
     const wrapper = await mountWith(AppointmentsView, get)
     expect(wrapper.find('[role="alert"]').text()).toContain('nicht geladen')
-    await wrapper.find('.retry').trigger('click')
+    await wrapper.find('.error-state button').trigger('click')
     await flushPromises()
     expect(wrapper.find('[role="alert"]').exists()).toBe(false)
     expect(wrapper.text()).toContain('Keine Termine')

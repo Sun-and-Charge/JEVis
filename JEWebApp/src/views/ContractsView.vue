@@ -1,5 +1,11 @@
 <!-- SPDX-License-Identifier: GPL-3.0-only · Copyright (C) 2026 Sun and Charge Germany GmbH -->
 <script setup lang="ts">
+import EmptyState from '../components/page/EmptyState.vue'
+import ErrorState from '../components/page/ErrorState.vue'
+import InfoStrip from '../components/page/InfoStrip.vue'
+import LoadingState from '../components/page/LoadingState.vue'
+import PageHeader from '../components/page/PageHeader.vue'
+import TableCount from '../components/page/TableCount.vue'
 import SiteFilterSelect from '../components/nav/SiteFilterSelect.vue'
 import { useLinkedSiteFilter } from '../nav/useLinkedSite'
 import { computed, nextTick, reactive, ref, shallowRef, watch } from 'vue'
@@ -38,6 +44,8 @@ import '../styles/accounting.css'
  * E6.2: "Neu" per group and "Bearbeiten" per object (side panel: name, contractor, texts, ranging tables, prices with
  * validity date, delete); the list is reloaded after every write.
  * E6.3: "Neu" and "Bearbeiten" of the accounting configurations (contract fields, template, inputs, delete).
+ * Design system 6: page header with the create action of the active tab ("Neuer Lieferant", "Neue Abrechnung", …)
+ * as the primary action; toolbar site – search; empty/loading/error states.
  */
 
 const { t, te, locale } = useI18n()
@@ -73,6 +81,8 @@ watch(tabs, (list) => {
 })
 
 const tabLabel = (id: string) => (te('contracts.kind.' + id) ? t('contracts.kind.' + id) : id)
+/* "Neuer Lieferant", "Neue Abgabe", … (grammatical gender per group) */
+const newLabel = (id: string) => (te('contracts.new.' + id) ? t('contracts.new.' + id) : t('contracts.new.other'))
 const tabDomId = (id: string) => `contracts-tab-${id}`
 const panelId = 'contracts-panel'
 
@@ -174,6 +184,11 @@ async function onDeleted(name: string) {
   await reload()
 }
 
+/* the site stays: it is the context of the top bar */
+function resetSearch() {
+  filter.text = ''
+}
+
 const showableContractor = (id: number) => contractorIds.value.has(id)
 const configEditable = computed(() => (data.value?.configurations ?? []).some(canEditConfiguration))
 
@@ -219,31 +234,32 @@ async function onConfigDeleted(name: string) {
 
 <template>
   <section class="iso contracts" aria-labelledby="contracts-title">
-    <div class="mod-head">
-      <h1 id="contracts-title">{{ t('contracts.title') }}</h1>
-    </div>
-    <p v-if="writable" class="muted read-only">{{ t('contractEdit.hint') }}</p>
-    <p v-else class="muted read-only">{{ t('contracts.readOnly') }}</p>
+    <PageHeader :title="t('modules.contracts')" title-id="contracts-title" :description="t('contracts.description')">
+      <template v-if="active?.group && canCreateIn(active.group)" #primary>
+        <button type="button" class="btn btn-primary ctr-new" @click="openCreate(active.group, active.id)">{{ newLabel(active.id) }}</button>
+      </template>
+      <template v-else-if="active?.id === CONFIGURATIONS_TAB && configurationCreatable" #primary>
+        <button type="button" class="btn btn-primary ctr-new cfg-new" @click="openConfigCreate">{{ newLabel(CONFIGURATIONS_TAB) }}</button>
+      </template>
+    </PageHeader>
+    <InfoStrip v-if="data && !writable" class="read-only">{{ t('contracts.readOnly') }}</InfoStrip>
     <p v-if="message" class="alert edit-result ctr-message" :class="message.ok ? 'alert-ok' : 'alert-error'" :role="message.ok ? 'status' : 'alert'">
       {{ message.text }}
     </p>
 
-    <p v-if="state === 'loading' && !data" class="muted" role="status">{{ t('contracts.loading') }}</p>
-    <div v-else-if="state === 'error'" class="alert alert-error" role="alert">
-      {{ t('modules.loadError') }}
-      <button type="button" class="btn-link retry" @click="reload">{{ t('modules.retry') }}</button>
-    </div>
+    <LoadingState v-if="state === 'loading' && !data" />
+    <ErrorState v-else-if="state === 'error'" @retry="reload">{{ t('modules.loadError') }}</ErrorState>
 
-    <p v-if="data && !tabs.length" class="muted">{{ t('contracts.empty') }}</p>
+    <EmptyState v-if="data && !tabs.length">{{ t('contracts.empty') }}</EmptyState>
 
     <template v-else-if="data && active">
-      <fieldset class="mod-filters iso-filters">
+      <fieldset class="page-toolbar mod-filters">
         <legend class="visually-hidden">{{ t('modules.filters') }}</legend>
+        <SiteFilterSelect id="contracts-site" v-model="filter.site" :without-site="withoutSite" />
         <div class="control search">
           <label for="contracts-search">{{ t('modules.search') }}</label>
           <input id="contracts-search" v-model="filter.text" type="search" :placeholder="t('contracts.searchPlaceholder')" />
         </div>
-        <SiteFilterSelect id="contracts-site" v-model="filter.site" :without-site="withoutSite" />
       </fieldset>
 
       <div class="ctr-tabs" role="tablist" :aria-label="t('contracts.tabsLabel')">
@@ -269,38 +285,29 @@ async function onConfigDeleted(name: string) {
       </div>
 
       <div :id="panelId" class="ctr-panel" role="tabpanel" :aria-labelledby="tabDomId(active.id)" tabindex="0">
-        <div class="ctr-panel-head">
-          <p class="mod-count muted" role="status">{{ t('modules.count', { shown: shownCount(active), total: active.total }) }}</p>
-          <button
-            v-if="active.group && canCreateIn(active.group)"
-            type="button"
-            class="btn btn-primary ctr-new"
-            :aria-label="t('contractEdit.newLabel', { group: tabLabel(active.id) })"
-            @click="openCreate(active.group, active.id)"
-          >
-            {{ t('registerEdit.new') }}
-          </button>
-          <button
-            v-else-if="active.id === CONFIGURATIONS_TAB && configurationCreatable"
-            type="button"
-            class="btn btn-primary ctr-new cfg-new"
-            :aria-label="t('configEdit.newLabel')"
-            @click="openConfigCreate"
-          >
-            {{ t('registerEdit.new') }}
-          </button>
-        </div>
-        <p v-if="!active.total && (active.group || active.id === CONFIGURATIONS_TAB)" class="muted">{{ t('contractEdit.emptyGroup') }}</p>
-        <p v-else-if="!shownCount(active)" class="muted">{{ t('contracts.noMatch') }}</p>
+        <TableCount v-if="active.total" :shown="shownCount(active)" :total="active.total" />
+        <EmptyState v-if="!active.total && (active.group || active.id === CONFIGURATIONS_TAB)">
+          {{ t('contractEdit.emptyGroup') }}
+          <template v-if="active.group && canCreateIn(active.group)" #action>
+            <button type="button" class="btn btn-primary" @click="openCreate(active.group, active.id)">{{ newLabel(active.id) }}</button>
+          </template>
+          <template v-else-if="active.id === CONFIGURATIONS_TAB && configurationCreatable" #action>
+            <button type="button" class="btn btn-primary" @click="openConfigCreate">{{ newLabel(CONFIGURATIONS_TAB) }}</button>
+          </template>
+        </EmptyState>
+        <EmptyState v-else-if="!shownCount(active)" kind="filtered">
+          {{ t('contracts.noMatch') }}
+          <template v-if="filter.text.trim()" #action><button type="button" class="btn btn-secondary ctr-reset" @click="resetSearch">{{ t('contracts.resetSearch') }}</button></template>
+        </EmptyState>
 
         <template v-else-if="active.id === CONFIGURATIONS_TAB">
-          <p class="alert ctr-hint" role="note">{{ t('contracts.config.hint') }}</p>
+          <InfoStrip class="ctr-hint">{{ t('contracts.config.hint') }}</InfoStrip>
           <ul v-if="narrow" class="mod-cards">
             <li v-for="c in active.configurations" :key="c.id" class="mod-card ctr-config-card" :class="{ 'is-highlighted': highlighted === c.id }">
               <p v-if="configWhere(c)" class="ctr-where muted">{{ configWhere(c) }}</p>
               <h2>{{ c.name }}</h2>
               <p v-if="canEditConfiguration(c)" class="ctr-class">
-                <button type="button" class="edit-btn is-small cfg-edit" :aria-label="t('registerEdit.editLabel', { name: c.name })" @click="openConfigEdit(c)">
+                <button type="button" class="btn btn-secondary btn-sm cfg-edit" :aria-label="t('registerEdit.editLabel', { name: c.name })" @click="openConfigEdit(c)">
                   {{ t('registerEdit.edit') }}
                 </button>
               </p>
@@ -333,7 +340,7 @@ async function onConfigDeleted(name: string) {
                     <button
                       v-if="canEditConfiguration(c)"
                       type="button"
-                      class="edit-btn is-small cfg-edit"
+                      class="btn btn-secondary btn-sm cfg-edit"
                       :aria-label="t('registerEdit.editLabel', { name: c.name })"
                       @click="openConfigEdit(c)"
                     >

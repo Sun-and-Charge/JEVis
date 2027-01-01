@@ -8,6 +8,10 @@ import { useBusy, writeErrorKind, writeErrorText } from '../../edit/edit'
 import { useAuthStore } from '../../stores/auth'
 import { useNavigationStore } from '../../stores/navigation'
 import ConfirmDialog from '../edit/ConfirmDialog.vue'
+import EmptyState from '../page/EmptyState.vue'
+import ErrorState from '../page/ErrorState.vue'
+import LoadingState from '../page/LoadingState.vue'
+import TableCount from '../page/TableCount.vue'
 import ObjectIcon from '../objects/ObjectIcon.vue'
 import TargetDialog from '../objects/TargetDialog.vue'
 import '../../styles/objects.css'
@@ -195,7 +199,7 @@ const icon = (e: ObjectRecycleEntry) => ({ isDirectory: !!e.isDirectory, isLink:
     <div class="rb-search">
       <label :for="uid + '-q'">{{ t('recycle.objects.searchLabel') }}</label>
       <input :id="uid + '-q'" v-model="query" type="search" :placeholder="t('recycle.objects.searchPlaceholder')" autocomplete="off" @input="onSearch" />
-      <span v-if="entries && entries.length" class="rb-meta" role="status">{{ t('recycle.objects.count', { shown: entries.length, total }) }}</span>
+      <TableCount v-if="entries && entries.length" class="rb-meta" :shown="entries.length" :total="total" />
     </div>
 
     <div role="status" aria-live="polite">
@@ -206,12 +210,9 @@ const icon = (e: ObjectRecycleEntry) => ({ isDirectory: !!e.isDirectory, isLink:
     </div>
     <p v-if="actionError" class="alert alert-error" role="alert">{{ actionError }}</p>
 
-    <p v-if="loading && !entries" class="muted" role="status">{{ t('recycle.loading') }}</p>
-    <div v-else-if="loadFailed && !entries" class="alert alert-error" role="alert">
-      {{ t('recycle.loadError') }}
-      <button type="button" class="btn-link" @click="load()">{{ t('recycle.retry') }}</button>
-    </div>
-    <p v-else-if="entries && !entries.length" class="muted rb-empty">{{ query.trim() ? t('recycle.objects.noMatch') : t('recycle.empty.objects') }}</p>
+    <LoadingState v-if="loading && !entries" />
+    <ErrorState v-else-if="loadFailed && !entries" @retry="load()">{{ t('recycle.loadError') }}</ErrorState>
+    <EmptyState v-else-if="entries && !entries.length" class="rb-empty" :kind="query.trim() ? 'filtered' : 'empty'">{{ query.trim() ? t('recycle.objects.noMatch') : t('recycle.empty.objects') }}</EmptyState>
 
     <ul v-else-if="entries" class="rb-list" :aria-label="t('recycle.listLabel', { kind: t('recycle.kinds.objects') })">
       <li v-for="e in entries" :key="e.id" class="rb-item">
@@ -225,17 +226,17 @@ const icon = (e: ObjectRecycleEntry) => ({ isDirectory: !!e.isDirectory, isLink:
           <button
             v-if="e.canRestore && !e.parentGone"
             type="button"
-            class="edit-btn"
+            class="btn btn-secondary btn-sm"
             :disabled="busy"
             :aria-label="t('recycle.restoreOf', { name: e.name })"
             @click="startRestore(e)"
           >
             {{ t('recycle.restore') }}
           </button>
-          <button v-if="e.canRestore" type="button" class="edit-btn" :disabled="busy" :aria-label="t('recycle.objects.restoreToOf', { name: e.name })" @click="startRestoreTo(e)">
+          <button v-if="e.canRestore" type="button" class="btn btn-secondary btn-sm" :disabled="busy" :aria-label="t('recycle.objects.restoreToOf', { name: e.name })" @click="startRestoreTo(e)">
             {{ t('recycle.restoreTo') }}
           </button>
-          <button v-if="e.canDeleteForever" type="button" class="edit-btn is-danger" :disabled="busy" :aria-label="t('recycle.deleteForeverOf', { name: e.name })" @click="startDelete(e)">
+          <button v-if="e.canDeleteForever" type="button" class="btn btn-danger btn-sm" :disabled="busy" :aria-label="t('recycle.deleteForeverOf', { name: e.name })" @click="startDelete(e)">
             {{ t('recycle.deleteForever') }}
           </button>
         </div>
@@ -243,7 +244,7 @@ const icon = (e: ObjectRecycleEntry) => ({ isDirectory: !!e.isDirectory, isLink:
       </li>
     </ul>
     <p v-if="loadFailed && entries" class="alert alert-error" role="alert">{{ t('recycle.loadError') }}</p>
-    <button v-if="hasMore" type="button" class="edit-btn" :disabled="loading" @click="load(true)">{{ t('recycle.objects.more') }}</button>
+    <button v-if="hasMore" type="button" class="btn btn-secondary" :disabled="loading" @click="load(true)">{{ t('recycle.objects.more') }}</button>
 
     <Teleport to="body">
       <TargetDialog

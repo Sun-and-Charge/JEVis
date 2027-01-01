@@ -3,12 +3,6 @@
 
 /* Tender point 14 "Steuerung": control point cards, command state, Steuerungsprotokoll */
 
-.op-head-actions {
-  display: flex;
-  gap: 0.5rem;
-  align-items: center;
-}
-
 .op-tabs {
   display: flex;
   flex-wrap: wrap;
@@ -96,16 +90,6 @@
   display: block;
   width: 100%;
   font-size: var(--font-xs);
-  color: var(--text-muted);
-}
-
-.op-unavailable {
-  background: var(--error-bg);
-  color: var(--error);
-}
-
-.op-readonly {
-  background: var(--bg);
   color: var(--text-muted);
 }
 
@@ -294,28 +278,6 @@ input.op-input {
   }
 }
 
-/* status badges */
-.op-status.is-ok {
-  background: var(--ok-bg);
-  color: var(--ok);
-}
-
-.op-status.is-error {
-  background: var(--error-bg);
-  color: var(--error);
-}
-
-.op-status.is-warn {
-  background: var(--warn-bg);
-  color: var(--warn);
-}
-
-.op-status.is-open,
-.op-status.is-muted {
-  background: var(--bg);
-  color: var(--text-muted);
-}
-
 /* dialog */
 .op-dialog {
   display: grid;
@@ -332,13 +294,6 @@ input.op-input {
 }
 
 /* log */
-.op-log-actions {
-  display: flex;
-  gap: 0.5rem;
-  justify-content: flex-end;
-  margin-bottom: 0.5rem;
-}
-
 .op-log-msg {
   max-width: 24rem;
 }

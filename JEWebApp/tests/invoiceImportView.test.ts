@@ -107,7 +107,7 @@ describe('invoice import and delete (mocked API)', () => {
     w.unmount()
     const { wrapper: w2 } = await mountView({ get: api(() => list()) })
     expect(w2.find('.inv-import').text()).toBe('Rechnungen importieren')
-    expect(w2.text()).toContain('Rechnungen können hier importiert und gelöscht werden')
+    expect(w2.find('.read-only').exists()).toBe(false)
     w2.unmount()
   })
 

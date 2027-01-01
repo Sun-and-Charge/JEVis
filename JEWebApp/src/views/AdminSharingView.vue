@@ -1,6 +1,6 @@
 <!-- SPDX-License-Identifier: GPL-3.0-only · Copyright (C) 2026 Sun and Charge Germany GmbH -->
 <script setup lang="ts">
-import { linkSite } from '../nav/useLinkedSite'
+import { useSingleSite } from '../nav/useSingleSite'
 import { computed, onMounted, ref, shallowRef, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import {
@@ -35,6 +35,13 @@ import {
   hasRefused,
 } from '../admin/admin'
 import SharingPlanResult from '../components/admin/SharingPlanResult.vue'
+import EmptyState from '../components/page/EmptyState.vue'
+import ErrorState from '../components/page/ErrorState.vue'
+import InfoStrip from '../components/page/InfoStrip.vue'
+import LoadingState from '../components/page/LoadingState.vue'
+import PageHeader from '../components/page/PageHeader.vue'
+import PageToolbar from '../components/page/PageToolbar.vue'
+import SiteSelect from '../components/page/SiteSelect.vue'
 import { useBusy, writeErrorText } from '../edit/edit'
 import { useAdminStore } from '../stores/admin'
 import { useAuthStore } from '../stores/auth'
@@ -61,7 +68,6 @@ const auth = useAuthStore()
 const admin = useAdminStore()
 const { busy, run } = useBusy()
 
-const site = ref<number | null>(null)
 const sharing = shallowRef<SiteSharing | null>(null)
 const areaTable = ref<AreaRow[]>([])
 const users = shallowRef<AdminUser[]>([])
@@ -80,13 +86,8 @@ const sites = computed(() =>
     locale.value,
   ),
 )
-/* linked with the site picker in the top bar (a site that cannot be managed here, or "Alle", keeps the current one) */
-linkSite(
-  () => site.value,
-  (v) => (site.value = v),
-  (choice) => (choice !== 'all' && sites.value.some((s) => s.id === choice) ? choice : site.value),
-  (v) => v ?? undefined,
-)
+/* single-site page (design system 5): linked with the site picker in the top bar, never empty */
+const { site, options: siteOptions } = useSingleSite(() => sites.value.map((s) => ({ id: s.id, name: s.name, path: s.name, depth: 0 })))
 const usesAreas = computed(() => sharing.value?.usesAreas === true)
 const assignments = computed<SharingRequest['assignments']>(() => changedAreaAssignments(areaTable.value))
 const changed = computed(() => Object.keys(assignments.value).length > 0)
@@ -101,7 +102,6 @@ const addable = computed(() =>
 
 onMounted(async () => {
   await admin.load()
-  if (sites.value.length === 1) site.value = sites.value[0].id
 })
 
 async function fetchSharing() {
@@ -128,10 +128,14 @@ async function fetchSharing() {
   }
 }
 
-watch(site, () => {
-  result.value = null
-  void fetchSharing()
-})
+watch(
+  site,
+  () => {
+    result.value = null
+    void fetchSharing()
+  },
+  { immediate: true },
+)
 /* any change makes the preview stale */
 watch([areaTable, includeSubtree], () => (plan.value = null), { deep: true })
 
@@ -197,36 +201,24 @@ const impliedId = (r: AreaRow, k: AreaKey) => `adm-implied-${r.id}-${k}`
 
 <template>
   <section class="admin-page" aria-labelledby="adm-sharing-title">
-    <div class="mod-head">
-      <h1 id="adm-sharing-title">{{ t('admin.nav.adminSharing') }}</h1>
-    </div>
+    <PageHeader :title="t('admin.nav.adminSharing')" title-id="adm-sharing-title" :description="t('admin.sharing.description')" />
+
+    <PageToolbar v-if="siteOptions.length" :label="t('modules.filters')">
+      <SiteSelect id="adm-sharing-site" v-model="site" :options="siteOptions" />
+    </PageToolbar>
     <p class="muted adm-hint">{{ t('admin.sharing.areasIntro') }}</p>
     <p class="muted adm-hint">{{ t('admin.sharing.levels') }}</p>
 
-    <fieldset class="mod-filters">
-      <legend class="visually-hidden">{{ t('modules.filters') }}</legend>
-      <div class="control">
-        <label for="adm-sharing-site">{{ t('modules.site') }}</label>
-        <select id="adm-sharing-site" v-model="site" :disabled="busy">
-          <option :value="null" disabled>{{ t('admin.sharing.chooseSite') }}</option>
-          <option v-for="s in sites" :key="s.id" :value="s.id">{{ s.name }}</option>
-        </select>
-      </div>
-    </fieldset>
-
-    <p v-if="admin.loaded && !sites.length" class="muted">{{ t('admin.sharing.noSites') }}</p>
-    <p v-if="state === 'loading'" class="muted" role="status">{{ t('admin.loading') }}</p>
-    <div v-else-if="state === 'error'" class="alert alert-error" role="alert">
-      {{ error }}
-      <button type="button" class="btn-link" @click="fetchSharing">{{ t('modules.retry') }}</button>
-    </div>
+    <EmptyState v-if="admin.loaded && !sites.length" kind="noRight">{{ t('admin.sharing.noSites') }}</EmptyState>
+    <LoadingState v-if="state === 'loading'" />
+    <ErrorState v-else-if="state === 'error'" @retry="fetchSharing">{{ error }}</ErrorState>
 
     <template v-if="state === 'ready' && sharing">
       <!-- the groups and the table users × areas -->
       <template v-if="sharing">
-        <p v-if="!usesAreas" class="alert adm-area-note" role="status">
+        <InfoStrip v-if="!usesAreas" class="adm-area-note">
           {{ areaTable.length ? t('admin.sharing.areasFromPresets') : t('admin.sharing.areasNew') }}
-        </p>
+        </InfoStrip>
         <ul class="adm-preset-groups adm-area-groups" :aria-label="t('admin.sharing.areaGroups')">
           <li v-for="k in AREA_KEYS" :key="k">
             <strong>{{ areaName(k) }}:</strong>
@@ -240,7 +232,7 @@ const impliedId = (r: AreaRow, k: AreaKey) => `adm-implied-${r.id}-${k}`
           </li>
         </ul>
 
-        <p v-if="!areaTable.length" class="muted">{{ t('admin.sharing.noUsers') }}</p>
+        <EmptyState v-if="!areaTable.length">{{ t('admin.sharing.noUsers') }}</EmptyState>
         <div v-else class="mod-table-wrap">
           <table class="mod-table adm-area-table">
             <caption class="visually-hidden">{{ t('admin.sharing.areaTable') }}</caption>
@@ -303,7 +295,7 @@ const impliedId = (r: AreaRow, k: AreaKey) => `adm-implied-${r.id}-${k}`
           <option :value="null">{{ t('admin.sharing.addUserChoose') }}</option>
           <option v-for="u in addable" :key="u.id" :value="u.id">{{ u.account }}{{ userName(u) !== u.account ? ' (' + userName(u) + ')' : '' }}</option>
         </select>
-        <button type="button" class="edit-btn" :disabled="busy || addChoice == null" @click="addUser">{{ t('admin.sharing.addUser') }}</button>
+        <button type="button" class="btn btn-secondary" :disabled="busy || addChoice == null" @click="addUser">{{ t('admin.sharing.addUser') }}</button>
       </div>
 
       <label class="adm-check adm-subtree">
@@ -313,7 +305,7 @@ const impliedId = (r: AreaRow, k: AreaKey) => `adm-implied-${r.id}-${k}`
       <p class="muted adm-hint">{{ t('admin.sharing.subtreeAreasHint') }}</p>
 
       <div class="edit-actions adm-left">
-        <button type="button" class="edit-btn" :disabled="busy" @click="preview">{{ t('admin.sharing.preview') }}</button>
+        <button type="button" class="btn btn-secondary" :disabled="busy" @click="preview">{{ t('admin.sharing.preview') }}</button>
         <button type="button" class="btn btn-primary" :disabled="busy || !plan || !plan.actions.length || hasRefused(plan.actions)" @click="apply">{{ busy ? t('edit.saving') : t('admin.sharing.apply') }}</button>
       </div>
       <p v-if="!changed && !result && !plan" class="muted">{{ t('admin.sharing.noChanges') }}</p>

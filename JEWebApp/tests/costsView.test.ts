@@ -107,12 +107,15 @@ describe('costs view (mocked API)', () => {
     expect(missing.classes()).toContain('is-empty')
     expect(missing.text()).toContain('Vorlage fehlt oder ist nicht lesbar')
     expect(items(w)[2].find('.rep-item-meta').exists()).toBe(false)
-    expect(w.find('.rep-placeholder').exists()).toBe(true)
+    /* design system 7: the first entry is selected on open */
+    expect(items(w)[0].attributes('aria-current')).toBe('true')
+    expect(w.find('.rep-placeholder').exists()).toBe(false)
 
     await w.find('#costs-search').setValue('wärme')
     expect(items(w).map((i) => i.find('.rep-item-name').text())).toEqual(['Wärmekosten'])
     expect(w.findAll('.cost-section-title').map((s) => s.text())).toEqual(['Vorlagen'])
-    expect(client.post).not.toHaveBeenCalled()
+    /* only the calculation of the entry selected on open */
+    expect(client.post).toHaveBeenCalledTimes(1)
     w.unmount()
   })
 
@@ -410,7 +413,7 @@ describe('costs view (mocked API)', () => {
     const { wrapper: w } = await mountView(client, { id: '23950' })
     expect(w.find('.alert-error').text()).toContain('Erneut versuchen')
     failList = false
-    await w.find('.alert-error .retry').trigger('click')
+    await w.find('.error-state button').trigger('click')
     await settle()
     expect(w.find('.cost-error').text()).toContain('Das Ergebnis konnte nicht berechnet werden.')
     failResult = false

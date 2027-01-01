@@ -1,5 +1,6 @@
 <!-- SPDX-License-Identifier: GPL-3.0-only · Copyright (C) 2026 Sun and Charge Germany GmbH -->
 <script setup lang="ts">
+import StatusBadge from '../page/StatusBadge.vue'
 import { computed, onBeforeUnmount, ref, shallowRef, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { formatDateTime } from '../../analysis/format'
@@ -16,7 +17,7 @@ import {
 } from '../../api/reports'
 import { writeErrorKind, writeErrorText } from '../../edit/edit'
 import { saveBlob } from '../../iso/download'
-import { canRunNow, lastCompletePeriod, recipientCount, runStatusDetail, runStatusKind } from '../../reports/edit'
+import { canRunNow, lastCompletePeriod, recipientCount, runStatusDetail, runStatusKind, runStatusVariant } from '../../reports/edit'
 import { periodLabel } from '../../reports/onDemand'
 import { hasOutput, outputFileName, outputLabel, outputTs, scheduleLabel, sortOutputs } from '../../reports/reports'
 import ConfirmDialog from '../edit/ConfirmDialog.vue'
@@ -212,28 +213,28 @@ const domId = (suffix: string) => `report-${props.report.id}-${suffix}`
       <dd>{{ schedule || t('modules.none') }}</dd>
       <dt>{{ t('reports.detail.state') }}</dt>
       <dd>
-        <span class="mod-badge rep-state" :class="report.enabled ? 'is-enabled' : 'is-disabled'">
+        <StatusBadge class="rep-state" :class="report.enabled ? 'is-enabled' : 'is-disabled'" :variant="report.enabled ? 'ok' : 'neutral'">
           {{ t(report.enabled ? 'reports.enabled' : 'reports.disabled') }}
-        </span>
+        </StatusBadge>
       </dd>
       <dt>{{ t('reports.detail.outputs') }}</dt>
       <dd>{{ report.count }}</dd>
       <template v-if="statusKind">
         <dt>{{ t('reports.detail.lastRun') }}</dt>
         <dd class="rep-run">
-          <span class="mod-badge rep-status" :class="'is-' + statusKind" :title="statusDetail || undefined">{{ t('reports.status.' + statusKind) }}</span>
+          <StatusBadge class="rep-status" :class="'is-' + statusKind" :variant="runStatusVariant(statusKind)" :title="statusDetail || undefined">{{ t('reports.status.' + statusKind) }}</StatusBadge>
           <span v-if="statusDetail" class="muted rep-run-detail">{{ statusDetail }}</span>
         </dd>
       </template>
     </dl>
 
     <div v-if="report.canWrite" class="rep-actions rep-edit-actions">
-      <RouterLink class="notes-btn rep-edit-link" :to="{ name: 'reportEdit', params: { id: String(report.id) } }">
+      <RouterLink class="btn btn-secondary btn-sm rep-edit-link" :to="{ name: 'reportEdit', params: { id: String(report.id) } }">
         {{ t('reports.edit') }}
       </RouterLink>
       <button
         type="button"
-        class="notes-btn rep-run-now"
+        class="btn btn-secondary btn-sm rep-run-now"
         :disabled="runBusy || !runnable"
         :title="runnable ? undefined : t('reports.runNow.noSchedule')"
         @click="askRunNow"
@@ -269,7 +270,7 @@ const domId = (suffix: string) => `report-${props.report.id}-${suffix}`
         <div class="rep-actions">
           <button
             type="button"
-            class="notes-btn rep-download"
+            class="btn btn-secondary btn-sm rep-download"
             data-format="pdf"
             :disabled="busy != null"
             :aria-label="t('reports.download.pdfLabel', { name: output.name || report.name })"
@@ -280,7 +281,7 @@ const domId = (suffix: string) => `report-${props.report.id}-${suffix}`
           <button
             v-if="output.docx"
             type="button"
-            class="notes-btn rep-download"
+            class="btn btn-secondary btn-sm rep-download"
             data-format="docx"
             :disabled="busy != null"
             :aria-label="t('reports.download.docxLabel', { name: output.name || report.name })"
@@ -290,7 +291,7 @@ const domId = (suffix: string) => `report-${props.report.id}-${suffix}`
           </button>
           <button
             type="button"
-            class="notes-btn rep-download"
+            class="btn btn-secondary btn-sm rep-download"
             data-format="xlsx"
             :disabled="busy != null || !output.xlsx"
             :title="output.xlsx ? undefined : t('reports.download.noXlsx')"

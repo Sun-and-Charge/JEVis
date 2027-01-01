@@ -151,12 +151,6 @@
   margin-bottom: 1rem;
 }
 
-.mod-badge.rep-state.is-enabled {
-  background: var(--ok-bg);
-  border-color: var(--ok-bg);
-  color: var(--ok);
-}
-
 .rep-output {
   display: flex;
   flex-wrap: wrap;
@@ -277,51 +271,14 @@
   font-size: var(--font-sm);
 }
 
-.mod-badge.rep-od-status.is-pending,
-.mod-badge.rep-od-status.is-running {
-  background: var(--accent);
-  border-color: var(--accent);
-  color: var(--on-accent);
-}
-
-.mod-badge.rep-od-status.is-done {
-  background: var(--ok-bg);
-  border-color: var(--ok-bg);
-  color: var(--ok);
-}
-
 /* tender point 07: run status (list, details, editor), "Neuer Bericht", "Bearbeiten" / "Jetzt ausführen" */
 
-.mod-badge.rep-status {
-  margin-left: 0.35rem;
+.badge.rep-status {
+  margin-left: var(--space-1);
   font-style: normal;
 }
 
-.mod-badge.rep-status.is-ok {
-  background: var(--ok-bg);
-  border-color: var(--ok-bg);
-  color: var(--ok);
-}
-
-.mod-badge.rep-status.is-waiting,
-.mod-badge.rep-status.is-running {
-  background: var(--accent);
-  border-color: var(--accent);
-  color: var(--on-accent);
-}
-
-.mod-badge.rep-status.is-skipped,
-.mod-badge.rep-status.is-unknown {
-  border-style: dashed;
-}
-
-.mod-badge.rep-status.is-failed {
-  background: var(--error);
-  border-color: var(--error);
-  color: var(--on-brand);
-}
-
-.rep-run .mod-badge.rep-status {
+.rep-run .badge.rep-status {
   margin-left: 0;
 }
 
@@ -332,29 +289,11 @@
   overflow-wrap: anywhere;
 }
 
-.mod-head .rep-new {
-  margin-left: auto;
-}
-
 .rep-edit-actions {
   margin: 0.5rem 0 0.75rem;
 }
 
-a.notes-btn.rep-edit-link {
-  display: inline-flex;
-  align-items: center;
-  text-decoration: none;
-}
-
-.mod-badge.rep-od-now {
-  border-style: dashed;
-}
-
 /* ---------- "Bericht bearbeiten" ---------- */
-
-.rep-edit-back {
-  margin: 0 0 0.25rem;
-}
 
 .rep-edit-form {
   max-width: 90rem;

@@ -11,6 +11,8 @@ import RecycleBinLink from '../components/recycle/RecycleBinLink.vue'
   <ItemOverview kind="analysis">
     <template #actions>
       <RecycleBinLink kind="analyses" />
+    </template>
+    <template #primary>
       <NewAnalysisButton />
     </template>
   </ItemOverview>

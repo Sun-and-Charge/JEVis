@@ -4,6 +4,7 @@ import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
 import type { AlarmOutage } from '../../api/alarms'
 import { formatLocal } from '../../modules/dates'
+import StatusBadge from '../page/StatusBadge.vue'
 
 /*
  * Data outages and transmission faults (docs/ALARMS-OUTAGE.md) above the limit alarms: the open ones first, then the
@@ -60,7 +61,7 @@ const kindName = (o: AlarmOutage) => t(o.kind === 'SOURCE' ? 'alarmOutages.kind.
     <ul class="alm-outage-list">
       <li v-for="o in [...open, ...ended]" :key="o.id" class="alm-outage" :class="o.open ? 'is-open' : 'is-ended'">
         <div class="alm-outage-head">
-          <span class="mod-badge" :class="o.open ? 'is-overdue' : 'is-done'">{{ o.open ? t('alarmOutages.open') : t('alarmOutages.ended') }}</span>
+          <StatusBadge :variant="o.open ? 'error' : 'ok'">{{ o.open ? t('alarmOutages.open') : t('alarmOutages.ended') }}</StatusBadge>
           <strong>{{ objectName(o) }}</strong>
           <span class="muted">· {{ kindName(o) }}</span>
         </div>

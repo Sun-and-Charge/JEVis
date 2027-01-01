@@ -20,7 +20,7 @@ const { t, locale } = useI18n()
       v-for="s in STATUSES"
       :key="s"
       type="button"
-      class="edit-btn mt-status-btn"
+      class="btn btn-secondary btn-sm mt-status-btn"
       :aria-pressed="entry.status === s"
       :disabled="busy || entry.status === s"
       @click="emit('status', s)"

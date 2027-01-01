@@ -179,11 +179,14 @@ describe('reading list logic', () => {
 })
 
 describe('reading page', () => {
-  it('shows the due meters of the first site with counts, all meters and the search', async () => {
+  it('shows the due meters of the first site with counts, all meters, the search and the site select', async () => {
     const { wrapper: w } = await mountView()
     expect(sp(w.find('h1').text())).toBe('Ablesung')
     expect(sp(w.find('.rd-head-count').text())).toBe('2 fällig, davon 1 überfällig')
-    expect(w.findAll('.reg-tab').map((t) => sp(t.text()))).toEqual(['Musterwerk 2/4', 'Lager Nord 0/1'])
+    /* single-site page: the site select instead of tabs per site */
+    expect(w.find('.reg-tab').exists()).toBe(false)
+    expect(w.findAll('#rd-site option').map((o) => sp(o.text()))).toEqual(['Musterwerk', 'Lager Nord'])
+    expect((w.get('#rd-site').element as HTMLSelectElement).value).toBe('1001')
     expect(button(w, 'Fällig 2')!.attributes('aria-pressed')).toBe('true')
     expect(names(w)).toEqual(['Hauptzähler Strom', 'Unterzähler Halle 2'])
     expect(w.findAll('.rd-row .rd-due').map((b) => sp(b.text()))).toEqual(['Überfällig', 'Fällig'])
@@ -198,7 +201,8 @@ describe('reading page', () => {
     expect(names(w)).toEqual(['Wasser Kantine'])
 
     /* a site without due meters starts with "Alle" */
-    await w.findAll('.reg-tab')[1].trigger('click')
+    await w.get('#rd-site').setValue('1002')
+    await flushPromises()
     expect(button(w, 'Alle 1')!.attributes('aria-pressed')).toBe('true')
   })
 

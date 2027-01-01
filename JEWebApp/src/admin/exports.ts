@@ -472,3 +472,19 @@ export function canPurge(preview: Pick<PurgePreview, 'blockers' | 'confirmName' 
 export function organisations(scopes: readonly ExportScope[]): ExportScope[] {
   return scopes.filter((s) => s.className === 'Organization')
 }
+
+/** Design system 11: the badge variant of the state classes of {@link jobBadge} and the schedules. */
+export function stateVariant(cls: string | null | undefined): 'ok' | 'info' | 'warn' | 'error' | 'neutral' {
+  switch (cls) {
+    case 'is-done':
+      return 'ok'
+    case 'is-inProgress':
+      return 'info'
+    case 'is-dueSoon':
+      return 'warn'
+    case 'is-overdue':
+      return 'error'
+    default:
+      return 'neutral'
+  }
+}

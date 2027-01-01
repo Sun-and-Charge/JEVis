@@ -14,7 +14,7 @@ const { t, locale } = useI18n()
 
 <template>
   <div v-if="entry.canWrite && entry.version && entry.status === 'OPEN'" class="edit-actions">
-    <button type="button" class="edit-btn ap-done" :disabled="busy" :aria-label="t('moduleEdit.doneLabel', { title: entry.title })" @click="emit('done')">
+    <button type="button" class="btn btn-secondary btn-sm ap-done" :disabled="busy" :aria-label="t('moduleEdit.doneLabel', { title: entry.title })" @click="emit('done')">
       {{ t('moduleEdit.done') }}
     </button>
   </div>

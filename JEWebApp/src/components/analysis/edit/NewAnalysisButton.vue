@@ -61,9 +61,7 @@ async function openExisting(id: number) {
 </script>
 
 <template>
-  <button v-if="nav.creatableDirectories.length" type="button" class="btn btn-primary new-analysis" @click="start">
-    <span aria-hidden="true">+</span> {{ t('nav.newAnalysis') }}
-  </button>
+  <button v-if="nav.creatableDirectories.length" type="button" class="btn btn-primary new-analysis" @click="start">{{ t('nav.newAnalysis') }}</button>
   <Teleport to="body">
     <AnalysisNameDialog
       v-if="open"

@@ -19,6 +19,7 @@ import {
   progressPercent,
   scopeById,
   shortSha,
+  stateVariant,
   upsertJob,
   usesAggregation,
   usesPeriod,
@@ -30,6 +31,10 @@ import { openDownload } from '../../iso/download'
 import { useAuthStore } from '../../stores/auth'
 import ConfirmDialog from '../edit/ConfirmDialog.vue'
 import PartPicker from './PartPicker.vue'
+import LoadingState from '../page/LoadingState.vue'
+import ErrorState from '../page/ErrorState.vue'
+import EmptyState from '../page/EmptyState.vue'
+import StatusBadge from '../page/StatusBadge.vue'
 
 /*
  * "Export" tab (tender point 16): scope (organisation or building, optionally a subtree by object id), the parts with
@@ -38,12 +43,24 @@ import PartPicker from './PartPicker.vue'
  * (stops when none is active or the page is left).
  */
 
-const props = defineProps<{ catalog: PartsAnswer; scopes: ScopesAnswer; initialScope?: number | null; initialPreset?: string | null }>()
+/**
+ * `site`: the scope chosen by the page's site select (design system 5, single-site page); when given, the form has no
+ * scope select of its own and follows it.
+ */
+const props = defineProps<{ catalog: PartsAnswer; scopes: ScopesAnswer; initialScope?: number | null; initialPreset?: string | null; site?: number | null }>()
 const { t, locale } = useI18n()
 const auth = useAuthStore()
 
-const firstScope = props.initialScope != null && scopeById(props.scopes.scopes, props.initialScope) ? props.initialScope : (props.scopes.scopes[0]?.id ?? null)
+const known = (id: number | null | undefined): id is number => id != null && !!scopeById(props.scopes.scopes, id)
+const firstScope = known(props.site) ? props.site : known(props.initialScope) ? props.initialScope : (props.scopes.scopes[0]?.id ?? null)
 const form = ref(emptyExportForm(firstScope))
+const siteControlled = computed(() => props.site !== undefined)
+watch(
+  () => props.site,
+  (id) => {
+    if (known(id)) form.value.scope = id
+  },
+)
 const scope = computed(() => scopeById(props.scopes.scopes, form.value.scope))
 const canManage = computed(() => props.scopes.sysAdmin || scope.value?.canManage === true)
 const parts = computed(() => partChoices(props.catalog.parts ?? [], canManage.value))
@@ -208,13 +225,14 @@ defineExpose({ fetchJobs })
       <p v-if="!scopes.scopes.length" class="muted">{{ t('exports.new.noScopes') }}</p>
       <form v-else class="exp-form" novalidate @submit.prevent="start">
         <div class="exp-row">
-          <div class="edit-field is-wide">
+          <div v-if="!siteControlled" class="edit-field is-wide">
             <label for="exp-scope">{{ t('exports.new.scope') }}<span class="iso-req" aria-hidden="true"> *</span></label>
             <select id="exp-scope" v-model="form.scope" :disabled="starting" aria-describedby="exp-scope-hint">
               <option v-for="s in scopes.scopes" :key="s.id" :value="s.id">{{ s.path || s.name }}</option>
             </select>
             <p id="exp-scope-hint" class="edit-hint">{{ canManage ? t('exports.new.scopeManager') : t('exports.new.scopeReader') }}</p>
           </div>
+          <p v-else class="edit-hint exp-scope-hint is-wide">{{ canManage ? t('exports.new.scopeManager') : t('exports.new.scopeReader') }}</p>
           <div class="edit-field">
             <label for="exp-subtree">{{ t('exports.new.subtree') }}</label>
             <input id="exp-subtree" v-model="form.subtree" type="text" inputmode="numeric" autocomplete="off" :disabled="starting" :aria-invalid="shown.includes('subtree') ? 'true' : undefined" aria-describedby="exp-subtree-hint" />
@@ -278,16 +296,13 @@ defineExpose({ fetchJobs })
         <h2 id="exp-jobs-title" class="adm-subtitle">{{ t('exports.jobs.title') }}</h2>
         <span class="adm-actions">
           <label v-if="scopes.sysAdmin" class="iso-edit-check"><input v-model="all" type="checkbox" data-action="all" /> {{ t('exports.jobs.all') }}</label>
-          <button type="button" class="edit-btn" data-action="reload" :disabled="jobsState === 'loading'" @click="fetchJobs()">{{ t('services.refresh') }}</button>
+          <button type="button" class="btn btn-secondary btn-sm" data-action="reload" :disabled="jobsState === 'loading'" @click="fetchJobs()">{{ t('services.refresh') }}</button>
         </span>
       </div>
       <p class="muted adm-hint">{{ t('exports.jobs.hint', { days: keepDays }) }}</p>
-      <p v-if="jobsState === 'loading' && !jobs.length" class="muted" role="status">{{ t('admin.loading') }}</p>
-      <div v-else-if="jobsState === 'error'" class="alert alert-error" role="alert">
-        {{ t('exports.jobs.loadError') }}
-        <button type="button" class="btn-link" @click="fetchJobs()">{{ t('modules.retry') }}</button>
-      </div>
-      <p v-else-if="!jobs.length" class="muted">{{ t('exports.jobs.empty') }}</p>
+      <LoadingState v-if="jobsState === 'loading' && !jobs.length" />
+      <ErrorState v-else-if="jobsState === 'error'" @retry="fetchJobs()">{{ t('exports.jobs.loadError') }}</ErrorState>
+      <EmptyState v-else-if="!jobs.length">{{ t('exports.jobs.empty') }}</EmptyState>
       <div v-else class="mod-table-wrap">
         <table class="mod-table exp-jobs">
           <caption class="visually-hidden">{{ t('exports.jobs.title') }}</caption>
@@ -312,7 +327,7 @@ defineExpose({ fetchJobs })
                 <span v-if="j.schedule" class="muted adm-reason-line">{{ t('exports.jobs.scheduled') }}</span>
               </th>
               <td>
-                <span class="mod-badge" :class="jobBadge(j.state).cls" :data-state="jobBadge(j.state).key">{{ t('exports.state.' + jobBadge(j.state).key) }}</span>
+                <StatusBadge :variant="stateVariant(jobBadge(j.state).cls)" :data-state="jobBadge(j.state).key">{{ t('exports.state.' + jobBadge(j.state).key) }}</StatusBadge>
                 <span v-if="j.state === 'running' && progressText(j)" class="exp-progress">{{ progressText(j) }}</span>
                 <span v-if="j.state === 'done' && j.expires" class="exp-progress">{{ t('exports.jobs.expires', { time: ts(j.expires) }) }}</span>
                 <span v-if="failureText(j)" class="exp-error-line">{{ failureText(j) }}</span>
@@ -322,10 +337,10 @@ defineExpose({ fetchJobs })
               <td><span class="exp-sha" :title="j.sha256 || undefined">{{ shortSha(j.sha256) }}</span></td>
               <td>
                 <div class="exp-actions">
-                  <button v-if="j.state === 'done'" type="button" class="edit-btn is-small" data-action="download" :disabled="pending[j.id]" :aria-label="t('exports.jobs.downloadOf', { name: j.name })" @click="download(j)">
+                  <button v-if="j.state === 'done'" type="button" class="btn btn-secondary btn-sm" data-action="download" :disabled="pending[j.id]" :aria-label="t('exports.jobs.downloadOf', { name: j.name })" @click="download(j)">
                     {{ pending[j.id] ? t('exports.jobs.downloading') : t('exports.jobs.download') }}
                   </button>
-                  <button v-if="isActive(j) || j.state === 'done'" type="button" class="edit-btn is-small is-danger" data-action="delete" :disabled="pending[j.id]" :aria-label="(isActive(j) ? t('exports.jobs.cancel') : t('exports.jobs.delete')) + ': ' + j.name" @click="askDelete(j)">
+                  <button v-if="isActive(j) || j.state === 'done'" type="button" class="btn btn-secondary btn-sm" data-action="delete" :disabled="pending[j.id]" :aria-label="(isActive(j) ? t('exports.jobs.cancel') : t('exports.jobs.delete')) + ': ' + j.name" @click="askDelete(j)">
                     {{ isActive(j) ? t('exports.jobs.cancel') : t('exports.jobs.delete') }}
                   </button>
                 </div>
