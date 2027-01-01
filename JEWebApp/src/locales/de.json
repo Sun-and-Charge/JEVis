@@ -505,6 +505,7 @@
     "compare": "Zielvergleich",
     "groupCompare": "Gruppenvergleich",
     "allocations": "Umlagen",
+    "merges": "Zusammengeführte Reihen",
     "title": "Module",
     "appointments": "Termine",
     "maintenance": "Wartung",
@@ -6104,5 +6105,150 @@
       }
     },
     "noConnections": "Keine Verbindung lesbar (OPC UA Server, MQTT Broker, Modbus Master)."
+  },
+  "merges": {
+    "new": "Neue Reihe",
+    "intro": "Eine Verbrauchsreihe pro Zähler aus mehreren Quellen: Leittechnik, Lastgang, Ablesungen und Rechnungen. Je Zeitraum zählt die erste gültige Quelle mit Werten, Lücken füllt die nächste. Jeder Wert zeigt, woher er stammt.",
+    "site": "Standort",
+    "chooseSite": "Standort wählen",
+    "noSite": "Bitte einen Standort wählen.",
+    "loading": "Wird geladen …",
+    "empty": "An diesem Standort gibt es noch keine zusammengeführten Reihen.",
+    "listLabel": "Zusammengeführte Reihen",
+    "select": "Eine Reihe links auswählen.",
+    "sourcesCount": "{n} Quellen",
+    "disabled": "Ausgeschaltet",
+    "edit": "Bearbeiten",
+    "delete": "Löschen",
+    "deleteTitle": "Reihe löschen",
+    "deleteQuestion": "„{name}“ samt Ergebnisreihe in den Papierkorb legen?",
+    "created": "„{name}“ angelegt. Der JEDataProcessor berechnet die Werte im nächsten Lauf.",
+    "saved": "„{name}“ gespeichert. Die Werte werden im nächsten Lauf neu berechnet.",
+    "deleted": "„{name}“ liegt im Papierkorb.",
+    "sourcesTitle": "Quellen nach Rangfolge",
+    "openAnalysis": "Ergebnisreihe in der Analyse öffnen",
+    "status": {
+      "none": "Noch nicht berechnet",
+      "ok": "OK",
+      "pending": "Wartet auf Berechnung",
+      "error": "Fehler"
+    },
+    "step": {
+      "sources": "Quellen",
+      "order": "Reihenfolge und Gültigkeit",
+      "target": "Zielperiode und Einheit",
+      "preview": "Vorschau",
+      "save": "Anlegen"
+    },
+    "type": {
+      "ROW": "Datenreihe",
+      "INVOICE": "Rechnungen"
+    },
+    "period": {
+      "PT15M": "15 Minuten",
+      "PT1H": "Stunde",
+      "P1D": "Tag",
+      "P1M": "Monat"
+    },
+    "sources": {
+      "meterPoint": "Zählpunkt",
+      "hint": "Bereinigte Verbrauchsreihen (z. B. Leittechnik, MSCONS-Lastgang, Ablesungen) oder die Rechnungen einer Marktlokation. Rechnungen füllen nur, wo keine feinere Quelle Werte hat.",
+      "none": "Noch keine Quelle.",
+      "addRow": "Datenreihe hinzufügen",
+      "addInvoice": "Rechnungen hinzufügen",
+      "change": "Ändern",
+      "remove": "{name} entfernen",
+      "noRow": "Keine Datenreihe",
+      "noDirectory": "kein Ordner",
+      "invoice": "Rechnungen",
+      "missing": "fehlt"
+    },
+    "order": {
+      "hint": "Oben steht die wichtigste Quelle. Je Zeitraum gilt die erste gültige Quelle mit Werten; fehlen dort Werte, füllt die nächste.",
+      "up": "{name} nach oben",
+      "down": "{name} nach unten",
+      "validityHint": "Gültig ab/bis begrenzt eine Quelle zeitlich (z. B. Leittechnik erst ab der Inbetriebnahme). Grobe Werte (Monat, Rechnung) zählen nur, wenn sie ganz in der Gültigkeit liegen."
+    },
+    "target": {
+      "hint": "Die Ergebnisreihe bekommt diese Periode und Einheit. Werte in Wh, kWh, MWh oder l und m³ werden umgerechnet, sonst einen Faktor angeben. Wartezeit: so lange werden Lücken einer noch erwarteten Quelle nicht aufgefüllt (Werte vorläufig)."
+    },
+    "field": {
+      "name": "Name",
+      "key": "Schlüssel",
+      "label": "Bezeichnung",
+      "from": "Gültig ab",
+      "until": "Gültig bis",
+      "factor": "Faktor",
+      "factorAuto": "Einheit umrechnen",
+      "meterPoint": "Marktlokation / Zählpunkt",
+      "period": "Zielperiode",
+      "unit": "Einheit",
+      "start": "Beginn",
+      "noStart": "seit den ersten Werten",
+      "wait": "Wartezeit (h)",
+      "parent": "Ablage",
+      "noParent": "Noch nicht gewählt",
+      "chooseParent": "Zähler oder Datenordner wählen",
+      "parentHint": "Die Reihe wird unter dem Zähler oder im Datenordner angelegt.",
+      "parentFixed": "Die Ablage einer bestehenden Reihe bleibt.",
+      "takeOverTotal": "Als Summenzähler übernehmen",
+      "takeOverTotalHint": "Die Ergebnisreihe zählt zur Summe, die Quellen nicht mehr (keine doppelte Zählung).",
+      "enabled": "Berechnung eingeschaltet"
+    },
+    "picker": {
+      "row": "Quelle wählen",
+      "directory": "Rechnungsordner wählen",
+      "parent": "Ablage wählen"
+    },
+    "preview": {
+      "from": "Von",
+      "to": "Bis",
+      "loading": "Vorschau wird berechnet …",
+      "notReadable": "Eine Quelle ist nicht lesbar.",
+      "summary": "Summe {total} {unit} aus {n} Werten",
+      "gaps": "{n} Lücken",
+      "provisional": "{n} vorläufig",
+      "empty": "Keine Werte im Zeitraum.",
+      "sharesCaption": "Anteile der Quellen"
+    },
+    "shares": {
+      "title": "Herkunft",
+      "by": "Gliederung",
+      "MONTH": "je Monat",
+      "YEAR": "je Jahr",
+      "source": "Quelle",
+      "amount": "Menge",
+      "share": "Anteil",
+      "period": "Zeitraum",
+      "total": "Summe",
+      "all": "Gesamt",
+      "none": "Noch keine berechneten Werte.",
+      "fileName": "Quellenanteile",
+      "hint": "Anteil jeder Quelle an der Ergebnisreihe aus den Markierungen der gespeicherten Werte. Menge als Tooltip."
+    },
+    "wizard": {
+      "newTitle": "Neue zusammengeführte Reihe",
+      "editTitle": "„{name}“ bearbeiten",
+      "steps": "Schritte",
+      "back": "Zurück",
+      "next": "Weiter",
+      "create": "Anlegen",
+      "conflict": "Die Reihe wurde inzwischen geändert und neu geladen. Bitte die Änderung erneut vornehmen."
+    },
+    "problem": {
+      "noSources": "Mindestens eine Quelle wählen.",
+      "tooMany": "Höchstens 8 Quellen.",
+      "unit": "Einheit fehlt.",
+      "key": "Ungültiger Schlüssel „{detail}“ (1–12 Zeichen A–Z, 0–9, _ oder -).",
+      "keyDuplicate": "Schlüssel „{detail}“ doppelt.",
+      "row": "Quelle {detail}: Datenreihe fehlt.",
+      "invoice": "Quelle {detail}: Rechnungsordner und Marktlokation angeben.",
+      "validity": "Quelle {detail}: „Gültig bis“ muss nach „Gültig ab“ liegen.",
+      "factor": "Quelle {detail}: Faktor ungültig.",
+      "name": "Name fehlt.",
+      "nameLong": "Name zu lang.",
+      "wait": "Wartezeit in ganzen Stunden (0–744).",
+      "parent": "Ablage wählen."
+    }
   }
 }

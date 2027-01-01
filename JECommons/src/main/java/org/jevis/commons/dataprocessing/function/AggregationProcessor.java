@@ -88,7 +88,10 @@ public class AggregationProcessor {
                 note = "Aggregation(" + oldPeriod + "/" + newPeriod + "," + samplesInPeriod.size() + ")";
             }
             /* R12: the marks of the aggregated values stay visible as est(p,kinds) */
-            note = ValueMarks.append(note, ValueMarks.combine(values, marks).toEstToken());
+            ValueMarks combined = ValueMarks.combine(values, marks);
+            note = ValueMarks.append(note, combined.toEstToken());
+            /* R07: the source shares of merged values stay visible as srcs(…) */
+            note = ValueMarks.append(note, combined.toSourceToken());
             if (note != null) resultSum.setNote(note);
             result.add(resultSum);
             logger.debug("created aggregation sample: {}", resultSum.toString());

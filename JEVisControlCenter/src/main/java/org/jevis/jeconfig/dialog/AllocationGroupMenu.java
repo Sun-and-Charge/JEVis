@@ -61,6 +61,12 @@ public final class AllocationGroupMenu {
         } else if (ObjectGroupDialog.CLASS_GROUP.equals(c)) {
             items.add(item(text("plugin.group.menuedit", "Objektgruppe bearbeiten …", "Edit object group …"), Icon.EDIT, () -> ObjectGroupDialog.edit(obj)));
         }
+        /* R07 merged series of a meter */
+        if (SeriesMergeDialog.canHold(obj)) {
+            items.add(item(text("plugin.merge.menu", "Zusammengeführte Reihe anlegen …", "New merged series …"), Icon.SUM, () -> SeriesMergeDialog.create(obj)));
+        } else if (SeriesMergeDialog.CLASS_MERGE.equals(c)) {
+            items.add(item(text("plugin.merge.menuedit", "Zusammengeführte Reihe bearbeiten …", "Edit merged series …"), Icon.EDIT, () -> SeriesMergeDialog.edit(obj)));
+        }
         if (!items.isEmpty()) items.add(0, new SeparatorMenuItem());
         return items;
     }

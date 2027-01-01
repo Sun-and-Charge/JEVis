@@ -2,6 +2,7 @@
  * Copyright (C) 2026 Sun and Charge Germany GmbH */
 import type { RowStats, Sample, ValueMark } from '../api/analysis'
 import { formatNumber } from './format'
+import { labelledMarkText } from '../merges/merges'
 
 /*
  * R12: marks of estimated values (docs/WEB-API.md "R12 marks of estimated values"). The server reads the note tokens
@@ -13,7 +14,25 @@ export function asMark(value: unknown): ValueMark | null {
   if (!value || typeof value !== 'object') return null
   const m = value as Partial<ValueMark>
   if (typeof m.est !== 'number' || !Number.isFinite(m.est) || typeof m.text !== 'string') return null
-  return { est: Math.min(1, Math.max(0, m.est)), kinds: Array.isArray(m.kinds) ? m.kinds : [], text: m.text }
+  const mark: ValueMark = { est: Math.min(1, Math.max(0, m.est)), kinds: Array.isArray(m.kinds) ? m.kinds : [], text: m.text }
+  const sources = Array.isArray(m.sources)
+    ? m.sources.filter((s) => s && typeof s.key === 'string' && typeof s.share === 'number' && Number.isFinite(s.share))
+    : []
+  if (sources.length) mark.sources = sources
+  return mark
+}
+
+/**
+ * R07: samples of a merged series' row with readable source names in the mark texts ("Quelle: Leittechnik 72 %"
+ * instead of the keys); unchanged without labels or without source marks.
+ */
+export function withSourceLabels(samples: Sample[], labels: Readonly<Record<string, string>> | null | undefined): Sample[] {
+  if (!labels || !Object.keys(labels).length) return samples
+  return samples.map((s): Sample => {
+    const mark = asMark(s[3])
+    if (!mark?.sources?.length) return s
+    return [s[0], s[1], s[2], { ...mark, text: labelledMarkText(mark.text, mark.sources, labels) }]
+  })
 }
 
 /** The mark of a sample tuple `[ms, value, note, mark?]`. */

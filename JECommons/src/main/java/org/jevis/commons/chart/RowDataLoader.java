@@ -199,7 +199,9 @@ public class RowDataLoader {
             values.add(value);
             marks.add(ValueMarks.of(sample.getNote()));
         }
-        return ValueMarks.combine(values, marks).toEstToken();
+        ValueMarks combined = ValueMarks.combine(values, marks);
+        String note = ValueMarks.append(combined.toEstToken(), combined.toSourceToken());
+        return note == null || note.isEmpty() ? null : note;
     }
 
     private class Row {

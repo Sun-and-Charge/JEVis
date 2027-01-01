@@ -1,0 +1,60 @@
+{
+  "name": "Series Merge",
+  "description": "Merged consumption row of a meter from several sources (rows and invoices) with priority and validity (R07); output in the Data child",
+  "unique": false,
+  "relationships": [
+    {
+      "start": "Series Merge",
+      "end": "Measurement Instrument",
+      "type": 3
+    },
+    {
+      "start": "Series Merge",
+      "end": "Data Directory",
+      "type": 3
+    },
+    {
+      "start": "Data",
+      "end": "Series Merge",
+      "type": 3
+    }
+  ],
+  "types": [
+    {
+      "name": "Enabled",
+      "primitiveType": 4,
+      "guiType": "Check Box",
+      "guiposition": 0,
+      "validity": 0,
+      "inherited": false,
+      "jevisClass": "Series Merge"
+    },
+    {
+      "name": "Definition",
+      "primitiveType": 0,
+      "guiType": "Text Area",
+      "guiposition": 1,
+      "validity": 0,
+      "inherited": false,
+      "jevisClass": "Series Merge"
+    },
+    {
+      "name": "Wait Time",
+      "primitiveType": 2,
+      "guiType": "Number",
+      "guiposition": 2,
+      "validity": 0,
+      "inherited": false,
+      "jevisClass": "Series Merge"
+    },
+    {
+      "name": "Status",
+      "primitiveType": 0,
+      "guiType": "Text",
+      "guiposition": 3,
+      "validity": 0,
+      "inherited": false,
+      "jevisClass": "Series Merge"
+    }
+  ]
+}

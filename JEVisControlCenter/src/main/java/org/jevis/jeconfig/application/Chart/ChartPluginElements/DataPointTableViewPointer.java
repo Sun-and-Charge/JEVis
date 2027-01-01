@@ -340,7 +340,7 @@ public class DataPointTableViewPointer extends AbstractDataFormattingPlugin {
                 org.jevis.commons.dataprocessing.ValueMarks marks = MarkStyle.marks(nearest.getValue().getNote(), serie.getSingleRow().isShowEstimated());
                 if (!marks.isEmpty()) {
                     if (marks.isEstimated()) val.setStyle(MarkStyle.ESTIMATED_CELL_STYLE);
-                    javafx.scene.control.Label markLabel = new javafx.scene.control.Label(marks.text(MarkStyle.language()));
+                    javafx.scene.control.Label markLabel = new javafx.scene.control.Label(MarkStyle.text(marks, serie.getSingleRow().getObject()));
                     markLabel.setStyle(MarkStyle.ESTIMATED_CELL_STYLE + " -fx-font-size: 0.85em; -fx-padding: 0 0 0 16;");
                     markLabel.setWrapText(true);
                     markLabel.setMaxWidth(320);

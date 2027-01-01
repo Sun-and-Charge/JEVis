@@ -452,7 +452,7 @@ public class TableChartV extends XYChart {
                                                         : MarkStyle.marks(shown.getNote(), xyChartSerie.getSingleRow().isShowEstimated());
                                                 if (!marks.isEmpty()) {
                                                     if (marks.isEstimated()) setStyle(getStyle() + MarkStyle.ESTIMATED_CELL_STYLE);
-                                                    setTooltip(new Tooltip(MarkStyle.tag(marks, MarkStyle.language()) + "\n" + marks.text(MarkStyle.language())));
+                                                    setTooltip(new Tooltip(MarkStyle.tag(marks, MarkStyle.language()) + "\n" + MarkStyle.text(marks, xyChartSerie.getSingleRow().getObject())));
                                                 }
                                             }
                                         }

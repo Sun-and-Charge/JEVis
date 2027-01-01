@@ -189,6 +189,8 @@ export interface ValueMark {
   est: number
   kinds: string[]
   text: string
+  /** R07: shares of the sources of a merged series' value (0–1 each) */
+  sources?: { key: string; label?: string | null; share: number }[]
 }
 
 /** [epoch milliseconds, value (number or text), note, R12: mark (only for marked values)] */
@@ -244,6 +246,8 @@ export interface AnalysisRowData {
   canEnter?: boolean
   /** R11: time stamps (epoch ms or ISO) of corrected values in the period; clean data rows: period starts */
   corrected?: (number | string)[]
+  /** R07: readable names of the source keys when the row is the output of a merged series */
+  sourceLabels?: Record<string, string>
 }
 
 /** Item 04 C: a calculated column in the data answer (the shape of a row plus its id, name and colour). */

@@ -58,10 +58,15 @@ public class MarkingPoiTransformer extends PoiTransformer {
             ExpressionEvaluator evaluator = getTransformationConfig().getExpressionEvaluator();
             Map<String, Object> vars = context.toMap();
             double share = ReportMarks.share(evaluate(evaluator, owner + "." + ReportMarks.EST, vars));
-            if (!(share > 0)) return;
-            Object mark = evaluate(evaluator, owner + "." + ReportMarks.MARK, vars);
             Cell cell = destRow.getCell(targetCellRef.getCol());
             if (cell == null) return;
+            if (!(share > 0)) {
+                /* R07: a measured value of a merged series keeps its style and gets the sources as comment */
+                Object source = evaluate(evaluator, owner + "." + ReportMarks.SOURCE, vars);
+                if (source != null && !source.toString().isEmpty()) comment(cell, source.toString());
+                return;
+            }
+            Object mark = evaluate(evaluator, owner + "." + ReportMarks.MARK, vars);
             mark(cell, mark == null ? null : mark.toString());
         } catch (Exception e) {
             logger.debug("No mark for {}: {}", targetCellRef, e.getMessage());
@@ -79,6 +84,11 @@ public class MarkingPoiTransformer extends PoiTransformer {
     /** italic grey font and a comment with the text */
     void mark(Cell cell, String text) {
         cell.setCellStyle(markedStyle(cell.getCellStyle()));
+        comment(cell, text);
+    }
+
+    /** a comment with the text (none when the cell has one) */
+    void comment(Cell cell, String text) {
         if (text == null || text.isEmpty() || cell.getCellComment() != null) return;
         Sheet sheet = cell.getSheet();
         Workbook workbook = sheet.getWorkbook();

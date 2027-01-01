@@ -465,6 +465,7 @@ public class ResourceWebAnalysis {
         WebEdit.Rights rights = WebEdit.sqlRights(sql.getUserManager());
         ResourceWebNotes.Samples samples = ResourceWebNotes.sqlSamples(sql);
         AreaRules areas = null;
+        WebObjects.Env mergeEnv = null;
         for (ChartDefinition chart : definition.getCharts()) {
             for (RowDefinition row : chart.getRows()) {
                 if (row.getKey() == null) continue;
@@ -488,6 +489,10 @@ public class ResourceWebAnalysis {
                     JsonObject object = lookup.readable(row.getObjectId());
                     if (object == null) continue;
                     info.put("rowClass", object.getJevisClass());
+                    /* R07: readable names of the source keys of a merged series' marks */
+                    if (mergeEnv == null) mergeEnv = new WebObjectsSql(sql, false);
+                    Map<String, String> sourceLabels = WebMerges.labelsOfRow(mergeEnv, object.getId());
+                    if (!sourceLabels.isEmpty()) info.put("sourceLabels", sourceLabels);
                     if (areas == null) areas = AreaRules.of(sql);
                     info.put("canAddNote", ResourceWebNotes.canAddNote(
                             ResourceWebNotes.notesTarget(row.getObjectId(), lookup, classes), rights, areas));

@@ -51,7 +51,10 @@ public final class ValueMarks {
     public static final char WEIGHTED = 'w';
     public static final char LINEAR_FALLBACK = 'l';
 
-    public static final ValueMarks NONE = new ValueMarks(0, Collections.emptySet(), Collections.emptyList(), null, null);
+    public static final ValueMarks NONE = new ValueMarks(0, Collections.emptySet(), Collections.emptyList(), null, null, Collections.emptyMap());
+    /** token of the sources of a merged value (R07): {@code src(A)} or {@code src(A:72,B:28)}; aggregated {@code srcs(…)} */
+    public static final String TOKEN_SOURCE = "src";
+    public static final String TOKEN_SOURCES = "srcs";
 
     private final double estimatedShare;
     private final Set<String> kinds;
@@ -61,13 +64,22 @@ public final class ValueMarks {
     private final Character weighting;
     /** aggregated share from an est(...) token, or null */
     private final Double aggregated;
+    /** source key → share 0..1 of a merged value (R07), in the order found; empty when not merged */
+    private final Map<String, Double> sources;
 
-    private ValueMarks(double estimatedShare, Set<String> kinds, List<String[]> parts, Character weighting, Double aggregated) {
+    private ValueMarks(double estimatedShare, Set<String> kinds, List<String[]> parts, Character weighting, Double aggregated,
+                       Map<String, Double> sources) {
         this.estimatedShare = estimatedShare;
         this.kinds = kinds;
         this.parts = parts;
         this.weighting = weighting;
         this.aggregated = aggregated;
+        this.sources = sources;
+    }
+
+    /** @return source key → share 0..1 of a merged value (R07, docs/CANONICAL-SERIES.md); empty when not merged */
+    public Map<String, Double> getSources() {
+        return Collections.unmodifiableMap(sources);
     }
 
     /** @return 0..1, the share of the value that is estimated */
@@ -81,7 +93,7 @@ public final class ValueMarks {
     }
 
     public boolean isEmpty() {
-        return kinds.isEmpty();
+        return kinds.isEmpty() && sources.isEmpty();
     }
 
     public boolean isEstimated() {
@@ -170,9 +182,12 @@ public final class ValueMarks {
         List<String[]> parts = new ArrayList<>();
         Character weighting = null;
         Double aggregated = null;
+        Map<String, Double> sources = new LinkedHashMap<>();
         for (String token : tokens(note)) {
             String lower = token.toLowerCase(Locale.ROOT);
-            if (lower.startsWith("est(")) {
+            if (lower.startsWith(TOKEN_SOURCE + "(") || lower.startsWith(TOKEN_SOURCES + "(")) {
+                parseSources(inner(token), sources);
+            } else if (lower.startsWith("est(")) {
                 String[] args = inner(token).split(",");
                 try {
                     aggregated = Double.parseDouble(args[0].trim()) / 100d;
@@ -217,8 +232,42 @@ public final class ValueMarks {
             }
         }
         if (aggregated != null) share = Math.max(0, Math.min(1, aggregated));
-        if (kinds.isEmpty()) return NONE;
-        return new ValueMarks(share, kinds, parts, weighting, aggregated);
+        if (kinds.isEmpty() && sources.isEmpty()) return NONE;
+        return new ValueMarks(share, kinds, parts, weighting, aggregated, sources);
+    }
+
+    /** {@code A} or {@code A:72,B:28} into key → share 0..1 (a single key without share = 1) */
+    private static void parseSources(String inner, Map<String, Double> sources) {
+        String[] entries = inner.split(",");
+        for (String entry : entries) {
+            String e = entry.trim();
+            if (e.isEmpty()) continue;
+            int colon = e.lastIndexOf(':');
+            String key = colon > 0 ? e.substring(0, colon).trim() : e;
+            double share = 1;
+            if (colon > 0) {
+                try {
+                    share = Double.parseDouble(e.substring(colon + 1).trim()) / 100d;
+                } catch (NumberFormatException ex) {
+                    continue;
+                }
+            } else if (entries.length > 1) {
+                share = 1d / entries.length;
+            }
+            sources.merge(key, share, Double::sum);
+        }
+    }
+
+    /** {@code srcs(A:72,B:28)} of these marks (aggregated notes); null when not merged */
+    public String toSourceToken() {
+        if (sources.isEmpty()) return null;
+        StringBuilder sb = new StringBuilder(TOKEN_SOURCES).append('(');
+        int i = 0;
+        for (Map.Entry<String, Double> e : sources.entrySet()) {
+            if (i++ > 0) sb.append(',');
+            sb.append(e.getKey()).append(':').append(Math.round(Math.max(0, Math.min(1, e.getValue())) * 100));
+        }
+        return sb.append(')').toString();
     }
 
     /**
@@ -230,22 +279,28 @@ public final class ValueMarks {
      */
     public static ValueMarks combine(List<Double> values, List<ValueMarks> marks) {
         Set<String> kinds = new LinkedHashSet<>();
+        Map<String, Double> sourceWeight = new LinkedHashMap<>();
         double weighted = 0, total = 0, plain = 0;
         int count = 0;
         for (int i = 0; i < marks.size(); i++) {
             ValueMarks m = marks.get(i) != null ? marks.get(i) : NONE;
             double v = values != null && i < values.size() && values.get(i) != null ? Math.abs(values.get(i)) : 0;
             kinds.addAll(m.kinds);
+            for (Map.Entry<String, Double> e : m.sources.entrySet()) sourceWeight.merge(e.getKey(), (v > 0 ? v : 1e-12) * e.getValue(), Double::sum);
             weighted += v * m.estimatedShare;
             total += v;
             plain += m.estimatedShare;
             count++;
         }
-        if (kinds.isEmpty()) return NONE;
+        if (kinds.isEmpty() && sourceWeight.isEmpty()) return NONE;
         double share = total > 0 ? weighted / total : count > 0 ? plain / count : 0;
         List<String[]> parts = new ArrayList<>();
         for (String kind : kinds) parts.add(new String[]{kind, null});
-        return new ValueMarks(share, kinds, parts, null, share);
+        Map<String, Double> sources = new LinkedHashMap<>();
+        double sw = 0;
+        for (double x : sourceWeight.values()) sw += x;
+        for (Map.Entry<String, Double> e : sourceWeight.entrySet()) sources.put(e.getKey(), sw > 0 ? e.getValue() / sw : 0);
+        return new ValueMarks(share, kinds, parts, null, kinds.isEmpty() ? null : share, sources);
     }
 
     /** the est(...) token of these marks (for aggregated notes); null when unmarked */
@@ -257,8 +312,17 @@ public final class ValueMarks {
 
     /** a readable text, parts joined with "; " ("de" German, else English); empty when unmarked */
     public String text(String language) {
+        return text(language, null);
+    }
+
+    /**
+     * @param labels source key → readable name (from the merge definition); null or missing keys show the key
+     */
+    public String text(String language, Map<String, String> labels) {
         boolean de = language != null && language.toLowerCase(Locale.ROOT).startsWith("de");
         List<String> texts = new ArrayList<>();
+        String sourceText = sourceText(de, labels);
+        if (sourceText != null) texts.add(sourceText);
         if (aggregated != null) {
             boolean distributed = isDistributedOnly();
             List<String> names = new ArrayList<>();
@@ -267,7 +331,9 @@ public final class ValueMarks {
                 if (!(distributed && KIND_SPLIT.equals(kind))) names.add(kindName(kind, de));
             }
             String head = de ? percent(estimatedShare) + " % geschätzt" : percent(estimatedShare) + " % estimated";
-            if (distributed) head = de ? percent(estimatedShare) + " % aus Ablesungen verteilt" : percent(estimatedShare) + " % distributed from meter readings";
+            if (distributed) head = !sources.isEmpty()
+                    ? (de ? percent(estimatedShare) + " % aus längerem Zeitraum verteilt" : percent(estimatedShare) + " % spread from a longer period")
+                    : (de ? percent(estimatedShare) + " % aus Ablesungen verteilt" : percent(estimatedShare) + " % distributed from meter readings");
             if (estimatedShare <= 0) head = de ? "markiert" : "marked";
             texts.add(head + (names.isEmpty() ? "" : " (" + String.join(", ", names) + ")"));
             return String.join("; ", texts);
@@ -278,10 +344,23 @@ public final class ValueMarks {
         return String.join("; ", texts);
     }
 
+    private String sourceText(boolean de, Map<String, String> labels) {
+        if (sources.isEmpty()) return null;
+        List<String> names = new ArrayList<>();
+        for (Map.Entry<String, Double> e : sources.entrySet()) {
+            String name = labels != null && labels.get(e.getKey()) != null ? labels.get(e.getKey()) : e.getKey();
+            names.add(sources.size() == 1 ? name : name + " " + Math.round(e.getValue() * 100) + " %");
+        }
+        return (de ? "Quelle: " : "Source: ") + String.join(", ", names);
+    }
+
     private String partText(String kind, String detail, boolean de) {
         switch (kind) {
             case KIND_SPLIT: {
-                String base = de ? detail + " % aus Ablesungen verteilt" : detail + " % distributed from meter readings";
+                /* R07: in a merged series the value comes from a longer period (reading, monthly value, invoice) */
+                String base = !sources.isEmpty()
+                        ? (de ? detail + " % aus längerem Zeitraum verteilt" : detail + " % spread from a longer period")
+                        : (de ? detail + " % aus Ablesungen verteilt" : detail + " % distributed from meter readings");
                 if (weighting != null && weighting == WEIGHTED) base += de ? " (gewichtet)" : " (weighted)";
                 if (weighting != null && weighting == LINEAR_FALLBACK) base += de ? " (linear, Referenz ohne Werte)" : " (linear, reference without values)";
                 return base;
@@ -361,11 +440,27 @@ public final class ValueMarks {
 
     /** {est, kinds, text} for JSON answers; null when unmarked */
     public Map<String, Object> toJson(String language) {
+        return toJson(language, null);
+    }
+
+    /** as {@link #toJson(String)} with readable source names; adds {@code sources: [{key, share}]} when merged */
+    public Map<String, Object> toJson(String language, Map<String, String> labels) {
         if (isEmpty()) return null;
         Map<String, Object> json = new LinkedHashMap<>();
         json.put("est", Math.round(estimatedShare * 1000) / 1000d);
         json.put("kinds", new ArrayList<>(kinds));
-        json.put("text", text(language));
+        json.put("text", text(language, labels));
+        if (!sources.isEmpty()) {
+            List<Map<String, Object>> list = new ArrayList<>();
+            for (Map.Entry<String, Double> e : sources.entrySet()) {
+                Map<String, Object> src = new LinkedHashMap<>();
+                src.put("key", e.getKey());
+                if (labels != null && labels.get(e.getKey()) != null) src.put("label", labels.get(e.getKey()));
+                src.put("share", Math.round(e.getValue() * 1000) / 1000d);
+                list.add(src);
+            }
+            json.put("sources", list);
+        }
         return json;
     }
 }

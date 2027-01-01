@@ -1,0 +1,57 @@
+{
+  "jevisclass": "Series Merge",
+  "names": {
+    "de": "Zusammengeführte Reihe",
+    "en": "Merged Series"
+  },
+  "descriptions": {
+    "de": "Verbrauchsreihe eines Zählers, zusammengeführt aus mehreren Quellen (Datenreihen, Rechnungen) nach Rangfolge und Gültigkeit; Ergebnis in der Datenreihe darunter",
+    "en": "Consumption row of a meter merged from several sources (rows, invoices) by priority and validity; result in the row below"
+  },
+  "types": [
+    {
+      "type": "Enabled",
+      "names": {
+        "de": "Aktiviert",
+        "en": "Enabled"
+      },
+      "descriptions": {
+        "de": "Berechnet die Reihe im JEDataProcessor",
+        "en": "Computes the series in JEDataProcessor"
+      }
+    },
+    {
+      "type": "Definition",
+      "names": {
+        "de": "Definition",
+        "en": "Definition"
+      },
+      "descriptions": {
+        "de": "Quellen, Rangfolge, Gültigkeit, Zielperiode und Einheit als JSON",
+        "en": "Sources, priority, validity, target period and unit as JSON"
+      }
+    },
+    {
+      "type": "Wait Time",
+      "names": {
+        "de": "Wartezeit (h)",
+        "en": "Wait time (h)"
+      },
+      "descriptions": {
+        "de": "So lange werden Lücken einer wartenden Quelle nicht aus der nächsten aufgefüllt (Werte vorläufig)",
+        "en": "How long gaps of a source still expected are not filled from the next one (values provisional)"
+      }
+    },
+    {
+      "type": "Status",
+      "names": {
+        "de": "Status",
+        "en": "Status"
+      },
+      "descriptions": {
+        "de": "Ergebnis des letzten Laufs",
+        "en": "Result of the last run"
+      }
+    }
+  ]
+}

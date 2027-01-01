@@ -505,6 +505,7 @@
     "compare": "Target comparison",
     "groupCompare": "Group comparison",
     "allocations": "Allocations",
+    "merges": "Merged series",
     "title": "Modules",
     "appointments": "Appointments",
     "maintenance": "Maintenance",
@@ -6104,5 +6105,150 @@
       }
     },
     "noConnections": "No readable connection (OPC UA Server, MQTT Broker, Modbus Master)."
+  },
+  "merges": {
+    "new": "New series",
+    "intro": "One consumption row per meter from several sources: building automation, load profile, readings and invoices. Per period the first valid source with values counts, the next one fills gaps. Every value shows where it comes from.",
+    "site": "Site",
+    "chooseSite": "Choose a site",
+    "noSite": "Please choose a site.",
+    "loading": "Loading …",
+    "empty": "There are no merged series at this site yet.",
+    "listLabel": "Merged series",
+    "select": "Choose a series on the left.",
+    "sourcesCount": "{n} sources",
+    "disabled": "Switched off",
+    "edit": "Edit",
+    "delete": "Delete",
+    "deleteTitle": "Delete series",
+    "deleteQuestion": "Move \"{name}\" with its output row to the recycle bin?",
+    "created": "\"{name}\" created. JEDataProcessor computes the values in its next run.",
+    "saved": "\"{name}\" saved. The values are computed again in the next run.",
+    "deleted": "\"{name}\" is in the recycle bin.",
+    "sourcesTitle": "Sources by priority",
+    "openAnalysis": "Open the output row in the analysis",
+    "status": {
+      "none": "Not computed yet",
+      "ok": "OK",
+      "pending": "Waiting for computation",
+      "error": "Error"
+    },
+    "step": {
+      "sources": "Sources",
+      "order": "Order and validity",
+      "target": "Target period and unit",
+      "preview": "Preview",
+      "save": "Create"
+    },
+    "type": {
+      "ROW": "Row",
+      "INVOICE": "Invoices"
+    },
+    "period": {
+      "PT15M": "15 minutes",
+      "PT1H": "Hour",
+      "P1D": "Day",
+      "P1M": "Month"
+    },
+    "sources": {
+      "meterPoint": "Meter point",
+      "hint": "Clean consumption rows (e.g. building automation, MSCONS load profile, readings) or the invoices of a market location. Invoices only fill where no finer source has values.",
+      "none": "No source yet.",
+      "addRow": "Add row",
+      "addInvoice": "Add invoices",
+      "change": "Change",
+      "remove": "Remove {name}",
+      "noRow": "No row",
+      "noDirectory": "no folder",
+      "invoice": "Invoices",
+      "missing": "missing"
+    },
+    "order": {
+      "hint": "The most important source is at the top. Per period the first valid source with values counts; where it has no values the next one fills.",
+      "up": "Move {name} up",
+      "down": "Move {name} down",
+      "validityHint": "Valid from/until limits a source in time (e.g. building automation only from commissioning). Coarse values (month, invoice) only count when they lie fully inside the validity."
+    },
+    "target": {
+      "hint": "The output row gets this period and unit. Values in Wh, kWh, MWh or l and m³ are converted, otherwise give a factor. Wait time: for this long gaps of a source still expected are not filled (values provisional)."
+    },
+    "field": {
+      "name": "Name",
+      "key": "Key",
+      "label": "Label",
+      "from": "Valid from",
+      "until": "Valid until",
+      "factor": "Factor",
+      "factorAuto": "convert unit",
+      "meterPoint": "Market location / meter point",
+      "period": "Target period",
+      "unit": "Unit",
+      "start": "Start",
+      "noStart": "from the first values",
+      "wait": "Wait time (h)",
+      "parent": "Stored at",
+      "noParent": "Not chosen yet",
+      "chooseParent": "Choose a meter or data folder",
+      "parentHint": "The series is created below the meter or in the data folder.",
+      "parentFixed": "A stored series stays where it is.",
+      "takeOverTotal": "Use as the counted meter",
+      "takeOverTotalHint": "The output row counts to totals, the sources no longer do (no double counting).",
+      "enabled": "Computation switched on"
+    },
+    "picker": {
+      "row": "Choose a source",
+      "directory": "Choose an invoice folder",
+      "parent": "Choose where to store"
+    },
+    "preview": {
+      "from": "From",
+      "to": "To",
+      "loading": "Computing the preview …",
+      "notReadable": "A source is not readable.",
+      "summary": "Total {total} {unit} from {n} values",
+      "gaps": "{n} gaps",
+      "provisional": "{n} provisional",
+      "empty": "No values in the period.",
+      "sharesCaption": "Shares of the sources"
+    },
+    "shares": {
+      "title": "Origin",
+      "by": "Grouping",
+      "MONTH": "per month",
+      "YEAR": "per year",
+      "source": "Source",
+      "amount": "Amount",
+      "share": "Share",
+      "period": "Period",
+      "total": "Total",
+      "all": "Total",
+      "none": "No computed values yet.",
+      "fileName": "Source_shares",
+      "hint": "Share of each source in the output row from the marks of the stored values. Amount as tooltip."
+    },
+    "wizard": {
+      "newTitle": "New merged series",
+      "editTitle": "Edit \"{name}\"",
+      "steps": "Steps",
+      "back": "Back",
+      "next": "Next",
+      "create": "Create",
+      "conflict": "The series was changed meanwhile and has been reloaded. Please make the change again."
+    },
+    "problem": {
+      "noSources": "Choose at least one source.",
+      "tooMany": "At most 8 sources.",
+      "unit": "Unit missing.",
+      "key": "Invalid key \"{detail}\" (1–12 characters A–Z, 0–9, _ or -).",
+      "keyDuplicate": "Key \"{detail}\" used twice.",
+      "row": "Source {detail}: row missing.",
+      "invoice": "Source {detail}: give the invoice folder and market location.",
+      "validity": "Source {detail}: \"valid until\" must be after \"valid from\".",
+      "factor": "Source {detail}: invalid factor.",
+      "name": "Name missing.",
+      "nameLong": "Name too long.",
+      "wait": "Wait time in whole hours (0–744).",
+      "parent": "Choose where to store."
+    }
   }
 }

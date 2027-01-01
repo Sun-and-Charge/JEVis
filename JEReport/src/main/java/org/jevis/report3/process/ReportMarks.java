@@ -47,12 +47,42 @@ public final class ReportMarks {
     private ReportMarks() {
     }
 
+    /** context key of the source text of a value of a merged series (R07), only when it has source shares */
+    public static final String SOURCE = "src";
+
     /** puts est and mark of the note into the value map; nothing when unmarked */
     public static void put(Map<String, Object> valueMap, String note) {
+        put(valueMap, note, java.util.Collections.emptyMap());
+    }
+
+    /**
+     * Like {@link #put(Map, String)}; R07: the source shares of a merged series' value ({@code src}/{@code srcs}) go
+     * into the mark text with the labels of its sources and into {@link #SOURCE}.
+     */
+    public static void put(Map<String, Object> valueMap, String note, Map<String, String> labels) {
         ValueMarks marks = ValueMarks.of(note);
         if (marks.isEmpty()) return;
         valueMap.put(EST, Math.round(marks.getEstimatedShare() * 1000) / 1000d);
-        valueMap.put(MARK, marks.text(LANGUAGE));
+        String text = marks.text(LANGUAGE, labels);
+        valueMap.put(MARK, text);
+        if (!marks.getSources().isEmpty()) valueMap.put(SOURCE, text);
+    }
+
+    private static final java.util.concurrent.ConcurrentHashMap<Long, Object[]> LABELS = new java.util.concurrent.ConcurrentHashMap<>();
+    private static final long LABELS_TTL = 10 * 60_000L;
+
+    /** the source labels of a merged series' row (cached 10 minutes), empty for other rows */
+    public static Map<String, String> labels(org.jevis.api.JEVisObject row) {
+        if (row == null) return java.util.Collections.emptyMap();
+        long now = System.currentTimeMillis();
+        Object[] cached = LABELS.get(row.getID());
+        if (cached != null && now - (Long) cached[0] < LABELS_TTL) {
+            @SuppressWarnings("unchecked") Map<String, String> labels = (Map<String, String>) cached[1];
+            return labels;
+        }
+        Map<String, String> labels = org.jevis.commons.dataprocessing.merge.SeriesMergeJob.labelsOf(row);
+        LABELS.put(row.getID(), new Object[]{now, labels});
+        return labels;
     }
 
     /**
@@ -62,7 +92,11 @@ public final class ReportMarks {
     public static String combinedNote(List<Double> values, List<String> notes) {
         List<ValueMarks> marks = new ArrayList<>(notes.size());
         for (String note : notes) marks.add(ValueMarks.of(note));
-        return ValueMarks.combine(values, marks).toEstToken();
+        ValueMarks combined = ValueMarks.combine(values, marks);
+        String est = combined.toEstToken();
+        String src = combined.toSourceToken();
+        if (src == null || src.isEmpty()) return est;
+        return est == null || est.isEmpty() ? src : est + "," + src;
     }
 
     /**
