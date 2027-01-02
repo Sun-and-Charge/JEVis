@@ -77,7 +77,7 @@ const value = (v: unknown) => valueText(v, unit.value)
       </li>
     </ol>
     <template #footer>
-      <button type="button" class="edit-btn" @click="emit('close')">{{ t('edit.close') }}</button>
+      <button type="button" class="btn btn-secondary" @click="emit('close')">{{ t('edit.close') }}</button>
     </template>
   </EditDialog>
 </template>

@@ -269,7 +269,7 @@ const statusOf = (node: RowTreeNode) => (expanded.value.has(node.id) ? children[
     <p class="rp-status" role="status">{{ t('analysisEdit.picker.selected', { n: picked.length }) }}</p>
 
     <template #footer>
-      <button type="button" class="edit-btn" @click="emit('close')">{{ t('edit.cancel') }}</button>
+      <button type="button" class="btn btn-secondary" @click="emit('close')">{{ t('edit.cancel') }}</button>
       <button type="button" class="btn btn-primary edit-submit rp-submit" :disabled="!picked.length" @click="submit">
         {{ submitLabel }}
       </button>

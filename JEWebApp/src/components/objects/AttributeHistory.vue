@@ -226,12 +226,12 @@ async function doDeleteRange() {
             </td>
             <td class="obj-row-actions">
               <template v-if="editing === s.ts">
-                <button type="button" class="edit-btn is-small" :disabled="busy || !reasonGiven(editReason)" @click="saveEdit(s)">{{ t('edit.save') }}</button>
-                <button type="button" class="edit-btn is-small" :disabled="busy" @click="editing = null">{{ t('edit.cancel') }}</button>
+                <button type="button" class="btn btn-secondary btn-sm" :disabled="busy || !reasonGiven(editReason)" @click="saveEdit(s)">{{ t('edit.save') }}</button>
+                <button type="button" class="btn btn-secondary btn-sm" :disabled="busy" @click="editing = null">{{ t('edit.cancel') }}</button>
               </template>
               <template v-else>
-                <button v-if="editable" type="button" class="edit-btn is-small" :disabled="busy" @click="startEdit(s)">{{ t('objects.edit') }}</button>
-                <button v-if="canDelete" type="button" class="edit-btn is-small is-danger" :disabled="busy" @click="askOne(s)">
+                <button v-if="editable" type="button" class="btn btn-secondary btn-sm" :disabled="busy" @click="startEdit(s)">{{ t('objects.edit') }}</button>
+                <button v-if="canDelete" type="button" class="btn btn-secondary btn-sm is-danger" :disabled="busy" @click="askOne(s)">
                   {{ t('objects.delete') }}
                 </button>
               </template>
@@ -252,7 +252,7 @@ async function doDeleteRange() {
             <label :for="uid + '-until'">{{ t('objects.until') }}</label>
             <input :id="uid + '-until'" v-model="rangeUntil" type="datetime-local" />
           </span>
-          <button type="button" class="edit-btn is-danger" :disabled="busy" @click="askRange">{{ t('objects.deleteRangeButton') }}</button>
+          <button type="button" class="btn btn-secondary is-danger" :disabled="busy" @click="askRange">{{ t('objects.deleteRangeButton') }}</button>
         </div>
         <label v-if="offerDependents" class="adm-check obj-dependents">
           <input v-model="withDependents" type="checkbox" :disabled="busy" :aria-describedby="uid + '-deph'" /> {{ t('objects.dependents') }}
@@ -262,7 +262,7 @@ async function doDeleteRange() {
       </fieldset>
     </template>
     <template #footer>
-      <button type="button" class="edit-btn edit-left" :disabled="busy" @click="emit('close')">{{ t('edit.close') }}</button>
+      <button type="button" class="btn btn-secondary" :disabled="busy" @click="emit('close')">{{ t('edit.close') }}</button>
     </template>
   </EditDialog>
 

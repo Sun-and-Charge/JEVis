@@ -102,7 +102,7 @@ const levelText = (level: string | null | undefined) => (level && te('admin.area
           <ul v-else class="op-release-list">
             <li v-for="u in rows" :key="u.id" class="op-release-user" :data-user="u.id">
               <span>{{ releaseUserText(u) }}</span>
-              <button type="button" class="edit-btn is-small" :disabled="busy" :aria-label="t('operation.release.remove', { name: u.account })" @click="remove(u.id)">
+              <button type="button" class="btn btn-secondary btn-sm" :disabled="busy" :aria-label="t('operation.release.remove', { name: u.account })" @click="remove(u.id)">
                 {{ t('admin.remove') }}
               </button>
             </li>
@@ -113,7 +113,7 @@ const levelText = (level: string | null | undefined) => (level && te('admin.area
               <option :value="null">{{ t('operation.release.choose') }}</option>
               <option v-for="u in addable" :key="u.id" :value="u.id">{{ releaseUserText(u) }}</option>
             </select>
-            <button type="button" class="edit-btn op-release-add" :disabled="busy || addChoice == null" @click="add">{{ t('operation.release.add') }}</button>
+            <button type="button" class="btn btn-secondary op-release-add" :disabled="busy || addChoice == null" @click="add">{{ t('operation.release.add') }}</button>
           </div>
         </section>
         <section class="iso-edit-section" :aria-labelledby="uid + '-s2'">
@@ -135,7 +135,7 @@ const levelText = (level: string | null | undefined) => (level && te('admin.area
       </p>
     </form>
     <template #footer>
-      <button type="button" class="edit-btn" :disabled="busy" @click="emit('close')">{{ dirty ? t('edit.cancel') : t('edit.close') }}</button>
+      <button type="button" class="btn btn-secondary" :disabled="busy" @click="emit('close')">{{ dirty ? t('edit.cancel') : t('edit.close') }}</button>
       <button v-if="state === 'ready'" type="submit" class="btn btn-primary edit-submit op-release-save" :form="uid + '-form'" :disabled="busy || !dirty">
         {{ busy ? t('edit.saving') : t('edit.save') }}
       </button>

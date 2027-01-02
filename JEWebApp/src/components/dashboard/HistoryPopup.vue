@@ -152,7 +152,7 @@ const kindKey = (k: string) => (['ALARM', 'OVERDUE', 'LIMITS'].includes(k) ? k :
       </template>
     </div>
     <template #footer>
-      <RouterLink v-if="target" :to="target" class="edit-btn" @click="emit('close')">{{ t('dashboard.history.openAnalysis') }}</RouterLink>
+      <RouterLink v-if="target" :to="target" class="btn btn-secondary" @click="emit('close')">{{ t('dashboard.history.openAnalysis') }}</RouterLink>
       <button type="button" class="btn btn-primary" @click="emit('close')">{{ t('edit.close') }}</button>
     </template>
   </EditDialog>

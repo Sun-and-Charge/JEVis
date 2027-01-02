@@ -157,6 +157,6 @@ const missing = computed(() => selectedId.value > 0 && !candidates.value.some((w
       </table>
     </div>
     <p v-if="missing" class="ae-hint">{{ tt('timeFrame.missing') }} {{ selectedId }}</p>
-    <button v-if="selectedId > 0 && !ownRows" type="button" class="edit-btn dt-add" @click="select(-1)">{{ tt('timeFrame.clear') }}</button>
+    <button v-if="selectedId > 0 && !ownRows" type="button" class="btn btn-secondary dt-add" @click="select(-1)">{{ tt('timeFrame.clear') }}</button>
   </fieldset>
 </template>

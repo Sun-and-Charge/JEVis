@@ -219,7 +219,7 @@
 }
 
 /* buttons as rounded console bars */
-[data-theme='bridge'] :is(.btn, .edit-btn) {
+[data-theme='bridge'] .btn {
   border-radius: var(--radius-pill);
   font-family: 'Antonio', 'Montserrat', sans-serif;
   letter-spacing: 0.05em;

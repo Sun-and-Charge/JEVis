@@ -455,10 +455,10 @@ const describedBy = (field: keyof typeof problems.value, hint?: string) => [prob
       <span class="rd-kind"><MediumIcon :medium="meter.medium" />{{ kind }}</span>
       <span v-if="fixed" class="mod-badge is-dueSoon rd-correction-badge">{{ t('readings.review.correction') }}</span>
       <DueBadge v-else :due="meter.due" />
-      <button v-if="row && !fixed" type="button" class="edit-btn is-small rd-alarm-settings" :disabled="busy" @click="alarmOpen = true">
+      <button v-if="row && !fixed" type="button" class="btn btn-secondary btn-sm rd-alarm-settings" :disabled="busy" @click="alarmOpen = true">
         {{ t('alarmSettings.rowSettings') }}
       </button>
-      <button v-if="meter.canExchange && !fixed" type="button" class="edit-btn is-small rd-exchange" :disabled="busy" @click="emit('exchange')">
+      <button v-if="meter.canExchange && !fixed" type="button" class="btn btn-secondary btn-sm rd-exchange" :disabled="busy" @click="emit('exchange')">
         {{ t('registerEdit.exchange.action') }}
       </button>
     </div>
@@ -615,10 +615,10 @@ const describedBy = (field: keyof typeof problems.value, hint?: string) => [prob
             :aria-labelledby="id('photo-label') + ' ' + id('photo-btn')"
             @change="onPhoto"
           />
-          <button :id="id('photo-btn')" type="button" class="edit-btn" :disabled="busy || !!photoFailed" @click="fileInput?.click()">
+          <button :id="id('photo-btn')" type="button" class="btn btn-secondary" :disabled="busy || !!photoFailed" @click="fileInput?.click()">
             {{ photo ? t('readings.photo.retake') : t('readings.photo.take') }}
           </button>
-          <button v-if="photo && !photoFailed" type="button" class="edit-btn is-small is-danger" :disabled="busy" @click="removePhoto">
+          <button v-if="photo && !photoFailed" type="button" class="btn btn-secondary btn-sm is-danger" :disabled="busy" @click="removePhoto">
             {{ t('readings.photo.remove') }}
           </button>
         </div>
@@ -638,8 +638,8 @@ const describedBy = (field: keyof typeof problems.value, hint?: string) => [prob
         <p>{{ t('readings.photo.savedWithout') }}</p>
         <p v-if="error" class="rd-photo-reason">{{ error }}</p>
         <div class="edit-actions">
-          <button type="button" class="edit-btn rd-photo-retry" :disabled="busy" @click="retryPhoto">{{ t('readings.photo.retry') }}</button>
-          <button type="button" class="edit-btn rd-photo-skip" :disabled="busy" @click="skipPhoto">{{ t('readings.photo.skip') }}</button>
+          <button type="button" class="btn btn-secondary rd-photo-retry" :disabled="busy" @click="retryPhoto">{{ t('readings.photo.retry') }}</button>
+          <button type="button" class="btn btn-secondary rd-photo-skip" :disabled="busy" @click="skipPhoto">{{ t('readings.photo.skip') }}</button>
         </div>
       </div>
       <p v-else-if="error" class="alert alert-error edit-error" role="alert">{{ error }}</p>
@@ -699,13 +699,13 @@ const describedBy = (field: keyof typeof problems.value, hint?: string) => [prob
       <span class="edit-left rd-state" :class="{ 'is-dirty': dirty }" role="status">
         {{ dirty ? t('registerEdit.unsaved') : '' }}
       </span>
-      <button type="button" class="edit-btn" :disabled="busy" @click="requestClose">{{ readable ? t('edit.cancel') : t('edit.close') }}</button>
+      <button type="button" class="btn btn-secondary" :disabled="busy" @click="requestClose">{{ readable ? t('edit.cancel') : t('edit.close') }}</button>
       <template v-if="readable && !photoFailed">
         <button v-if="warnings.length" type="button" class="btn btn-primary is-danger entry-force" :disabled="busy || reasonMissing" @click="save(true, pendingNext)">
           {{ busy ? t('edit.saving') : t('entry.saveAnyway') }}
         </button>
         <template v-else>
-          <button v-if="next" type="button" class="edit-btn rd-save-only" :disabled="busy" @click="save(false, false)">{{ t('edit.save') }}</button>
+          <button v-if="next" type="button" class="btn btn-secondary rd-save-only" :disabled="busy" @click="save(false, false)">{{ t('edit.save') }}</button>
           <button type="submit" class="btn btn-primary edit-submit rd-save" :form="id('form')" :disabled="busy || reasonMissing" :title="next ? t('readings.nextTitle', { name: next }) : undefined">
             {{ busy ? t('edit.saving') : next ? t('readings.saveNext') : fixed ? t('readings.review.saveCorrection') : t('edit.save') }}
           </button>

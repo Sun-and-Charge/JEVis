@@ -565,8 +565,8 @@ function addWidget(type: string) {
     <EditDialog v-if="conflictOpen" :title="t('dashboardEdit.conflictDialog.title')" :busy="editBusy" @close="conflictOpen = false">
       <p class="edit-message">{{ t('dashboardEdit.conflictDialog.message') }}</p>
       <template #footer>
-        <button type="button" class="edit-btn" :disabled="editBusy" @click="conflictOpen = false">{{ t('edit.cancel') }}</button>
-        <button v-if="ed.canSaveAs.value" type="button" class="edit-btn db-conflict-save-as" :disabled="editBusy" @click="ed.conflictSaveAs()">{{ t('dashboardEdit.saveAs') }}</button>
+        <button type="button" class="btn btn-secondary" :disabled="editBusy" @click="conflictOpen = false">{{ t('edit.cancel') }}</button>
+        <button v-if="ed.canSaveAs.value" type="button" class="btn btn-secondary db-conflict-save-as" :disabled="editBusy" @click="ed.conflictSaveAs()">{{ t('dashboardEdit.saveAs') }}</button>
         <button type="button" class="btn btn-primary db-conflict-reload" :disabled="editBusy" @click="ed.conflictReload()">{{ t('dashboardEdit.conflictDialog.reload') }}</button>
       </template>
     </EditDialog>

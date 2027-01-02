@@ -74,7 +74,7 @@ async function execute() {
     </div>
     <p v-if="error" class="alert alert-error edit-error" role="alert">{{ error }}</p>
     <template #footer>
-      <button type="button" class="edit-btn edit-left" :disabled="busy" @click="emit('close')">{{ t('edit.cancel') }}</button>
+      <button type="button" class="btn btn-secondary" :disabled="busy" @click="emit('close')">{{ t('edit.cancel') }}</button>
       <button type="button" class="btn btn-primary edit-submit" :disabled="busy || !target" @click="next">
         {{ busy ? t('edit.saving') : t(texts.action) }}
       </button>

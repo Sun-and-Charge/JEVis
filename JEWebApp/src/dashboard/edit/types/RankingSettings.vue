@@ -147,7 +147,7 @@ function setTarget(text: string) {
           </select>
           <template v-if="mode(r.key) === 'ROW'">
             <span class="rk-row">{{ rowLabel(r.key) }}</span>
-            <button type="button" class="edit-btn" :aria-label="tt('ranking.pickOf', { name: r.name })" @click="picking = r.key">{{ tt('ranking.pick') }}</button>
+            <button type="button" class="btn btn-secondary" :aria-label="tt('ranking.pickOf', { name: r.name })" @click="picking = r.key">{{ tt('ranking.pick') }}</button>
           </template>
           <input
             v-else-if="mode(r.key) === 'FIXED'"

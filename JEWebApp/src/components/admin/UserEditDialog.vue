@@ -292,7 +292,7 @@ async function resetMfa() {
 </script>
 
 <template>
-  <EditDialog :title="title" :busy="busy" wide @close="requestClose">
+  <EditDialog panel :title="title" :busy="busy" wide @close="requestClose">
     <form :id="id('form')" class="adm-form" novalidate @submit.prevent="save">
       <section class="iso-edit-section" :aria-labelledby="id('s1')">
         <h3 :id="id('s1')">{{ t('admin.users.section.data') }}</h3>
@@ -372,9 +372,9 @@ async function resetMfa() {
       <section v-if="!isNew" class="iso-edit-section" :aria-labelledby="id('s3')">
         <h3 :id="id('s3')">{{ t('admin.users.section.login') }}</h3>
         <div class="edit-actions adm-left">
-          <button v-if="canWrite && !pwOpen" type="button" class="edit-btn" :disabled="busy" @click="pwOpen = true; pwInfo = null">{{ t('admin.users.setPassword') }}</button>
+          <button v-if="canWrite && !pwOpen" type="button" class="btn btn-secondary" :disabled="busy" @click="pwOpen = true; pwInfo = null">{{ t('admin.users.setPassword') }}</button>
           <span class="muted">{{ current?.mfa ? t('admin.users.mfaOn') : t('admin.users.mfaOff') }}</span>
-          <button v-if="scope.sysAdmin && current?.mfa" type="button" class="edit-btn is-danger" :disabled="busy" @click="mfaAsk = true; mfaError = null">{{ t('admin.users.mfaReset') }}</button>
+          <button v-if="scope.sysAdmin && current?.mfa" type="button" class="btn btn-secondary is-danger" :disabled="busy" @click="mfaAsk = true; mfaError = null">{{ t('admin.users.mfaReset') }}</button>
         </div>
         <p v-if="pwInfo" class="muted" role="status">{{ pwInfo }}</p>
         <div v-if="pwOpen" class="adm-subform" role="group" :aria-label="t('admin.users.setPassword')">
@@ -391,7 +391,7 @@ async function resetMfa() {
           <p v-if="pwProblem" class="iso-field-error" role="alert">{{ t(pwProblem) }}</p>
           <p class="edit-hint">{{ t('admin.users.passwordSessions') }}</p>
           <div class="edit-actions adm-left">
-            <button type="button" class="edit-btn" :disabled="busy" @click="pwOpen = false; pw = { password: '', repeat: '' }; pwProblem = null">{{ t('edit.cancel') }}</button>
+            <button type="button" class="btn btn-secondary" :disabled="busy" @click="pwOpen = false; pw = { password: '', repeat: '' }; pwProblem = null">{{ t('edit.cancel') }}</button>
             <button type="button" class="btn btn-primary" :disabled="busy" @click="savePassword">{{ t('admin.users.setPassword') }}</button>
           </div>
         </div>
@@ -419,7 +419,7 @@ async function resetMfa() {
                 </th>
                 <RightsCheckboxes cells :model-value="m.rights" :of="groupLabel(m.id).name" :disabled="busy || !canWrite || !groupWritable(m.id)" @update:model-value="setRights(m.id, $event)" />
                 <td>
-                  <button v-if="canWrite && groupWritable(m.id)" type="button" class="edit-btn is-small" :disabled="busy" :aria-label="t('admin.users.removeGroupOf', { name: groupLabel(m.id).name })" @click="removeGroup(m.id)">
+                  <button v-if="canWrite && groupWritable(m.id)" type="button" class="btn btn-secondary btn-sm" :disabled="busy" :aria-label="t('admin.users.removeGroupOf', { name: groupLabel(m.id).name })" @click="removeGroup(m.id)">
                     {{ t('admin.remove') }}
                   </button>
                 </td>
@@ -433,7 +433,7 @@ async function resetMfa() {
             <option :value="null">{{ t('admin.users.addGroupChoose') }}</option>
             <option v-for="g in addable" :key="g.id" :value="g.id">{{ g.name }}{{ refName(g.site) ? ' (' + refName(g.site) + ')' : '' }}</option>
           </select>
-          <button type="button" class="edit-btn" :disabled="busy || addChoice == null" @click="addGroup">{{ t('admin.users.addGroup') }}</button>
+          <button type="button" class="btn btn-secondary" :disabled="busy || addChoice == null" @click="addGroup">{{ t('admin.users.addGroup') }}</button>
         </div>
         <p class="edit-hint">{{ t('admin.users.grantHint') }}</p>
       </section>
@@ -443,7 +443,7 @@ async function resetMfa() {
     </form>
 
     <template #footer>
-      <button type="button" class="edit-btn edit-left" :disabled="busy" @click="requestClose">{{ dirty ? t('edit.cancel') : t('edit.close') }}</button>
+      <button type="button" class="btn btn-secondary" :disabled="busy" @click="requestClose">{{ dirty ? t('edit.cancel') : t('edit.close') }}</button>
       <button v-if="canWrite" type="submit" class="btn btn-primary edit-submit" :form="id('form')" :disabled="busy || (!isNew && !dataDirty && !groupsDirty)">
         {{ busy ? t('edit.saving') : isNew ? t('admin.users.create') : t('edit.save') }}
       </button>

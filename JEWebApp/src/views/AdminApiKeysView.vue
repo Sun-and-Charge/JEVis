@@ -199,7 +199,7 @@ async function confirmDelete() {
         <p class="edit-message">{{ t('admin.apikeys.onlyOnce') }}</p>
         <div class="adm-key">
           <code id="adm-new-key" class="adm-key-text">{{ newKey.key }}</code>
-          <button type="button" class="edit-btn" aria-describedby="adm-new-key" @click="copyKey">{{ copied ? t('admin.apikeys.copied') : t('admin.apikeys.copy') }}</button>
+          <button type="button" class="btn btn-secondary" aria-describedby="adm-new-key" @click="copyKey">{{ copied ? t('admin.apikeys.copied') : t('admin.apikeys.copy') }}</button>
         </div>
       </template>
       <form v-else id="adm-key-form" class="adm-form" novalidate @submit.prevent="create">
@@ -225,7 +225,7 @@ async function confirmDelete() {
         <p v-if="createError" class="alert alert-error edit-error" role="alert">{{ createError }}</p>
       </form>
       <template #footer>
-        <button type="button" class="edit-btn edit-left" :disabled="busy" @click="closeCreate">{{ newKey ? t('edit.close') : t('edit.cancel') }}</button>
+        <button type="button" class="btn btn-secondary" :disabled="busy" @click="closeCreate">{{ newKey ? t('edit.close') : t('edit.cancel') }}</button>
         <button v-if="!newKey" type="submit" form="adm-key-form" class="btn btn-primary edit-submit" :disabled="busy">{{ busy ? t('edit.saving') : t('admin.apikeys.create') }}</button>
       </template>
     </EditDialog>

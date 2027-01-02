@@ -482,7 +482,7 @@ describe('contracts: editing (E6.2)', () => {
     await flushPromises()
     expect(dialogs()).toHaveLength(2)
     expect(dialogs()[1].textContent).toContain('Die Änderungen wurden nicht gespeichert.')
-    dialogs()[1].querySelectorAll<HTMLButtonElement>('button.edit-btn')[0].click()
+    dialogs()[1].querySelectorAll<HTMLButtonElement>('button.btn-secondary')[0].click()
     await flushPromises()
     expect(dialogs()).toHaveLength(1)
     await field(w, 'Kundennummer').setValue('K-4711')

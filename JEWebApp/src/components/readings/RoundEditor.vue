@@ -313,7 +313,7 @@ const siteName = computed(() => current.value?.site?.name ?? props.sites.find((s
 </script>
 
 <template>
-  <EditDialog :title="title" :busy="busy" wide class="rd-panel-backdrop rd-round-backdrop" @close="requestClose">
+  <EditDialog panel :title="title" :busy="busy" wide class="rd-panel-backdrop rd-round-backdrop" @close="requestClose">
     <form :id="id('form')" class="rd-round-form" novalidate :aria-describedby="messages.length ? id('messages') : undefined" @submit.prevent="save">
       <p v-if="mail.last" class="muted rd-round-mail">{{ mail.last }}</p>
       <p v-if="mail.error" class="alert alert-error rd-round-mail-error" role="note">{{ mail.error }}</p>
@@ -511,8 +511,8 @@ const siteName = computed(() => current.value?.site?.name ?? props.sites.find((s
         <strong>{{ t('registerEdit.conflict.title') }}</strong>
         <p>{{ t('readings.rounds.conflict') }}</p>
         <div class="edit-actions">
-          <button type="button" class="edit-btn rd-conflict-reload" @click="reloadFromConflict">{{ t('registerEdit.conflict.reload') }}</button>
-          <button type="button" class="edit-btn rd-conflict-keep" @click="keepEditing">{{ t('registerEdit.conflict.keep') }}</button>
+          <button type="button" class="btn btn-secondary rd-conflict-reload" @click="reloadFromConflict">{{ t('registerEdit.conflict.reload') }}</button>
+          <button type="button" class="btn btn-secondary rd-conflict-keep" @click="keepEditing">{{ t('registerEdit.conflict.keep') }}</button>
         </div>
       </div>
       <p v-if="info" class="muted iso-edit-info" role="status">{{ info }}</p>
@@ -523,7 +523,7 @@ const siteName = computed(() => current.value?.site?.name ?? props.sites.find((s
       <span class="edit-left rd-state" :class="{ 'is-dirty': dirty }" role="status">
         {{ dirty ? t('registerEdit.unsaved') : creating ? '' : t('registerEdit.noChanges') }}
       </span>
-      <button type="button" class="edit-btn" :disabled="busy" @click="requestClose">{{ t('edit.cancel') }}</button>
+      <button type="button" class="btn btn-secondary" :disabled="busy" @click="requestClose">{{ t('edit.cancel') }}</button>
       <button type="submit" class="btn btn-primary edit-submit rd-round-save" :form="id('form')" :disabled="!canSubmit">{{ submitLabel }}</button>
     </template>
   </EditDialog>

@@ -246,7 +246,7 @@ const describedBy = (field: keyof ExchangeInput, hint?: string) => [problems.val
       <p v-if="error" class="alert alert-error edit-error" role="alert">{{ error }}</p>
     </form>
     <template #footer>
-      <button type="button" class="edit-btn" :disabled="busy" @click="emit('close')">{{ t('edit.cancel') }}</button>
+      <button type="button" class="btn btn-secondary" :disabled="busy" @click="emit('close')">{{ t('edit.cancel') }}</button>
       <button v-if="warnings.length" type="button" class="btn btn-primary is-danger entry-force" :disabled="busy" @click="save(true)">
         {{ busy ? t('edit.saving') : t('entry.saveAnyway') }}
       </button>

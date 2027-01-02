@@ -216,7 +216,7 @@ function setModelNumber(key: string, value: string) {
             </template>
           </li>
         </ul>
-        <button type="button" class="edit-btn ae-add dbe-add-rows" @click="picking = true">+ {{ t('analysisEdit.rows.add') }}</button>
+        <button type="button" class="btn btn-secondary ae-add dbe-add-rows" @click="picking = true">+ {{ t('analysisEdit.rows.add') }}</button>
       </section>
 
       <section v-if="model" class="ae-section dbe-chart">

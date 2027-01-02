@@ -93,7 +93,7 @@ async function apply() {
     <p v-if="error" class="alert alert-error" role="alert">{{ error }}</p>
 
     <template #footer>
-      <button type="button" class="edit-btn" :disabled="busy" @click="emit('close')">{{ t('edit.cancel') }}</button>
+      <button type="button" class="btn btn-secondary" :disabled="busy" @click="emit('close')">{{ t('edit.cancel') }}</button>
       <button type="button" class="btn btn-primary edit-submit co2-setup-apply" :disabled="busy || state !== 'ready' || !actionable" @click="apply">
         {{ busy ? t('co2.setup.applying') : t('co2.setup.apply') }}
       </button>

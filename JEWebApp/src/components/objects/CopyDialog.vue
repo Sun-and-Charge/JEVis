@@ -161,11 +161,11 @@ const numberText = (n: number | null | undefined) => (n == null ? '–' : n.toLo
 
     <template #footer>
       <template v-if="!jobId">
-        <button type="button" class="edit-btn edit-left" :disabled="busy" @click="emit('close')">{{ t('edit.cancel') }}</button>
+        <button type="button" class="btn btn-secondary" :disabled="busy" @click="emit('close')">{{ t('edit.cancel') }}</button>
         <button type="submit" class="btn btn-primary edit-submit" :form="id('form')" :disabled="busy || !target">{{ busy ? t('edit.saving') : t('objects.copy') }}</button>
       </template>
       <template v-else>
-        <button v-if="!finished" type="button" class="edit-btn is-danger edit-left" :disabled="cancelling" @click="cancel">{{ t('objects.cancelCopy') }}</button>
+        <button v-if="!finished" type="button" class="btn btn-secondary is-danger edit-left" :disabled="cancelling" @click="cancel">{{ t('objects.cancelCopy') }}</button>
         <button v-else type="button" class="btn btn-primary edit-submit" @click="emit('close')">{{ t('edit.close') }}</button>
       </template>
     </template>

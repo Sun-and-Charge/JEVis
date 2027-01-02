@@ -162,7 +162,7 @@ function onDragEnd() {
           <button
             :id="btnId('up', m.id)"
             type="button"
-            class="edit-btn is-small rd-order-btn"
+            class="btn btn-secondary btn-sm rd-order-btn"
             :disabled="disabled || i === 0"
             :aria-label="t('readings.rounds.meters.up', { name: m.name })"
             :title="t('readings.rounds.meters.up', { name: m.name })"
@@ -173,7 +173,7 @@ function onDragEnd() {
           <button
             :id="btnId('down', m.id)"
             type="button"
-            class="edit-btn is-small rd-order-btn"
+            class="btn btn-secondary btn-sm rd-order-btn"
             :disabled="disabled || i === items.length - 1"
             :aria-label="t('readings.rounds.meters.down', { name: m.name })"
             :title="t('readings.rounds.meters.down', { name: m.name })"
@@ -184,7 +184,7 @@ function onDragEnd() {
           <button
             :id="btnId('remove', m.id)"
             type="button"
-            class="edit-btn is-small is-danger rd-order-btn"
+            class="btn btn-secondary btn-sm is-danger rd-order-btn"
             :disabled="disabled"
             :aria-label="t('readings.rounds.meters.remove', { name: m.name })"
             :title="t('readings.rounds.meters.remove', { name: m.name })"
@@ -211,7 +211,7 @@ function onDragEnd() {
             :disabled="disabled"
             @keydown.enter.prevent
           />
-          <button type="button" class="edit-btn rd-meter-addall" :disabled="disabled || full || !matches.length" @click="addAll">
+          <button type="button" class="btn btn-secondary rd-meter-addall" :disabled="disabled || full || !matches.length" @click="addAll">
             {{ t('readings.rounds.meters.addAll', { n: matches.length }) }}
           </button>
         </div>

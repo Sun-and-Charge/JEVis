@@ -89,7 +89,7 @@ const currentLabel = computed(() => {
         <label :for="uid + '-q'">{{ tt('alarm.search') }}</label>
         <div class="ae-inline">
           <input :id="uid + '-q'" v-model="query" type="search" autocomplete="off" :aria-describedby="uid + '-q-hint'" @keydown.enter.prevent="search" />
-          <button type="button" class="edit-btn" :disabled="query.trim().length < 2 || searching" @click="search">{{ tt('alarm.searchButton') }}</button>
+          <button type="button" class="btn btn-secondary" :disabled="query.trim().length < 2 || searching" @click="search">{{ tt('alarm.searchButton') }}</button>
         </div>
         <p :id="uid + '-q-hint'" class="ae-hint">{{ tt('alarm.searchHint') }}</p>
       </div>

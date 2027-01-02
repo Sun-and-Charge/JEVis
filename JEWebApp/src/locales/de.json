@@ -2309,6 +2309,11 @@
       "invalid": "Die Eingabe wurde nicht angenommen.",
       "session": "Die Sitzung ist abgelaufen. Bitte melden Sie sich erneut an.",
       "failed": "Das Speichern ist fehlgeschlagen. Bitte später erneut versuchen."
+    },
+    "leave": {
+      "question": "Änderungen verwerfen? Ihre Eingaben in diesem Formular gehen verloren.",
+      "keep": "Weiter bearbeiten",
+      "drop": "Verwerfen"
     }
   },
   "people": {

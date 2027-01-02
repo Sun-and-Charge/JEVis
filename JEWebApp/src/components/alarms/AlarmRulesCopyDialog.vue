@@ -65,11 +65,11 @@ async function submit() {
       <ul v-else class="alm-copy-list">
         <li v-for="x in targets" :key="x.id">
           <span>{{ x.name }}</span>
-          <button type="button" class="edit-btn alm-copy-remove" :aria-label="t('alarmSettings.copy.remove', { name: x.name })" :disabled="busy" @click="remove(x.id)">×</button>
+          <button type="button" class="btn btn-secondary alm-copy-remove" :aria-label="t('alarmSettings.copy.remove', { name: x.name })" :disabled="busy" @click="remove(x.id)">×</button>
         </li>
       </ul>
       <div class="edit-actions">
-        <button type="button" class="edit-btn alm-copy-pick" :disabled="busy" @click="picking = true">{{ t('alarmSettings.copy.choose') }}</button>
+        <button type="button" class="btn btn-secondary alm-copy-pick" :disabled="busy" @click="picking = true">{{ t('alarmSettings.copy.choose') }}</button>
       </div>
       <label class="alm-copy-replace">
         <input :id="uid + '-replace'" v-model="replace" type="checkbox" :disabled="busy" />
@@ -95,7 +95,7 @@ async function submit() {
     <p v-if="error" class="alert alert-error edit-error" role="alert">{{ error }}</p>
 
     <template #footer>
-      <button type="button" class="edit-btn alm-copy-close" :disabled="busy" @click="emit('close')">{{ result ? t('edit.close') : t('edit.cancel') }}</button>
+      <button type="button" class="btn btn-secondary alm-copy-close" :disabled="busy" @click="emit('close')">{{ result ? t('edit.close') : t('edit.cancel') }}</button>
       <button v-if="!result" type="button" class="btn btn-primary alm-copy-submit" :disabled="!canSubmit" @click="submit">
         {{ busy ? t('alarmSettings.copy.busy') : t('alarmSettings.copy.submit') }}
       </button>

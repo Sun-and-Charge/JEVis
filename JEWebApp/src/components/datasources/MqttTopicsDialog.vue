@@ -127,7 +127,7 @@ function pick(p: MqttPick) {
     </template>
 
     <template #footer>
-      <button type="button" class="edit-btn edit-left" :disabled="busy" @click="emit('close')">{{ t('edit.close') }}</button>
+      <button type="button" class="btn btn-secondary" :disabled="busy" @click="emit('close')">{{ t('edit.close') }}</button>
       <button type="submit" :form="id('form')" class="btn btn-primary edit-submit" :disabled="busy || !!problem">
         {{ busy ? t('datasources.mqtt.busy') : result ? t('datasources.mqtt.again') : t('datasources.mqtt.browse') }}
       </button>

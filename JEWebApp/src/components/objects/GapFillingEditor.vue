@@ -110,13 +110,13 @@ const entryName = (e: GapEntryForm, i: number) => (typeof e.raw.name === 'string
           </span>
         </template>
       </div>
-      <button v-if="!fixed && !disabled" type="button" class="edit-btn is-small" :aria-label="t('objects.clean.removeEntryNamed', { name: entryName(e, i) })" @click="remove(i)">
+      <button v-if="!fixed && !disabled" type="button" class="btn btn-secondary btn-sm" :aria-label="t('objects.clean.removeEntryNamed', { name: entryName(e, i) })" @click="remove(i)">
         {{ t('objects.clean.removeEntry') }}
       </button>
     </fieldset>
     <p v-if="!entries.length" class="muted">{{ t('objects.clean.noEntries') }}</p>
     <p v-if="!fixed && !disabled" class="obj-inline">
-      <button type="button" class="edit-btn is-small" :disabled="!canAdd" @click="add">{{ t('objects.clean.addEntry') }}</button>
+      <button type="button" class="btn btn-secondary btn-sm" :disabled="!canAdd" @click="add">{{ t('objects.clean.addEntry') }}</button>
       <span v-if="entries.length >= MAX_GAP_ENTRIES" class="edit-hint">{{ t('objects.clean.maxEntries', { max: MAX_GAP_ENTRIES }) }}</span>
     </p>
   </div>

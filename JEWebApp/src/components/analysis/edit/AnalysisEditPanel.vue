@@ -122,7 +122,7 @@ const previewText = computed(() => {
     <header class="ae-head">
       <h2 :id="uid + '-title'">{{ t('analysisEdit.panelTitle') }}</h2>
       <span class="ae-state" :class="{ 'is-dirty': dirty }" role="status">{{ dirty ? t('analysisEdit.unsaved') : t('analysisEdit.noChanges') }}</span>
-      <button type="button" class="edit-btn is-small ae-toggle" :aria-expanded="!folded" @click="folded = !folded">
+      <button type="button" class="btn btn-secondary btn-sm ae-toggle" :aria-expanded="!folded" @click="folded = !folded">
         {{ folded ? t('analysisEdit.showSettings') : t('analysisEdit.showPreview') }}
       </button>
     </header>
@@ -177,11 +177,11 @@ const previewText = computed(() => {
       <button v-if="canWrite" type="button" class="btn btn-primary ae-save" :disabled="busy || !dirty" @click="emit('save')">
         {{ busy ? t('edit.saving') : t('analysisEdit.save') }}
       </button>
-      <button v-if="canSaveAs" type="button" class="edit-btn ae-save-as" :class="{ 'btn btn-primary': !canWrite }" :disabled="busy" @click="emit('saveAs')">
+      <button v-if="canSaveAs" type="button" class="btn btn-secondary ae-save-as" :class="{ 'btn btn-primary': !canWrite }" :disabled="busy" @click="emit('saveAs')">
         {{ t('analysisEdit.saveAs') }}
       </button>
-      <button type="button" class="edit-btn ae-discard" :disabled="busy" @click="emit('discard')">{{ t('analysisEdit.discard') }}</button>
-      <button v-if="canDelete" type="button" class="edit-btn is-danger ae-delete" :disabled="busy" @click="emit('remove')">{{ t('analysisEdit.delete') }}</button>
+      <button type="button" class="btn btn-secondary ae-discard" :disabled="busy" @click="emit('discard')">{{ t('analysisEdit.discard') }}</button>
+      <button v-if="canDelete" type="button" class="btn btn-secondary is-danger ae-delete" :disabled="busy" @click="emit('remove')">{{ t('analysisEdit.delete') }}</button>
     </footer>
 
     <RowPickerDialog v-if="picking" :present="present" @close="picking = false" @add="addRows" />

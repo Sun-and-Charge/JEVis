@@ -365,7 +365,7 @@ const unitSuffix = (def: RegisterFieldDef) => (def.inputUnit ? ` [${def.inputUni
 </script>
 
 <template>
-  <EditDialog :title="title" :busy="busy" wide class="reg-edit-backdrop" @close="requestClose">
+  <EditDialog panel :title="title" :busy="busy" wide class="reg-edit-backdrop" @close="requestClose">
     <form :id="uid + '-form'" class="reg-edit-form" novalidate :aria-describedby="messages.length ? uid + '-messages' : undefined" @submit.prevent="save">
       <dl class="edit-facts">
         <dt>{{ t('registerEdit.group') }}</dt>
@@ -488,7 +488,7 @@ const unitSuffix = (def: RegisterFieldDef) => (def.inputUnit ? ` [${def.inputUni
                 <button
                   :id="fid(def)"
                   type="button"
-                  class="edit-btn is-small"
+                  class="btn btn-secondary btn-sm"
                   :disabled="busy"
                   :aria-describedby="fid(def) + '-label ' + fid(def) + '-value'"
                   @click="picking = def"
@@ -498,7 +498,7 @@ const unitSuffix = (def: RegisterFieldDef) => (def.inputUnit ? ` [${def.inputUni
                 <button
                   v-if="targetOf(def)"
                   type="button"
-                  class="edit-btn is-small is-danger"
+                  class="btn btn-secondary btn-sm is-danger"
                   :disabled="busy"
                   :aria-label="t('registerEdit.target.clearLabel', { name: def.label })"
                   @click="setValue(def, null)"
@@ -548,8 +548,8 @@ const unitSuffix = (def: RegisterFieldDef) => (def.inputUnit ? ` [${def.inputUni
         <strong>{{ t('registerEdit.conflict.title') }}</strong>
         <p>{{ conflictText }}</p>
         <div class="edit-actions">
-          <button type="button" class="edit-btn reg-conflict-reload" @click="reloadFromConflict">{{ t('registerEdit.conflict.reload') }}</button>
-          <button type="button" class="edit-btn reg-conflict-keep" @click="keepEditing">{{ t('registerEdit.conflict.keep') }}</button>
+          <button type="button" class="btn btn-secondary reg-conflict-reload" @click="reloadFromConflict">{{ t('registerEdit.conflict.reload') }}</button>
+          <button type="button" class="btn btn-secondary reg-conflict-keep" @click="keepEditing">{{ t('registerEdit.conflict.keep') }}</button>
         </div>
       </div>
       <p v-if="info" class="muted iso-edit-info" role="status">{{ info }}</p>
@@ -559,7 +559,7 @@ const unitSuffix = (def: RegisterFieldDef) => (def.inputUnit ? ` [${def.inputUni
       <span v-if="editing" class="edit-left reg-edit-state" :class="{ 'is-dirty': dirty }" role="status">
         {{ dirty ? t('registerEdit.unsaved') : uploaded ? t('registerEdit.uploadedState') : t('registerEdit.noChanges') }}
       </span>
-      <button type="button" class="edit-btn" :disabled="busy" @click="requestClose">{{ t('edit.cancel') }}</button>
+      <button type="button" class="btn btn-secondary" :disabled="busy" @click="requestClose">{{ t('edit.cancel') }}</button>
       <button type="submit" class="btn btn-primary edit-submit" :form="uid + '-form'" :disabled="!canSubmit">{{ submitLabel }}</button>
     </template>
   </EditDialog>

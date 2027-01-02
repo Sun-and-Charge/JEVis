@@ -341,7 +341,7 @@ const lastValue = computed(() => {
 </script>
 
 <template>
-  <EditDialog :title="title" :busy="busy" wide class="alm-edit-backdrop alm-row-backdrop" @close="requestClose">
+  <EditDialog panel :title="title" :busy="busy" wide class="alm-edit-backdrop alm-row-backdrop" @close="requestClose">
     <p v-if="loadState === 'loading'" class="muted" role="status">{{ t('alarmSettings.row.loading') }}</p>
     <div v-else-if="loadState === 'error'" class="alert alert-error" role="alert">
       {{ loadError }}
@@ -462,11 +462,11 @@ const lastValue = computed(() => {
                 </template>
               </div>
               <div v-if="writable && i === 1" class="edit-actions">
-                <button type="button" class="edit-btn is-small is-danger alm-step-remove" :disabled="busy" @click="removeStep(i)">{{ t('alarmSettings.limits.removeStep') }}</button>
+                <button type="button" class="btn btn-secondary btn-sm is-danger alm-step-remove" :disabled="busy" @click="removeStep(i)">{{ t('alarmSettings.limits.removeStep') }}</button>
               </div>
             </fieldset>
             <div v-if="writable && form.limitsEnabled && form.steps.length < 2" class="edit-actions">
-              <button type="button" class="edit-btn alm-step-add" :disabled="busy" @click="addStep">{{ t('alarmSettings.limits.addStep', { n: form.steps.length + 1 }) }}</button>
+              <button type="button" class="btn btn-secondary alm-step-add" :disabled="busy" @click="addStep">{{ t('alarmSettings.limits.addStep', { n: form.steps.length + 1 }) }}</button>
             </div>
           </template>
           <p v-if="reprocess" class="alert alm-warning alm-reprocess" role="status">{{ t('alarmSettings.row.reprocess') }}</p>
@@ -506,7 +506,7 @@ const lastValue = computed(() => {
               <button
                 v-if="writable"
                 type="button"
-                class="edit-btn is-small is-danger alm-rule-remove"
+                class="btn btn-secondary btn-sm is-danger alm-rule-remove"
                 :disabled="busy"
                 :aria-label="t('alarmSettings.rules.removeLabel', { name: ruleLabel(r, i) })"
                 @click="removeRule(r)"
@@ -658,7 +658,7 @@ const lastValue = computed(() => {
                   <button
                     v-if="writable"
                     type="button"
-                    class="edit-btn is-small alm-pick-temperature"
+                    class="btn btn-secondary btn-sm alm-pick-temperature"
                     :disabled="busy"
                     :aria-describedby="[id(r.uid + '-ptemp-label'), id(r.uid + '-ptemp-hint')].join(' ')"
                     @click="pickingTemperature = r"
@@ -668,7 +668,7 @@ const lastValue = computed(() => {
                   <button
                     v-if="writable && r.patternTemperature"
                     type="button"
-                    class="edit-btn is-small is-danger alm-remove-temperature"
+                    class="btn btn-secondary btn-sm is-danger alm-remove-temperature"
                     :disabled="busy"
                     :aria-label="t('alarmSettings.rules.removeTemperature')"
                     @click="updateRule(r, { patternTemperature: null })"
@@ -755,7 +755,7 @@ const lastValue = computed(() => {
                     v-if="writable"
                     :id="id(r.uid + '-limit')"
                     type="button"
-                    class="edit-btn is-small alm-pick-row"
+                    class="btn btn-secondary btn-sm alm-pick-row"
                     :disabled="busy"
                     :aria-describedby="[id(r.uid + '-ld-label'), problemText(r.uid + '.limitData') ? id(r.uid + '.limitData-err') : ''].filter(Boolean).join(' ')"
                     :aria-invalid="problemText(r.uid + '.limitData') ? 'true' : undefined"
@@ -831,11 +831,11 @@ const lastValue = computed(() => {
           </fieldset>
           <p v-if="problemText('rules')" class="iso-field-error">{{ problemText('rules') }}</p>
           <div v-if="writable" class="edit-actions">
-            <button type="button" class="edit-btn alm-rule-add" :disabled="busy || form.rules.length >= RULES_MAX" @click="addRule">{{ t('alarmSettings.rules.add') }}</button>
-            <button type="button" class="edit-btn alm-outage-add" :disabled="busy || form.rules.length >= RULES_MAX" @click="addOutageRule">{{ t('alarmSettings.rules.addOutage') }}</button>
+            <button type="button" class="btn btn-secondary alm-rule-add" :disabled="busy || form.rules.length >= RULES_MAX" @click="addRule">{{ t('alarmSettings.rules.add') }}</button>
+            <button type="button" class="btn btn-secondary alm-outage-add" :disabled="busy || form.rules.length >= RULES_MAX" @click="addOutageRule">{{ t('alarmSettings.rules.addOutage') }}</button>
           </div>
           <div v-if="storedRuleCount > 0" class="edit-actions alm-copy-actions">
-            <button type="button" class="edit-btn alm-rules-copy" :disabled="busy || formDirty" :aria-describedby="formDirty ? id('copy-hint') : undefined" @click="copying = true">
+            <button type="button" class="btn btn-secondary alm-rules-copy" :disabled="busy || formDirty" :aria-describedby="formDirty ? id('copy-hint') : undefined" @click="copying = true">
               {{ t('alarmSettings.copy.button') }}
             </button>
             <p v-if="formDirty" :id="id('copy-hint')" class="edit-hint">{{ t('alarmSettings.copy.saveFirst') }}</p>
@@ -852,8 +852,8 @@ const lastValue = computed(() => {
           <strong>{{ t('registerEdit.conflict.title') }}</strong>
           <p>{{ t('alarmSettings.conflict') }}</p>
           <div class="edit-actions">
-            <button type="button" class="edit-btn reg-conflict-reload" @click="reloadFromConflict">{{ t('registerEdit.conflict.reload') }}</button>
-            <button type="button" class="edit-btn reg-conflict-keep" @click="keepEditing">{{ t('registerEdit.conflict.keep') }}</button>
+            <button type="button" class="btn btn-secondary reg-conflict-reload" @click="reloadFromConflict">{{ t('registerEdit.conflict.reload') }}</button>
+            <button type="button" class="btn btn-secondary reg-conflict-keep" @click="keepEditing">{{ t('registerEdit.conflict.keep') }}</button>
           </div>
         </div>
         <p v-if="info" class="muted iso-edit-info" role="status">{{ info }}</p>
@@ -863,7 +863,7 @@ const lastValue = computed(() => {
 
     <template #footer>
       <span v-if="writable && loadState === 'ready'" class="reg-edit-state edit-left" :class="{ 'is-dirty': formDirty }" role="status">{{ stateText }}</span>
-      <button type="button" class="edit-btn alm-row-close" :disabled="busy" @click="requestClose">{{ formDirty ? t('edit.cancel') : t('edit.close') }}</button>
+      <button type="button" class="btn btn-secondary alm-row-close" :disabled="busy" @click="requestClose">{{ formDirty ? t('edit.cancel') : t('edit.close') }}</button>
       <button v-if="writable" type="submit" class="btn btn-primary edit-submit" :form="uid + '-form'" :disabled="busy || !!conflict || loadState !== 'ready'">
         {{ busy ? t('edit.saving') : t('edit.save') }}
       </button>

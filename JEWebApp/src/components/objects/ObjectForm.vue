@@ -280,9 +280,9 @@ defineExpose({ dirty, reload: () => load(new Set(dirtyNames.value)), reset })
           <!-- the actions of the object (the page's toolbar), sticky with the name while the form scrolls -->
           <slot name="actions" />
           <span v-if="canRecalc || canBulk || canImport" class="adm-actions obj-form-extra">
-            <button v-if="canRecalc" type="button" class="edit-btn" data-action="recalc" :disabled="busy" @click="recalcOpen = true">{{ t('objects.recalc.button') }}</button>
-            <button v-if="canBulk" type="button" class="edit-btn" data-action="bulk" :disabled="busy" @click="bulkOpen = true">{{ t('objects.bulk.button') }}</button>
-            <RouterLink v-if="canImport" :to="{ name: 'adminImport', query: { row: String(ownerId) } }" class="edit-btn" data-action="import">{{ t('csvImport.fromRow') }}</RouterLink>
+            <button v-if="canRecalc" type="button" class="btn btn-secondary" data-action="recalc" :disabled="busy" @click="recalcOpen = true">{{ t('objects.recalc.button') }}</button>
+            <button v-if="canBulk" type="button" class="btn btn-secondary" data-action="bulk" :disabled="busy" @click="bulkOpen = true">{{ t('objects.bulk.button') }}</button>
+            <RouterLink v-if="canImport" :to="{ name: 'adminImport', query: { row: String(ownerId) } }" class="btn btn-secondary" data-action="import">{{ t('csvImport.fromRow') }}</RouterLink>
           </span>
         </div>
         <dl class="edit-facts obj-facts">
@@ -369,8 +369,8 @@ defineExpose({ dirty, reload: () => load(new Set(dirtyNames.value)), reset })
             <p v-else class="muted obj-calc-output">{{ t('objects.calc.noOutput') }}</p>
             <p v-if="(calc?.outputs ?? 0) > 1" class="edit-hint" role="note">{{ t('objects.calc.moreOutputs', { n: calc?.outputs }) }}</p>
             <p v-if="canSetOutput" class="obj-inline">
-              <button type="button" class="edit-btn is-small" data-action="output" :disabled="busy" @click="outputPick = 'target'">{{ t('objects.choose') }}</button>
-              <button type="button" class="edit-btn is-small" data-action="output-new" :disabled="busy" @click="outputPick = 'directory'">{{ t('objects.calc.createRow') }}</button>
+              <button type="button" class="btn btn-secondary btn-sm" data-action="output" :disabled="busy" @click="outputPick = 'target'">{{ t('objects.choose') }}</button>
+              <button type="button" class="btn btn-secondary btn-sm" data-action="output-new" :disabled="busy" @click="outputPick = 'directory'">{{ t('objects.calc.createRow') }}</button>
             </p>
             <p v-if="outputInfo" class="alert alert-ok edit-result" role="status">{{ outputInfo }}</p>
             <p v-if="outputError" class="alert alert-error" role="alert">{{ outputError }}</p>
@@ -405,7 +405,7 @@ defineExpose({ dirty, reload: () => load(new Set(dirtyNames.value)), reset })
             />
           </template>
           <p v-if="s.key === 'alarm'" class="obj-inline obj-alarm-link">
-            <button type="button" class="edit-btn is-small" data-action="alarm" @click="alarmOpen = true">{{ t('objects.clean.alarmSettings') }}</button>
+            <button type="button" class="btn btn-secondary btn-sm" data-action="alarm" @click="alarmOpen = true">{{ t('objects.clean.alarmSettings') }}</button>
             <span class="edit-hint">{{ t('objects.clean.alarmHint') }}</span>
           </p>
         </component>
@@ -413,7 +413,7 @@ defineExpose({ dirty, reload: () => load(new Set(dirtyNames.value)), reset })
           <p v-if="info" class="alert alert-ok edit-result" role="status">{{ info }}</p>
           <p v-if="error" class="alert alert-error edit-error" role="alert">{{ error }}</p>
           <div class="edit-actions">
-            <button type="button" class="edit-btn" :disabled="busy || !dirty" @click="reset">{{ t('objects.discard') }}</button>
+            <button type="button" class="btn btn-secondary" :disabled="busy || !dirty" @click="reset">{{ t('objects.discard') }}</button>
             <button type="submit" class="btn btn-primary" :disabled="busy || !dirty">{{ busy ? t('edit.saving') : t('edit.save') }}</button>
           </div>
         </div>

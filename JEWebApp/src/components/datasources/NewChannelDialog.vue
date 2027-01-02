@@ -161,7 +161,7 @@ async function submit() {
 </script>
 
 <template>
-  <EditDialog :title="t('datasources.newChannelTitle', { name: source.name })" :busy="busy" wide class="obj-preview-backdrop" @close="emit('close')">
+  <EditDialog panel :title="t('datasources.newChannelTitle', { name: source.name })" :busy="busy" wide class="obj-preview-backdrop" @close="emit('close')">
     <form :id="id('form')" class="ds-new-form" novalidate @submit.prevent="submit">
       <fieldset class="obj-section">
         <legend>{{ t('datasources.new.object') }}</legend>
@@ -213,7 +213,7 @@ async function submit() {
           <span :id="id('folderl')" class="ds-label">{{ t('datasources.new.rowParent') }}<span class="iso-req" aria-hidden="true"> *</span></span>
           <p class="obj-inline" :aria-labelledby="id('folderl')">
             <span class="ds-folder" role="status">{{ rowFolder ? rowFolder.name + ' (' + rowFolder.id + ')' : t('datasources.new.noFolder') }}</span>
-            <button type="button" class="edit-btn is-small" data-action="folder" :disabled="busy" @click="picking = true">{{ t('objects.choose') }}</button>
+            <button type="button" class="btn btn-secondary btn-sm" data-action="folder" :disabled="busy" @click="picking = true">{{ t('objects.choose') }}</button>
           </p>
         </div>
         <div class="obj-clean-grid">
@@ -250,7 +250,7 @@ async function submit() {
     </form>
 
     <template #footer>
-      <button type="button" class="edit-btn edit-left" :disabled="busy" @click="emit('close')">{{ t('edit.cancel') }}</button>
+      <button type="button" class="btn btn-secondary" :disabled="busy" @click="emit('close')">{{ t('edit.cancel') }}</button>
       <button type="submit" :form="id('form')" class="btn btn-primary edit-submit" :disabled="busy || classState !== 'ready'">
         {{ busy ? t('edit.saving') : t('datasources.new.create') }}
       </button>

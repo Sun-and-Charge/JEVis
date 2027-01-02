@@ -506,8 +506,8 @@ watch(editing, (now) => {
     <EditDialog v-if="conflictOpen" :title="t('analysisEdit.conflictDialog.title')" :busy="editBusy" @close="conflictOpen = false">
       <p class="edit-message">{{ t('analysisEdit.conflictDialog.message') }}</p>
       <template #footer>
-        <button type="button" class="edit-btn" :disabled="editBusy" @click="conflictOpen = false">{{ t('edit.cancel') }}</button>
-        <button v-if="canSaveAs" type="button" class="edit-btn an-conflict-save-as" :disabled="editBusy" @click="ed.conflictSaveAs()">{{ t('analysisEdit.saveAs') }}</button>
+        <button type="button" class="btn btn-secondary" :disabled="editBusy" @click="conflictOpen = false">{{ t('edit.cancel') }}</button>
+        <button v-if="canSaveAs" type="button" class="btn btn-secondary an-conflict-save-as" :disabled="editBusy" @click="ed.conflictSaveAs()">{{ t('analysisEdit.saveAs') }}</button>
         <button type="button" class="btn btn-primary an-conflict-reload" :disabled="editBusy" @click="ed.conflictReload()">{{ t('analysisEdit.conflictDialog.reload') }}</button>
       </template>
     </EditDialog>
@@ -539,11 +539,11 @@ watch(editing, (now) => {
         <li v-for="(n, i) in noteDialog.point.notes" :key="n.id ?? i">
           <span class="pick-text">{{ n.text || t('modules.none') }}</span>
           <span v-if="n.user" class="muted"> · {{ n.user }}</span>
-          <button v-if="editableRowNote(n)" type="button" class="edit-btn is-small pick-edit" @click="pickEdit(noteDialog.point, n)">{{ t('noteEdit.edit') }}</button>
+          <button v-if="editableRowNote(n)" type="button" class="btn btn-secondary btn-sm pick-edit" @click="pickEdit(noteDialog.point, n)">{{ t('noteEdit.edit') }}</button>
         </li>
       </ul>
       <template #footer>
-        <button type="button" class="edit-btn" @click="noteDialog = null">{{ t('edit.cancel') }}</button>
+        <button type="button" class="btn btn-secondary" @click="noteDialog = null">{{ t('edit.cancel') }}</button>
         <button v-if="noteDialog.point.canAddNote" type="button" class="btn btn-primary pick-new" @click="pickNew(noteDialog.point)">{{ t('noteEdit.addHere') }}</button>
       </template>
     </EditDialog>

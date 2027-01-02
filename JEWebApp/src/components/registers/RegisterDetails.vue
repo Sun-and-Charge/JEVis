@@ -203,23 +203,23 @@ const id = (suffix: string) => `reg-${props.row.id}-${suffix}`
         </template>
       </dl>
       <div v-if="canEnter || canWrite || canRemove || alarmRowId != null" class="edit-actions">
-        <button v-if="canWrite" type="button" class="edit-btn reg-edit" :aria-label="t('registerEdit.editLabel', { name: row.name })" @click="emit('edit')">
+        <button v-if="canWrite" type="button" class="btn btn-secondary reg-edit" :aria-label="t('registerEdit.editLabel', { name: row.name })" @click="emit('edit')">
           {{ t('registerEdit.edit') }}
         </button>
-        <button v-if="canEnter" type="button" class="edit-btn reg-entry" :aria-label="t('entry.actionLabel', { name: row.name })" @click="entryOpen = true">{{ t('entry.action') }}</button>
-        <button v-if="canExchange" type="button" class="edit-btn reg-exchange-btn" :aria-label="t('registerEdit.exchange.actionLabel', { name: row.name })" @click="exchangeOpen = true">
+        <button v-if="canEnter" type="button" class="btn btn-secondary reg-entry" :aria-label="t('entry.actionLabel', { name: row.name })" @click="entryOpen = true">{{ t('entry.action') }}</button>
+        <button v-if="canExchange" type="button" class="btn btn-secondary reg-exchange-btn" :aria-label="t('registerEdit.exchange.actionLabel', { name: row.name })" @click="exchangeOpen = true">
           {{ t('registerEdit.exchange.action') }}
         </button>
         <button
           v-if="alarmRowId != null"
           type="button"
-          class="edit-btn reg-alarm-settings"
+          class="btn btn-secondary reg-alarm-settings"
           :aria-label="t('alarmSettings.rowSettingsLabel', { name: row.name })"
           @click="alarmOpen = true"
         >
           {{ t('alarmSettings.rowSettings') }}
         </button>
-        <button v-if="canRemove" type="button" class="edit-btn is-danger reg-delete" :aria-label="t('registerEdit.deleteLabel', { name: row.name })" @click="emit('remove')">
+        <button v-if="canRemove" type="button" class="btn btn-secondary is-danger reg-delete" :aria-label="t('registerEdit.deleteLabel', { name: row.name })" @click="emit('remove')">
           {{ t('registerEdit.delete') }}
         </button>
       </div>
@@ -280,7 +280,7 @@ const id = (suffix: string) => `reg-${props.row.id}-${suffix}`
                 <button
                   v-if="canDeleteAt(i)"
                   type="button"
-                  class="edit-btn is-small is-danger reg-value-delete"
+                  class="btn btn-secondary btn-sm is-danger reg-value-delete"
                   :aria-label="t('entry.deleteLabel', { time: l.time })"
                   @click="askDelete(l.timestamp, l.time)"
                 >

@@ -99,7 +99,7 @@ async function submit(confirm = false) {
         <p v-if="error" class="alert alert-error edit-error" role="alert">{{ error }}</p>
       </form>
       <template #footer>
-        <button type="button" class="edit-btn" :disabled="busy" @click="emit('close')">{{ t('edit.cancel') }}</button>
+        <button type="button" class="btn btn-secondary" :disabled="busy" @click="emit('close')">{{ t('edit.cancel') }}</button>
         <button v-if="warnings.length" type="button" class="btn btn-primary ive-confirm" :disabled="busy" @click="submit(true)">{{ t('dashboard.input.confirm') }}</button>
         <button v-else type="submit" class="btn btn-primary edit-submit ive-submit" :form="uid + '-form'" :disabled="busy">{{ busy ? t('edit.saving') : t('dashboard.input.save') }}</button>
       </template>

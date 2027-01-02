@@ -30,6 +30,9 @@ import { useAuthStore } from '../../stores/auth'
 import RowPickerDialog from '../analysis/edit/RowPickerDialog.vue'
 import EditDialog from '../edit/EditDialog.vue'
 
+/* design system 8: the panel asks before unsaved entries are discarded */
+const editDialog = ref<InstanceType<typeof EditDialog> | null>(null)
+
 /*
  * Wizard of a merged series (R07, docs/CANONICAL-SERIES.md section 7): sources (clean rows or invoices of a meter
  * point), order and validity, target period and unit, live preview with the share of each source, and where the
@@ -225,7 +228,7 @@ function back() {
 </script>
 
 <template>
-  <EditDialog :title="title" :busy="busy" wide @close="emit('close')">
+  <EditDialog ref="editDialog" panel guard :title="title" :busy="busy" wide @close="emit('close')">
     <form :id="uid + '-form'" class="merge-form" novalidate @submit.prevent="stepIndex === STEPS.length - 1 ? save() : next()">
       <ol class="merge-steps" :aria-label="t('merges.wizard.steps')">
         <li v-for="(s, i) in STEPS" :key="s">
@@ -246,8 +249,8 @@ function back() {
               <template v-else>{{ t('merges.sources.invoice') }}: {{ s.directoryName ?? t('merges.sources.noDirectory') }}</template>
             </span>
             <span class="mod-badge">{{ t('merges.type.' + s.type) }}</span>
-            <button type="button" class="edit-btn is-small" @click="picker = { kind: s.type === 'ROW' ? 'row' : 'directory', source: s }">{{ t('merges.sources.change') }}</button>
-            <button type="button" class="edit-btn is-small" :aria-label="t('merges.sources.remove', { name: s.label || s.key })" :title="t('merges.sources.remove', { name: s.label || s.key })" @click="removeSource(i)">×</button>
+            <button type="button" class="btn btn-secondary btn-sm" @click="picker = { kind: s.type === 'ROW' ? 'row' : 'directory', source: s }">{{ t('merges.sources.change') }}</button>
+            <button type="button" class="btn btn-secondary btn-sm" :aria-label="t('merges.sources.remove', { name: s.label || s.key })" :title="t('merges.sources.remove', { name: s.label || s.key })" @click="removeSource(i)">×</button>
             <div v-if="s.type === 'INVOICE'" class="edit-field merge-meterpoint">
               <label :for="uid + '-mp-' + s.uid">{{ t('merges.field.meterPoint') }}</label>
               <input :id="uid + '-mp-' + s.uid" v-model="s.meterPoint" type="text" maxlength="60" autocomplete="off" />
@@ -256,8 +259,8 @@ function back() {
         </ul>
         <p v-else class="muted">{{ t('merges.sources.none') }}</p>
         <p class="merge-row-line">
-          <button type="button" class="edit-btn merge-add-row" :disabled="draft.sources.length >= MAX_SOURCES" @click="addSource('ROW')">{{ t('merges.sources.addRow') }}</button>
-          <button type="button" class="edit-btn merge-add-invoice" :disabled="draft.sources.length >= MAX_SOURCES" @click="addSource('INVOICE')">{{ t('merges.sources.addInvoice') }}</button>
+          <button type="button" class="btn btn-secondary merge-add-row" :disabled="draft.sources.length >= MAX_SOURCES" @click="addSource('ROW')">{{ t('merges.sources.addRow') }}</button>
+          <button type="button" class="btn btn-secondary merge-add-invoice" :disabled="draft.sources.length >= MAX_SOURCES" @click="addSource('INVOICE')">{{ t('merges.sources.addInvoice') }}</button>
         </p>
       </section>
 
@@ -270,8 +273,8 @@ function back() {
               <span class="merge-dot" :style="{ background: sourceColor(i) }" aria-hidden="true"></span>
               <strong>{{ i + 1 }}. {{ s.type === 'ROW' ? (s.rowName ?? '–') : t('merges.sources.invoice') + ' ' + s.meterPoint }}</strong>
               <span class="merge-order-move">
-                <button type="button" class="edit-btn is-small" :disabled="i === 0" :aria-label="t('merges.order.up', { name: s.label || s.key })" @click="moveSource(draft.sources, i, -1)">↑</button>
-                <button type="button" class="edit-btn is-small" :disabled="i === draft.sources.length - 1" :aria-label="t('merges.order.down', { name: s.label || s.key })" @click="moveSource(draft.sources, i, 1)">↓</button>
+                <button type="button" class="btn btn-secondary btn-sm" :disabled="i === 0" :aria-label="t('merges.order.up', { name: s.label || s.key })" @click="moveSource(draft.sources, i, -1)">↑</button>
+                <button type="button" class="btn btn-secondary btn-sm" :disabled="i === draft.sources.length - 1" :aria-label="t('merges.order.down', { name: s.label || s.key })" @click="moveSource(draft.sources, i, 1)">↓</button>
               </span>
             </div>
             <div class="merge-grid">
@@ -388,7 +391,7 @@ function back() {
           <p class="merge-row-line">
             <span v-if="draft.parentName">{{ draft.parentName }}</span>
             <span v-else class="muted">{{ t('merges.field.noParent') }}</span>
-            <button v-if="!editing" type="button" class="edit-btn is-small merge-pick-parent" @click="picker = { kind: 'parent' }">{{ t('merges.field.chooseParent') }}</button>
+            <button v-if="!editing" type="button" class="btn btn-secondary btn-sm merge-pick-parent" @click="picker = { kind: 'parent' }">{{ t('merges.field.chooseParent') }}</button>
           </p>
           <p class="edit-hint">{{ editing ? t('merges.field.parentFixed') : t('merges.field.parentHint') }}</p>
         </div>
@@ -403,8 +406,8 @@ function back() {
       <p v-if="saveError" class="alert alert-error" role="alert">{{ saveError }}</p>
     </form>
     <template #footer>
-      <button type="button" class="edit-btn edit-left" :disabled="busy" @click="emit('close')">{{ t('edit.cancel') }}</button>
-      <button v-if="stepIndex > 0" type="button" class="edit-btn merge-back" :disabled="busy" @click="back">{{ t('merges.wizard.back') }}</button>
+      <button type="button" class="btn btn-secondary" :disabled="busy" @click="editDialog?.requestClose()">{{ t('edit.cancel') }}</button>
+      <button v-if="stepIndex > 0" type="button" class="btn btn-secondary merge-back" :disabled="busy" @click="back">{{ t('merges.wizard.back') }}</button>
       <button v-if="stepIndex < STEPS.length - 1" type="button" class="btn btn-primary merge-next" :disabled="!canNext" @click="next">{{ t('merges.wizard.next') }}</button>
       <button v-else type="submit" :form="uid + '-form'" class="btn btn-primary edit-submit merge-save" :disabled="busy || !checked.request">
         {{ busy ? t('edit.saving') : editing ? t('edit.save') : t('merges.wizard.create') }}

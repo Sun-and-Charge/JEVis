@@ -304,7 +304,7 @@ const mailField = (key: 'recipients' | 'cc' | 'bcc') => ({
 </script>
 
 <template>
-  <EditDialog :title="dialogTitle" :busy="busy" wide class="alm-edit-backdrop alm-cfg-backdrop" @close="requestClose">
+  <EditDialog panel :title="dialogTitle" :busy="busy" wide class="alm-edit-backdrop alm-cfg-backdrop" @close="requestClose">
     <form :id="uid + '-form'" class="alm-cfg-form" novalidate :aria-describedby="messages.length ? id('messages') : undefined" @submit.prevent="save">
       <p v-if="!writable" class="muted read-only">{{ t('alarmSettings.readOnlyConfig') }}</p>
 
@@ -391,7 +391,7 @@ const mailField = (key: 'recipients' | 'cc' | 'bcc') => ({
               <button
                 v-if="o.readable"
                 type="button"
-                class="edit-btn is-small alm-object-settings"
+                class="btn btn-secondary btn-sm alm-object-settings"
                 :disabled="busy"
                 :aria-label="t('alarmSettings.rowSettingsLabel', { name: objectName(o) })"
                 @click="rowSettings = o"
@@ -401,7 +401,7 @@ const mailField = (key: 'recipients' | 'cc' | 'bcc') => ({
               <button
                 v-if="writable"
                 type="button"
-                class="edit-btn is-small is-danger alm-object-remove"
+                class="btn btn-secondary btn-sm is-danger alm-object-remove"
                 :disabled="busy"
                 :aria-label="t('alarmSettings.removeObject', { name: objectName(o) })"
                 @click="removeObject(o)"
@@ -414,7 +414,7 @@ const mailField = (key: 'recipients' | 'cc' | 'bcc') => ({
           <button
             v-if="writable"
             type="button"
-            class="edit-btn alm-objects-add"
+            class="btn btn-secondary alm-objects-add"
             :disabled="busy"
             :aria-invalid="problemText('objects') ? 'true' : undefined"
             :aria-describedby="describedBy('objects')"
@@ -573,8 +573,8 @@ const mailField = (key: 'recipients' | 'cc' | 'bcc') => ({
         <strong>{{ t('registerEdit.conflict.title') }}</strong>
         <p>{{ t('alarmSettings.conflict') }}</p>
         <div class="edit-actions">
-          <button type="button" class="edit-btn reg-conflict-reload" @click="reloadFromConflict">{{ t('registerEdit.conflict.reload') }}</button>
-          <button type="button" class="edit-btn reg-conflict-keep" @click="keepEditing">{{ t('registerEdit.conflict.keep') }}</button>
+          <button type="button" class="btn btn-secondary reg-conflict-reload" @click="reloadFromConflict">{{ t('registerEdit.conflict.reload') }}</button>
+          <button type="button" class="btn btn-secondary reg-conflict-keep" @click="keepEditing">{{ t('registerEdit.conflict.keep') }}</button>
         </div>
       </div>
       <p v-if="info" class="muted iso-edit-info" role="status">{{ info }}</p>
@@ -582,11 +582,11 @@ const mailField = (key: 'recipients' | 'cc' | 'bcc') => ({
     </form>
 
     <template #footer>
-      <button v-if="deletable" type="button" class="edit-btn is-danger edit-left alm-cfg-delete" :disabled="busy" @click="askDelete">
+      <button v-if="deletable" type="button" class="btn btn-secondary is-danger edit-left alm-cfg-delete" :disabled="busy" @click="askDelete">
         {{ t('registerEdit.delete') }}
       </button>
       <span v-if="writable" class="reg-edit-state" :class="{ 'edit-left': !deletable, 'is-dirty': formDirty }" role="status">{{ stateText }}</span>
-      <button type="button" class="edit-btn alm-cfg-close" :disabled="busy" @click="requestClose">{{ formDirty ? t('edit.cancel') : t('edit.close') }}</button>
+      <button type="button" class="btn btn-secondary alm-cfg-close" :disabled="busy" @click="requestClose">{{ formDirty ? t('edit.cancel') : t('edit.close') }}</button>
       <button v-if="writable" type="submit" class="btn btn-primary edit-submit" :form="uid + '-form'" :disabled="busy || !!conflict">
         {{ busy ? t('edit.saving') : creating ? t('registerEdit.create') : t('edit.save') }}
       </button>

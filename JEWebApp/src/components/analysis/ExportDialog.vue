@@ -50,7 +50,7 @@ function submit() {
       </fieldset>
     </form>
     <template #footer>
-      <button type="button" class="edit-btn" @click="emit('close')">{{ t('edit.cancel') }}</button>
+      <button type="button" class="btn btn-secondary" @click="emit('close')">{{ t('edit.cancel') }}</button>
       <button type="submit" class="btn btn-primary export-submit" :form="uid + '-form'">{{ t('tableCalc.export.download') }}</button>
     </template>
   </EditDialog>

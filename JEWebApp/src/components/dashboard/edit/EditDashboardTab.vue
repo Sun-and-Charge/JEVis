@@ -117,7 +117,7 @@ function setZoomMode(value: string) {
       <div v-if="ed.canWrite.value" class="edit-field">
         <span class="dbe-label" :id="id('image') + '-label'">{{ t('dashboardEdit.dashboard.image') }}</span>
         <input ref="file" :id="id('image')" type="file" accept="image/png,image/jpeg,image/gif,image/bmp,image/webp,image/svg+xml" class="visually-hidden dbe-file" @change="onFile" />
-        <button type="button" class="edit-btn is-small dbe-upload" :disabled="ed.uploading.value" :aria-describedby="id('image') + '-hint'" @click="file?.click()">
+        <button type="button" class="btn btn-secondary btn-sm dbe-upload" :disabled="ed.uploading.value" :aria-describedby="id('image') + '-hint'" @click="file?.click()">
           {{ ed.uploading.value ? t('dashboardEdit.background.uploading') : t('dashboardEdit.background.choose') }}
         </button>
         <p :id="id('image') + '-hint'" class="ae-hint">{{ t('dashboardEdit.background.hint') }}</p>

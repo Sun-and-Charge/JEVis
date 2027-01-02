@@ -99,7 +99,7 @@ async function save() {
               <td>
                 <button
                   type="button"
-                  class="edit-btn is-small"
+                  class="btn btn-secondary btn-sm"
                   data-action="remove-value"
                   :disabled="busy"
                   :aria-label="v.deleted ? t('co2.dialog.restore') : t('co2.dialog.removeOf', { date: v.validFrom ? dayText(v.validFrom, locale) : String(i + 1) })"
@@ -111,7 +111,7 @@ async function save() {
             </tr>
           </tbody>
         </table>
-        <button type="button" class="edit-btn is-small" data-action="add-value" :disabled="busy" @click="addValue">{{ t('co2.dialog.addValue') }}</button>
+        <button type="button" class="btn btn-secondary btn-sm" data-action="add-value" :disabled="busy" @click="addValue">{{ t('co2.dialog.addValue') }}</button>
       </fieldset>
 
       <ul v-if="problems.length" class="alert alert-error co2-problems" role="alert">
@@ -121,7 +121,7 @@ async function save() {
     </form>
 
     <template #footer>
-      <button type="button" class="edit-btn" :disabled="busy" @click="emit('close')">{{ t('edit.cancel') }}</button>
+      <button type="button" class="btn btn-secondary" :disabled="busy" @click="emit('close')">{{ t('edit.cancel') }}</button>
       <button type="submit" :form="uid + '-form'" class="btn btn-primary edit-submit" :disabled="busy">{{ busy ? t('edit.saving') : t('co2.dialog.save') }}</button>
     </template>
   </EditDialog>

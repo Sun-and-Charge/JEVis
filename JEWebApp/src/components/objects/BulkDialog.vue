@@ -8,6 +8,9 @@ import { COMMON_PERIODS, objectErrorText } from '../../admin/objects'
 import { useBusy } from '../../edit/edit'
 import { useAuthStore } from '../../stores/auth'
 import EditDialog from '../edit/EditDialog.vue'
+
+/* design system 8: the panel asks before unsaved entries are discarded */
+const editDialog = ref<InstanceType<typeof EditDialog> | null>(null)
 import GapFillingEditor from './GapFillingEditor.vue'
 
 /*
@@ -126,7 +129,7 @@ const offerRecalc = computed(() => props.canRecalc === true && !!result.value?.c
 </script>
 
 <template>
-  <EditDialog :title="t('objects.bulk.title', { name })" :busy="busy" wide class="obj-preview-backdrop" @close="emit('close')">
+  <EditDialog ref="editDialog" panel guard :title="t('objects.bulk.title', { name })" :busy="busy" wide class="obj-preview-backdrop" @close="emit('close')">
     <template v-if="!result">
       <p class="edit-hint">{{ t('objects.bulk.hint') }}</p>
       <form :id="id('form')" novalidate @submit.prevent="loadPreview">
@@ -244,7 +247,7 @@ const offerRecalc = computed(() => props.canRecalc === true && !!result.value?.c
         </template>
 
         <p v-if="problem" class="iso-field-error" role="alert">{{ problem }}</p>
-        <button type="submit" class="edit-btn" :disabled="busy">{{ t('objects.bulk.preview') }}</button>
+        <button type="submit" class="btn btn-secondary" :disabled="busy">{{ t('objects.bulk.preview') }}</button>
       </form>
 
       <section v-if="preview" class="obj-bulk-preview" :aria-label="t('objects.bulk.previewTitle')">
@@ -298,7 +301,7 @@ const offerRecalc = computed(() => props.canRecalc === true && !!result.value?.c
 
     <template #footer>
       <template v-if="!result">
-        <button type="button" class="edit-btn edit-left" :disabled="busy" @click="emit('close')">{{ t('edit.cancel') }}</button>
+        <button type="button" class="btn btn-secondary" :disabled="busy" @click="editDialog?.requestClose()">{{ t('edit.cancel') }}</button>
         <button type="button" class="btn btn-primary edit-submit" :disabled="busy || !preview || !allowedCount" @click="apply">
           {{ busy ? t('edit.saving') : t('objects.bulk.apply') }}
         </button>

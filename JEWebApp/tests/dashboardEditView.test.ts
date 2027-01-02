@@ -469,7 +469,7 @@ describe('dashboard view: edit mode (E4)', () => {
     void router.push('/')
     await flushPromises()
     expect(dialog()?.textContent).toContain('Ungespeicherte Änderungen')
-    await clickIn('.edit-btn')
+    await clickIn('.btn-secondary')
     expect(router.currentRoute.value.name).toBe('dashboard')
     await panel(w).find('.dbe-discard').trigger('click')
     await flushPromises()

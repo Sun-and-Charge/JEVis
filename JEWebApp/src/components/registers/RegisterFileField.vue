@@ -69,7 +69,7 @@ function picked(e: Event) {
     <p v-else class="muted reg-file-none">{{ t('registerEdit.file.none') }}</p>
     <div v-if="canUpload" class="reg-file-upload">
       <input :id="fieldId" type="file" class="iso-upload-input" :disabled="!!uploading" :aria-describedby="fieldId + '-hint'" @change="picked" />
-      <label :for="fieldId" class="edit-btn is-small" :aria-disabled="uploading ? 'true' : undefined">
+      <label :for="fieldId" class="btn btn-secondary btn-sm" :aria-disabled="uploading ? 'true' : undefined">
         {{ value ? t('registerEdit.file.replace') : t('registerEdit.file.upload') }}
       </label>
       <span :id="fieldId + '-hint'" class="edit-hint">{{ t('registerEdit.file.hint') }}</span>
