@@ -65,7 +65,7 @@ public class PluginSidebar extends VBox {
      * means: no group header */
     private static final List<Map.Entry<String, List<String>>> LAYOUT = Arrays.asList(
             /* design system 4.1: the same groups, order and labels as the web app */
-            new AbstractMap.SimpleEntry<>(null, Arrays.asList("Dashboard Plugin")),
+            new AbstractMap.SimpleEntry<>(null, Arrays.asList("Start Plugin", "Dashboard Plugin")),
             new AbstractMap.SimpleEntry<>("analytics", Arrays.asList("Graph Plugin", "Report Plugin", "Load Profile Plugin")),
             new AbstractMap.SimpleEntry<>("iso", Arrays.asList("Action Plugin", "Action Plan Plugin", "Deviation Plugin", "Nonconformities Plugin", "Index of Legal Provisions Plugin", "Energy Certificate Plugin")),
             new AbstractMap.SimpleEntry<>("operation", Arrays.asList("Alarm Plugin", "Appointment Plugin", "Maintenance Plugin", "Notes Plugin")),
@@ -185,6 +185,11 @@ public class PluginSidebar extends VBox {
         Thread thread = new Thread(task, "overdue-readouts");
         thread.setDaemon(true);
         thread.start();
+    }
+
+    /** opens the overdue readouts list (start module tile "Überfällige Datenquellen") */
+    public void showReadouts() {
+        if (readoutsButton.isVisible()) readoutsButton.fire();
     }
 
     /** shows the answer of the navigation (hidden for users without readouts) */

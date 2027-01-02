@@ -219,6 +219,7 @@ public class PluginManager {
                         new LoadProfilePlugin(this._ds, I18n.getInstance().getString("plugin.loadprofile.name")),
                         new TRCPlugin(this._ds)
                 ));
+                addStartPlugin();
                 return;
             } else {
                 for (JEVisObject plugObj : pluginObjs) {
@@ -281,6 +282,7 @@ public class PluginManager {
                 /* finer site roles: modules without a readable directory are hidden, as in the web app */
                 org.jevis.jeconfig.application.navigation.PluginVisibility.filter(this._ds, false, enabledPlugins);
                 this._plugins.addAll(enabledPlugins);
+                addStartPlugin();
             }
 
             if (this._plugins.isEmpty()) {
@@ -295,6 +297,49 @@ public class PluginManager {
         } catch (Exception ex) {
             ex.printStackTrace();
         }
+    }
+
+    /**
+     * Design system 12 (phase 7): "Start" as the first module, for every user of the web service (the server shows only
+     * the modules the user sees). A tile opens its module, "datasources" the readouts list of the sidebar.
+     */
+    private void addStartPlugin() {
+        if (!(this._ds instanceof org.jevis.jeapi.ws.JEVisDataSourceWS)) return;
+        this._plugins.add(0, new org.jevis.jeconfig.plugin.start.StartPlugin(this._ds,
+                org.jevis.jeconfig.application.navigation.PluginSidebar.text("plugin.start.name", "Start", "Start"), this::openModule));
+    }
+
+    /** opens the module by its plugin class name ("datasources": the overdue readouts of the sidebar) */
+    private void openModule(String className) {
+        if ("datasources".equals(className)) {
+            if (this.sidebar != null) this.sidebar.showReadouts();
+            return;
+        }
+        for (Plugin plugin : this._plugins) {
+            if (className.equals(plugin.getClassName())) {
+                selectPlugin(plugin);
+                return;
+            }
+        }
+    }
+
+    /**
+     * The module opened at program start: the dashboards if the user has a start dashboard (as the web app after
+     * login), else the first module ("Start").
+     */
+    private Plugin initialPlugin() {
+        Plugin first = this._plugins.get(0);
+        if (!(first instanceof org.jevis.jeconfig.plugin.start.StartPlugin)) return first;
+        try {
+            JEVisAttribute start = this._ds.getCurrentUser().getUserObject().getAttribute("Start dashboard");
+            JEVisSample latest = start != null ? start.getLatestSample() : null;
+            if (latest != null && latest.getValueAsString() != null && !latest.getValueAsString().trim().isEmpty()) {
+                for (Plugin plugin : this._plugins) if (plugin instanceof DashBordPlugIn) return plugin;
+            }
+        } catch (Exception e) {
+            logger.debug("Could not read the start dashboard", e);
+        }
+        return first;
     }
 
     public void setWatermark(boolean water) {
@@ -445,6 +490,9 @@ public class PluginManager {
 
         selectedPluginProperty.setValue(_plugins.get(0));
         this.sidebar.select(_plugins.get(0));
+        /* design system 12: the start dashboard first (the tab listener switches module and sidebar) */
+        Plugin initial = initialPlugin();
+        if (initial != _plugins.get(0)) selectPlugin(initial);
         JEVisHelp.getInstance().setActivePlugin(_plugins.getClass().getSimpleName());
 
         this.view.setLeft(this.sidebar);

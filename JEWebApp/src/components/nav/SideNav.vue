@@ -81,10 +81,8 @@ const sections = computed(() => {
 /* the favourite analyses below "Auswertungen → Analysen" */
 const analysisFavourites = computed(() => favouriteEntries(atSite(catalog(nav.data, 'analysis', locale.value)), prefs.favourites, FAVOURITES_IN_MENU))
 
-const startRoute = computed(() => {
-  const id = nav.data?.startDashboard
-  return typeof id === 'number' && id > 0 ? { name: 'dashboard', params: { id } } : { name: 'home' }
-})
+/* design system 12: "Start" always opens the start page; the start dashboard opens after login (AppShell) */
+const startRoute = { name: 'home' }
 
 const empty = computed(() => !sections.value.length && !showAnalyses.value && !hasModules(nav.modules))
 

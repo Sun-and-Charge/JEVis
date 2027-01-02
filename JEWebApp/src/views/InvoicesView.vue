@@ -15,6 +15,7 @@ import SiteFilterSelect from '../components/nav/SiteFilterSelect.vue'
 import { useLinkedSiteFilter } from '../nav/useLinkedSite'
 import { computed, reactive, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
+import { useRoute } from 'vue-router'
 import VChart from 'vue-echarts'
 import {
   checkInvoiceRange,
@@ -92,6 +93,16 @@ function resetRange() {
 const filter = reactive<InvoiceFilter>(defaultInvoiceFilter())
 useLinkedSiteFilter(filter)
 const selected = ref<number | null>(null)
+
+/* links of the start page: ?check=DEVIATION filters the check status, ?id= opens one invoice */
+const route = useRoute()
+const CHECK_QUERY = ['OK', 'DEVIATION', 'NOT_CHECKABLE', 'NONE'] as const
+const queryCheck = route.query.check
+if (typeof queryCheck === 'string' && (CHECK_QUERY as readonly string[]).includes(queryCheck)) {
+  filter.check = queryCheck as InvoiceFilter['check']
+}
+const queryId = Number(route.query.id)
+if (Number.isInteger(queryId) && queryId > 0) selected.value = queryId
 
 const all = computed<Invoice[]>(() => data.value?.invoices ?? [])
 const rows = computed(() => filterInvoices(all.value, filter, locale.value))
