@@ -354,9 +354,9 @@ defineExpose({ fetchJobs })
 
     <ConfirmDialog
       v-if="deleting"
-      :title="isActive(deleting) ? t('exports.jobs.cancel') : t('exports.jobs.delete')"
+      :title="isActive(deleting) ? t('exports.jobs.cancelTitle') : t('exports.jobs.deleteTitle')"
       :message="isActive(deleting) ? t('exports.jobs.cancelQuestion', { name: deleting.name }) : t('exports.jobs.deleteQuestion', { name: deleting.name })"
-      :confirm-label="isActive(deleting) ? t('exports.jobs.cancel') : t('exports.jobs.delete')"
+      :confirm-label="isActive(deleting) ? t('exports.jobs.cancelConfirm') : t('exports.jobs.delete')"
       :busy="!!pending[deleting.id]"
       :error="deleteError"
       danger

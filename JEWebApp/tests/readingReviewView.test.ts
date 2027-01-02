@@ -276,7 +276,7 @@ describe('reading review view', () => {
     expect(panel.find('.rd-exchange').exists()).toBe(false)
     expect(sp(panel.find('.rd-expected').text())).toContain('12.350,0 kWh')
     await panel.find('.rd-value').setValue('11000')
-    expect(panel.find('.rd-expected-warn').text()).toBe('Der Stand ist kleiner als der letzte Stand – bitte prüfen.')
+    expect(panel.find('.rd-expected-warn').text()).toBe('Der Stand ist kleiner als der letzte Stand. Prüfen Sie den Wert.')
     await panel.find('.rd-value').setValue('12300,5')
     expect(panel.find('.rd-expected-warn').exists()).toBe(false)
     const before = reviewCalls(get)

@@ -257,7 +257,7 @@ const icon = (e: ObjectRecycleEntry) => ({ isDirectory: !!e.isDirectory, isLink:
       />
       <ConfirmDialog
         v-if="deleteFor"
-        :title="t('recycle.confirm.title')"
+        :title="t('recycle.confirm.heading')"
         :message="deleteMessage(deleteFor)"
         :confirm-label="t('recycle.deleteForever')"
         :busy="busy"

@@ -210,7 +210,7 @@ describe('reading page with registers', () => {
     await dialog(w).find('form').trigger('submit')
     await flushPromises()
     expect(post).not.toHaveBeenCalled()
-    expect(dialog(w).text()).toContain('Bitte mindestens einen Zählerstand eingeben.')
+    expect(dialog(w).text()).toContain('Geben Sie mindestens einen Zählerstand ein.')
     expect(regInput(w, 'HT').attributes('aria-invalid')).toBe('true')
 
     await regInput(w, 'HT').setValue('1.150,5')

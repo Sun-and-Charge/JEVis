@@ -282,7 +282,7 @@ async function markDone() {
 
     <ConfirmDialog
       v-if="asking"
-      :title="t('moduleEdit.done')"
+      :title="t('moduleEdit.doneTitle')"
       :message="t('moduleEdit.doneQuestion', { title: asking.title })"
       :confirm-label="t('moduleEdit.done')"
       :busy="busy"

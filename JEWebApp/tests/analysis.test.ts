@@ -452,3 +452,16 @@ describe('tables and CSV', () => {
     expect(fileName('  ')).toBe('chart')
   })
 })
+
+describe('view defaults (design review finding 16)', () => {
+  it('opens analyses with a regression chart on the last year with daily values', async () => {
+    const { viewDefaults, settingsFromQuery } = await import('../src/analysis/settings')
+    const defaults = { timeFrame: 'TODAY', aggregation: 'NONE', manipulation: 'NONE' }
+    expect(viewDefaults({ defaults, charts: [{ type: 'LINE' }] })).toEqual(defaults)
+    const regression = viewDefaults({ defaults, charts: [{ type: 'LINE' }, { type: 'REGRESSION' }] })
+    expect(regression).toEqual({ timeFrame: 'LAST_YEAR', aggregation: 'DAILY', manipulation: 'NONE' })
+    expect(settingsFromQuery({}, regression).timeFrame).toBe('LAST_YEAR')
+    expect(settingsFromQuery({ tf: 'TODAY' }, regression).timeFrame).toBe('TODAY')
+    expect(viewDefaults(null)).toBeNull()
+  })
+})

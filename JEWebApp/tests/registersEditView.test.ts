@@ -225,12 +225,12 @@ describe('meters: editing (E5)', () => {
     const input = control(w, 'Faktor')
     expect(input.attributes('aria-invalid')).toBe('true')
     const err = dialog(w).find('#' + input.attributes('aria-describedby'))
-    expect(err.text()).toBe('Bitte eine Zahl eingeben (Dezimalkomma erlaubt).')
+    expect(err.text()).toBe('Geben Sie eine Zahl ein (Dezimalkomma erlaubt).')
     expect(document.activeElement).toBe(input.element)
 
     await control(w, 'Name').setValue('  ')
     await submit(w)
-    expect(dialog(w).text()).toContain('Bitte einen Namen eingeben.')
+    expect(dialog(w).text()).toContain('Geben Sie einen Namen ein.')
   })
 
   it('picks the data row with the row picker in single-select mode', async () => {
@@ -322,7 +322,7 @@ describe('meters: editing (E5)', () => {
     await button(w, 'Abbrechen').trigger('click')
     await flushPromises()
     expect(dialogs()).toHaveLength(2)
-    expect(dialogs()[1].textContent).toContain('Die Änderungen wurden nicht gespeichert.')
+    expect(dialogs()[1].textContent).toContain('Die Änderungen wurden nicht gespeichert')
     /* keep editing */
     dialogs()[1].querySelectorAll<HTMLButtonElement>('button.btn-secondary')[0].click()
     await flushPromises()
@@ -406,7 +406,7 @@ describe('meters: create, delete, exchange (E5)', () => {
     await classes[1].find('input').setValue(true)
     await submit(w)
     expect(post).not.toHaveBeenCalled()
-    expect(dialog(w).text()).toContain('Bitte einen Namen eingeben.')
+    expect(dialog(w).text()).toContain('Geben Sie einen Namen ein.')
 
     await control(w, 'Name').setValue('  Musterwerk Gas 1 ')
     await control(w, 'Unterzähler von').setValue('5101')
@@ -443,8 +443,8 @@ describe('meters: create, delete, exchange (E5)', () => {
     const w = await mountView('meters', { get, delete: del })
     await openRow(w)
     await w.find('.reg-delete').trigger('click')
-    expect(dialog(w).text()).toContain('Messstelle löschen')
-    expect(dialog(w).text()).toContain('„Musterwerk Hauptzähler“ in den Papierkorb verschieben?')
+    expect(dialog(w).text()).toContain('Messstelle löschen?')
+    expect(dialog(w).text()).toContain('„Musterwerk Hauptzähler“ wird in den Papierkorb verschoben.')
     await dialog(w).find('.edit-submit').trigger('click')
     await flushPromises()
     expect(del).toHaveBeenCalledWith('/web/registers/objects/5101?version=' + encodeURIComponent(V2))
@@ -538,7 +538,7 @@ describe('equipment: create and edit (E5)', () => {
     await control(w, 'Name').setValue('Musterwerk Pumpe 2')
     await submit(w)
     expect(post).not.toHaveBeenCalled()
-    expect(dialog(w).text()).toContain('Bitte einen Ablageort wählen.')
+    expect(dialog(w).text()).toContain('Wählen Sie einen Ablageort.')
 
     await control(w, 'Ablageort').setValue('802')
     await control(w, 'Leistung').setValue('7,5')
@@ -591,7 +591,7 @@ describe('unsaved-changes guard on route change (E5)', () => {
     const leaving = router.push('/')
     await flushPromises()
     expect(dialogs()).toHaveLength(2)
-    expect(dialogs()[1].textContent).toContain('Ungespeicherte Änderungen')
+    expect(dialogs()[1].textContent).toContain('Änderungen verwerfen?')
     dialogs()[1].querySelectorAll<HTMLButtonElement>('button.btn-secondary')[0].click()
     await leaving
     await flushPromises()

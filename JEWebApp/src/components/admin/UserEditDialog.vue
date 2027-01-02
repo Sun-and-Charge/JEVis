@@ -452,7 +452,7 @@ async function resetMfa() {
 
   <ConfirmDialog
     v-if="mfaAsk && current"
-    :title="t('admin.users.mfaReset')"
+    :title="t('admin.users.mfaResetTitle')"
     :message="t('admin.users.mfaResetQuestion', { name: userName(current) })"
     :confirm-label="t('admin.users.mfaReset')"
     :busy="busy"

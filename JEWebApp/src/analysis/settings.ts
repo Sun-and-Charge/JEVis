@@ -60,6 +60,22 @@ export function defaultSettings(defaults: AnalysisDefaults | null | undefined): 
   }
 }
 
+/**
+ * Defaults of an analysis for the view. The server sends the Control Center's defaults (Heute, no aggregation); a
+ * regression over one day has too few points, so analyses with a REGRESSION chart open on the last year with daily
+ * values (design review finding 16). A time frame in the link still wins.
+ */
+export function viewDefaults(config: { defaults?: AnalysisDefaults | null; charts?: { type?: string | null }[] } | null | undefined): AnalysisDefaults | null {
+  if (!config) return null
+  const defaults = config.defaults ?? { timeFrame: 'TODAY', aggregation: 'NONE', manipulation: 'NONE' }
+  if (!config.charts?.some((c) => c.type === 'REGRESSION')) return defaults
+  return {
+    ...defaults,
+    timeFrame: defaults.timeFrame === 'TODAY' ? 'LAST_YEAR' : defaults.timeFrame,
+    aggregation: !defaults.aggregation || defaults.aggregation === 'NONE' ? 'DAILY' : defaults.aggregation,
+  }
+}
+
 type QueryValue = string | null | undefined | (string | null)[]
 type Query = Record<string, QueryValue>
 

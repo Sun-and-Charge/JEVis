@@ -70,6 +70,8 @@ describe('register formatting', () => {
     expect(formatAttribute(1234.5, column('P', { type: 'NUMBER', unit: 'kW' }), 'de', t)).toBe('1.234,5 kW')
     expect(formatAttribute(1234.5, column('P', { type: 'NUMBER', unit: 'kW' }), 'en', t)).toBe('1,234.5 kW')
     expect(formatAttribute(3, column('N', { type: 'INTEGER' }), 'de', t)).toBe('3')
+    expect(formatAttribute(2011, column('Year of Construction', { type: 'NUMBER' }), 'de', t)).toBe('2011')
+    expect(formatAttribute(12011, column('Count', { type: 'NUMBER' }), 'de', t)).toBe('12.011')
     expect(formatAttribute(true, column('B', { type: 'BOOLEAN' }), 'de', t)).toBe('Ja')
     expect(formatAttribute(false, column('B', { type: 'BOOLEAN' }), 'de', t)).toBe('Nein')
     expect(formatAttribute('true', column('B', { type: 'BOOLEAN' }), 'de', t)).toBe('Ja')

@@ -288,7 +288,7 @@ describe('page "CO₂-Faktoren"', () => {
     const d = dialog()!
     await click(buttonByText(d, 'Speichern'))
     expect(put).not.toHaveBeenCalled()
-    expect(d.querySelector('.co2-problems')!.textContent).toContain('Bitte ein Medium wählen.')
+    expect(d.querySelector('.co2-problems')!.textContent).toContain('Wählen Sie ein Medium.')
   })
 
   it('takes the factors of the action plans', async () => {
@@ -509,7 +509,7 @@ describe('targets in the object form', () => {
     await w.find('input.target-percent').setValue('150')
     await click(w.find('button.target-save').element)
     expect(put).not.toHaveBeenCalled()
-    expect(w.find('.targets-problems').text()).toContain('Zeile 1: Bitte Prozent zwischen −100 und 100 eingeben.')
+    expect(w.find('.targets-problems').text()).toContain('Zeile 1: Geben Sie Prozent zwischen −100 und 100 ein.')
   })
 
   it('is read-only without write right on the row', async () => {

@@ -160,7 +160,7 @@ describe('reason when overwriting a value', () => {
     await w.find('form').trigger('submit')
     await flushPromises()
     expect(w.find('.corr-reason').exists()).toBe(true)
-    expect(w.find('.edit-error').text()).toBe('Bitte einen Grund der Korrektur angeben.')
+    expect(w.find('.edit-error').text()).toBe('Geben Sie einen Grund der Korrektur an.')
     expect(w.find('.entry-force').attributes('disabled')).toBeDefined()
   })
 })

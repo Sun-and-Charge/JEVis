@@ -146,7 +146,7 @@ describe('alarms page: tab "Einstellungen" (E7.1)', () => {
     await submit(panel)
     expect(put).not.toHaveBeenCalled()
     expect(panel.textContent).toContain('Keine gültige E-Mail-Adresse: kaputt')
-    expect(panel.textContent).toContain('Bitte mindestens eine Datenreihe wählen.')
+    expect(panel.textContent).toContain('Wählen Sie mindestens eine Datenreihe.')
   })
 
   it('creates a configuration in the only directory', async () => {
@@ -210,7 +210,7 @@ describe('alarms page: tab "Einstellungen" (E7.1)', () => {
     let panel = cfgPanel()!
     await type(fieldIn(panel, 'Name'), 'Geändert')
     await click(panel.querySelector<HTMLButtonElement>('.alm-cfg-close')!)
-    expect(document.body.textContent).toContain('Ungespeicherte Änderungen')
+    expect(document.body.textContent).toContain('Änderungen verwerfen?')
     await click(bodyButton('Abbrechen', document.body.querySelector('.edit-backdrop:last-of-type')!))
     panel = cfgPanel()!
     await click(panel.querySelector<HTMLButtonElement>('.alm-cfg-delete')!)
@@ -311,13 +311,13 @@ describe('row alarm settings panel (E7.2)', () => {
     expect(panel.querySelectorAll('.alm-rule')).toHaveLength(2)
     await submit(panel)
     expect(put).not.toHaveBeenCalled()
-    expect(panel.textContent).toContain('Bitte einen Grenzwert eingeben.')
+    expect(panel.textContent).toContain('Geben Sie einen Grenzwert ein.')
     const radios = panel.querySelectorAll<HTMLInputElement>('.alm-rule:last-of-type input[value="DYNAMIC"]')
     radios[0].checked = true
     radios[0].dispatchEvent(new Event('change'))
     await flushPromises()
     await submit(panel)
-    expect(panel.textContent).toContain('Bitte eine Vergleichsreihe wählen.')
+    expect(panel.textContent).toContain('Wählen Sie eine Vergleichsreihe.')
   })
 
   it('switching limits on without steps creates steps 1 and 2', async () => {
@@ -429,6 +429,6 @@ describe('copy of alarm rules to other rows (R16)', () => {
     expect(panel.querySelector<HTMLButtonElement>('.alm-rules-copy')!.disabled).toBe(false)
     await type(fieldIn(panel, 'Maximalwert [kWh]'), '450,5')
     expect(panel.querySelector<HTMLButtonElement>('.alm-rules-copy')!.disabled).toBe(true)
-    expect(panel.textContent).toContain('Bitte zuerst speichern')
+    expect(panel.textContent).toContain('Speichern oder verwerfen Sie zuerst')
   })
 })

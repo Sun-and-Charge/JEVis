@@ -220,7 +220,7 @@ describe('section "Zählwerke"', () => {
     const w = await mountView({ get: api(() => list()), delete: del })
     await w.findAll('.mreg-delete')[1].trigger('click')
     await flushPromises()
-    expect(dialog(w).text()).toContain('Zählwerk „NT“ in den Papierkorb verschieben?')
+    expect(dialog(w).text()).toContain('Das Zählwerk „NT“ wird in den Papierkorb verschoben.')
     expect(del).not.toHaveBeenCalled()
     await w.findAll('[role="dialog"] button').find((b) => b.text() === 'Löschen')!.trigger('click')
     await flushPromises()

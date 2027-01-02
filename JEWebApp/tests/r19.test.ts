@@ -511,7 +511,7 @@ describe('section "Einsparung" of an action', () => {
     await wrapper.find('.sav-edit').trigger('click')
     await flushPromises()
     await wrapper.find('form.sav-form').trigger('submit')
-    expect(wrapper.find('.sav-problems').text()).toContain('Bitte ein Modell wählen.')
+    expect(wrapper.find('.sav-problems').text()).toContain('Wählen Sie ein Modell.')
     await wrapper.find('.sav-form select').setValue('31')
     await wrapper.find('form.sav-form').trigger('submit')
     await flushPromises()

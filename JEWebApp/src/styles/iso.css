@@ -163,9 +163,10 @@
 }
 
 .iso-table td.iso-text {
-  min-width: 8rem;
+  min-width: 12rem;
   max-width: 28rem;
-  overflow-wrap: anywhere;
+  overflow-wrap: break-word;
+  hyphens: auto;
 }
 
 .iso-toggle-col {

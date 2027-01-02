@@ -198,7 +198,7 @@ describe('pattern rule model', () => {
     expect(problem(b.uid, 'patternCooling')?.key).toBe('alarmSettings.problem.patternBaseOrder')
     expect(problem(c.uid, 'patternHeating')?.key).toBe('alarmSettings.problem.patternBase')
     expect(problem(c.uid, 'patternCooling')?.key).toBe('alarmSettings.problem.patternBase')
-    expect(i18n.global.t('alarmSettings.problem.patternBase', { min: -30, max: 40 })).toBe('Bitte eine Temperatur von -30 bis 40 °C eingeben.')
+    expect(i18n.global.t('alarmSettings.problem.patternBase', { min: -30, max: 40 })).toBe('Geben Sie eine Temperatur von -30 bis 40 °C ein.')
 
     /* equal bases are fine; without a temperature row the hidden bases are not checked (defaults are sent) */
     const ok = rowForm(rowSettings(), 'de')
@@ -369,6 +369,6 @@ describe('pattern rule in the row alarm settings', () => {
     await check(rule.querySelector<HTMLInputElement>('.alm-pattern-daily')!, false)
     await submit(panel)
     expect(put).not.toHaveBeenCalled()
-    expect(panel.textContent).toContain('Bitte „Verlauf prüfen“ oder „Tagessumme prüfen“ einschalten.')
+    expect(panel.textContent).toContain('Schalten Sie „Verlauf prüfen“ oder „Tagessumme prüfen“ ein.')
   })
 })

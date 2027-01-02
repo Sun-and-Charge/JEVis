@@ -40,7 +40,7 @@
       "error": "The position could not be saved."
     },
     "embed": {
-      "expired": "The login expired. Please reload the widget."
+      "expired": "The login expired. Reload the widget."
     },
     "description": "Sites and buildings with coordinates. Red: open alarms, orange: overdue data, green: no fault."
   },
@@ -56,10 +56,10 @@
     "submit": "Sign in",
     "forgot": "Forgot your password?",
     "failed": "The user name or password is wrong.",
-    "locked": "Too many failed attempts. Please try again later.",
+    "locked": "Too many failed attempts. Try again later.",
     "unavailable": "Sign-in is not available on this server.",
-    "error": "Sign-in failed. Please try again later.",
-    "expired": "Your session has expired. Please sign in again.",
+    "error": "Sign-in failed. Try again later.",
+    "expired": "Your session has expired. Sign in again.",
     "mfaTitle": "Verification code",
     "mfaText": "Enter the 6-digit code from your authenticator app or a recovery code.",
     "mfaCode": "Code",
@@ -405,12 +405,12 @@
       "relativeHint": "The period ends with the last complete step in which all rows have values. On “Recalculate” it moves to the newest data.",
       "relativeText": "last {n} {unit} ({dates})",
       "problem": {
-        "name": "Please enter a name.",
+        "name": "Enter a name.",
         "nameLength": "The name can have at most 100 characters.",
-        "aggregation": "Please choose an aggregation (day, week or month).",
-        "dates": "Please enter From and To.",
+        "aggregation": "Choose an aggregation (day, week or month).",
+        "dates": "Enter From and To.",
         "order": "From must be before To.",
-        "count": "Please enter a whole number of at least 1."
+        "count": "Enter a whole number of at least 1."
       },
       "fitProblem": {
         "NO_TARGET": "The target has no values in the model period.",
@@ -431,7 +431,7 @@
       "refit": "Recalculate",
       "refitting": "Recalculating …",
       "refitted": "The model was recalculated. The rows “Expected” and “Deviation” are filled again in the next run.",
-      "conflict": "The model was changed meanwhile. The view is up to date now, please check again.",
+      "conflict": "The model was changed meanwhile. The view is up to date now. Check again.",
       "needsRows": "For deviation, CUSUM and the monthly table, add the measured row and the “Expected” row to this chart.",
       "view": "View",
       "viewCusum": "Deviation and CUSUM",
@@ -488,7 +488,7 @@
       "title": "Enter value: {name}",
       "value": "Value",
       "time": "Time",
-      "number": "Please enter a number.",
+      "number": "Enter a number.",
       "confirm": "Save anyway",
       "save": "Save"
     },
@@ -702,13 +702,13 @@
       "note": "Notes"
     },
     "problem": {
-      "required": "Please fill in.",
-      "date": "Please enter a valid date.",
+      "required": "Fill in this field.",
+      "date": "Enter a valid date.",
       "order": "\"Valid until\" must be after the issue date.",
-      "class": "Please choose a class from A+ to H.",
-      "number": "Please enter a number of 0 or more.",
-      "range": "Please enter months from 0 to 24, separated by commas.",
-      "person": "Please choose users or groups only."
+      "class": "Choose a class from A+ to H.",
+      "number": "Enter a number of 0 or more.",
+      "range": "Enter months from 0 to 24, separated by commas.",
+      "person": "Choose users or groups only."
     },
     "editTitle": "Energy certificate: {name}",
     "createTitle": "New energy certificate",
@@ -716,7 +716,7 @@
     "created": "\"{name}\" was created.",
     "deleted": "\"{name}\" was moved to the recycle bin.",
     "delete": "Delete",
-    "deleteQuestion": "Move \"{name}\" to the recycle bin?",
+    "deleteQuestion": "“{name}” is moved to the recycle bin.",
     "file": {
       "none": "No PDF stored.",
       "open": "Open PDF",
@@ -727,7 +727,7 @@
       "uploaded": "The PDF was saved.",
       "removed": "The PDF was removed.",
       "tooLarge": "The PDF is larger than 20 MB.",
-      "notPdf": "Please choose a PDF file."
+      "notPdf": "Choose a PDF file."
     },
     "noCreate": "You may not add energy certificates to any building.",
     "lastReminder": "Last reminder",
@@ -760,7 +760,8 @@
       "yes": "Yes",
       "no": "No"
     },
-    "description": "Store the energy certificates of the buildings with their values and validity and send them to external recipients."
+    "description": "Store the energy certificates of the buildings with their values and validity and send them to external recipients.",
+    "deleteTitle": "Delete energy certificate?"
   },
   "appointments": {
     "title": "Appointments",
@@ -1184,12 +1185,12 @@
     "delete": "Delete",
     "deleteLabel": "Delete “{name}”",
     "deleteTitle": {
-      "meters": "Delete meter",
-      "equipment": "Delete equipment"
+      "meters": "Delete meter?",
+      "equipment": "Delete equipment?"
     },
-    "deleteQuestion": "Move “{name}” to the recycle bin? It can be restored in the recycle bin of the Control Center.",
+    "deleteQuestion": "“{name}” is moved to the recycle bin. You can restore it from the recycle bin.",
     "deleted": "“{name}” was moved to the recycle bin.",
-    "conflictDelete": "“{name}” was changed in the meantime and not deleted. The list was reloaded – please check and try again.",
+    "conflictDelete": "“{name}” was changed in the meantime and not deleted. The list was reloaded. Check and try again.",
     "created": "“{name}” was created.",
     "saved": "“{name}” was saved.",
     "create": "Create",
@@ -1201,7 +1202,7 @@
     "group": "Group",
     "meterClass": "Kind of meter",
     "parent": "Location in the tree",
-    "choose": "Please choose …",
+    "choose": "Choose …",
     "parentMeter": "Sub-meter of",
     "noParentMeter": "– no sub-meter –",
     "parentMeterHint": "Without a choice the meter is created in the directory of its medium.",
@@ -1240,22 +1241,22 @@
     "conflict": {
       "title": "Changed in the meantime",
       "message": "Someone else changed the object in the meantime. “Reload” shows the current version (your changes are lost); “Keep editing” keeps your changes, the other fields show the current version.",
-      "noRow": "The object was changed in the meantime. Please close the dialog and open it again.",
+      "noRow": "The object was changed in the meantime. Close the dialog and open it again.",
       "reload": "Reload",
       "keep": "Keep editing"
     },
     "leave": {
-      "title": "Unsaved changes",
-      "message": "The changes have not been saved. Do you want to discard them?",
+      "title": "Discard changes?",
+      "message": "The changes have not been saved and will be lost.",
       "confirm": "Discard"
     },
     "problem": {
-      "number": "Please enter a number.",
-      "integer": "Please enter a whole number.",
-      "nameRequired": "Please enter a name.",
+      "number": "Enter a number.",
+      "integer": "Enter a whole number.",
+      "nameRequired": "Enter a name.",
       "nameLength": "At most {max} characters.",
       "nameChars": "The name must not contain control characters.",
-      "parentRequired": "Please choose a location."
+      "parentRequired": "Choose a location."
     },
     "exchange": {
       "action": "Meter exchange",
@@ -1270,9 +1271,9 @@
       "newHint": "First reading of the installed meter.",
       "saved": "Meter exchange of {time} saved.",
       "problem": {
-        "time": "Please enter a valid time.",
+        "time": "Enter a valid time.",
         "future": "The time must not be in the future.",
-        "reading": "Please enter a meter reading of at least 0."
+        "reading": "Enter a meter reading of at least 0."
       }
     },
     "newButton": {
@@ -1294,7 +1295,7 @@
       "from": "From",
       "to": "To",
       "reset": "Last 3 months",
-      "missing": "Please choose a start and an end date.",
+      "missing": "Choose a start and an end date.",
       "order": "The end date is before the start date.",
       "tooLong": "The time frame may be at most 3 years long."
     },
@@ -1366,7 +1367,7 @@
       "from": "From",
       "to": "To",
       "reset": "Last 7 days",
-      "missing": "Please choose a start and an end date.",
+      "missing": "Choose a start and an end date.",
       "order": "The end date is before the start date.",
       "tooLong": "The time frame may be at most 1 year long."
     },
@@ -1527,7 +1528,7 @@
     },
     "runNow": {
       "button": "Run now",
-      "title": "Run “{name}” now",
+      "title": "Run “{name}” now?",
       "question": "Period {period}. The report is saved as the latest report and sent to {n} recipients.",
       "questionNoMail": "Period {period}. The report is saved as the latest report; sending by e-mail is switched off.",
       "confirm": "Run now",
@@ -1562,7 +1563,7 @@
     "saved": "Saved.",
     "discarded": "The changes were discarded.",
     "discard": "Discard",
-    "deleteTitle": "Delete report",
+    "deleteTitle": "Delete report?",
     "section": {
       "general": "General",
       "rows": "Data rows",
@@ -1653,20 +1654,20 @@
       "checkOk": "All placeholders match the data rows.",
       "unknown": "Placeholders without a data row:",
       "unused": "Data rows the template does not use:",
-      "wrongType": "Please choose a {type} file.",
+      "wrongType": "Choose a {type} file.",
       "uploaded": "“{name}” was uploaded.",
       "wordRemoved": "The Word template was removed.",
       "restored": "The standard template was generated.",
-      "restoreTitle": "Use the standard template",
-      "restoreQuestion": "The uploaded Excel template is replaced by the standard template. Continue?",
+      "restoreTitle": "Use the standard template?",
+      "restoreQuestion": "The uploaded Excel template is replaced by the standard template.",
       "restoreConfirm": "Generate standard template"
     },
     "problem": {
-      "schedule": "Please choose a schedule from daily to yearly.",
-      "startRecord": "Please enter date and time.",
+      "schedule": "Choose a schedule from daily to yearly.",
+      "startRecord": "Enter date and time.",
       "tooManyRows": "At most {max} data rows.",
-      "rowObject": "Please choose a data row.",
-      "rowTitle": "Please enter a title.",
+      "rowObject": "Choose a data row.",
+      "rowTitle": "Enter a title.",
       "rowTitleLength": "At most {max} characters.",
       "mails": "No valid e-mail addresses: {list}",
       "subjectLength": "At most {max} characters.",
@@ -1943,7 +1944,7 @@
     "pricesHint": "New values apply from the chosen day and are saved right away; the previous value stays in the history.",
     "valuesSaved": "Values saved",
     "delete": "Delete",
-    "deleteTitle": "Delete entry",
+    "deleteTitle": "Delete entry?",
     "usedBy": {
       "message": "“{name}” is still used by:",
       "confirm": "Delete anyway",
@@ -1964,9 +1965,9 @@
       "saved": "{value} from {date} saved.",
       "overwriteTitle": "Overwrite value?",
       "overwrite": "Save anyway",
-      "deleteTitle": "Delete value",
+      "deleteTitle": "Delete value?",
       "deleteLabel": "Delete value from {date}",
-      "deleteQuestion": "Delete the value {value} of “{name}” from {date}?",
+      "deleteQuestion": "The value {value} of “{name}” from {date} is deleted.",
       "deleted": "The value from {date} was deleted.",
       "deleteGone": "The value no longer exists. The history was reloaded."
     },
@@ -1978,18 +1979,18 @@
       "removeLabel": "Remove row {row}",
       "rowProblem": "Row {row}:",
       "problem": {
-        "empty": "Please enter at least one row.",
+        "empty": "Enter at least one row.",
         "tooMany": "At most {max} rows.",
-        "required": "Please fill in all fields.",
+        "required": "Fill in all fields.",
         "order": "“To” must be greater than “From”.",
         "sorted": "The rows must be sorted ascending by “From”.",
         "overlap": "The range overlaps the row before."
       }
     },
     "problem": {
-      "valueRequired": "Please enter a value.",
-      "date": "Please choose a valid date.",
-      "directory": "Please choose a folder."
+      "valueRequired": "Enter a value.",
+      "date": "Choose a valid date.",
+      "directory": "Choose a folder."
     }
   },
   "configEdit": {
@@ -2010,12 +2011,12 @@
       "end": "End"
     },
     "noEnergy": "– not specified –",
-    "notADate": "Stored so far: “{text}” (not a date) – please choose a date.",
+    "notADate": "Stored so far: “{text}” (not a date). Choose a date.",
     "template": "Calculation template",
-    "templateChoose": "Please choose a template …",
+    "templateChoose": "Choose a template …",
     "templatesLoading": "Loading the templates …",
     "templatesError": "The calculation templates could not be loaded.",
-    "templateUnreadable": "You cannot read the current calculation template. Please choose a readable template to save.",
+    "templateUnreadable": "You cannot read the current calculation template. Choose a readable template to save.",
     "switchTitle": "Change the calculation template?",
     "switchMessage": "The inputs are reloaded for “{name}”. Assignments are kept only for inputs that exist in the new template.",
     "switchConfirm": "Change",
@@ -2023,7 +2024,7 @@
     "inputsHint": "Unassigned inputs are allowed but provide no values in the cost calculation.",
     "inputsLoading": "Loading the inputs …",
     "inputsError": "The inputs of the calculation template could not be loaded.",
-    "noTemplate": "Please choose a calculation template first.",
+    "noTemplate": "Choose a calculation template first.",
     "noInputs": "The calculation template has no inputs.",
     "assigned": "{n} of {total} inputs assigned",
     "unassigned": "not assigned",
@@ -2037,14 +2038,14 @@
     "openCosts": "Open cost calculation",
     "openCostsHint": "shows the last saved state",
     "savedState": "Saved",
-    "deleteTitle": "Delete accounting configuration",
+    "deleteTitle": "Delete accounting configuration?",
     "problem": {
-      "template": "Please choose a calculation template.",
-      "templateUnreadable": "Please choose a readable calculation template.",
-      "date": "Please choose a valid date or clear the field.",
+      "template": "Choose a calculation template.",
+      "templateUnreadable": "Choose a readable calculation template.",
+      "date": "Choose a valid date or clear the field.",
       "endBeforeStart": "The end must not be before the start.",
       "textLength": "At most {max} characters.",
-      "contractType": "Please choose electricity, gas or district heating."
+      "contractType": "Choose electricity, gas or district heating."
     }
   },
   "invoiceEdit": {
@@ -2053,7 +2054,7 @@
       "action": "Enter invoice",
       "title": "Enter invoice",
       "hint": "For invoices without e-invoice file, e.g. on paper or as a plain PDF. The invoice is stored like an imported e-invoice and appears in the invoice list, the invoice series and the cost calculation.",
-      "choose": "Please choose …",
+      "choose": "Choose …",
       "vat": "Supplier VAT ID",
       "periodStart": "Billing period from",
       "periodEnd": "to",
@@ -2097,47 +2098,47 @@
       "fileHint": "At most 20 MB; stored with the invoice and opened from the invoice list.",
       "save": "Save invoice",
       "saved": "The invoice was saved.",
-      "fix": "Please check the marked fields.",
+      "fix": "Check the marked fields.",
       "duplicate": "An invoice with this supplier and invoice number already exists in this folder.",
       "problem": {
-        "directory": "Please choose a folder.",
-        "medium": "Please choose a medium.",
-        "seller": "Please enter the supplier.",
-        "number": "Please enter the invoice number.",
-        "date": "Please enter the invoice date.",
-        "period": "Please enter both dates of the period or none.",
+        "directory": "Choose a folder.",
+        "medium": "Choose a medium.",
+        "seller": "Enter the supplier.",
+        "number": "Enter the invoice number.",
+        "date": "Enter the invoice date.",
+        "period": "Enter both dates of the period or none.",
         "periodOrder": "The end is before the start.",
-        "lines": "Please enter at least one line or enter the totals.",
-        "number_quantity": "Please enter a number.",
-        "number_unitPrice": "Please enter a number.",
-        "number_net": "Please enter a number.",
-        "number_taxRate": "Please enter a number.",
+        "lines": "Enter at least one line or enter the totals.",
+        "number_quantity": "Enter a number.",
+        "number_unitPrice": "Enter a number.",
+        "number_net": "Enter a number.",
+        "number_taxRate": "Enter a number.",
         "lineAmount": "Enter an amount or quantity and unit price.",
-        "lineDescription": "Please enter a description.",
+        "lineDescription": "Enter a description.",
         "totals": "Enter net and gross (or net and VAT).",
-        "consumption": "Please enter a number."
+        "consumption": "Enter a number."
       }
     },
     "hint": "Invoices can be imported and deleted here; contractors, prices and dues under \"Contracts\".",
     "importAction": "Import invoices",
     "delete": "Delete",
     "deleteLabel": "Delete invoice {number}",
-    "deleteTitle": "Delete invoice",
+    "deleteTitle": "Delete invoice?",
     "deleteQuestion": "The invoice is moved to the recycle bin and its amounts are taken out of the invoice series.",
     "deleted": "Invoice {number} was moved to the recycle bin.",
-    "conflictDelete": "Invoice {number} was changed in the meantime and not deleted. The list was reloaded – please check and try again.",
+    "conflictDelete": "Invoice {number} was changed in the meantime and not deleted. The list was reloaded. Check and try again.",
     "import": {
       "title": "Import invoices",
       "hint": "E-invoices (ZUGFeRD, Factur-X, XRechnung) as PDF or XML, at most 20 MB per file. The files are only read first; they are imported with “Import”.",
       "folder": "Folder",
-      "folderChoose": "Please choose a folder …",
+      "folderChoose": "Choose a folder …",
       "folderLocked": "The folder can be changed after the list was cleared.",
       "foldersLoading": "Loading folders …",
       "foldersError": "The folders could not be loaded.",
       "noFolders": "There is no invoice folder you may import into.",
       "choose": "Choose files",
       "drop": "or drop PDF and XML files here",
-      "chooseFolderFirst": "Please choose a folder first.",
+      "chooseFolderFirst": "Choose a folder first.",
       "parsing": "Reading files … {done} of {total}",
       "clear": "Clear list",
       "files": "Chosen files",
@@ -2193,8 +2194,8 @@
         "INVALID_DIRECTORY": "The folder is no invoice folder."
       },
       "leave": {
-        "title": "Import not finished",
-        "message": "Chosen invoices were not imported yet. Do you want to discard the selection?",
+        "title": "Discard selection?",
+        "message": "The chosen invoices have not been imported yet. The selection will be lost.",
         "confirm": "Discard"
       }
     }
@@ -2305,10 +2306,10 @@
       "AREA_DIRECTORY": "Only a Sys Admin can delete or move the top folder of an area.",
       "forbidden": "You do not have the permission for this.",
       "notFound": "The entry no longer exists or cannot be read.",
-      "conflict": "The entry was changed in the meantime. The view was reloaded – please check and try again.",
+      "conflict": "The entry was changed in the meantime. The view was reloaded. Check and try again.",
       "invalid": "The input was not accepted.",
-      "session": "The session has expired. Please log in again.",
-      "failed": "Saving failed. Please try again later."
+      "session": "The session has expired. Log in again.",
+      "failed": "Saving failed. Try again later."
     },
     "leave": {
       "question": "Discard changes? Your entries in this form will be lost.",
@@ -2341,8 +2342,8 @@
     "nothingWritten": "Nothing changed: no permission for the alarm configurations of this alarm.",
     "actions": "Action",
     "confirmAll": "Confirm all shown",
-    "confirmAllTitle": "Confirm shown alarms",
-    "confirmAllQuestion": "No open alarm | Confirm the shown open alarm? | Confirm the {n} shown open alarms?",
+    "confirmAllTitle": "Confirm the shown alarms?",
+    "confirmAllQuestion": "No open alarm | The shown open alarm is confirmed. | The {n} shown open alarms are confirmed.",
     "confirmAllButton": "Confirm",
     "confirmAllResult": "{confirmed} alarms confirmed, {refused} alarm configurations refused (no permission).",
     "confirmAllDone": "No alarm confirmed. | 1 alarm confirmed. | {n} alarms confirmed.",
@@ -2379,7 +2380,7 @@
   "alarmSettings": {
     "copy": {
       "button": "Copy rules to other data rows …",
-      "saveFirst": "The saved rules are copied. Please save or discard first.",
+      "saveFirst": "The saved rules are copied. Save or discard first.",
       "title": "Copy alarm rules: {name}",
       "intro": "The saved alarm rule of this row is copied to the chosen rows; “Alarm active” is switched on there. Limits are not copied. | The saved alarm rule of this row is copied to the chosen rows; “Alarm active” is switched on there. Limits are not copied. | The {n} saved alarm rules of this row are copied to the chosen rows; “Alarm active” is switched on there. Limits are not copied.",
       "targets": "Target rows",
@@ -2424,9 +2425,9 @@
     "recipientCount": "no recipients | 1 recipient | {n} recipients",
     "show": "Show",
     "showLabel": "Show “{name}”",
-    "multipleNotifications": "This configuration has several e-mail notifications – JEAlarm then sends no mail. Please reduce them to one in the Control Center; none is edited here.",
+    "multipleNotifications": "This configuration has several e-mail notifications – JEAlarm then sends no mail. Reduce them to one in the Control Center; none is edited here.",
     "newTitle": "New alarm configuration",
-    "deleteTitle": "Delete alarm configuration",
+    "deleteTitle": "Delete alarm configuration?",
     "savedState": "Saved",
     "readOnlyConfig": "View only – you have no write right for this configuration.",
     "directory": "Alarm directory",
@@ -2500,32 +2501,32 @@
     "lastRun": "Last checked up to: {time}",
     "noEmail": "Without e-mail address (get no mail): {names}",
     "problem": {
-      "objects": "Please choose at least one data row.",
+      "objects": "Choose at least one data row.",
       "mail": "Not a valid e-mail address: {list}",
-      "noRecipient": "Please enter at least one recipient.",
+      "noRecipient": "Enter at least one recipient.",
       "length": "At most {max} characters.",
-      "directory": "Please choose an alarm directory.",
-      "number": "Please enter a number.",
+      "directory": "Choose an alarm directory.",
+      "number": "Enter a number.",
       "minMax": "The maximum must be greater than the minimum.",
       "default": "Required for “Default value”.",
-      "steps": "Please define at least one step.",
-      "limit": "Please enter a limit.",
-      "limitData": "Please choose a comparison row.",
-      "operator": "Please choose an operator.",
+      "steps": "Define at least one step.",
+      "limit": "Enter a limit.",
+      "limitData": "Choose a comparison row.",
+      "operator": "Choose an operator.",
       "tolerance": "The tolerance must not be negative.",
       "rules": "At most {max} alarm rules.",
-      "days": "Please choose at least one weekday.",
-      "time": "Please enter “from” and “to” as times.",
+      "days": "Choose at least one weekday.",
+      "time": "Enter “from” and “to” as times.",
       "sameTime": "“From” and “to” must differ.",
-      "noData": "Please enter after which time without new values an alarm is raised.",
-      "noDataNumber": "Please enter a whole number greater than 0 (at most one year).",
-      "average": "Please enter whole minutes from 1 to 10080 or leave empty.",
-      "summaryTime": "Please enter a time of day, e.g. 07:00.",
-      "patternWeeks": "Please enter whole weeks from 1 to 52.",
-      "patternSlots": "Please enter a whole number from 1 to 96.",
-      "patternPercent": "Please enter a number greater than 0 up to 1000.",
-      "patternChecks": "Please switch on “Check curve” or “Check daily total”.",
-      "patternBase": "Please enter a temperature from {min} to {max} °C.",
+      "noData": "Enter after which time without new values an alarm is raised.",
+      "noDataNumber": "Enter a whole number greater than 0 (at most one year).",
+      "average": "Enter whole minutes from 1 to 10080 or leave empty.",
+      "summaryTime": "Enter a time of day, e.g. 07:00.",
+      "patternWeeks": "Enter whole weeks from 1 to 52.",
+      "patternSlots": "Enter a whole number from 1 to 96.",
+      "patternPercent": "Enter a number greater than 0 up to 1000.",
+      "patternChecks": "Switch on “Check curve” or “Check daily total”.",
+      "patternBase": "Enter a temperature from {min} to {max} °C.",
       "patternBaseOrder": "The cooling base must not be below the heating base."
     },
     "row": {
@@ -2683,14 +2684,14 @@
     "text": "Note",
     "tags": "Tags",
     "customTags": "Further tags from older data ({tags}) are kept as long as the tags are not changed.",
-    "textRequired": "Please enter a text.",
-    "timeRequired": "Please choose a valid time.",
-    "rowRequired": "Please choose a data point.",
-    "exists": "There is already a note at this time. Please choose another time or edit the existing note.",
-    "changedMeanwhile": "The note was changed in the meantime. The current state was loaded – please check and save again.",
+    "textRequired": "Enter a text.",
+    "timeRequired": "Choose a valid time.",
+    "rowRequired": "Choose a data point.",
+    "exists": "There is already a note at this time. Choose another time or edit the existing note.",
+    "changedMeanwhile": "The note was changed in the meantime. The current state was loaded. Check and save again.",
     "delete": "Delete",
     "deleteTitle": "Delete note",
-    "deleteQuestion": "Really delete this note?",
+    "deleteQuestion": "Delete note? The note is moved to the recycle bin.",
     "deleteConfirm": "Delete",
     "saved": "The note was saved.",
     "deleted": "The note was deleted.",
@@ -2724,16 +2725,16 @@
       "YEAR": "The value applies to the year (1 January)."
     },
     "zoneHint": "Time in the time zone of the site ({zone}).",
-    "timeRequired": "Please enter a valid time.",
-    "valueRequired": "Please enter a number.",
-    "warningsTitle": "Please check:",
+    "timeRequired": "Enter a valid time.",
+    "valueRequired": "Enter a number.",
+    "warningsTitle": "Check:",
     "warningUnknown": "The value is implausible.",
     "saveAnyway": "Save anyway",
     "saved": "Value {value} saved for {time}.",
     "deleteAction": "Delete",
     "deleteLabel": "Delete the manually entered value of {time}",
-    "deleteTitle": "Delete entered value",
-    "deleteQuestion": "Delete the manually entered value of {time}?",
+    "deleteTitle": "Delete entered value?",
+    "deleteQuestion": "The manually entered value of {time} is deleted.",
     "deleted": "The value of {time} was deleted."
   },
   "moduleEdit": {
@@ -2741,7 +2742,7 @@
     "done": "Done",
     "doneLabel": "Mark “{title}” as done",
     "doneSaved": "“{title}” is done.",
-    "doneQuestion": "Mark “{title}” as done? Recurring appointments move to their next due date.",
+    "doneQuestion": "“{title}” is marked as done. Recurring appointments move to their next due date.",
     "doneNext": "“{title}” is done. Next due: {date}.",
     "status": "Change status",
     "statusLabel": "Status of “{title}”",
@@ -2751,7 +2752,8 @@
       "IN_PROGRESS": "In progress",
       "DONE": "Done"
     },
-    "conflict": "The entry was changed in the meantime. The list was reloaded – please try again."
+    "conflict": "The entry was changed in the meantime. The list was reloaded. Try again.",
+    "doneTitle": "Mark as done?"
   },
   "isoEdit": {
     "new": "New",
@@ -2773,9 +2775,9 @@
     },
     "entry": "Entry",
     "requiredHint": "Fields marked with * are required.",
-    "required": "Please fill in.",
-    "linkInvalid": "Please enter an address starting with http:// or https://.",
-    "notInList": "“{value}” is not in the plan’s list – please remove it or choose another value.",
+    "required": "Fill in this field.",
+    "linkInvalid": "Enter an address starting with http:// or https://.",
+    "notInList": "“{value}” is not in the plan’s list. Remove it or choose another value.",
     "staleOption": "{value} (no longer in the list)",
     "noSelection": "– none –",
     "noOptions": "The plan has no values for this.",
@@ -2784,9 +2786,9 @@
     "calculatedShort": "Calculated in the Control Center.",
     "doneDateSet": "Done date set to today.",
     "nothingChanged": "No changes to save.",
-    "noVersion": "The entry cannot be changed (version missing). Please reload the view.",
-    "conflict": "The entry was changed meanwhile. The current version was loaded – please check and save again.",
-    "conflictDelete": "The entry was changed meanwhile and was not deleted. Please check and try again.",
+    "noVersion": "The entry cannot be changed (version missing). Reload the view.",
+    "conflict": "The entry was changed meanwhile. The current version was loaded. Check and save again.",
+    "conflictDelete": "The entry was changed meanwhile and was not deleted. Check and try again.",
     "invalidTitle": "The input was not accepted:",
     "requirementsTitle": "The nonconformity does not meet the requirements:",
     "created": "“{title}” was created.",
@@ -2794,8 +2796,8 @@
     "saved": "“{title}” was saved.",
     "savedShort": "The entry was saved.",
     "deleted": "“{title}” was deleted.",
-    "deleteTitle": "Delete entry",
-    "deleteQuestion": "Delete “{title}”? The entry is marked as deleted and disappears from the list.",
+    "deleteTitle": "Delete entry?",
+    "deleteQuestion": "“{title}” is marked as deleted and disappears from the list.",
     "attachments": {
       "upload": "Upload file",
       "hint": "Or drag files here. At most 25 MB per file.",
@@ -2804,8 +2806,8 @@
       "uploadError": "“{name}” could not be uploaded.",
       "tooLarge": "“{name}” is larger than 25 MB and was not uploaded.",
       "deleteLabel": "Delete attachment “{name}”",
-      "deleteTitle": "Delete attachment",
-      "deleteQuestion": "Delete “{name}”? The file is moved to the recycle bin.",
+      "deleteTitle": "Delete attachment?",
+      "deleteQuestion": "“{name}” is moved to the recycle bin.",
       "deleted": "“{name}” was deleted."
     }
   },
@@ -2830,7 +2832,7 @@
       "waiting": "Preview follows …",
       "loading": "Updating preview …",
       "error": "The preview could not be loaded.",
-      "invalid": "No preview: please correct the marked fields first.",
+      "invalid": "No preview: correct the marked fields first.",
       "hint": "The charts show a preview of the changes."
     },
     "saved": "The analysis has been saved.",
@@ -2841,8 +2843,8 @@
     "conflict": "The analysis has been changed in the meantime.",
     "invalidSee": "The analysis was not accepted – see the notes in the edit panel.",
     "invalidTitle": "The analysis was not accepted:",
-    "fixProblems": "Please correct {n} marked field first. | Please correct {n} marked fields first.",
-    "problemsTitle": "Please check:",
+    "fixProblems": "Correct {n} marked field first. | Correct {n} marked fields first.",
+    "problemsTitle": "Check:",
     "copyName": "{name} (copy)",
     "chartName": "Chart {n}",
     "readOnlyHint": "You may not change this analysis; use “Save as” to save your settings as a new analysis.",
@@ -2987,7 +2989,7 @@
       "chart": "Chart",
       "add": "Add data rows",
       "none": "This chart has no data rows yet.",
-      "noCharts": "Please add a chart first.",
+      "noCharts": "Add a chart first.",
       "name": "Name in the legend",
       "color": "Color",
       "unit": "Unit",
@@ -3048,7 +3050,7 @@
       "error": "The selection could not be loaded.",
       "empty": "No entries.",
       "noHits": "No hits.",
-      "tooMany": "At most 200 hits are shown – please narrow the search.",
+      "tooMany": "At most 200 hits are shown. Narrow the search.",
       "expand": "Expand {name}",
       "collapse": "Collapse {name}",
       "attribute": "Attribute of {name}",
@@ -3070,18 +3072,18 @@
       "openExisting": "Open the existing analysis"
     },
     "overwrite": {
-      "title": "Overwrite analysis",
-      "message": "The analysis “{name}” already exists in this directory. Do you really want to overwrite this analysis?",
+      "title": "Overwrite analysis?",
+      "message": "The analysis “{name}” already exists in this directory. Overwriting replaces it.",
       "confirm": "Overwrite"
     },
     "deleteDialog": {
-      "title": "Delete analysis",
-      "message": "Do you really want to delete the analysis “{name}”? It is moved to the recycle bin.",
+      "title": "Delete analysis?",
+      "message": "The analysis “{name}” is moved to the recycle bin.",
       "confirm": "Delete"
     },
     "leave": {
-      "title": "Unsaved changes",
-      "message": "The changes to this analysis have not been saved. Do you want to discard them?",
+      "title": "Discard changes?",
+      "message": "The changes to this analysis have not been saved and will be lost.",
       "confirm": "Discard"
     },
     "conflictDialog": {
@@ -3090,20 +3092,20 @@
       "reload": "Reload"
     },
     "problem": {
-      "required": "Please fill in.",
+      "required": "Fill in this field.",
       "nameLength": "At most 100 characters.",
       "nameChars": "The name must not contain control characters.",
-      "range": "Please enter a whole number from {min} to {max}.",
-      "number": "Please enter a number.",
-      "positive": "Please enter a number greater than 0.",
-      "color": "Please enter a colour as #rrggbb.",
+      "range": "Enter a whole number from {min} to {max}.",
+      "number": "Enter a number.",
+      "positive": "Enter a number greater than 0.",
+      "color": "Enter a colour as #rrggbb.",
       "date": "Invalid day: {value}",
       "chartId": "The chart number is duplicate or invalid.",
       "height": "Leave empty (automatic) or at least 50 pixels.",
-      "time": "Please enter a time as HH:mm:ss.",
+      "time": "Enter a time as HH:mm:ss.",
       "decimals": "Leave empty or a whole number from 0 to 20.",
-      "timeOffset": "Please a whole number other than 0 (at most about ten years).",
-      "interval": "Please enter start and end.",
+      "timeOffset": "A whole number other than 0 (at most about ten years).",
+      "interval": "Enter start and end.",
       "intervalOrder": "The end must be after the start."
     },
     "table": {
@@ -3155,7 +3157,7 @@
       "waiting": "Preview follows …",
       "loading": "Updating preview …",
       "error": "The preview could not be loaded.",
-      "invalid": "No preview: please correct the marked inputs first.",
+      "invalid": "No preview: correct the marked inputs first.",
       "hint": "The canvas shows a preview of the changes."
     },
     "saved": "The dashboard has been saved.",
@@ -3165,8 +3167,8 @@
     "conflict": "The dashboard has been changed in the meantime.",
     "invalidSee": "The dashboard was not accepted – see the notes in the edit panel.",
     "invalidTitle": "The dashboard was not accepted:",
-    "fixProblems": "Please correct {n} marked input first. | Please correct {n} marked inputs first.",
-    "problemsTitle": "Please check:",
+    "fixProblems": "Correct {n} marked input first. | Correct {n} marked inputs first.",
+    "problemsTitle": "Check:",
     "copyName": "{name} (copy)",
     "readOnlyHint": "You may not change this dashboard; you can save your changes as a new dashboard with “Save as”.",
     "canvas": {
@@ -3235,7 +3237,7 @@
       "LASTVALUE": "Last value"
     },
     "widget": {
-      "none": "Please select a widget on the canvas.",
+      "none": "Select a widget on the canvas.",
       "one": "Selected: {type}",
       "several": "{n} widgets selected ({types}) – changes apply to all of them.",
       "title": "Title",
@@ -3298,7 +3300,7 @@
       "BOTTOM_RIGHT": "Bottom right"
     },
     "data": {
-      "onlyOne": "Data rows and type settings are available for a single widget – please select only one.",
+      "onlyOne": "Data rows and type settings are available for a single widget. Select only one.",
       "rows": "Data rows",
       "noRows": "This widget has no data rows yet.",
       "noPermissionHint": "Data row without read permission (object {id}); it stays unchanged in the widget.",
@@ -3346,18 +3348,18 @@
       "openExisting": "Open the existing dashboard"
     },
     "overwrite": {
-      "title": "Overwrite dashboard",
-      "message": "The dashboard “{name}” already exists in this directory. Do you really want to overwrite it?",
+      "title": "Overwrite dashboard?",
+      "message": "The dashboard “{name}” already exists in this directory. Overwriting replaces it.",
       "confirm": "Overwrite"
     },
     "deleteDialog": {
-      "title": "Delete dashboard",
-      "message": "Do you really want to delete the dashboard “{name}”? It will be moved to the recycle bin.",
+      "title": "Delete dashboard?",
+      "message": "The dashboard “{name}” is moved to the recycle bin.",
       "confirm": "Delete"
     },
     "leave": {
-      "title": "Unsaved changes",
-      "message": "The changes to this dashboard have not been saved. Do you want to discard them?",
+      "title": "Discard changes?",
+      "message": "The changes to this dashboard have not been saved and will be lost.",
       "confirm": "Discard"
     },
     "conflictDialog": {
@@ -3366,9 +3368,9 @@
       "reload": "Reload"
     },
     "problem": {
-      "required": "Please fill in.",
-      "range": "Please enter a number from {min} to {max}.",
-      "integerRange": "Please enter a whole number from {min} to {max}.",
+      "required": "Fill in this field.",
+      "range": "Enter a number from {min} to {max}.",
+      "integerRange": "Enter a whole number from {min} to {max}.",
       "color": "Invalid colour.",
       "tooMany": "At most 1000 widgets."
     }
@@ -3438,7 +3440,8 @@
     },
     "confirm": {
       "title": "Delete permanently",
-      "message": "“{name}” will be deleted permanently. This cannot be undone."
+      "message": "“{name}” will be deleted permanently. This cannot be undone.",
+      "heading": "Delete permanently?"
     },
     "error": {
       "parentGone": "The original location no longer exists. Choose a target.",
@@ -3469,7 +3472,7 @@
     "nextTitle": "Save and open “{name}”",
     "saved": "Reading “{name}” saved: {value} on {time}.",
     "savedNoPhoto": "Reading “{name}” saved: {value} on {time} (without photo).",
-    "leave": "The reading has not been saved. Do you want to discard the input?",
+    "leave": "The reading has not been saved. Your input will be lost.",
     "filter": {
       "label": "Show",
       "due": "Due",
@@ -3504,8 +3507,8 @@
       "range": "(range {range})",
       "none": "No expected value for this time (too few readings or not after the last reading).",
       "noPeriod": "No expected value – the data row has no interval.",
-      "outside": "The reading is outside the expected range – please check.",
-      "belowLast": "The reading is lower than the last reading – please check."
+      "outside": "The reading is outside the expected range. Check the value.",
+      "belowLast": "The reading is lower than the last reading. Check the value."
     },
     "note": {
       "label": "Note",
@@ -3520,7 +3523,7 @@
       "remove": "Remove photo",
       "preview": "Preview of the photo",
       "hint": "The photo is uploaded after the reading has been saved (at most 15 MB).",
-      "notImage": "Please choose an image (JPEG, PNG, WebP or HEIC).",
+      "notImage": "Choose an image (JPEG, PNG, WebP or HEIC).",
       "tooLarge": "The photo is larger than 15 MB.",
       "uploadError": "The photo could not be uploaded. {reason}",
       "savedWithout": "The reading has been saved, but the photo has not.",
@@ -3646,7 +3649,7 @@
       "sheetError": "The route sheet could not be loaded. {reason}",
       "roundLoadError": "The round could not be loaded (deleted or no permission).",
       "noMeters": "This round has no meters you may read.",
-      "deleteTitle": "Delete round",
+      "deleteTitle": "Delete round?",
       "newTitle": "New reading round",
       "editTitle": "Edit “{name}”",
       "optionsError": "The meters and people of the site could not be loaded.",
@@ -3710,7 +3713,7 @@
       "meters": {
         "count": "none | 1 meter | {n} meters",
         "empty": "No meters in the round yet.",
-        "chooseSite": "Please choose the site first.",
+        "chooseSite": "Choose the site first.",
         "loading": "Loading meters …",
         "add": "Add meters",
         "search": "Search meters …",
@@ -3738,22 +3741,22 @@
         "removed": "“{name}” removed."
       },
       "problem": {
-        "nameRequired": "Please enter a name.",
+        "nameRequired": "Enter a name.",
         "nameTooLong": "The name may be at most {max} characters long.",
         "nameTaken": "There already is a round with this name at the site.",
         "invalidChars": "The text contains invalid characters.",
-        "siteRequired": "Please choose a site.",
-        "dateRequired": "Please enter a valid date.",
-        "periodRequired": "Please choose a period.",
-        "days": "Please enter a whole number from 0 to {max}.",
+        "siteRequired": "Choose a site.",
+        "dateRequired": "Enter a valid date.",
+        "periodRequired": "Choose a period.",
+        "days": "Enter a whole number from 0 to {max}.",
         "leadTooLong": "The lead time must be shorter than the period (at most {max} days).",
-        "timeRequired": "Please enter a time (HH:mm).",
-        "readersRequired": "Please choose at least one reader.",
-        "peopleUnknown": "At least one entry is no longer available – please remove it.",
-        "metersRequired": "Please add at least one meter.",
+        "timeRequired": "Enter a time (HH:mm).",
+        "readersRequired": "Choose at least one reader.",
+        "peopleUnknown": "At least one entry is no longer available. Remove it.",
+        "metersRequired": "Add at least one meter.",
         "metersTooMany": "A round can contain at most {max} meters.",
         "metersDuplicate": "A meter is contained more than once.",
-        "metersUnavailable": "At least one meter is not available at the site – please remove it.",
+        "metersUnavailable": "At least one meter is not available at the site. Remove it.",
         "remarksTooLong": "The remarks may be at most {max} characters long."
       }
     },
@@ -3827,11 +3830,11 @@
       "none": "No access"
     },
     "problem": {
-      "directory": "Please choose where to create it.",
-      "account": "Please enter a user name.",
+      "directory": "Choose where to create it.",
+      "account": "Enter a user name.",
       "accountChars": "The user name must not contain spaces or slashes.",
-      "email": "Please enter a valid e-mail address.",
-      "name": "Please enter a name."
+      "email": "Enter a valid e-mail address.",
+      "name": "Enter a name."
     },
     "error": {
       "ACCOUNT_EXISTS": "This user name already exists.",
@@ -3839,7 +3842,7 @@
       "GRANT": "You can only grant rights that you hold in this group yourself.",
       "HAS_MEMBERS": "The group still has members and cannot be deleted.",
       "PASSWORD_POLICY": "The password does not meet the password rules.",
-      "conflict": "The entry was changed meanwhile. The current state is shown – please check and save again."
+      "conflict": "The entry was changed meanwhile. The current state is shown. Check and save again."
     },
     "users": {
       "hint": "Users of the sites you manage. Click a user to open data, password and groups.",
@@ -3879,7 +3882,7 @@
       "mfaOn": "Two-factor login set up",
       "mfaOff": "No two-factor login",
       "mfaReset": "Reset 2FA",
-      "mfaResetQuestion": "Reset the two-factor login of “{name}”? The user has to set it up again.",
+      "mfaResetQuestion": "The two-factor sign-in of “{name}” is reset. The user has to set it up again.",
       "mfaResetDone": "The two-factor login was reset.",
       "noGroups": "No group memberships.",
       "addGroup": "Add group",
@@ -3889,7 +3892,8 @@
       "grantHint": "You can only grant rights that you hold in the group yourself. Groups without write right stay unchanged.",
       "description": "Create users of the sites you manage and maintain their details, passwords and groups.",
       "none": "No users at this site yet.",
-      "moreGroups": "+ {n} more"
+      "moreGroups": "+ {n} more",
+      "mfaResetTitle": "Reset two-factor sign-in?"
     },
     "groups": {
       "hint": "Groups of the sites you manage. Click a group to open name and members.",
@@ -3915,10 +3919,11 @@
       "addMemberChoose": "Choose user …",
       "removeMember": "Remove “{name}” from the group",
       "delete": "Delete group",
-      "deleteQuestion": "Move the group “{name}” to the recycle bin?",
+      "deleteQuestion": "The group “{name}” is moved to the recycle bin.",
       "deleteHasMembers": "Only groups without members can be deleted.",
       "description": "Manage the groups of your sites and their members.",
-      "none": "No groups at this site yet."
+      "none": "No groups at this site yet.",
+      "deleteTitle": "Delete group?"
     },
     "rightsMatrix": {
       "intro": "All accounts with access to the site and what they may do per area. Change it on “Sharing”; a click on an account shows its groups and roles.",
@@ -4096,9 +4101,10 @@
       "copied": "Copied",
       "delete": "Delete",
       "deleteOf": "Delete API key “{name}”",
-      "deleteQuestion": "Delete API key “{name}”? Services using it can no longer log in.",
+      "deleteQuestion": "The API key “{name}” is deleted. Services using it can no longer sign in.",
       "deleted": "The API key “{name}” was deleted.",
-      "description": "Create keys that let services and scripts sign in as a chosen user."
+      "description": "Create keys that let services and scripts sign in as a chosen user.",
+      "deleteTitle": "Delete API key?"
     }
   },
   "objects": {
@@ -4202,17 +4208,17 @@
       "en": "English"
     },
     "problem": {
-      "number": "Please enter a number.",
-      "integer": "Please enter a whole number.",
-      "date": "Please enter a date.",
-      "datetime": "Please enter date and time.",
-      "time": "Please enter a time (hh:mm).",
-      "period": "Please enter a period such as PT15M, P1D or P1M.",
-      "timezone": "Please choose a valid time zone.",
-      "calendar": "Please enter the country first.",
-      "target": "Please choose a target (ID or ID:attribute).",
-      "password": "Please enter a new password.",
-      "file": "Please choose a file.",
+      "number": "Enter a number.",
+      "integer": "Enter a whole number.",
+      "date": "Enter a date.",
+      "datetime": "Enter date and time.",
+      "time": "Enter a time (hh:mm).",
+      "period": "Enter a period such as PT15M, P1D or P1M.",
+      "timezone": "Choose a valid time zone.",
+      "calendar": "Enter the country first.",
+      "target": "Choose a target (ID or ID:attribute).",
+      "password": "Enter a new password.",
+      "file": "Choose a file.",
       "lat": "Enter a latitude between −90 and 90.",
       "lon": "Enter a longitude between −180 and 180.",
       "ele": "The elevation must be a number.",
@@ -4221,13 +4227,13 @@
       "identifierTwice": "The variable “{name}” exists twice.",
       "inputTarget": "Every input needs a data source.",
       "variable": "Used in the expression but no input: {names}",
-      "validFrom": "Please check “Valid from”.",
-      "class": "Please choose a class.",
+      "validFrom": "Check “Valid from”.",
+      "class": "Choose a class.",
       "count": "The count must be between 1 and 99.",
-      "range": "Please enter “From” and “Until”; “Until” must not be before “From”."
+      "range": "Enter “From” and “Until”; “Until” must not be before “From”."
     },
     "error": {
-      "conflict": "The object was changed meanwhile. The view was reloaded – please check and save again.",
+      "conflict": "The object was changed meanwhile. The view was reloaded. Check and save again.",
       "CLASS_NOT_ALLOWED": "This class is not allowed here.",
       "INTO_ITSELF": "An object cannot be copied with its subtree into itself.",
       "JOB_RUNNING": "A copy is already running. Wait until it has finished.",
@@ -4246,10 +4252,10 @@
     "sampleSaved": "The value was changed.",
     "sampleDeleted": "The value was deleted.",
     "deleteSample": "Delete value",
-    "deleteSampleQuestion": "Delete the value of {time}?",
+    "deleteSampleQuestion": "The value of {time} is deleted.",
     "deleteRange": "Delete period",
     "deleteRangeButton": "Delete period …",
-    "deleteRangeQuestion": "Delete all values from {from} until {until}? This cannot be undone.",
+    "deleteRangeQuestion": "All values from {from} until {until} are deleted. This cannot be undone.",
     "rangeDeleted": "The values of the period were deleted.",
     "from": "From",
     "until": "Until",
@@ -4325,7 +4331,7 @@
     "cancelCopy": "Cancel copy",
     "created": "Created objects",
     "copied": "No objects copied. | One object copied. | {n} objects copied.",
-    "deleteQuestion": "Move “{name}” with everything below it to the recycle bin?",
+    "deleteQuestion": "“{name}” is moved to the recycle bin with everything below it.",
     "deleted": "“{name}” is now in the recycle bin.",
     "toRecycle": "Go to recycle bin",
     "rangeDeletedDependents": "The values of the period were deleted; no dependent data rows affected. | The values of the period were deleted; one dependent data row ({samples} values) is recalculated. | The values of the period were deleted; {rows} dependent data rows ({samples} values) are recalculated.",
@@ -4344,7 +4350,7 @@
     },
     "clean": {
       "jsonToggle": "JSON",
-      "noForm": "This configuration cannot be shown as a form; please edit it as JSON.",
+      "noForm": "This configuration cannot be shown as a form. Edit it as JSON.",
       "stepName": "Level {n}",
       "limitsHint": "Level 1 only marks values outside the limits, level 2 replaces them via gap filling. Empty = no limit.",
       "limitStep1": "Level 1 (mark only)",
@@ -4397,14 +4403,14 @@
       },
       "problem": {
         "shape": "The configuration does not have the expected structure.",
-        "number": "Please enter a number ({field}).",
+        "number": "Enter a number ({field}).",
         "minMax": "Level {n}: the minimum must not be above the maximum.",
         "type": "Entry {n}: the type “{type}” is not supported.",
         "boundary": "Entry {n}: the boundary must be a number from 0.",
-        "defaultValue": "Entry {n}: please enter a default value.",
-        "referencePeriod": "Entry {n}: please choose a reference period.",
+        "defaultValue": "Entry {n}: enter a default value.",
+        "referencePeriod": "Entry {n}: choose a reference period.",
         "count": "Entry {n}: the number of periods must be between 1 and 6.",
-        "bind": "Entry {n}: please choose a binding.",
+        "bind": "Entry {n}: choose a binding.",
         "tooMany": "At most {max} entries."
       }
     },
@@ -4470,7 +4476,7 @@
       "resultHint": "The services calculate the values again in their next run; see the progress under “Last value”.",
       "failed": "Not reset",
       "problem": {
-        "from": "Please enter “From” or choose “All values”."
+        "from": "Enter “From” or choose “All values”."
       }
     },
     "bulk": {
@@ -4525,14 +4531,17 @@
       "failed": "Not changed",
       "noRecalc": "Existing values are not recalculated.",
       "problem": {
-        "limits": "Please enter at least one limit.",
+        "limits": "Enter at least one limit.",
         "tolerance": "The tolerances must be numbers from 0.",
-        "gapFilling": "Please add at least one entry.",
-        "nothing": "Please enter at least one value."
+        "gapFilling": "Add at least one entry.",
+        "nothing": "Enter at least one value."
       }
     },
     "noChoice": "– none –",
-    "description": "Edit all objects you may read; the actions of an object follow your rights."
+    "description": "Edit all objects you may read; the actions of an object follow your rights.",
+    "deleteTitle": "Delete object?",
+    "deleteRangeTitle": "Delete period?",
+    "deleteSampleTitle": "Delete value?"
   },
   "datasources": {
     "hintReadOnly": "The data sources of your sites with the state of the last readout; overdue channels are marked red. View only.",
@@ -4683,7 +4692,7 @@
       "busy": "Listening …",
       "listening": "Listening on the broker for {n} seconds …",
       "summary": "{topics} topics, {messages} messages in {seconds} seconds.",
-      "more": "There are more topics; please narrow the filter.",
+      "more": "There are more topics. Narrow the filter.",
       "none": "No message arrived in this time. Check the filter or listen longer.",
       "caption": "Received topics of {name}",
       "col": {
@@ -4738,10 +4747,10 @@
       "create": "Create"
     },
     "problem": {
-      "parent": "Please choose where the channel is created.",
-      "className": "Please choose a class.",
-      "name": "Please enter a name.",
-      "rowParent": "Please choose the folder of the data row."
+      "parent": "Choose where the channel is created.",
+      "className": "Choose a class.",
+      "name": "Enter a name.",
+      "rowParent": "Choose the folder of the data row."
     },
     "error": {
       "NOT_A_DATA_SOURCE": "The object is not a data source.",
@@ -4980,13 +4989,13 @@
       },
       "hint": "Allowed are 10 seconds to 7 days. The service uses the new cycle from its next run.",
       "problem": {
-        "number": "Please enter a positive number.",
+        "number": "Enter a positive number.",
         "range": "The cycle must be between 10 seconds and 7 days."
       }
     },
     "error": {
       "BAD_CYCLE": "The cycle must be between 10 seconds and 7 days.",
-      "conflict": "The service was changed in the meantime. The list has been reloaded – please try again."
+      "conflict": "The service was changed in the meantime. The list has been reloaded. Try again."
     },
     "description": "Monitor the services on the server and see what is stuck in data processing: data sources, clean data, calculations and reports."
   },
@@ -5031,12 +5040,12 @@
     "created": "Register “{name}” created.",
     "saved": "Register “{name}” saved.",
     "deleted": "Register “{name}” moved to the recycle bin. The data row is kept.",
-    "deleteTitle": "Delete register",
-    "deleteQuestion": "Move register “{name}” to the recycle bin? The data row and its values are kept.",
-    "deleteConflict": "Register “{name}” was changed or deleted in the meantime. The list has been reloaded – please try again.",
+    "deleteTitle": "Delete register?",
+    "deleteQuestion": "The register “{name}” is moved to the recycle bin. The data row and its values are kept.",
+    "deleteConflict": "Register “{name}” was changed or deleted in the meantime. The list has been reloaded. Try again.",
     "conflict": "Someone else changed the register in the meantime. “Reload” shows the current version (your changes are lost); “Keep editing” keeps your input.",
     "problem": {
-      "decimals": "Please enter a whole number from 0 to {max} or leave it empty."
+      "decimals": "Enter a whole number from 0 to {max} or leave it empty."
     },
     "field": {
       "name": "Name",
@@ -5074,7 +5083,7 @@
       "created": "One register taken over. | {n} registers taken over."
     },
     "exchange": {
-      "hint": "The meter has several registers: please enter the old and the new reading of each register. The readings above are those of the main register.",
+      "hint": "The meter has several registers: enter the old and the new reading of each register. The readings above are those of the main register.",
       "register": "Register “{name}”",
       "last": "Last reading: {value}"
     },
@@ -5083,7 +5092,7 @@
       "hint": "Enter the reading of each register you read; empty fields are not saved.",
       "last": "Last reading: {value} on {time}",
       "saved": "saved",
-      "oneRequired": "Please enter at least one reading.",
+      "oneRequired": "Enter at least one reading.",
       "others": "Further registers (display only)",
       "count": "{n} registers",
       "savedAll": "{n} readings of “{name}” saved on {time}.",
@@ -5154,7 +5163,7 @@
       "label": "Reason for the correction",
       "placeholder": "e.g. typing error, misreading, meter replaced",
       "hint": "Required – stored with the old and new value in the change history.",
-      "required": "Please enter a reason for the correction.",
+      "required": "Enter a reason for the correction.",
       "tooLong": "The reason may be at most {max} characters long.",
       "invalid": "The reason contains invalid characters.",
       "overwriteWarning": "There is already a value at this time – it will be overwritten."
@@ -5176,14 +5185,14 @@
       "count": "{n} warnings | 1 warning | {n} warnings",
       "more": "… and {n} more",
       "checked": "Warnings checked ({n}) – import anyway",
-      "confirmMissing": "Please check the warnings and tick “Warnings checked”."
+      "confirmMissing": "Check the warnings and tick “Warnings checked”."
     },
     "description": "Measured values changed or deleted afterwards, with old and new value, user, time and reason."
   },
   "co2": {
     "hint": "CO₂ factors per site and medium (g/kWh, valid from a date) and the CO₂ rows of the consumption rows. Totals of buildings and sites only add rows marked \"Counts to total\".",
     "site": "Site",
-    "chooseSite": "Please choose a site.",
+    "chooseSite": "Choose a site.",
     "noSites": "No sites found.",
     "siteCounts": "{factors} factors, {rows} CO₂ rows",
     "saved": "Saved.",
@@ -5228,11 +5237,11 @@
       "saved": "The factor \"{name}\" was saved."
     },
     "problem": {
-      "medium": "Please choose a medium.",
-      "validFrom": "Value {row}: please enter a valid date.",
-      "value": "Value {row}: please enter a number ≥ 0.",
+      "medium": "Choose a medium.",
+      "validFrom": "Value {row}: enter a valid date.",
+      "value": "Value {row}: enter a number ≥ 0.",
       "twice": "The date {day} occurs more than once.",
-      "noValue": "Please enter at least one value."
+      "noValue": "Enter at least one value."
     },
     "rows": {
       "title": "Consumption rows",
@@ -5284,7 +5293,7 @@
       "CHANGED": "Factor or unit changed since it was created.",
       "NO_MEDIUM": "The row has no medium.",
       "NO_FACTOR": "There is no factor for the medium (neither in the table nor as own factor).",
-      "NO_ENERGY_UNIT": "The unit is not an energy unit (e.g. m³): please use a row in kWh.",
+      "NO_ENERGY_UNIT": "The unit is not an energy unit (e.g. m³): use a row in kWh.",
       "NESTED": "Counts to the total, and a parent or child row of the same medium counts too.",
       "UNKNOWN": ""
     },
@@ -5373,15 +5382,15 @@
     "discard": "Discard",
     "loading": "Loading targets …",
     "loadError": "The targets could not be loaded.",
-    "check": "Please check the entries.",
+    "check": "Check the entries.",
     "compare": "Open target comparison",
     "problem": {
-      "year": "Line {row}: please enter a year from 2000 to 2100.",
+      "year": "Line {row}: enter a year from 2000 to 2100.",
       "twice": "There are several targets for {year}.",
       "baseYear": "Line {row}: the base year must be before the year.",
-      "baseYearRequired": "Line {row}: please enter a base year.",
-      "percent": "Line {row}: please enter a percentage between −100 and 100.",
-      "value": "Line {row}: please enter a value ≥ 0."
+      "baseYearRequired": "Line {row}: enter a base year.",
+      "percent": "Line {row}: enter a percentage between −100 and 100.",
+      "value": "Line {row}: enter a value ≥ 0."
     }
   },
   "compare": {
@@ -5471,7 +5480,7 @@
     "rawToggle": "Edit as text",
     "formToggle": "Edit as table",
     "problem": {
-      "co2": "Please enter a number ≥ 0."
+      "co2": "Enter a number ≥ 0."
     }
   },
   "tableCalc": {
@@ -5501,7 +5510,7 @@
     "removeLabel": "Remove {name}",
     "unnamed": "Calculated column without name",
     "problem": {
-      "empty": "Please enter a formula.",
+      "empty": "Enter a formula.",
       "unexpected": "Unexpected character “{char}” at position {pos}.",
       "function": "Functions are not allowed (position {pos}).",
       "refOpen": "The bracket “[” at position {pos} is not closed.",
@@ -5636,12 +5645,12 @@
     "intro": "A consumption is split onto own rows by floor areas or fixed percentages. What no target gets goes to the row “Rest / common area”, so the sum always equals the source.",
     "site": "Site",
     "chooseSite": "Choose a site",
-    "noSite": "Please choose a site.",
+    "noSite": "Choose a site.",
     "loading": "Loading allocations …",
     "empty": "There is no allocation at this site yet.",
     "listLabel": "Allocations",
     "new": "New allocation",
-    "select": "Please choose an allocation on the left.",
+    "select": "Choose an allocation on the left.",
     "edit": "Edit",
     "delete": "Delete",
     "rest": "rest",
@@ -5650,8 +5659,8 @@
     "created": "The allocation “{name}” was created. The new rows are calculated in the next calculation run from the first value of the source.",
     "saved": "The allocation “{name}” was saved.",
     "deleted": "The allocation “{name}” is in the recycle bin.",
-    "deleteTitle": "Delete allocation",
-    "deleteQuestion": "Move the allocation “{name}” and its calculations to the recycle bin? The allocated rows keep their values.",
+    "deleteTitle": "Delete allocation?",
+    "deleteQuestion": "The allocation “{name}” and its calculations are moved to the recycle bin. The allocated rows keep their values.",
     "deleteRows": "Move the allocated rows to the recycle bin too",
     "basis": {
       "AREA": "by area",
@@ -5884,7 +5893,7 @@
     "runningHint": "The running month is marked and not part of the total.",
     "set": "Set baseline …",
     "edit": "Edit baseline …",
-    "conflict": "The action was changed in the meantime; the current state is loaded. Please save again.",
+    "conflict": "The action was changed in the meantime; the current state is loaded. Save again.",
     "status": {
       "NOT_STARTED": "The saving starts on {date} only (action not done yet); until then there is only the planned saving.",
       "NO_BASELINE": "Without a baseline there is no measured saving.",
@@ -5925,8 +5934,8 @@
       "remove": "Remove baseline"
     },
     "problem": {
-      "model": "Please choose a model.",
-      "row": "Please choose a row.",
+      "model": "Choose a model.",
+      "row": "Choose a row.",
       "from": "The date is invalid.",
       "months": "The months of the baseline must be between 1 and 36."
     }
@@ -6036,11 +6045,14 @@
       "downloading": "Loading …",
       "delete": "Delete",
       "cancel": "Cancel",
-      "deleteQuestion": "Do you want to delete the package “{name}”? It can no longer be downloaded afterwards.",
-      "cancelQuestion": "Do you want to cancel the export “{name}”?",
+      "deleteQuestion": "The package “{name}” is deleted and can no longer be downloaded.",
+      "cancelQuestion": "The export “{name}” is cancelled.",
       "deleted": "The package “{name}” has been deleted.",
       "cancelled": "The export “{name}” is being cancelled.",
-      "allTime": "Whole period"
+      "allTime": "Whole period",
+      "cancelTitle": "Cancel export?",
+      "deleteTitle": "Delete package?",
+      "cancelConfirm": "Cancel export"
     },
     "error": {
       "SCOPE": "The site is invalid or not readable.",
@@ -6114,14 +6126,14 @@
       "monthly": "Monthly on day {day} at {time}",
       "disabled": "Switched off",
       "runAs": "runs as {user}",
-      "runAsMissing": "No valid owner – please save it again.",
+      "runAsMissing": "No valid owner. Save it again.",
       "runAsError": "No valid owner",
       "edit": "Edit",
       "editOf": "Edit {name}",
       "run": "Run now",
       "runStarted": "“{name}” has started. You can follow its progress in the “Export” section.",
       "delete": "Delete",
-      "deleteQuestion": "Do you want to delete the scheduled export “{name}”? It is moved to the recycle bin.",
+      "deleteQuestion": "The scheduled export “{name}” is moved to the recycle bin.",
       "deleted": "The scheduled export “{name}” was moved to the recycle bin.",
       "saved": "The scheduled export “{name}” has been saved.",
       "enabled": "Switched on",
@@ -6153,7 +6165,8 @@
       "recipients": "Recipients",
       "recipientsHint": "Separate several addresses with commas. Packages up to 15 MB are attached, larger ones can be downloaded in the web app for 7 days.",
       "runAsHint": "Saving makes you the owner: the export will run with your rights.",
-      "moreOf": "More actions for {name}"
+      "moreOf": "More actions for {name}",
+      "deleteTitle": "Delete scheduled export?"
     },
     "purge": {
       "title": "Delete organisation permanently",
@@ -6274,7 +6287,7 @@
       "reasonPlaceholder": "e.g. setback over the holidays"
     },
     "value": {
-      "notNumber": "Please enter a number.",
+      "notNumber": "Enter a number.",
       "belowMin": "The value is below the minimum {min}.",
       "aboveMax": "The value is above the maximum {max}.",
       "step": "The value must be in steps of {step} from {base}."
@@ -6286,7 +6299,7 @@
       "step": "step {step}"
     },
     "error": {
-      "network": "The server cannot be reached. Please try again later.",
+      "network": "The server cannot be reached. Try again later.",
       "NO_EXECUTE": "You may not operate this control point.",
       "DISABLED": "The control point is disabled.",
       "INVALID_VALUE": "The value is not allowed for this control point.",
@@ -6297,7 +6310,7 @@
       "NOT_CANCELLABLEWith": "The action can no longer be cancelled: {value} ({status}).",
       "NOTIFIER_UNREACHABLE": "JENotifier is not reachable (no heartbeat for two minutes). The value was not sent.",
       "NOT_AVAILABLE": "Control is not set up on this server yet (database migration missing).",
-      "session": "The session has expired. Please log in again.",
+      "session": "The session has expired. Log in again.",
       "notFound": "The control point no longer exists or you may not see it.",
       "server": "The server refused the action (error {status})."
     },
@@ -6322,7 +6335,7 @@
       "allStatuses": "All",
       "reset": "Reset",
       "period": {
-        "invalid": "Please enter a valid date.",
+        "invalid": "Enter a valid date.",
         "order": "\"Until\" is before \"From\"."
       },
       "loading": "Loading …",
@@ -6371,7 +6384,7 @@
     "intro": "One consumption row per meter from several sources: building automation, load profile, readings and invoices. Per period the first valid source with values counts, the next one fills gaps. Every value shows where it comes from.",
     "site": "Site",
     "chooseSite": "Choose a site",
-    "noSite": "Please choose a site.",
+    "noSite": "Choose a site.",
     "loading": "Loading …",
     "empty": "There are no merged series at this site yet.",
     "listLabel": "Merged series",
@@ -6380,8 +6393,8 @@
     "disabled": "Switched off",
     "edit": "Edit",
     "delete": "Delete",
-    "deleteTitle": "Delete series",
-    "deleteQuestion": "Move \"{name}\" with its output row to the recycle bin?",
+    "deleteTitle": "Delete series?",
+    "deleteQuestion": "“{name}” is moved to the recycle bin with its output row.",
     "created": "\"{name}\" created. JEDataProcessor computes the values in its next run.",
     "saved": "\"{name}\" saved. The values are computed again in the next run.",
     "deleted": "\"{name}\" is in the recycle bin.",
@@ -6493,7 +6506,7 @@
       "back": "Back",
       "next": "Next",
       "create": "Create",
-      "conflict": "The series was changed meanwhile and has been reloaded. Please make the change again."
+      "conflict": "The series was changed meanwhile and has been reloaded. Make the change again."
     },
     "problem": {
       "noSources": "Choose at least one source.",

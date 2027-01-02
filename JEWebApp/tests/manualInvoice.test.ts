@@ -162,7 +162,7 @@ describe('"Rechnung erfassen" in the invoice register', () => {
     expect((field('Ordner') as unknown as HTMLSelectElement).value).toBe('900')
     await submit()
     expect(postForm).not.toHaveBeenCalled()
-    expect(panel().textContent).toContain('Bitte die markierten Felder prüfen.')
+    expect(panel().textContent).toContain('Prüfen Sie die markierten Felder.')
 
     await set(field('Medium') as unknown as HTMLSelectElement, 'ELECTRICITY')
     await set(field('Lieferant'), 'Versorger Nord')

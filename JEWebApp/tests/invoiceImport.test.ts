@@ -93,7 +93,7 @@ describe('invoice import helpers', () => {
     expect(invoiceErrorText(httpError(413, ''), t)).toBe('Die Datei ist größer als 20 MB.')
     expect(invoiceErrorText(httpError(400, { error: 'SOMETHING', message: 'Grund X' }), t)).toBe('Grund X')
     expect(invoiceErrorText(httpError(403, { error: 'FORBIDDEN', message: 'no' }), t)).toBe('Dafür fehlt Ihnen die Berechtigung.')
-    expect(invoiceErrorText(new Error('network'), t)).toBe('Das Speichern ist fehlgeschlagen. Bitte später erneut versuchen.')
+    expect(invoiceErrorText(new Error('network'), t)).toBe('Das Speichern ist fehlgeschlagen. Versuchen Sie es später erneut.')
   })
 
   it('reads the existing id of a 409 DUPLICATE', () => {

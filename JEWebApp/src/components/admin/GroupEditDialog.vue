@@ -302,7 +302,7 @@ async function confirmDelete() {
 
   <ConfirmDialog
     v-if="deleting && current"
-    :title="t('admin.groups.delete')"
+    :title="t('admin.groups.deleteTitle')"
     :message="t('admin.groups.deleteQuestion', { name: current.name })"
     :confirm-label="t('admin.groups.delete')"
     :busy="busy"

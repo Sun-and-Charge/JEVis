@@ -468,7 +468,7 @@ describe('dashboard view: edit mode (E4)', () => {
     await box(w, 2).trigger('keydown', { key: 'Delete' })
     void router.push('/')
     await flushPromises()
-    expect(dialog()?.textContent).toContain('Ungespeicherte Änderungen')
+    expect(dialog()?.textContent).toContain('Änderungen verwerfen?')
     await clickIn('.btn-secondary')
     expect(router.currentRoute.value.name).toBe('dashboard')
     await panel(w).find('.dbe-discard').trigger('click')

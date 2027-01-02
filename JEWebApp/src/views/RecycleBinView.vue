@@ -281,7 +281,7 @@ const uid = 'rb'
       />
       <ConfirmDialog
         v-if="deleteFor"
-        :title="t('recycle.confirm.title')"
+        :title="t('recycle.confirm.heading')"
         :message="t('recycle.confirm.message', { name: deleteFor.name })"
         :confirm-label="t('recycle.deleteForever')"
         :busy="busy"

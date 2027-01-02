@@ -449,7 +449,7 @@ const days = computed(() => (form.value?.schedule === 'WEEKLY' ? [1, 2, 3, 4, 5,
 
     <ConfirmDialog
       v-if="deleting"
-      :title="t('exports.schedules.delete')"
+      :title="t('exports.schedules.deleteTitle')"
       :message="t('exports.schedules.deleteQuestion', { name: deleting.name })"
       :confirm-label="t('exports.schedules.delete')"
       :busy="!!pending[deleting.id]"

@@ -684,7 +684,8 @@ fieldset.obj-section > legend {
   white-space: normal;
   min-width: 14rem;
   max-width: 24rem;
-  overflow-wrap: anywhere;
+  overflow-wrap: break-word;
+  hyphens: auto;
 }
 
 .obj-recalc-table td,
@@ -755,7 +756,8 @@ fieldset.obj-section > legend {
   white-space: normal;
   min-width: 12rem;
   max-width: 22rem;
-  overflow-wrap: anywhere;
+  overflow-wrap: break-word;
+  hyphens: auto;
 }
 
 .ds-error-text {
