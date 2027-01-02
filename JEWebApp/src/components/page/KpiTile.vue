@@ -2,8 +2,9 @@
 <script setup lang="ts">
 /*
  * Design system 6: KPI tile: label, number with unit, optional delta or status line. With "selectable" the tile is a
- * toggle button that filters the table (pressed = filter active).
+ * toggle button that filters the table (pressed = filter active); with "to" it is a link (start page: opens the list).
  */
+import type { RouteLocationRaw } from 'vue-router'
 import type { BadgeVariant } from './badge'
 
 const props = withDefaults(
@@ -15,8 +16,9 @@ const props = withDefaults(
     variant?: BadgeVariant
     selectable?: boolean
     pressed?: boolean
+    to?: RouteLocationRaw | null
   }>(),
-  { unit: null, note: null, variant: 'neutral', selectable: false, pressed: false },
+  { unit: null, note: null, variant: 'neutral', selectable: false, pressed: false, to: null },
 )
 const emit = defineEmits<{ select: [] }>()
 </script>
@@ -27,6 +29,11 @@ const emit = defineEmits<{ select: [] }>()
     <span class="kpi-value">{{ props.value }}<span v-if="props.unit" class="kpi-unit"> {{ props.unit }}</span></span>
     <span v-if="props.note" class="kpi-note">{{ props.note }}</span>
   </button>
+  <RouterLink v-else-if="props.to" :to="props.to" class="kpi-tile is-link" :class="'kpi-' + props.variant">
+    <span class="kpi-label">{{ props.label }}</span>
+    <span class="kpi-value">{{ props.value }}<span v-if="props.unit" class="kpi-unit"> {{ props.unit }}</span></span>
+    <span v-if="props.note" class="kpi-note">{{ props.note }}</span>
+  </RouterLink>
   <div v-else class="kpi-tile" :class="'kpi-' + props.variant">
     <span class="kpi-label">{{ props.label }}</span>
     <span class="kpi-value">{{ props.value }}<span v-if="props.unit" class="kpi-unit"> {{ props.unit }}</span></span>

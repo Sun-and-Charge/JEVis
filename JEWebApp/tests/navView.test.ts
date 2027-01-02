@@ -50,6 +50,7 @@ function makeRouter(): Router {
           { path: 'analyses', name: 'analyses', component: AnalysesView },
           { path: 'dashboards/:id', name: 'dashboard', component: Stub },
           { path: 'analyses/:id', name: 'analysis', component: Stub },
+          { path: 'admin/datasources/:id(\\d+)?', name: 'adminDataSources', component: Stub },
           ...MODULE_ROUTES.map((name) => ({ path: name.toLowerCase(), name, component: Stub })),
         ],
       },
@@ -62,10 +63,14 @@ function storePrefs(prefs: Partial<NavPrefs>) {
 }
 const storedPrefs = (): NavPrefs => JSON.parse(window.localStorage.getItem(prefsKey(USER)) ?? 'null')
 
-async function mountShell(path = '/', nav: Navigation = navigation(), dirs: unknown = []) {
+async function mountShell(path = '/', nav: Navigation = navigation(), dirs: unknown = [], start: unknown = { scope: null, areas: [] }) {
   const get = vi.fn(async (p: string) => {
     if (p === '/web/navigation') return nav
     if (p === '/web/analyses/directories') return dirs
+    if (p.startsWith('/web/start?')) {
+      if (start instanceof Error) throw start
+      return start
+    }
     throw new Error('GET ' + p)
   })
   const auth = useAuthStore()
@@ -186,10 +191,14 @@ describe('sidebar', () => {
     expect(side(w).text()).toContain('Keine Analysen oder Dashboards freigegeben.')
   })
 
-  it('Start opens the start dashboard if there is one', async () => {
+  it('opens the start dashboard after login; Start and the start page link lead to each other', async () => {
     const { w, router } = await mountShell('/', navigation({ startDashboard: 101 }))
     expect(router.currentRoute.value.fullPath).toBe('/dashboards/101')
-    expect(side(w).get('.nav-list > li > a').attributes('href')).toBe('/dashboards/101')
+    expect(side(w).get('.nav-list > li > a').attributes('href')).toBe('/')
+    await router.push('/')
+    await flushPromises()
+    expect(router.currentRoute.value.fullPath).toBe('/')
+    expect(w.get('.home-start-dashboard').attributes('href')).toBe('/dashboards/101')
   })
 
   it('collapses to an icon rail (names stay accessible, tooltips) and expands again', async () => {
@@ -438,6 +447,61 @@ describe('start page without start dashboard', () => {
     const { w } = await mountShell('/')
     expect(w.get('.home-favourites').text()).toContain('Noch keine Favoriten')
     expect(w.get('.home-recent').text()).toContain('Noch nichts geöffnet.')
+  })
+
+  const link = (name: string, query: Record<string, string> = {}) => ({ name, params: {}, query })
+  const startPage = {
+    scope: null,
+    areas: [
+      {
+        key: 'alarms', count: 2, link: link('alarms'),
+        items: [{ kind: 'ALARM', id: 11, title: 'Hauptzähler', detail: 'Grenzwert', time: '2027-01-02T08:00:00.000+01:00', overdue: true, site: { id: 1, name: 'Musterwerk' }, link: link('alarms') }],
+      },
+      {
+        key: 'actions', count: 7, link: link('actionPlans'),
+        items: [{ kind: 'ACTION', id: 42, title: 'MW 001 Druckluft', detail: 'Max Mustermann', time: '2027-01-01', overdue: true, site: null, link: link('actionPlans', { plan: '7', id: '42' }) }],
+      },
+      {
+        key: 'datasources', count: 13, entries: 1, link: link('adminDataSources'),
+        items: [{ kind: 'DATA_SOURCE', id: 5, title: 'Logger', detail: null, time: null, overdue: true, count: 13, site: null, link: { name: 'adminDataSources', params: { id: 5 }, query: {} } }],
+      },
+      { key: 'invoices', count: 0, link: link('invoices', { check: 'DEVIATION' }), items: [] },
+    ],
+  }
+
+  it('shows the open items as tiles and the most urgent entries', async () => {
+    const { w, router, get } = await mountShell('/', navigation(), [], startPage)
+    expect(get.mock.calls.some(([p]) => String(p).startsWith('/web/start?lang=de'))).toBe(true)
+    const tiles = w.findAll('.home-tiles .kpi-tile')
+    expect(tiles.map((t) => sp(t.find('.kpi-label').text()))).toEqual(['Offene Alarme', 'Fällige Maßnahmen', 'Überfällige Datenquellen', 'Rechnungsabweichungen'])
+    expect(tiles[0].classes()).toContain('kpi-error')
+    expect(tiles[3].classes()).toContain('kpi-ok')
+    expect(tiles[3].attributes('href')).toBe('/invoices?check=DEVIATION')
+    expect(w.findAll('.home-urgent-card').length).toBe(3)
+    const sources = w.get('.home-urgent-datasources')
+    expect(sources.text()).toContain('13 Datenpunkte überfällig')
+    expect(sources.find('.home-show-all').exists()).toBe(false)
+    const action = w.get('.home-urgent-actions')
+    expect(action.text()).toContain('Überfällig')
+    expect(action.text()).toContain('Alle anzeigen (7)')
+    await action.get('.home-item-title').trigger('click')
+    await flushPromises()
+    expect(router.currentRoute.value.name).toBe('actionPlans')
+    expect(router.currentRoute.value.query).toEqual({ plan: '7', id: '42' })
+    expect(w.find('.home-all-done').exists()).toBe(false)
+  })
+
+  it('says when everything is done', async () => {
+    const done = { scope: null, areas: [{ key: 'alarms', count: 0, link: link('alarms'), items: [] }] }
+    const { w } = await mountShell('/', navigation(), [], done)
+    expect(w.get('.home-all-done').text()).toContain('Alles erledigt')
+    expect(w.find('.home-urgent').exists()).toBe(false)
+  })
+
+  it('shows an error with retry and keeps favourites', async () => {
+    const { w } = await mountShell('/', navigation(), [], new Error('boom'))
+    expect(w.text()).toContain('Die offenen Punkte konnten nicht geladen werden.')
+    expect(w.find('.home-favourites').exists()).toBe(true)
   })
 })
 

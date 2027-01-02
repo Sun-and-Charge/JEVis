@@ -311,7 +311,12 @@ fieldset.page-toolbar {
   cursor: pointer;
 }
 
-.kpi-tile.is-selectable:hover {
+.kpi-tile.is-link {
+  text-decoration: none;
+}
+
+.kpi-tile.is-selectable:hover,
+.kpi-tile.is-link:hover {
   background: var(--hover);
 }
 

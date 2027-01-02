@@ -219,9 +219,6 @@
     "expert": "Expertenmodus"
   },
   "home": {
-    "title": "Willkommen",
-    "text": "Ihre Favoriten und zuletzt geöffneten Dashboards und Analysen.",
-    "count": "{sites} Standorte · {analyses} Analysen · {dashboards} Dashboards",
     "favourites": "Favoriten",
     "noFavourites": "Noch keine Favoriten. Markieren Sie Dashboards oder Analysen in der Übersicht mit dem Stern.",
     "recent": "Zuletzt geöffnet",
@@ -6536,5 +6533,38 @@
     "count": "{n} Eintrag | {n} Einträge",
     "countOf": "{shown} von {total} Einträgen",
     "site": "Standort"
+  },
+  "start": {
+    "title": "Start",
+    "description": "Offene Punkte aus Ihren Modulen, Ihre Favoriten und zuletzt geöffnete Dashboards und Analysen.",
+    "descriptionSite": "Offene Punkte am Standort {site}, Ihre Favoriten und zuletzt geöffnete Dashboards und Analysen.",
+    "tiles": "Offene Punkte",
+    "urgent": "Dringend",
+    "allDone": "Alles erledigt: keine offenen Punkte.",
+    "error": "Die offenen Punkte konnten nicht geladen werden.",
+    "showAll": "Alle anzeigen ({n})",
+    "overdue": "Überfällig",
+    "overdueTargets": "{n} Datenpunkt überfällig | {n} Datenpunkte überfällig",
+    "area": {
+      "alarms": "Offene Alarme",
+      "readings": "Fällige Ablesungen",
+      "datasources": "Überfällige Datenquellen",
+      "actions": "Fällige Maßnahmen",
+      "nonconformities": "Fällige Abweichungen",
+      "appointments": "Fällige Termine",
+      "maintenance": "Fällige Wartungen",
+      "invoices": "Rechnungsabweichungen"
+    },
+    "note": {
+      "alarms": "letzte 7 Tage",
+      "readings": "nächste 14 Tage",
+      "datasources": "Datenpunkte ohne neue Werte",
+      "actions": "nächste 14 Tage",
+      "nonconformities": "nächste 14 Tage",
+      "appointments": "nächste 14 Tage",
+      "maintenance": "nächste 14 Tage",
+      "invoices": "geprüft in den letzten 30 Tagen"
+    },
+    "startDashboard": "Startdashboard"
   }
 }

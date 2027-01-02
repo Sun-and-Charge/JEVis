@@ -219,9 +219,6 @@
     "expert": "Expert mode"
   },
   "home": {
-    "title": "Welcome",
-    "text": "Your favourite and recently opened dashboards and analyses.",
-    "count": "{sites} sites · {analyses} analyses · {dashboards} dashboards",
     "favourites": "Favourites",
     "noFavourites": "No favourites yet. Mark dashboards or analyses with the star in the overview.",
     "recent": "Recently opened",
@@ -6536,5 +6533,38 @@
     "count": "{n} entry | {n} entries",
     "countOf": "{shown} of {total} entries",
     "site": "Site"
+  },
+  "start": {
+    "title": "Start",
+    "description": "Open items from your modules, your favourites and recently opened dashboards and analyses.",
+    "descriptionSite": "Open items at the site {site}, your favourites and recently opened dashboards and analyses.",
+    "tiles": "Open items",
+    "urgent": "Urgent",
+    "allDone": "All done: no open items.",
+    "error": "The open items could not be loaded.",
+    "showAll": "Show all ({n})",
+    "overdue": "Overdue",
+    "overdueTargets": "{n} data point overdue | {n} data points overdue",
+    "area": {
+      "alarms": "Open alarms",
+      "readings": "Due readings",
+      "datasources": "Overdue data sources",
+      "actions": "Due actions",
+      "nonconformities": "Due nonconformities",
+      "appointments": "Due appointments",
+      "maintenance": "Due maintenance",
+      "invoices": "Invoice deviations"
+    },
+    "note": {
+      "alarms": "last 7 days",
+      "readings": "next 14 days",
+      "datasources": "data points without new values",
+      "actions": "next 14 days",
+      "nonconformities": "next 14 days",
+      "appointments": "next 14 days",
+      "maintenance": "next 14 days",
+      "invoices": "checked in the last 30 days"
+    },
+    "startDashboard": "Start dashboard"
   }
 }
