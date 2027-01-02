@@ -117,7 +117,7 @@ async function save() {
 </script>
 
 <template>
-  <EditDialog :title="t('invoiceEdit.manual.title')" :busy="busy" wide :described-by="id('hint')" class="inv-import-backdrop inv-manual-backdrop" @close="requestClose">
+  <EditDialog panel :title="t('invoiceEdit.manual.title')" :busy="busy" wide :described-by="id('hint')" class="inv-import-backdrop inv-manual-backdrop" @close="requestClose">
     <p :id="id('hint')" class="inv-import-hint">{{ t('invoiceEdit.manual.hint') }}</p>
     <form :id="id('form')" class="inv-manual-form" novalidate @submit.prevent="save">
       <p v-if="dirState === 'loading'" class="muted" role="status">{{ t('invoiceEdit.import.foldersLoading') }}</p>
@@ -221,13 +221,13 @@ async function save() {
               <option v-for="r in TAX_RATES" :key="r" :value="r">{{ r }} %</option>
             </select>
           </div>
-          <button type="button" class="edit-btn inv-line-remove" :disabled="busy" :aria-label="t('invoiceEdit.manual.removeLine', { n: i + 1 })" @click="removeLine(i)">×</button>
+          <button type="button" class="btn btn-secondary inv-line-remove" :disabled="busy" :aria-label="t('invoiceEdit.manual.removeLine', { n: i + 1 })" @click="removeLine(i)">×</button>
           <span v-if="ENERGY_UNITS.includes(line.unit)" class="mod-badge inv-line-energy">{{ t('invoiceEdit.manual.energyLine') }}</span>
         </div>
       </div>
       <p v-if="shown('lines')" class="iso-field-error">{{ problemText('lines') }}</p>
       <div class="edit-actions">
-        <button type="button" class="edit-btn inv-line-add" :disabled="busy || form.lines.length >= 200" @click="addLine">{{ t('invoiceEdit.manual.addLine') }}</button>
+        <button type="button" class="btn btn-secondary inv-line-add" :disabled="busy || form.lines.length >= 200" @click="addLine">{{ t('invoiceEdit.manual.addLine') }}</button>
       </div>
 
       <h3 class="inv-manual-head">{{ t('invoiceEdit.manual.section.totals') }}</h3>
@@ -291,7 +291,7 @@ async function save() {
     </form>
 
     <template #footer>
-      <button type="button" class="edit-btn inv-manual-close" :disabled="busy" @click="requestClose">{{ dirty ? t('edit.cancel') : t('edit.close') }}</button>
+      <button type="button" class="btn btn-secondary inv-manual-close" :disabled="busy" @click="requestClose">{{ dirty ? t('edit.cancel') : t('edit.close') }}</button>
       <button type="submit" class="btn btn-primary edit-submit" :form="id('form')" :disabled="busy || dirState !== 'ready' || !dirs.length">
         {{ busy ? t('edit.saving') : t('invoiceEdit.manual.save') }}
       </button>

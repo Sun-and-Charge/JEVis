@@ -280,7 +280,7 @@ const stateText = computed(() =>
 </script>
 
 <template>
-  <EditDialog :title="t('registerEdit.editTitle', { name: title })" :busy="busy" wide class="ctr-edit-backdrop" @close="requestClose">
+  <EditDialog panel :title="t('registerEdit.editTitle', { name: title })" :busy="busy" wide class="ctr-edit-backdrop" @close="requestClose">
     <dl class="edit-facts">
       <dt>{{ t('registerEdit.group') }}</dt>
       <dd>{{ groupLabel }}</dd>
@@ -372,8 +372,8 @@ const stateText = computed(() =>
         <strong>{{ t('registerEdit.conflict.title') }}</strong>
         <p>{{ t('registerEdit.conflict.message') }}</p>
         <div class="edit-actions">
-          <button type="button" class="edit-btn reg-conflict-reload" @click="reloadFromConflict">{{ t('registerEdit.conflict.reload') }}</button>
-          <button type="button" class="edit-btn reg-conflict-keep" @click="keepEditing">{{ t('registerEdit.conflict.keep') }}</button>
+          <button type="button" class="btn btn-secondary reg-conflict-reload" @click="reloadFromConflict">{{ t('registerEdit.conflict.reload') }}</button>
+          <button type="button" class="btn btn-secondary reg-conflict-keep" @click="keepEditing">{{ t('registerEdit.conflict.keep') }}</button>
         </div>
       </div>
       <p v-if="info" class="muted iso-edit-info" role="status">{{ info }}</p>
@@ -396,11 +396,11 @@ const stateText = computed(() =>
     </section>
 
     <template #footer>
-      <button v-if="canDelete" type="button" class="edit-btn is-danger edit-left ctr-delete" :disabled="busy" @click="askDelete">
+      <button v-if="canDelete" type="button" class="btn btn-secondary is-danger edit-left ctr-delete" :disabled="busy" @click="askDelete">
         {{ t('contractEdit.delete') }}
       </button>
       <span v-if="canWrite" class="reg-edit-state" :class="{ 'edit-left': !canDelete, 'is-dirty': formDirty }" role="status">{{ stateText }}</span>
-      <button type="button" class="edit-btn ctr-close" :disabled="busy" @click="requestClose">{{ formDirty ? t('edit.cancel') : t('edit.close') }}</button>
+      <button type="button" class="btn btn-secondary ctr-close" :disabled="busy" @click="requestClose">{{ formDirty ? t('edit.cancel') : t('edit.close') }}</button>
       <button v-if="canWrite" type="submit" class="btn btn-primary edit-submit" :form="uid + '-form'" :disabled="busy || !!conflict">
         {{ busy ? t('edit.saving') : t('edit.save') }}
       </button>

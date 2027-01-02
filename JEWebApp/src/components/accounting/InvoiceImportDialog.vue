@@ -318,7 +318,7 @@ const numeric = new Set(['consumption', 'net', 'gross'])
         :aria-describedby="id('drop')"
         @change="picked"
       />
-      <label :for="id('file')" class="edit-btn" :aria-disabled="folder === '' || importing ? 'true' : undefined">{{ t('invoiceEdit.import.choose') }}</label>
+      <label :for="id('file')" class="btn btn-secondary" :aria-disabled="folder === '' || importing ? 'true' : undefined">{{ t('invoiceEdit.import.choose') }}</label>
       <p :id="id('drop')" class="edit-hint">
         {{ folder === '' ? t('invoiceEdit.import.chooseFolderFirst') : t('invoiceEdit.import.drop') }}
       </p>
@@ -471,10 +471,10 @@ const numeric = new Set(['consumption', 'net', 'gross'])
     <p v-else-if="dirState === 'ready' && dirs.length" class="muted inv-import-empty">{{ t('invoiceEdit.import.empty') }}</p>
 
     <template #footer>
-      <button type="button" class="edit-btn edit-left inv-import-clear" :disabled="!rows.length || importing || parsingNow" @click="clearRows">
+      <button type="button" class="btn btn-secondary edit-left inv-import-clear" :disabled="!rows.length || importing || parsingNow" @click="clearRows">
         {{ t('invoiceEdit.import.clear') }}
       </button>
-      <button type="button" class="edit-btn inv-import-close" :disabled="importing" @click="requestClose">{{ t('edit.close') }}</button>
+      <button type="button" class="btn btn-secondary inv-import-close" :disabled="importing" @click="requestClose">{{ t('edit.close') }}</button>
       <button type="button" class="btn btn-primary edit-submit" :disabled="!chosen.length || importing || parsingNow || folder === ''" @click="runImport">
         {{ submitLabel }}
       </button>

@@ -257,7 +257,7 @@ async function confirmDelete() {
                   <td>{{ r.name === r.account ? '–' : r.name }}</td>
                   <RightsCheckboxes cells :model-value="r.rights" :of="r.account" :disabled="busy || !canWrite" @update:model-value="setRights(r.user, $event)" />
                   <td>
-                    <button v-if="canWrite" type="button" class="edit-btn is-small" :disabled="busy" :aria-label="t('admin.groups.removeMember', { name: r.account })" @click="removeUser(r.user)">
+                    <button v-if="canWrite" type="button" class="btn btn-secondary btn-sm" :disabled="busy" :aria-label="t('admin.groups.removeMember', { name: r.account })" @click="removeUser(r.user)">
                       {{ t('admin.remove') }}
                     </button>
                   </td>
@@ -271,7 +271,7 @@ async function confirmDelete() {
               <option :value="null">{{ t('admin.groups.addMemberChoose') }}</option>
               <option v-for="u in addable" :key="u.id" :value="u.id">{{ u.account }}{{ userName(u) !== u.account ? ' (' + userName(u) + ')' : '' }}</option>
             </select>
-            <button type="button" class="edit-btn" :disabled="busy || addChoice == null" @click="addUser">{{ t('admin.groups.addMember') }}</button>
+            <button type="button" class="btn btn-secondary" :disabled="busy || addChoice == null" @click="addUser">{{ t('admin.groups.addMember') }}</button>
           </div>
           <p class="edit-hint">{{ t('admin.users.grantHint') }}</p>
         </template>
@@ -285,14 +285,14 @@ async function confirmDelete() {
       <button
         v-if="canDelete"
         type="button"
-        class="edit-btn is-danger edit-left"
+        class="btn btn-secondary is-danger edit-left"
         :disabled="busy || memberCount > 0"
         :title="memberCount > 0 ? t('admin.groups.deleteHasMembers') : undefined"
         @click="deleting = true; deleteError = null"
       >
         {{ t('admin.groups.delete') }}
       </button>
-      <button type="button" class="edit-btn" :class="{ 'edit-left': !canDelete }" :disabled="busy" @click="requestClose">{{ dirty ? t('edit.cancel') : t('edit.close') }}</button>
+      <button type="button" class="btn btn-secondary" :disabled="busy" @click="requestClose">{{ dirty ? t('edit.cancel') : t('edit.close') }}</button>
       <button v-if="canWrite" type="submit" class="btn btn-primary edit-submit" :form="id('form')" :disabled="busy || (!isNew && !dirty)">
         {{ busy ? t('edit.saving') : isNew ? t('admin.groups.create') : t('edit.save') }}
       </button>

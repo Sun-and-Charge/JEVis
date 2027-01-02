@@ -217,7 +217,7 @@ const label = computed(() => a.value.label || a.value.name)
                 <button
                   v-if="s.canDelete"
                   type="button"
-                  class="edit-btn is-small is-danger ctr-price-delete"
+                  class="btn btn-secondary btn-sm is-danger ctr-price-delete"
                   :disabled="busy"
                   :aria-label="t('contractEdit.price.deleteLabel', { date: sampleDate(s.timestamp, locale) })"
                   @click="askDelete(s)"
@@ -260,7 +260,7 @@ const label = computed(() => a.value.label || a.value.name)
         />
         <p v-if="dateProblem" :id="id('from-err')" class="iso-field-error">{{ t(dateProblem.key) }}</p>
       </div>
-      <button type="submit" class="edit-btn ctr-price-save" :disabled="busy">{{ busy ? t('edit.saving') : t('contractEdit.price.save') }}</button>
+      <button type="submit" class="btn btn-secondary ctr-price-save" :disabled="busy">{{ busy ? t('edit.saving') : t('contractEdit.price.save') }}</button>
     </form>
     <p v-if="done" class="muted ctr-price-done" role="status">{{ done }}</p>
     <p v-if="error" class="alert alert-error edit-error" role="alert">{{ error }}</p>

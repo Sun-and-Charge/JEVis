@@ -263,7 +263,7 @@ const problemText = (field: MeterRegisterField) => {
           <button
             :id="fid('row')"
             type="button"
-            class="edit-btn is-small mreg-row-pick"
+            class="btn btn-secondary btn-sm mreg-row-pick"
             :disabled="busy"
             :aria-describedby="fid('row-label') + ' ' + fid('row-value')"
             @click="picking = true"
@@ -273,7 +273,7 @@ const problemText = (field: MeterRegisterField) => {
           <button
             v-if="form.row"
             type="button"
-            class="edit-btn is-small is-danger"
+            class="btn btn-secondary btn-sm is-danger"
             :disabled="busy"
             :aria-label="t('registerEdit.target.clearLabel', { name: t('meterRegisters.field.row') })"
             @click="set('row', null)"
@@ -324,15 +324,15 @@ const problemText = (field: MeterRegisterField) => {
         <strong>{{ t('registerEdit.conflict.title') }}</strong>
         <p>{{ t('meterRegisters.conflict') }}</p>
         <div class="edit-actions">
-          <button type="button" class="edit-btn reg-conflict-reload" @click="reloadFromConflict">{{ t('registerEdit.conflict.reload') }}</button>
-          <button type="button" class="edit-btn reg-conflict-keep" @click="keepEditing">{{ t('registerEdit.conflict.keep') }}</button>
+          <button type="button" class="btn btn-secondary reg-conflict-reload" @click="reloadFromConflict">{{ t('registerEdit.conflict.reload') }}</button>
+          <button type="button" class="btn btn-secondary reg-conflict-keep" @click="keepEditing">{{ t('registerEdit.conflict.keep') }}</button>
         </div>
       </div>
       <p v-if="info" class="muted iso-edit-info" role="status">{{ info }}</p>
       <p v-if="error" class="alert alert-error edit-error" role="alert">{{ error }}</p>
     </form>
     <template #footer>
-      <button type="button" class="edit-btn" :disabled="busy" @click="requestClose">{{ t('edit.cancel') }}</button>
+      <button type="button" class="btn btn-secondary" :disabled="busy" @click="requestClose">{{ t('edit.cancel') }}</button>
       <button type="submit" class="btn btn-primary edit-submit" :form="uid + '-form'" :disabled="!canSubmit">
         {{ busy ? t('edit.saving') : editing ? t('edit.save') : t('registerEdit.create') }}
       </button>

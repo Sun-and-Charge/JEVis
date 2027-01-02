@@ -129,7 +129,7 @@ async function save() {
       <p v-if="error" class="alert alert-error edit-error" role="alert">{{ error }}</p>
     </form>
     <template #footer>
-      <button type="button" class="edit-btn edit-left" :disabled="busy" @click="requestClose">{{ t('edit.cancel') }}</button>
+      <button type="button" class="btn btn-secondary" :disabled="busy" @click="requestClose">{{ t('edit.cancel') }}</button>
       <button v-if="classes.length" type="submit" class="btn btn-primary edit-submit" :form="id('form')" :disabled="busy">{{ busy ? t('edit.saving') : t('objects.create') }}</button>
     </template>
   </EditDialog>

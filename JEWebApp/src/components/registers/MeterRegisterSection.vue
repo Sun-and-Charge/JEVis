@@ -137,10 +137,10 @@ const sid = (suffix: string) => `mreg-${props.row.id}-${suffix}`
             </td>
             <td v-if="canEdit" class="nowrap">
               <template v-if="r.id != null">
-                <button type="button" class="edit-btn is-small mreg-edit" :aria-label="t('meterRegisters.editLabel', { name: r.name })" @click="openEdit(r)">
+                <button type="button" class="btn btn-secondary btn-sm mreg-edit" :aria-label="t('meterRegisters.editLabel', { name: r.name })" @click="openEdit(r)">
                   {{ t('registerEdit.edit') }}
                 </button>
-                <button type="button" class="edit-btn is-small is-danger mreg-delete" :aria-label="t('meterRegisters.deleteLabel', { name: r.name })" @click="askDelete(r)">
+                <button type="button" class="btn btn-secondary btn-sm is-danger mreg-delete" :aria-label="t('meterRegisters.deleteLabel', { name: r.name })" @click="askDelete(r)">
                   {{ t('registerEdit.delete') }}
                 </button>
               </template>
@@ -151,8 +151,8 @@ const sid = (suffix: string) => `mreg-${props.row.id}-${suffix}`
     </div>
     <p v-if="doubled.length" class="alert mreg-double" role="status">{{ t('meterRegisters.doubleCounted', { names: doubled.join(', ') }) }}</p>
     <div v-if="canEdit" class="edit-actions">
-      <button type="button" class="edit-btn mreg-add" :aria-label="t('meterRegisters.addLabel', { name: row.name })" @click="openAdd">{{ t('meterRegisters.add') }}</button>
-      <button type="button" class="edit-btn mreg-take" :aria-label="t('meterRegisters.candidates.actionLabel', { name: row.name })" @click="candidatesOpen = true">
+      <button type="button" class="btn btn-secondary mreg-add" :aria-label="t('meterRegisters.addLabel', { name: row.name })" @click="openAdd">{{ t('meterRegisters.add') }}</button>
+      <button type="button" class="btn btn-secondary mreg-take" :aria-label="t('meterRegisters.candidates.actionLabel', { name: row.name })" @click="candidatesOpen = true">
         {{ t('meterRegisters.candidates.action') }}
       </button>
     </div>

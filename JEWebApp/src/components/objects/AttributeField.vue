@@ -234,8 +234,8 @@ function removeInput(index: number) {
     <div class="obj-field-head">
       <label :for="id()" :id="id('l')" class="obj-field-label">{{ f.label || f.name }}<span v-if="dirty" class="obj-changed"> · {{ t('objects.changed') }}</span></label>
       <span v-if="!create" class="obj-field-tools">
-        <button type="button" class="edit-btn is-small" :aria-label="t('objects.historyOf', { name: f.label || f.name })" @click="emit('history')">{{ t('objects.history') }}</button>
-        <button v-if="showUnits" type="button" class="edit-btn is-small" :aria-label="t('objects.unitsOf', { name: f.label || f.name })" @click="emit('settings')">
+        <button type="button" class="btn btn-secondary btn-sm" :aria-label="t('objects.historyOf', { name: f.label || f.name })" @click="emit('history')">{{ t('objects.history') }}</button>
+        <button v-if="showUnits" type="button" class="btn btn-secondary btn-sm" :aria-label="t('objects.unitsOf', { name: f.label || f.name })" @click="emit('settings')">
           {{ t('objects.units') }}
         </button>
       </span>
@@ -264,7 +264,7 @@ function removeInput(index: number) {
           >{{ targetNames[0].name }}</RouterLink
         >
         <span v-else class="muted">{{ targetNames[0]?.name ?? '' }}</span>
-        <button v-if="!ro" type="button" class="edit-btn is-small" @click="picking = { kind: 'field' }">{{ t('objects.choose') }}</button>
+        <button v-if="!ro" type="button" class="btn btn-secondary btn-sm" @click="picking = { kind: 'field' }">{{ t('objects.choose') }}</button>
       </template>
     </div>
     <label v-else-if="f.editor === 'boolean'" class="adm-check obj-bool">
@@ -352,7 +352,7 @@ function removeInput(index: number) {
       </div>
       <div v-else class="obj-inline">
         <input :id="id()" type="text" :value="text" :placeholder="f.editor === 'attributeTarget' ? '123:Value' : '123'" :readonly="ro" :aria-describedby="describedBy" @input="setText" />
-        <button v-if="!ro" type="button" class="edit-btn is-small" @click="picking = { kind: 'field' }">{{ t('objects.choose') }}</button>
+        <button v-if="!ro" type="button" class="btn btn-secondary btn-sm" @click="picking = { kind: 'field' }">{{ t('objects.choose') }}</button>
       </div>
       <p v-if="choices && !choices.length" class="muted">{{ t('operation.noConnections') }}</p>
       <ul v-if="targetNames.length" class="obj-target-names muted">
@@ -380,7 +380,7 @@ function removeInput(index: number) {
       <p class="obj-inline">
         <span v-if="fileValue">{{ fileValue.fileName }} <span class="muted">{{ fileSizeText(fileValue.size, locale) }}</span></span>
         <span v-else class="muted">{{ t('objects.noFile') }}</span>
-        <button v-if="fileValue && !fileValue.locked" type="button" class="edit-btn is-small" :disabled="downloading" @click="download">{{ t('objects.download') }}</button>
+        <button v-if="fileValue && !fileValue.locked" type="button" class="btn btn-secondary btn-sm" :disabled="downloading" @click="download">{{ t('objects.download') }}</button>
         <span v-else-if="fileValue" class="muted">{{ t('objects.secretFile') }}</span>
       </p>
       <input
@@ -430,11 +430,11 @@ function removeInput(index: number) {
       </template>
       <p class="obj-inline">
         <span v-if="f.schema && !showForm" class="muted">{{ t('objects.schema', { name: f.schema }) }}</span>
-        <button v-if="!ro && !showForm" type="button" class="edit-btn is-small" :disabled="!!jsonError" @click="formatJson">{{ t('objects.formatJson') }}</button>
+        <button v-if="!ro && !showForm" type="button" class="btn btn-secondary btn-sm" :disabled="!!jsonError" @click="formatJson">{{ t('objects.formatJson') }}</button>
         <button
           v-if="structurable"
           type="button"
-          class="edit-btn is-small"
+          class="btn btn-secondary btn-sm"
           :aria-pressed="showForm ? 'false' : 'true'"
           :disabled="!canStructure"
           @click="rawJson = !rawJson"
@@ -479,7 +479,7 @@ function removeInput(index: number) {
                   <button
                     v-if="!ro"
                     type="button"
-                    class="edit-btn is-small"
+                    class="btn btn-secondary btn-sm"
                     :aria-label="t('objects.chooseInputTarget', { name: inp.identifier || '–' })"
                     @click="picking = { kind: 'input', index: i }"
                   >
@@ -494,14 +494,14 @@ function removeInput(index: number) {
                 </select>
               </td>
               <td>
-                <button v-if="!ro" type="button" class="edit-btn is-small" :aria-label="t('objects.removeInput', { name: inp.identifier })" @click="removeInput(i)">{{ t('admin.remove') }}</button>
+                <button v-if="!ro" type="button" class="btn btn-secondary btn-sm" :aria-label="t('objects.removeInput', { name: inp.identifier })" @click="removeInput(i)">{{ t('admin.remove') }}</button>
               </td>
             </tr>
           </tbody>
         </table>
       </div>
       <p v-if="!expr.inputs.length" class="muted">{{ t('objects.noInputs') }}</p>
-      <button v-if="!ro" type="button" class="edit-btn is-small" @click="addInput">{{ t('objects.addInput') }}</button>
+      <button v-if="!ro" type="button" class="btn btn-secondary btn-sm" @click="addInput">{{ t('objects.addInput') }}</button>
       <p v-if="unusedInputs.length" class="edit-hint">{{ t('objects.unusedInputs', { names: unusedInputs.join(', ') }) }}</p>
     </div>
 

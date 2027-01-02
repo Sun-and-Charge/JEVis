@@ -97,7 +97,7 @@ async function execute() {
           <label class="adm-check"><input v-model="all" type="radio" :value="true" :name="id('mode')" :disabled="busy" /> {{ t('objects.recalc.all') }}</label>
         </fieldset>
         <p v-if="problem" class="iso-field-error" role="alert">{{ problem }}</p>
-        <button type="submit" class="edit-btn" :disabled="busy">{{ t('objects.recalc.preview') }}</button>
+        <button type="submit" class="btn btn-secondary" :disabled="busy">{{ t('objects.recalc.preview') }}</button>
       </form>
 
       <section v-if="preview" class="obj-recalc-preview" :aria-label="t('objects.recalc.previewTitle')">
@@ -159,7 +159,7 @@ async function execute() {
 
     <template #footer>
       <template v-if="!result">
-        <button type="button" class="edit-btn edit-left" :disabled="busy" @click="emit('close')">{{ t('edit.cancel') }}</button>
+        <button type="button" class="btn btn-secondary" :disabled="busy" @click="emit('close')">{{ t('edit.cancel') }}</button>
         <button type="button" class="btn btn-primary edit-submit" :disabled="busy || !preview || !totals.rows" @click="execute">
           {{ busy ? t('objects.recalc.running') : t('objects.recalc.execute') }}
         </button>

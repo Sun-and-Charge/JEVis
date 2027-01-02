@@ -74,7 +74,7 @@ function confirm() {
       </select>
     </div>
     <template #footer>
-      <button type="button" class="edit-btn edit-left" @click="emit('close')">{{ t('edit.cancel') }}</button>
+      <button type="button" class="btn btn-secondary" @click="emit('close')">{{ t('edit.cancel') }}</button>
       <button type="button" class="btn btn-primary edit-submit" :disabled="!node || (mode === 'attribute' && !attribute)" @click="confirm">{{ t('objects.pick') }}</button>
     </template>
   </EditDialog>

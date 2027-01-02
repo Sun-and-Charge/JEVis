@@ -31,13 +31,13 @@ function add(type: string) {
   <div class="dbe-toolbar" role="toolbar" :aria-label="t('dashboardEdit.toolbar.label')">
     <button type="button" class="btn btn-primary dbe-add" @click="palette = true"><span aria-hidden="true">+</span> {{ t('dashboardEdit.toolbar.add') }}</button>
     <span class="dbe-sep" aria-hidden="true" />
-    <button type="button" class="edit-btn is-small dbe-undo" :disabled="!ed.canUndo.value" :title="t('dashboardEdit.toolbar.undoKey')" @click="ed.undo()">↶ {{ t('dashboardEdit.toolbar.undo') }}</button>
-    <button type="button" class="edit-btn is-small dbe-redo" :disabled="!ed.canRedo.value" :title="t('dashboardEdit.toolbar.redoKey')" @click="ed.redo()">↷ {{ t('dashboardEdit.toolbar.redo') }}</button>
+    <button type="button" class="btn btn-secondary btn-sm dbe-undo" :disabled="!ed.canUndo.value" :title="t('dashboardEdit.toolbar.undoKey')" @click="ed.undo()">↶ {{ t('dashboardEdit.toolbar.undo') }}</button>
+    <button type="button" class="btn btn-secondary btn-sm dbe-redo" :disabled="!ed.canRedo.value" :title="t('dashboardEdit.toolbar.redoKey')" @click="ed.redo()">↷ {{ t('dashboardEdit.toolbar.redo') }}</button>
     <span class="dbe-sep" aria-hidden="true" />
-    <button type="button" class="edit-btn is-small dbe-duplicate" :disabled="none" :title="t('dashboardEdit.toolbar.duplicateKey')" @click="ed.duplicateSelected()">{{ t('dashboardEdit.toolbar.duplicate') }}</button>
-    <button type="button" class="edit-btn is-small dbe-layer-up" :disabled="none" @click="ed.layer(1)">{{ t('dashboardEdit.toolbar.layerUp') }}</button>
-    <button type="button" class="edit-btn is-small dbe-layer-down" :disabled="none" @click="ed.layer(-1)">{{ t('dashboardEdit.toolbar.layerDown') }}</button>
-    <button type="button" class="edit-btn is-small is-danger dbe-remove" :disabled="none" :title="t('dashboardEdit.toolbar.deleteKey')" @click="ed.deleteSelected()">{{ t('dashboardEdit.toolbar.delete') }}</button>
+    <button type="button" class="btn btn-secondary btn-sm dbe-duplicate" :disabled="none" :title="t('dashboardEdit.toolbar.duplicateKey')" @click="ed.duplicateSelected()">{{ t('dashboardEdit.toolbar.duplicate') }}</button>
+    <button type="button" class="btn btn-secondary btn-sm dbe-layer-up" :disabled="none" @click="ed.layer(1)">{{ t('dashboardEdit.toolbar.layerUp') }}</button>
+    <button type="button" class="btn btn-secondary btn-sm dbe-layer-down" :disabled="none" @click="ed.layer(-1)">{{ t('dashboardEdit.toolbar.layerDown') }}</button>
+    <button type="button" class="btn btn-secondary btn-sm is-danger dbe-remove" :disabled="none" :title="t('dashboardEdit.toolbar.deleteKey')" @click="ed.deleteSelected()">{{ t('dashboardEdit.toolbar.delete') }}</button>
     <span class="dbe-count" role="status">{{ none ? '' : t('dashboardEdit.toolbar.selected', { n: ed.selection.value.size }) }}</span>
 
     <EditDialog v-if="palette" :title="t('dashboardEdit.toolbar.addTitle')" wide @close="palette = false">
@@ -49,7 +49,7 @@ function add(type: string) {
         </li>
       </ul>
       <template #footer>
-        <button type="button" class="edit-btn" @click="palette = false">{{ t('edit.cancel') }}</button>
+        <button type="button" class="btn btn-secondary" @click="palette = false">{{ t('edit.cancel') }}</button>
       </template>
     </EditDialog>
   </div>

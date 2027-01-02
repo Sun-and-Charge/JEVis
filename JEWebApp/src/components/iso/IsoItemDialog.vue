@@ -26,6 +26,9 @@ import {
 } from '../../iso/edit'
 import { useAuthStore } from '../../stores/auth'
 import EditDialog from '../edit/EditDialog.vue'
+
+/* design system 8: the panel asks before unsaved entries are discarded */
+const editDialog = ref<InstanceType<typeof EditDialog> | null>(null)
 import '../../styles/isoEdit.css'
 
 /*
@@ -216,7 +219,7 @@ function handle(e: unknown) {
 </script>
 
 <template>
-  <EditDialog :title="title" :busy="busy" wide @close="emit('close')">
+  <EditDialog ref="editDialog" panel guard :title="title" :busy="busy" wide @close="emit('close')">
     <form :id="uid + '-form'" class="iso-edit-form" novalidate :aria-describedby="messages.length ? uid + '-messages' : undefined" @submit.prevent="save">
       <p class="edit-hint iso-req-hint">{{ t('isoEdit.requiredHint') }}</p>
 
@@ -346,7 +349,7 @@ function handle(e: unknown) {
       <p v-if="error" class="alert alert-error edit-error" role="alert">{{ error }}</p>
     </form>
     <template #footer>
-      <button type="button" class="edit-btn" :disabled="busy" @click="emit('close')">{{ t('edit.cancel') }}</button>
+      <button type="button" class="btn btn-secondary" :disabled="busy" @click="editDialog?.requestClose()">{{ t('edit.cancel') }}</button>
       <button type="submit" class="btn btn-primary edit-submit" :form="uid + '-form'" :disabled="busy">
         {{ busy ? t('edit.saving') : editing ? t('edit.save') : t('isoEdit.create') }}
       </button>

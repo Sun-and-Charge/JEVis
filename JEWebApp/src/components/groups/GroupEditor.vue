@@ -155,7 +155,7 @@ const readOnly = computed(() => editing.value && !props.group!.canWrite)
         <p v-if="group.status !== 'OK'" class="alloc-status-hint grp-status" role="note">
           <span :class="'alloc-status is-' + group.status.toLowerCase()">{{ t('groups.status.' + group.status) }}</span>
           {{ t('groups.statusHint.' + group.status, { added: group.added.length, removed: group.removed.length }) }}
-          <button v-if="group.status === 'CHANGED' && group.canWrite" type="button" class="edit-btn is-small grp-sync" :disabled="busy" @click="sync">{{ t('groups.sync') }}</button>
+          <button v-if="group.status === 'CHANGED' && group.canWrite" type="button" class="btn btn-secondary btn-sm grp-sync" :disabled="busy" @click="sync">{{ t('groups.sync') }}</button>
         </p>
         <p v-if="readOnly" class="muted">{{ group.hiddenMembers ? t('groups.editor.hiddenReadOnly', { n: group.hiddenMembers }) : t('groups.editor.readOnly') }}</p>
       </template>
@@ -203,7 +203,7 @@ const readOnly = computed(() => editing.value && !props.group!.canWrite)
             <button
               v-if="!readOnly"
               type="button"
-              class="edit-btn is-small grp-remove-member"
+              class="btn btn-secondary btn-sm grp-remove-member"
               :aria-label="t('groups.field.removeMember', { name: m.name })"
               :title="t('groups.field.removeMember', { name: m.name })"
               @click="removeMember(i)"
@@ -214,7 +214,7 @@ const readOnly = computed(() => editing.value && !props.group!.canWrite)
         </ul>
         <p v-if="group?.hiddenMembers" class="muted">{{ t('groups.field.hiddenMembers', { n: group.hiddenMembers }) }}</p>
         <p class="alloc-row-line">
-          <button v-if="!readOnly" type="button" class="edit-btn is-small grp-add-members" @click="picker = 'members'">{{ t('groups.field.addMembers') }}</button>
+          <button v-if="!readOnly" type="button" class="btn btn-secondary btn-sm grp-add-members" @click="picker = 'members'">{{ t('groups.field.addMembers') }}</button>
         </p>
         <p class="edit-hint">{{ t('groups.field.membersHint') }}</p>
       </fieldset>
@@ -224,8 +224,8 @@ const readOnly = computed(() => editing.value && !props.group!.canWrite)
         <p class="alloc-row-line">
           <span v-if="draft.area" class="alloc-source-name">{{ draft.area.name }}</span>
           <span v-else class="muted">{{ t('groups.field.noArea') }}</span>
-          <button v-if="!readOnly" type="button" class="edit-btn is-small grp-pick-area" @click="picker = 'area'">{{ t('groups.field.chooseArea') }}</button>
-          <button v-if="draft.area && !readOnly" type="button" class="edit-btn is-small" @click="draft.area = null">{{ t('groups.field.clear') }}</button>
+          <button v-if="!readOnly" type="button" class="btn btn-secondary btn-sm grp-pick-area" @click="picker = 'area'">{{ t('groups.field.chooseArea') }}</button>
+          <button v-if="draft.area && !readOnly" type="button" class="btn btn-secondary btn-sm" @click="draft.area = null">{{ t('groups.field.clear') }}</button>
         </p>
         <p class="edit-hint">{{ t('groups.field.areaHint') }}</p>
       </div>
@@ -284,13 +284,13 @@ const readOnly = computed(() => editing.value && !props.group!.canWrite)
         <label class="alloc-delete-rows"><input v-model="deleteRows" type="checkbox" /> {{ t('groups.deleteRows') }}</label>
         <p class="alloc-row-line">
           <button type="button" class="btn btn-primary is-danger grp-delete-yes" :disabled="busy" @click="remove">{{ t('groups.delete') }}</button>
-          <button type="button" class="edit-btn" :disabled="busy" @click="confirmDelete = false">{{ t('edit.cancel') }}</button>
+          <button type="button" class="btn btn-secondary" :disabled="busy" @click="confirmDelete = false">{{ t('edit.cancel') }}</button>
         </p>
       </div>
     </form>
     <template #footer>
-      <button v-if="group?.canDelete && !confirmDelete" type="button" class="edit-btn edit-left grp-delete" :disabled="busy" @click="confirmDelete = true">{{ t('groups.delete') }}</button>
-      <button type="button" class="edit-btn" :class="{ 'edit-left': !group?.canDelete }" :disabled="busy" @click="emit('close')">{{ t('edit.cancel') }}</button>
+      <button v-if="group?.canDelete && !confirmDelete" type="button" class="btn btn-secondary edit-left grp-delete" :disabled="busy" @click="confirmDelete = true">{{ t('groups.delete') }}</button>
+      <button type="button" class="btn btn-secondary" :disabled="busy" @click="emit('close')">{{ t('edit.cancel') }}</button>
       <button v-if="!readOnly" type="submit" :form="uid + '-form'" class="btn btn-primary edit-submit grp-save" :disabled="busy">
         {{ busy ? t('edit.saving') : editing ? t('edit.save') : t('groups.editor.create') }}
       </button>

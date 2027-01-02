@@ -141,7 +141,7 @@ const label = (d: TargetDraft, i: number) => d.year || String(i + 1)
               </template>
             </td>
             <td>
-              <button v-if="writable" type="button" class="edit-btn is-small target-remove" :disabled="busy" :aria-label="t('targets.removeOf', { year: label(d, i) })" @click="remove(i)">
+              <button v-if="writable" type="button" class="btn btn-secondary btn-sm target-remove" :disabled="busy" :aria-label="t('targets.removeOf', { year: label(d, i) })" @click="remove(i)">
                 {{ t('targets.remove') }}
               </button>
             </td>
@@ -154,10 +154,10 @@ const label = (d: TargetDraft, i: number) => d.year || String(i + 1)
       <p v-if="error" class="alert alert-error" role="alert">{{ error }}</p>
       <p v-if="info" class="alert alert-ok edit-result" role="status">{{ info }}</p>
       <p class="obj-inline targets-actions">
-        <button v-if="writable" type="button" class="edit-btn is-small target-add" :disabled="busy" @click="add">{{ t('targets.add') }}</button>
-        <button v-if="writable && dirty" type="button" class="edit-btn is-small target-discard" :disabled="busy" @click="discard">{{ t('targets.discard') }}</button>
+        <button v-if="writable" type="button" class="btn btn-secondary btn-sm target-add" :disabled="busy" @click="add">{{ t('targets.add') }}</button>
+        <button v-if="writable && dirty" type="button" class="btn btn-secondary btn-sm target-discard" :disabled="busy" @click="discard">{{ t('targets.discard') }}</button>
         <button v-if="writable" type="button" class="btn btn-primary target-save" :disabled="busy || !dirty" @click="save">{{ busy ? t('edit.saving') : t('targets.save') }}</button>
-        <RouterLink v-if="canCompare && stored?.targets.length" :id="uid + '-cmp'" :to="{ name: 'compare', query: { row: String(rowId), name: rowName } }" class="edit-btn is-small">
+        <RouterLink v-if="canCompare && stored?.targets.length" :id="uid + '-cmp'" :to="{ name: 'compare', query: { row: String(rowId), name: rowName } }" class="btn btn-secondary btn-sm">
           {{ t('targets.compare') }}
         </RouterLink>
       </p>

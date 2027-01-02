@@ -649,7 +649,7 @@ const breadcrumb = computed(() => [{ label: t('nav.groups.analytics') }, { label
                 <td class="rep-row-actions">
                   <button
                     type="button"
-                    class="edit-btn rep-row-up"
+                    class="btn btn-secondary rep-row-up"
                     :disabled="!canWrite || busy || i === 0"
                     :aria-label="t('reportEdit.rows.up', { name: row.title || objectText(row) })"
                     @click="move(i, -1)"
@@ -658,7 +658,7 @@ const breadcrumb = computed(() => [{ label: t('nav.groups.analytics') }, { label
                   </button>
                   <button
                     type="button"
-                    class="edit-btn rep-row-down"
+                    class="btn btn-secondary rep-row-down"
                     :disabled="!canWrite || busy || i === form.rows.length - 1"
                     :aria-label="t('reportEdit.rows.down', { name: row.title || objectText(row) })"
                     @click="move(i, 1)"
@@ -667,7 +667,7 @@ const breadcrumb = computed(() => [{ label: t('nav.groups.analytics') }, { label
                   </button>
                   <button
                     type="button"
-                    class="edit-btn is-danger rep-row-remove"
+                    class="btn btn-secondary is-danger rep-row-remove"
                     :disabled="!canWrite || busy"
                     :aria-label="t('reportEdit.rows.remove', { name: row.title || objectText(row) })"
                     @click="remove(i)"
@@ -850,19 +850,19 @@ const breadcrumb = computed(() => [{ label: t('nav.groups.analytics') }, { label
         <strong>{{ t('registerEdit.conflict.title') }}</strong>
         <p>{{ t('registerEdit.conflict.message') }}</p>
         <div class="edit-actions">
-          <button type="button" class="edit-btn reg-conflict-reload" @click="reloadFromConflict">{{ t('registerEdit.conflict.reload') }}</button>
-          <button type="button" class="edit-btn reg-conflict-keep" @click="keepEditing">{{ t('registerEdit.conflict.keep') }}</button>
+          <button type="button" class="btn btn-secondary reg-conflict-reload" @click="reloadFromConflict">{{ t('registerEdit.conflict.reload') }}</button>
+          <button type="button" class="btn btn-secondary reg-conflict-keep" @click="keepEditing">{{ t('registerEdit.conflict.keep') }}</button>
         </div>
       </div>
       <p v-if="info" class="muted iso-edit-info rep-edit-info" role="status">{{ info }}</p>
       <p v-if="error" class="alert alert-error edit-error rep-edit-error" role="alert">{{ error }}</p>
 
       <div class="rep-edit-bar">
-        <button v-if="canDelete" type="button" class="edit-btn is-danger rep-edit-delete" :disabled="busy" @click="(deleteError = null), (deleting = true)">
+        <button v-if="canDelete" type="button" class="btn btn-secondary is-danger rep-edit-delete" :disabled="busy" @click="(deleteError = null), (deleting = true)">
           {{ t('registerEdit.delete') }}
         </button>
         <span v-if="canWrite" class="reg-edit-state" :class="{ 'is-dirty': dirty }" role="status">{{ stateText }}</span>
-        <button v-if="canWrite" type="button" class="edit-btn rep-edit-discard" :disabled="busy || !dirty" @click="discard">{{ t('reportEdit.discard') }}</button>
+        <button v-if="canWrite" type="button" class="btn btn-secondary rep-edit-discard" :disabled="busy || !dirty" @click="discard">{{ t('reportEdit.discard') }}</button>
         <button v-if="canWrite" type="submit" class="btn btn-primary edit-submit rep-edit-save" :disabled="busy || !!conflict">
           {{ busy ? t('edit.saving') : t('edit.save') }}
         </button>

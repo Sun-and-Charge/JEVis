@@ -54,7 +54,7 @@ function confirm() {
       <button type="submit" class="visually-hidden" tabindex="-1" aria-hidden="true">{{ t('operation.set') }}</button>
     </form>
     <template #footer>
-      <button type="button" class="edit-btn" :disabled="busy" @click="emit('cancel')">{{ t('edit.cancel') }}</button>
+      <button type="button" class="btn btn-secondary" :disabled="busy" @click="emit('cancel')">{{ t('edit.cancel') }}</button>
       <button type="button" class="btn btn-primary edit-submit op-confirm" :disabled="busy || !ok" :autofocus="!entry" @click="confirm">
         {{ busy ? t('operation.sending') : t('operation.set') }}
       </button>

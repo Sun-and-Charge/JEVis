@@ -20,6 +20,9 @@ import { useAuthStore } from '../../stores/auth'
 import RowPickerDialog from '../analysis/edit/RowPickerDialog.vue'
 import EditDialog from '../edit/EditDialog.vue'
 
+/* design system 8: the panel asks before unsaved entries are discarded */
+const editDialog = ref<InstanceType<typeof EditDialog> | null>(null)
+
 /*
  * Wizard of an allocation (R19 part 1, docs/R19-ALLOCATION-GROUPS-SAVINGS.md 1.3): source row, basis (floor areas or
  * fixed percentages), targets with an area row of the site, a new area or a percentage, and the live preview of the
@@ -168,7 +171,7 @@ const title = computed(() => (editing.value ? t('allocations.wizard.editTitle', 
 </script>
 
 <template>
-  <EditDialog :title="title" :busy="busy" wide @close="emit('close')">
+  <EditDialog ref="editDialog" panel guard :title="title" :busy="busy" wide @close="emit('close')">
     <form :id="uid + '-form'" class="alloc-form" novalidate @submit.prevent="save">
       <div class="edit-field">
         <label :for="uid + '-name'">{{ t('allocations.field.name') }}</label>
@@ -180,7 +183,7 @@ const title = computed(() => (editing.value ? t('allocations.wizard.editTitle', 
         <p class="alloc-row-line">
           <span v-if="draft.source" class="alloc-source-name">{{ draft.source.name }}<span v-if="draft.source.unit" class="muted"> [{{ draft.source.unit }}]</span></span>
           <span v-else class="muted">{{ t('allocations.field.noSource') }}</span>
-          <button v-if="!editing" type="button" class="edit-btn is-small alloc-pick-source" @click="picker = true">{{ t('allocations.field.chooseSource') }}</button>
+          <button v-if="!editing" type="button" class="btn btn-secondary btn-sm alloc-pick-source" @click="picker = true">{{ t('allocations.field.chooseSource') }}</button>
         </p>
         <p class="edit-hint">{{ editing ? t('allocations.field.sourceFixed') : t('allocations.field.sourceHint') }}</p>
       </div>
@@ -264,7 +267,7 @@ const title = computed(() => (editing.value ? t('allocations.wizard.editTitle', 
             </div>
             <button
               type="button"
-              class="edit-btn is-small alloc-remove-target"
+              class="btn btn-secondary btn-sm alloc-remove-target"
               :aria-label="t('allocations.field.removeTarget', { name: tg.name || i + 1 })"
               :title="t('allocations.field.removeTarget', { name: tg.name || i + 1 })"
               @click="removeTarget(i)"
@@ -274,7 +277,7 @@ const title = computed(() => (editing.value ? t('allocations.wizard.editTitle', 
           </li>
         </ol>
         <p class="alloc-row-line">
-          <button type="button" class="edit-btn is-small alloc-add-target" :disabled="draft.targets.length >= MAX_TARGETS" @click="addTarget">{{ t('allocations.field.addTarget') }}</button>
+          <button type="button" class="btn btn-secondary btn-sm alloc-add-target" :disabled="draft.targets.length >= MAX_TARGETS" @click="addTarget">{{ t('allocations.field.addTarget') }}</button>
           <span v-if="draft.basis === 'PERCENT' && rest !== null" class="muted alloc-rest-percent">{{ t('allocations.field.restPercent', { percent: percentText(rest, locale) }) }}</span>
         </p>
         <p class="edit-hint">{{ draft.basis === 'AREA' ? t('allocations.field.targetsHintArea') : t('allocations.field.targetsHintPercent') }}</p>
@@ -334,7 +337,7 @@ const title = computed(() => (editing.value ? t('allocations.wizard.editTitle', 
       <p v-if="saveError" class="alert alert-error" role="alert">{{ saveError }}</p>
     </form>
     <template #footer>
-      <button type="button" class="edit-btn edit-left" :disabled="busy" @click="emit('close')">{{ t('edit.cancel') }}</button>
+      <button type="button" class="btn btn-secondary" :disabled="busy" @click="editDialog?.requestClose()">{{ t('edit.cancel') }}</button>
       <button type="submit" :form="uid + '-form'" class="btn btn-primary edit-submit alloc-save" :disabled="busy || !checked.request || (tried && !!preview?.problems.length)">
         {{ busy ? t('edit.saving') : editing ? t('edit.save') : t('allocations.wizard.create') }}
       </button>

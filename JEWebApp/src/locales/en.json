@@ -2309,6 +2309,11 @@
       "invalid": "The input was not accepted.",
       "session": "The session has expired. Please log in again.",
       "failed": "Saving failed. Please try again later."
+    },
+    "leave": {
+      "question": "Discard changes? Your entries in this form will be lost.",
+      "keep": "Keep editing",
+      "drop": "Discard"
     }
   },
   "people": {

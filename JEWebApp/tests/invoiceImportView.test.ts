@@ -240,7 +240,7 @@ describe('invoice import and delete (mocked API)', () => {
     await click(q('.inv-import-close'))
     expect(dialogs()).toHaveLength(2)
     expect(dialogs()[1].textContent).toContain('Gewählte Rechnungen wurden noch nicht importiert.')
-    await click(dialogs()[1].querySelector('.edit-btn'))
+    await click(dialogs()[1].querySelector('.btn-secondary'))
     expect(dialogs()).toHaveLength(1)
     await click(q('.inv-import-close'))
     await click(dialogs()[1].querySelector('.edit-submit'))

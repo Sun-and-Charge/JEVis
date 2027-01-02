@@ -190,16 +190,16 @@ function handle(e: unknown) {
       <div v-if="askDelete" class="alert edit-error" role="alertdialog" :aria-label="t('noteEdit.deleteTitle')">
         <p class="edit-message">{{ t('noteEdit.deleteQuestion') }}</p>
         <div class="edit-actions">
-          <button type="button" class="edit-btn" :disabled="busy" @click="askDelete = false">{{ t('edit.cancel') }}</button>
+          <button type="button" class="btn btn-secondary" :disabled="busy" @click="askDelete = false">{{ t('edit.cancel') }}</button>
           <button type="button" class="btn btn-primary is-danger note-delete-confirm" :disabled="busy" @click="remove">{{ t('noteEdit.deleteConfirm') }}</button>
         </div>
       </div>
     </form>
     <template #footer>
-      <button v-if="editing && mayDelete && !askDelete" type="button" class="edit-btn is-danger edit-left note-delete" :disabled="busy" @click="askDelete = true">
+      <button v-if="editing && mayDelete && !askDelete" type="button" class="btn btn-secondary is-danger edit-left note-delete" :disabled="busy" @click="askDelete = true">
         {{ t('noteEdit.delete') }}
       </button>
-      <button type="button" class="edit-btn" :disabled="busy" @click="emit('close')">{{ t('edit.cancel') }}</button>
+      <button type="button" class="btn btn-secondary" :disabled="busy" @click="emit('close')">{{ t('edit.cancel') }}</button>
       <button v-if="mayEdit" type="submit" class="btn btn-primary edit-submit" :form="uid + '-form'" :disabled="busy">{{ busy ? t('edit.saving') : t('edit.save') }}</button>
     </template>
   </EditDialog>

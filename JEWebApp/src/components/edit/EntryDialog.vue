@@ -188,7 +188,7 @@ async function save(confirm: boolean) {
       </form>
     </template>
     <template #footer>
-      <button type="button" class="edit-btn" :disabled="busy" @click="emit('close')">{{ t('edit.cancel') }}</button>
+      <button type="button" class="btn btn-secondary" :disabled="busy" @click="emit('close')">{{ t('edit.cancel') }}</button>
       <template v-if="state === 'ready' && info?.canEnter">
         <button v-if="warnings.length" type="button" class="btn btn-primary is-danger entry-force" :disabled="forceDisabled" @click="save(true)">
           {{ busy ? t('edit.saving') : t('entry.saveAnyway') }}

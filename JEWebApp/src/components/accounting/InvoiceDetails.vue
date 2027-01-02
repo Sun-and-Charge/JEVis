@@ -174,7 +174,7 @@ const id = (suffix: string) => `invoice-${props.invoice.id}-${suffix}`
       <div v-if="removable && invoice.canDelete" class="edit-actions">
         <button
           type="button"
-          class="edit-btn is-danger inv-delete"
+          class="btn btn-secondary is-danger inv-delete"
           :aria-label="t('invoiceEdit.deleteLabel', { number: invoice.number || '#' + invoice.id })"
           @click="emit('remove')"
         >

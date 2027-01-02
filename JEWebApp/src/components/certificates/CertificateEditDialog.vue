@@ -234,7 +234,7 @@ const createdText = computed(() => {
 </script>
 
 <template>
-  <EditDialog :title="title" :busy="busy" wide @close="requestClose">
+  <EditDialog panel :title="title" :busy="busy" wide @close="requestClose">
     <form :id="id('form')" class="cert-form" novalidate @submit.prevent="save">
       <section class="iso-edit-section" :aria-labelledby="id('s1')">
         <h3 :id="id('s1')">{{ t('certificates.section.certificate') }}</h3>
@@ -356,11 +356,11 @@ const createdText = computed(() => {
         <template v-else>
           <p v-if="!current?.file" class="muted">{{ t('certificates.file.none') }}</p>
           <div class="edit-actions cert-file">
-            <button v-if="current?.file" type="button" class="edit-btn" :disabled="busy" @click="openFile">{{ t('certificates.file.open') }} ({{ current.file.name }})</button>
+            <button v-if="current?.file" type="button" class="btn btn-secondary" :disabled="busy" @click="openFile">{{ t('certificates.file.open') }} ({{ current.file.name }})</button>
             <template v-if="canWrite">
               <input ref="fileInput" type="file" accept="application/pdf,.pdf" class="visually-hidden" tabindex="-1" @change="onFile" />
-              <button type="button" class="edit-btn" :disabled="busy" @click="fileInput?.click()">{{ current?.file ? t('certificates.file.replace') : t('certificates.file.upload') }}</button>
-              <button v-if="current?.file" type="button" class="edit-btn is-danger" :disabled="busy" @click="removeFile">{{ t('certificates.file.remove') }}</button>
+              <button type="button" class="btn btn-secondary" :disabled="busy" @click="fileInput?.click()">{{ current?.file ? t('certificates.file.replace') : t('certificates.file.upload') }}</button>
+              <button v-if="current?.file" type="button" class="btn btn-secondary is-danger" :disabled="busy" @click="removeFile">{{ t('certificates.file.remove') }}</button>
             </template>
           </div>
         </template>
@@ -380,8 +380,8 @@ const createdText = computed(() => {
     </form>
 
     <template #footer>
-      <button v-if="canDelete" type="button" class="edit-btn is-danger edit-left" :disabled="busy" @click="deleting = true; deleteError = null">{{ t('certificates.delete') }}</button>
-      <button type="button" class="edit-btn" :class="{ 'edit-left': !canDelete }" :disabled="busy" @click="requestClose">{{ dirty ? t('edit.cancel') : t('edit.close') }}</button>
+      <button v-if="canDelete" type="button" class="btn btn-secondary is-danger edit-left" :disabled="busy" @click="deleting = true; deleteError = null">{{ t('certificates.delete') }}</button>
+      <button type="button" class="btn btn-secondary" :disabled="busy" @click="requestClose">{{ dirty ? t('edit.cancel') : t('edit.close') }}</button>
       <button v-if="canWrite" type="submit" class="btn btn-primary edit-submit" :form="id('form')" :disabled="busy || (!dirty && !isNew)">
         {{ busy ? t('edit.saving') : t('edit.save') }}
       </button>

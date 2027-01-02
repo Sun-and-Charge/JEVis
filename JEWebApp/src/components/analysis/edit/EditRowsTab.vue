@@ -213,7 +213,7 @@ const showRowType = computed(() => !!chart.value && isXyType(chart.value.type))
                     />
                     <button
                       type="button"
-                      class="edit-btn is-small ae-color-all"
+                      class="btn btn-secondary btn-sm ae-color-all"
                       :disabled="!validColor(row.color)"
                       :aria-label="t('analysisEdit.rows.colorForAll', { color: row.color })"
                       :title="t('analysisEdit.rows.forAll')"
@@ -234,7 +234,7 @@ const showRowType = computed(() => !!chart.value && isXyType(chart.value.type))
                     </select>
                     <button
                       type="button"
-                      class="edit-btn is-small ae-unit-all"
+                      class="btn btn-secondary btn-sm ae-unit-all"
                       :disabled="unitValue(row) === ''"
                       :aria-label="t('analysisEdit.rows.unitForAll', { unit: rowUnitText(row) })"
                       :title="t('analysisEdit.rows.forAll')"
@@ -365,7 +365,7 @@ const showRowType = computed(() => !!chart.value && isXyType(chart.value.type))
             </template>
           </li>
         </ul>
-        <button type="button" class="edit-btn ae-add ae-add-rows" @click="emit('pick')">+ {{ t('analysisEdit.rows.add') }}</button>
+        <button type="button" class="btn btn-secondary ae-add ae-add-rows" @click="emit('pick')">+ {{ t('analysisEdit.rows.add') }}</button>
       </template>
     </template>
   </div>

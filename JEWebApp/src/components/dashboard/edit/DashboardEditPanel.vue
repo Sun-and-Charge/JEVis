@@ -123,11 +123,11 @@ const previewText = computed(() => {
       <button v-if="ed.canWrite.value" type="button" class="btn btn-primary dbe-save" :disabled="ed.busy.value || !ed.dirty.value" @click="ed.save()">
         {{ ed.busy.value ? t('edit.saving') : t('dashboardEdit.save') }}
       </button>
-      <button v-if="ed.canSaveAs.value" type="button" class="edit-btn dbe-save-as" :class="{ 'btn btn-primary': !ed.canWrite.value }" :disabled="ed.busy.value" @click="ed.openSaveAs()">
+      <button v-if="ed.canSaveAs.value" type="button" class="btn btn-secondary dbe-save-as" :class="{ 'btn btn-primary': !ed.canWrite.value }" :disabled="ed.busy.value" @click="ed.openSaveAs()">
         {{ t('dashboardEdit.saveAs') }}
       </button>
-      <button type="button" class="edit-btn dbe-discard" :disabled="ed.busy.value" @click="ed.discard()">{{ t('dashboardEdit.discard') }}</button>
-      <button v-if="ed.canDelete.value" type="button" class="edit-btn is-danger ae-delete dbe-delete" :disabled="ed.busy.value" @click="ed.askDelete()">{{ t('dashboardEdit.delete') }}</button>
+      <button type="button" class="btn btn-secondary dbe-discard" :disabled="ed.busy.value" @click="ed.discard()">{{ t('dashboardEdit.discard') }}</button>
+      <button v-if="ed.canDelete.value" type="button" class="btn btn-secondary is-danger ae-delete dbe-delete" :disabled="ed.busy.value" @click="ed.askDelete()">{{ t('dashboardEdit.delete') }}</button>
     </footer>
   </aside>
 </template>

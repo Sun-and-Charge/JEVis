@@ -129,7 +129,7 @@ const rowText = (c: RegisterCandidate) => (c.row?.unit ? `${c.row.name} [${c.row
     </div>
     <template #footer>
       <span v-if="state === 'ready' && candidates.length" class="edit-left" role="status">{{ t('meterRegisters.candidates.chosen', { n: selected.length }) }}</span>
-      <button type="button" class="edit-btn" :disabled="busy" @click="close">{{ created ? t('edit.close') : t('edit.cancel') }}</button>
+      <button type="button" class="btn btn-secondary" :disabled="busy" @click="close">{{ created ? t('edit.close') : t('edit.cancel') }}</button>
       <button
         v-if="state === 'ready' && candidates.length"
         type="button"

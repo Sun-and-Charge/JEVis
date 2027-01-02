@@ -78,7 +78,7 @@ function submit() {
       <p v-else-if="error" class="alert alert-error edit-error" role="alert">{{ error }}</p>
     </form>
     <template #footer>
-      <button type="button" class="edit-btn" :disabled="busy" @click="emit('close')">{{ t('edit.cancel') }}</button>
+      <button type="button" class="btn btn-secondary" :disabled="busy" @click="emit('close')">{{ t('edit.cancel') }}</button>
       <button type="submit" class="btn btn-primary edit-submit" :form="uid + '-form'" :disabled="busy || !directories.length">
         {{ busy ? t('edit.saving') : confirmLabel }}
       </button>

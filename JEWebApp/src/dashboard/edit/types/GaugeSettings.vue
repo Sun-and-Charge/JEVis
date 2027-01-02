@@ -140,6 +140,6 @@ const checks = ['showTitle', 'showUnit', 'showValue', 'inPercent'] as const
       </tbody>
     </table>
     <p v-else class="ae-hint">{{ tt('gauge.noSections') }}</p>
-    <button type="button" class="edit-btn dt-add" @click="addSection">{{ tt('gauge.addSection') }}</button>
+    <button type="button" class="btn btn-secondary dt-add" @click="addSection">{{ tt('gauge.addSection') }}</button>
   </fieldset>
 </template>

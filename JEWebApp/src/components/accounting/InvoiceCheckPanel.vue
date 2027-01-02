@@ -173,7 +173,7 @@ async function recheck() {
     <p v-if="factors.length" class="muted inv-check-factors-hint">{{ t('invoices.check.factors.hint') }}</p>
     <p v-if="status === 'NONE'" class="muted">{{ t('invoices.check.none') }}</p>
     <div v-if="editable && invoice.canCheck" class="edit-actions">
-      <button type="button" class="edit-btn inv-recheck" :disabled="busy" @click="recheck">{{ busy ? t('invoices.check.busy') : t('invoices.check.recheck') }}</button>
+      <button type="button" class="btn btn-secondary inv-recheck" :disabled="busy" @click="recheck">{{ busy ? t('invoices.check.busy') : t('invoices.check.recheck') }}</button>
     </div>
     <p v-if="error" class="alert alert-error" role="alert">{{ error }}</p>
   </section>

@@ -137,8 +137,8 @@ watch(
       <span v-if="selected.site && selected.site.id !== selected.id" class="map-box-site">{{ selected.site.name }}</span>
       <span v-if="showStatus" class="map-box-status" :class="'st-' + placeState(selected)">{{ statusText(selected) }}</span>
       <span v-if="links" class="map-box-actions">
-        <button v-if="selected.dashboard" type="button" class="edit-btn is-small" @click="emit('dashboard', selected)">{{ t('map.openDashboard') }}</button>
-        <button type="button" class="edit-btn is-small" @click="emit('overview', selected)">{{ t('map.overview') }}</button>
+        <button v-if="selected.dashboard" type="button" class="btn btn-secondary btn-sm" @click="emit('dashboard', selected)">{{ t('map.openDashboard') }}</button>
+        <button type="button" class="btn btn-secondary btn-sm" @click="emit('overview', selected)">{{ t('map.overview') }}</button>
       </span>
     </div>
   </div>

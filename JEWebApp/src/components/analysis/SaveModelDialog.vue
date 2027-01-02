@@ -133,8 +133,8 @@ const problemText = (p: string | null) => (p ? t('analysis.model.fitProblem.' + 
     <p v-if="error" class="alert alert-error" role="alert">{{ error }}</p>
 
     <template #footer>
-      <button type="button" class="edit-btn" :disabled="busy" @click="emit('close')">{{ t('edit.cancel') }}</button>
-      <button type="button" class="edit-btn model-preview" :disabled="busy || previewProblems.length > 0" @click="preview">{{ t('analysis.model.preview') }}</button>
+      <button type="button" class="btn btn-secondary" :disabled="busy" @click="emit('close')">{{ t('edit.cancel') }}</button>
+      <button type="button" class="btn btn-secondary model-preview" :disabled="busy || previewProblems.length > 0" @click="preview">{{ t('analysis.model.preview') }}</button>
       <button type="button" class="btn btn-primary edit-submit model-save" :disabled="busy || problems.length > 0" @click="save">
         {{ busy ? t('analysis.model.saving') : t('analysis.model.save') }}
       </button>

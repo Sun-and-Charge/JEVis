@@ -97,8 +97,8 @@ const id = (suffix: string) => `note-${props.note.id}-${suffix}`
         <dd>{{ note.site?.name || t('modules.none') }}</dd>
       </dl>
       <div v-if="changeable || canAdd" class="edit-actions">
-        <button v-if="changeable" type="button" class="edit-btn note-edit" @click="emit('edit')">{{ note.canEdit ? t('noteEdit.edit') : t('noteEdit.delete') }}</button>
-        <button v-if="canAdd" type="button" class="edit-btn note-add-row" @click="emit('add')">{{ t('noteEdit.addToRow') }}</button>
+        <button v-if="changeable" type="button" class="btn btn-secondary note-edit" @click="emit('edit')">{{ note.canEdit ? t('noteEdit.edit') : t('noteEdit.delete') }}</button>
+        <button v-if="canAdd" type="button" class="btn btn-secondary note-add-row" @click="emit('add')">{{ t('noteEdit.addToRow') }}</button>
       </div>
     </section>
 

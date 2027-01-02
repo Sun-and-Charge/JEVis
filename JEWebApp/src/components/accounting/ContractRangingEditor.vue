@@ -124,7 +124,7 @@ const valueLabel = computed(() => (props.unit ? `${t('contracts.ranging.value')}
               <td class="ctr-rng-actions">
                 <button
                   type="button"
-                  class="edit-btn is-small is-danger ctr-rng-remove"
+                  class="btn btn-secondary btn-sm is-danger ctr-rng-remove"
                   :disabled="disabled"
                   :aria-label="t('contractEdit.ranging.removeLabel', { row: i + 1 })"
                   :title="t('contractEdit.ranging.removeLabel', { row: i + 1 })"
@@ -147,7 +147,7 @@ const valueLabel = computed(() => (props.unit ? `${t('contracts.ranging.value')}
       </table>
     </div>
     <p v-for="(p, k) in general" :key="k" class="iso-field-error">{{ t(p.key, p.params ?? {}) }}</p>
-    <button :id="idBase + '-add'" type="button" class="edit-btn is-small ctr-rng-add" :disabled="disabled || rows.length >= RANGING_MAX" @click="add">
+    <button :id="idBase + '-add'" type="button" class="btn btn-secondary btn-sm ctr-rng-add" :disabled="disabled || rows.length >= RANGING_MAX" @click="add">
       + {{ t('contractEdit.ranging.add') }}
     </button>
   </div>

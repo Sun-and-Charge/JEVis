@@ -159,7 +159,7 @@ function removeLimit(index: number) {
           </div>
         </li>
       </ul>
-      <button type="button" class="edit-btn ae-add ae-add-limit" @click="addLimit">+ {{ t('analysisEdit.limits.add') }}</button>
+      <button type="button" class="btn btn-secondary ae-add ae-add-limit" @click="addLimit">+ {{ t('analysisEdit.limits.add') }}</button>
     </section>
 
     <section class="ae-section" :aria-labelledby="uid + '-dayfilter'">
@@ -195,7 +195,7 @@ function removeLimit(index: number) {
         </ul>
         <div class="ae-inline">
           <input :id="f.fid('dayFilter.dates')" v-model="newDate" type="date" :aria-describedby="f.describedBy('dayFilter.dates')" @keydown.enter.prevent="addDate" />
-          <button type="button" class="edit-btn ae-add-date" :disabled="!newDate" @click="addDate">{{ t('analysisEdit.dayFilter.addDate') }}</button>
+          <button type="button" class="btn btn-secondary ae-add-date" :disabled="!newDate" @click="addDate">{{ t('analysisEdit.dayFilter.addDate') }}</button>
         </div>
         <p v-if="f.problem('dayFilter.dates')" :id="f.errId('dayFilter.dates')" class="ae-error">{{ msg('dayFilter.dates') }}</p>
       </div>

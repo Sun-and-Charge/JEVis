@@ -191,7 +191,7 @@ const showColorMapping = (chart: DraftChart) => chart.type === 'HEAT_MAP' || isT
               <p v-if="f.problem(`charts.${i}.${key}`)" :id="f.errId(`charts.${i}.${key}`)" class="ae-error">{{ msg(`charts.${i}.${key}`) }}</p>
             </div>
           </div>
-          <button type="button" class="edit-btn is-small ae-chart-rows" :aria-label="t('analysisEdit.charts.rowsLabel', { name: chartLabel(chart) })" @click="emit('rows', chart.uid)">
+          <button type="button" class="btn btn-secondary btn-sm ae-chart-rows" :aria-label="t('analysisEdit.charts.rowsLabel', { name: chartLabel(chart) })" @click="emit('rows', chart.uid)">
             {{ t('analysisEdit.charts.rows', { n: chart.rows.length }) }} →
           </button>
           <p v-if="f.problem(`charts.${i}.id`)" class="ae-error">{{ msg(`charts.${i}.id`) }}</p>
@@ -199,6 +199,6 @@ const showColorMapping = (chart: DraftChart) => chart.type === 'HEAT_MAP' || isT
         </div>
       </li>
     </ul>
-    <button type="button" class="edit-btn ae-add ae-add-chart" @click="add">+ {{ t('analysisEdit.charts.add') }}</button>
+    <button type="button" class="btn btn-secondary ae-add ae-add-chart" @click="add">+ {{ t('analysisEdit.charts.add') }}</button>
   </div>
 </template>

@@ -363,7 +363,7 @@ describe('analysis view: edit mode (E3)', () => {
     await control(w, 'Anzahl Diagramme pro Bildschirm').setValue('3')
     await panel(w).find('.ae-discard').trigger('click')
     expect(dialog().text()).toContain('Ungespeicherte Änderungen')
-    await dialog().click('.edit-btn')
+    await dialog().click('.btn-secondary')
     expect(panel(w).exists()).toBe(true)
 
     const event = new Event('beforeunload', { cancelable: true })
@@ -373,7 +373,7 @@ describe('analysis view: edit mode (E3)', () => {
     void router.push('/')
     await flushPromises()
     expect(dialog().text()).toContain('nicht gespeichert')
-    await dialog().click('.edit-btn')
+    await dialog().click('.btn-secondary')
     expect(router.currentRoute.value.fullPath).toBe('/analyses/1')
 
     void router.push('/')

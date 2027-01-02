@@ -422,7 +422,7 @@ const fieldLabel = (f: ContractField) => t('configEdit.field.' + f)
 </script>
 
 <template>
-  <EditDialog :title="dialogTitle" :busy="busy" wide class="ctr-edit-backdrop cfg-edit-backdrop" @close="requestClose">
+  <EditDialog panel :title="dialogTitle" :busy="busy" wide class="ctr-edit-backdrop cfg-edit-backdrop" @close="requestClose">
     <p v-if="loadState === 'loading'" class="muted" role="status">{{ t('configEdit.loading') }}</p>
     <div v-else-if="loadState === 'error'" class="alert alert-error" role="alert">
       {{ loadError }}
@@ -599,8 +599,8 @@ const fieldLabel = (f: ContractField) => t('configEdit.field.' + f)
           <strong>{{ t('registerEdit.conflict.title') }}</strong>
           <p>{{ t('registerEdit.conflict.message') }}</p>
           <div class="edit-actions">
-            <button type="button" class="edit-btn reg-conflict-reload" @click="reloadFromConflict">{{ t('registerEdit.conflict.reload') }}</button>
-            <button type="button" class="edit-btn reg-conflict-keep" @click="keepEditing">{{ t('registerEdit.conflict.keep') }}</button>
+            <button type="button" class="btn btn-secondary reg-conflict-reload" @click="reloadFromConflict">{{ t('registerEdit.conflict.reload') }}</button>
+            <button type="button" class="btn btn-secondary reg-conflict-keep" @click="keepEditing">{{ t('registerEdit.conflict.keep') }}</button>
           </div>
         </div>
         <p v-if="info" class="muted iso-edit-info" role="status">{{ info }}</p>
@@ -609,11 +609,11 @@ const fieldLabel = (f: ContractField) => t('configEdit.field.' + f)
     </template>
 
     <template #footer>
-      <button v-if="deletable && loadState === 'ready'" type="button" class="edit-btn is-danger edit-left cfg-delete" :disabled="busy" @click="askDelete">
+      <button v-if="deletable && loadState === 'ready'" type="button" class="btn btn-secondary is-danger edit-left cfg-delete" :disabled="busy" @click="askDelete">
         {{ t('contractEdit.delete') }}
       </button>
       <span v-if="writable && loadState === 'ready'" class="reg-edit-state" :class="{ 'edit-left': !deletable, 'is-dirty': formDirty }" role="status">{{ stateText }}</span>
-      <button type="button" class="edit-btn cfg-close" :disabled="busy" @click="requestClose">{{ formDirty ? t('edit.cancel') : t('edit.close') }}</button>
+      <button type="button" class="btn btn-secondary cfg-close" :disabled="busy" @click="requestClose">{{ formDirty ? t('edit.cancel') : t('edit.close') }}</button>
       <button
         v-if="writable"
         type="submit"

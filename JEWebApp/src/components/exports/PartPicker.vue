@@ -42,7 +42,7 @@ function choose(preset: ExportPresetInfo) {
         v-for="p in presets"
         :key="p.id"
         type="button"
-        class="edit-btn is-small exp-preset"
+        class="btn btn-secondary btn-sm exp-preset"
         :data-preset="p.id"
         :aria-pressed="current === p.id ? 'true' : 'false'"
         :disabled="disabled || !presetAllowed(p, canManage)"
@@ -51,7 +51,7 @@ function choose(preset: ExportPresetInfo) {
       >
         {{ p.name }}
       </button>
-      <button type="button" class="edit-btn is-small" data-preset="none" :disabled="disabled || !modelValue.length" @click="emit('update:modelValue', [])">
+      <button type="button" class="btn btn-secondary btn-sm" data-preset="none" :disabled="disabled || !modelValue.length" @click="emit('update:modelValue', [])">
         {{ t('exports.parts.none') }}
       </button>
     </div>

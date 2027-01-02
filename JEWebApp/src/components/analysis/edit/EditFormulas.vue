@@ -187,7 +187,7 @@ function setDecimals(formula: DraftFormula, value: string) {
       </li>
     </ul>
     <p v-if="f.problem(`charts.${index}.formulas`)" class="ae-error">{{ msg(`charts.${index}.formulas`) }}</p>
-    <button type="button" class="edit-btn is-small ae-add ae-fx-add" :disabled="chart.formulas.length >= MAX_FORMULAS" @click="add">+ {{ t('tableCalc.add') }}</button>
+    <button type="button" class="btn btn-secondary btn-sm ae-add ae-fx-add" :disabled="chart.formulas.length >= MAX_FORMULAS" @click="add">+ {{ t('tableCalc.add') }}</button>
   </section>
 </template>
 

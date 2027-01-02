@@ -387,7 +387,7 @@
   white-space: nowrap;
 }
 
-.rep-row-actions .edit-btn {
+.rep-row-actions .btn {
   min-width: 2rem;
   padding: 0.15rem 0.4rem;
 }

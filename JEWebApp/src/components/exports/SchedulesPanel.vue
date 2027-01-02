@@ -28,6 +28,9 @@ import { bytesText } from '../../admin/services'
 import { useAuthStore } from '../../stores/auth'
 import ConfirmDialog from '../edit/ConfirmDialog.vue'
 import EditDialog from '../edit/EditDialog.vue'
+
+/* design system 8: the panel asks before unsaved entries are discarded */
+const editDialog = ref<InstanceType<typeof EditDialog> | null>(null)
 import PartPicker from './PartPicker.vue'
 import LoadingState from '../page/LoadingState.vue'
 import ErrorState from '../page/ErrorState.vue'
@@ -273,7 +276,7 @@ const days = computed(() => (form.value?.schedule === 'WEEKLY' ? [1, 2, 3, 4, 5,
       </table>
     </div>
 
-    <EditDialog v-if="form" :title="form.id == null ? t('exports.schedules.newTitle') : t('exports.schedules.editTitle', { name: form.name })" :busy="saving" wide @close="form = null">
+    <EditDialog ref="editDialog" panel guard v-if="form" :title="form.id == null ? t('exports.schedules.newTitle') : t('exports.schedules.editTitle', { name: form.name })" :busy="saving" wide @close="form = null">
       <form id="exp-schedule-form" class="exp-form" novalidate @submit.prevent="save">
         <div class="exp-row">
           <div class="edit-field is-wide">
@@ -439,7 +442,7 @@ const days = computed(() => (form.value?.schedule === 'WEEKLY' ? [1, 2, 3, 4, 5,
         <p v-if="saveError" class="alert alert-error edit-error" role="alert">{{ saveError }}</p>
       </form>
       <template #footer>
-        <button type="button" class="edit-btn edit-left" :disabled="saving" @click="form = null">{{ t('edit.cancel') }}</button>
+        <button type="button" class="btn btn-secondary" :disabled="saving" @click="editDialog?.requestClose()">{{ t('edit.cancel') }}</button>
         <button type="submit" form="exp-schedule-form" class="btn btn-primary edit-submit" :disabled="saving">{{ saving ? t('edit.saving') : t('edit.save') }}</button>
       </template>
     </EditDialog>
