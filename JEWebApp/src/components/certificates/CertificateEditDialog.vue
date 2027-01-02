@@ -390,7 +390,7 @@ const createdText = computed(() => {
 
   <ConfirmDialog
     v-if="deleting && current"
-    :title="t('certificates.delete')"
+    :title="t('certificates.deleteTitle')"
     :message="t('certificates.deleteQuestion', { name: current.name })"
     :confirm-label="t('certificates.delete')"
     :busy="busy"

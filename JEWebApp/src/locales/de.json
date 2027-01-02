@@ -40,7 +40,7 @@
       "error": "Die Position konnte nicht gespeichert werden."
     },
     "embed": {
-      "expired": "Die Anmeldung ist abgelaufen. Bitte das Widget neu laden."
+      "expired": "Die Anmeldung ist abgelaufen. Laden Sie das Widget neu."
     },
     "description": "Standorte und Gebäude mit Koordinaten. Rot: offene Alarme, orange: überfällige Daten, grün: ohne Störung."
   },
@@ -56,10 +56,10 @@
     "submit": "Anmelden",
     "forgot": "Passwort vergessen?",
     "failed": "Benutzername oder Passwort ist falsch.",
-    "locked": "Zu viele Fehlversuche. Bitte später erneut versuchen.",
+    "locked": "Zu viele Fehlversuche. Versuchen Sie es später erneut.",
     "unavailable": "Die Anmeldung ist auf diesem Server nicht verfügbar.",
-    "error": "Die Anmeldung ist fehlgeschlagen. Bitte später erneut versuchen.",
-    "expired": "Ihre Sitzung ist abgelaufen. Bitte melden Sie sich erneut an.",
+    "error": "Die Anmeldung ist fehlgeschlagen. Versuchen Sie es später erneut.",
+    "expired": "Ihre Sitzung ist abgelaufen. Melden Sie sich erneut an.",
     "mfaTitle": "Bestätigungscode",
     "mfaText": "Geben Sie den 6-stelligen Code aus Ihrer Authenticator-App oder einen Wiederherstellungscode ein.",
     "mfaCode": "Code",
@@ -405,12 +405,12 @@
       "relativeHint": "Der Zeitraum endet mit dem letzten vollständigen Schritt, für den alle Reihen Werte haben. Bei „Neu berechnen“ wandert er zu den neuesten Daten.",
       "relativeText": "letzte {n} {unit} ({dates})",
       "problem": {
-        "name": "Bitte einen Namen eingeben.",
+        "name": "Geben Sie einen Namen ein.",
         "nameLength": "Der Name darf höchstens 100 Zeichen lang sein.",
-        "aggregation": "Bitte eine Aggregation wählen (Tag, Woche oder Monat).",
-        "dates": "Bitte Von und Bis angeben.",
+        "aggregation": "Wählen Sie eine Aggregation (Tag, Woche oder Monat).",
+        "dates": "Geben Sie Von und Bis an.",
         "order": "Von muss vor Bis liegen.",
-        "count": "Bitte eine ganze Zahl ab 1 angeben."
+        "count": "Geben Sie eine ganze Zahl ab 1 ein."
       },
       "fitProblem": {
         "NO_TARGET": "Die Zielgröße hat im Modellzeitraum keine Werte.",
@@ -431,7 +431,7 @@
       "refit": "Neu berechnen",
       "refitting": "Wird berechnet …",
       "refitted": "Das Modell wurde neu berechnet. Die Reihen „Erwartungswert“ und „Abweichung“ werden im nächsten Lauf neu gefüllt.",
-      "conflict": "Das Modell wurde inzwischen geändert. Die Anzeige ist jetzt aktuell, bitte erneut prüfen.",
+      "conflict": "Das Modell wurde inzwischen geändert. Die Anzeige ist jetzt aktuell. Prüfen Sie erneut.",
       "needsRows": "Für Abweichung, CUSUM und Monatstabelle die gemessene Reihe und die Reihe „Erwartungswert“ in dieses Diagramm aufnehmen.",
       "view": "Darstellung",
       "viewCusum": "Abweichung und CUSUM",
@@ -488,7 +488,7 @@
       "title": "Wert erfassen: {name}",
       "value": "Wert",
       "time": "Zeitpunkt",
-      "number": "Bitte eine Zahl eingeben.",
+      "number": "Geben Sie eine Zahl ein.",
       "confirm": "Trotzdem speichern",
       "save": "Speichern"
     },
@@ -702,13 +702,13 @@
       "note": "Anmerkungen"
     },
     "problem": {
-      "required": "Bitte ausfüllen.",
-      "date": "Bitte ein gültiges Datum eingeben.",
+      "required": "Füllen Sie das Feld aus.",
+      "date": "Geben Sie ein gültiges Datum ein.",
       "order": "„Gültig bis“ muss nach dem Ausstellungsdatum liegen.",
-      "class": "Bitte eine Klasse von A+ bis H wählen.",
-      "number": "Bitte eine Zahl ab 0 eingeben.",
-      "range": "Bitte Monate von 0 bis 24 eingeben, getrennt durch Komma.",
-      "person": "Bitte nur Benutzer oder Gruppen wählen."
+      "class": "Wählen Sie eine Klasse von A+ bis H.",
+      "number": "Geben Sie eine Zahl ab 0 ein.",
+      "range": "Geben Sie Monate von 0 bis 24 ein, getrennt durch Komma.",
+      "person": "Wählen Sie nur Benutzer oder Gruppen."
     },
     "editTitle": "Energieausweis: {name}",
     "createTitle": "Neuer Energieausweis",
@@ -716,7 +716,7 @@
     "created": "„{name}“ wurde angelegt.",
     "deleted": "„{name}“ wurde in den Papierkorb verschoben.",
     "delete": "Löschen",
-    "deleteQuestion": "„{name}“ in den Papierkorb verschieben?",
+    "deleteQuestion": "„{name}“ wird in den Papierkorb verschoben.",
     "file": {
       "none": "Kein PDF hinterlegt.",
       "open": "PDF öffnen",
@@ -727,7 +727,7 @@
       "uploaded": "Das PDF wurde gespeichert.",
       "removed": "Das PDF wurde entfernt.",
       "tooLarge": "Das PDF ist größer als 20 MB.",
-      "notPdf": "Bitte eine PDF-Datei wählen."
+      "notPdf": "Wählen Sie eine PDF-Datei."
     },
     "noCreate": "Sie haben bei keinem Gebäude das Recht, Energieausweise anzulegen.",
     "lastReminder": "Letzte Erinnerung",
@@ -760,7 +760,8 @@
       "yes": "Ja",
       "no": "Nein"
     },
-    "description": "Energieausweise der Gebäude mit Kennwerten und Gültigkeit hinterlegen und an externe Stellen übermitteln."
+    "description": "Energieausweise der Gebäude mit Kennwerten und Gültigkeit hinterlegen und an externe Stellen übermitteln.",
+    "deleteTitle": "Energieausweis löschen?"
   },
   "appointments": {
     "title": "Termine",
@@ -1184,12 +1185,12 @@
     "delete": "Löschen",
     "deleteLabel": "„{name}“ löschen",
     "deleteTitle": {
-      "meters": "Messstelle löschen",
-      "equipment": "Anlage löschen"
+      "meters": "Messstelle löschen?",
+      "equipment": "Anlage löschen?"
     },
-    "deleteQuestion": "„{name}“ in den Papierkorb verschieben? Wiederherstellen ist im Papierkorb des Control Centers möglich.",
+    "deleteQuestion": "„{name}“ wird in den Papierkorb verschoben. Wiederherstellen können Sie es im Papierkorb.",
     "deleted": "„{name}“ wurde in den Papierkorb verschoben.",
-    "conflictDelete": "„{name}“ wurde inzwischen geändert und nicht gelöscht. Die Liste wurde neu geladen – bitte prüfen und erneut versuchen.",
+    "conflictDelete": "„{name}“ wurde inzwischen geändert und nicht gelöscht. Die Liste wurde neu geladen. Prüfen Sie den Stand und versuchen Sie es erneut.",
     "created": "„{name}“ wurde angelegt.",
     "saved": "„{name}“ wurde gespeichert.",
     "create": "Anlegen",
@@ -1201,7 +1202,7 @@
     "group": "Gruppe",
     "meterClass": "Art der Messstelle",
     "parent": "Ablageort",
-    "choose": "Bitte wählen …",
+    "choose": "Auswählen …",
     "parentMeter": "Unterzähler von",
     "noParentMeter": "– kein Unterzähler –",
     "parentMeterHint": "Ohne Auswahl wird die Messstelle im Verzeichnis ihres Mediums angelegt.",
@@ -1240,22 +1241,22 @@
     "conflict": {
       "title": "Inzwischen geändert",
       "message": "Das Objekt wurde inzwischen von jemand anderem geändert. „Neu laden“ zeigt die aktuelle Fassung (Ihre Änderungen gehen verloren); „Weiter bearbeiten“ behält Ihre Änderungen, die übrigen Felder zeigen die aktuelle Fassung.",
-      "noRow": "Das Objekt wurde inzwischen geändert. Bitte den Dialog schließen und erneut öffnen.",
+      "noRow": "Das Objekt wurde inzwischen geändert. Schließen Sie den Dialog und öffnen Sie ihn erneut.",
       "reload": "Neu laden",
       "keep": "Weiter bearbeiten"
     },
     "leave": {
-      "title": "Ungespeicherte Änderungen",
-      "message": "Die Änderungen wurden nicht gespeichert. Möchten Sie sie verwerfen?",
+      "title": "Änderungen verwerfen?",
+      "message": "Die Änderungen wurden nicht gespeichert und gehen verloren.",
       "confirm": "Verwerfen"
     },
     "problem": {
-      "number": "Bitte eine Zahl eingeben (Dezimalkomma erlaubt).",
-      "integer": "Bitte eine ganze Zahl eingeben.",
-      "nameRequired": "Bitte einen Namen eingeben.",
+      "number": "Geben Sie eine Zahl ein (Dezimalkomma erlaubt).",
+      "integer": "Geben Sie eine ganze Zahl ein.",
+      "nameRequired": "Geben Sie einen Namen ein.",
       "nameLength": "Höchstens {max} Zeichen.",
       "nameChars": "Der Name darf keine Steuerzeichen enthalten.",
-      "parentRequired": "Bitte einen Ablageort wählen."
+      "parentRequired": "Wählen Sie einen Ablageort."
     },
     "exchange": {
       "action": "Zählerwechsel",
@@ -1270,9 +1271,9 @@
       "newHint": "Erster Stand des eingebauten Zählers.",
       "saved": "Zählerwechsel vom {time} gespeichert.",
       "problem": {
-        "time": "Bitte einen gültigen Zeitpunkt angeben.",
+        "time": "Geben Sie einen gültigen Zeitpunkt an.",
         "future": "Der Zeitpunkt darf nicht in der Zukunft liegen.",
-        "reading": "Bitte einen Zählerstand von mindestens 0 eingeben."
+        "reading": "Geben Sie einen Zählerstand von mindestens 0 ein."
       }
     },
     "newButton": {
@@ -1294,7 +1295,7 @@
       "from": "Von",
       "to": "Bis",
       "reset": "Letzte 3 Monate",
-      "missing": "Bitte Start- und Enddatum wählen.",
+      "missing": "Wählen Sie Start- und Enddatum.",
       "order": "Das Enddatum liegt vor dem Startdatum.",
       "tooLong": "Der Zeitraum darf höchstens 3 Jahre lang sein."
     },
@@ -1527,7 +1528,7 @@
     },
     "runNow": {
       "button": "Jetzt ausführen",
-      "title": "„{name}“ jetzt ausführen",
+      "title": "„{name}“ jetzt ausführen?",
       "question": "Zeitraum {period}. Der Bericht wird als neuester Bericht gespeichert und an {n} Empfänger gesendet.",
       "questionNoMail": "Zeitraum {period}. Der Bericht wird als neuester Bericht gespeichert; der E-Mail-Versand ist ausgeschaltet.",
       "confirm": "Jetzt ausführen",
@@ -1562,7 +1563,7 @@
     "saved": "Gespeichert.",
     "discarded": "Die Änderungen wurden verworfen.",
     "discard": "Verwerfen",
-    "deleteTitle": "Bericht löschen",
+    "deleteTitle": "Bericht löschen?",
     "section": {
       "general": "Allgemein",
       "rows": "Datenreihen",
@@ -1653,20 +1654,20 @@
       "checkOk": "Alle Platzhalter passen zu den Datenreihen.",
       "unknown": "Platzhalter ohne Datenreihe:",
       "unused": "Datenreihen, die die Vorlage nicht verwendet:",
-      "wrongType": "Bitte eine {type}-Datei wählen.",
+      "wrongType": "Wählen Sie eine {type}-Datei.",
       "uploaded": "„{name}“ wurde hochgeladen.",
       "wordRemoved": "Die Word-Vorlage wurde entfernt.",
       "restored": "Die Standardvorlage wurde erzeugt.",
-      "restoreTitle": "Standardvorlage verwenden",
-      "restoreQuestion": "Die hochgeladene Excel-Vorlage wird durch die Standardvorlage ersetzt. Fortfahren?",
+      "restoreTitle": "Standardvorlage verwenden?",
+      "restoreQuestion": "Die hochgeladene Excel-Vorlage wird durch die Standardvorlage ersetzt.",
       "restoreConfirm": "Standardvorlage erzeugen"
     },
     "problem": {
-      "schedule": "Bitte einen Rhythmus von täglich bis jährlich wählen.",
-      "startRecord": "Bitte Datum und Uhrzeit angeben.",
+      "schedule": "Wählen Sie einen Rhythmus von täglich bis jährlich.",
+      "startRecord": "Geben Sie Datum und Uhrzeit an.",
       "tooManyRows": "Höchstens {max} Datenreihen.",
-      "rowObject": "Bitte eine Datenreihe wählen.",
-      "rowTitle": "Bitte einen Titel angeben.",
+      "rowObject": "Wählen Sie eine Datenreihe.",
+      "rowTitle": "Geben Sie einen Titel an.",
       "rowTitleLength": "Höchstens {max} Zeichen.",
       "mails": "Keine gültigen E-Mail-Adressen: {list}",
       "subjectLength": "Höchstens {max} Zeichen.",
@@ -1943,7 +1944,7 @@
     "pricesHint": "Neue Werte gelten ab dem gewählten Tag und werden sofort gespeichert; der bisherige Wert bleibt im Verlauf.",
     "valuesSaved": "Werte gespeichert",
     "delete": "Löschen",
-    "deleteTitle": "Eintrag löschen",
+    "deleteTitle": "Eintrag löschen?",
     "usedBy": {
       "message": "„{name}“ wird noch verwendet von:",
       "confirm": "Trotzdem löschen",
@@ -1964,9 +1965,9 @@
       "saved": "{value} ab {date} gespeichert.",
       "overwriteTitle": "Wert überschreiben?",
       "overwrite": "Trotzdem speichern",
-      "deleteTitle": "Wert löschen",
+      "deleteTitle": "Wert löschen?",
       "deleteLabel": "Wert ab {date} löschen",
-      "deleteQuestion": "Den Wert {value} von „{name}“ ab {date} löschen?",
+      "deleteQuestion": "Der Wert {value} von „{name}“ ab {date} wird gelöscht.",
       "deleted": "Der Wert ab {date} wurde gelöscht.",
       "deleteGone": "Der Wert ist nicht mehr vorhanden. Der Verlauf wurde neu geladen."
     },
@@ -1978,18 +1979,18 @@
       "removeLabel": "Zeile {row} entfernen",
       "rowProblem": "Zeile {row}:",
       "problem": {
-        "empty": "Bitte mindestens eine Zeile eintragen.",
+        "empty": "Tragen Sie mindestens eine Zeile ein.",
         "tooMany": "Höchstens {max} Zeilen.",
-        "required": "Bitte alle Felder ausfüllen.",
+        "required": "Füllen Sie alle Felder aus.",
         "order": "„Bis“ muss größer als „Von“ sein.",
         "sorted": "Die Zeilen müssen nach „Von“ aufsteigend sortiert sein.",
         "overlap": "Der Bereich überschneidet sich mit der Zeile davor."
       }
     },
     "problem": {
-      "valueRequired": "Bitte einen Wert eingeben.",
-      "date": "Bitte ein gültiges Datum wählen.",
-      "directory": "Bitte einen Ordner wählen."
+      "valueRequired": "Geben Sie einen Wert ein.",
+      "date": "Wählen Sie ein gültiges Datum.",
+      "directory": "Wählen Sie einen Ordner."
     }
   },
   "configEdit": {
@@ -2010,12 +2011,12 @@
       "end": "Ende"
     },
     "noEnergy": "– keine Angabe –",
-    "notADate": "Bisher gespeichert: „{text}“ (kein Datum) – bitte ein Datum wählen.",
+    "notADate": "Bisher gespeichert: „{text}“ (kein Datum). Wählen Sie ein Datum.",
     "template": "Rechenvorlage",
-    "templateChoose": "Bitte Rechenvorlage wählen …",
+    "templateChoose": "Rechenvorlage wählen …",
     "templatesLoading": "Rechenvorlagen werden geladen …",
     "templatesError": "Die Rechenvorlagen konnten nicht geladen werden.",
-    "templateUnreadable": "Die bisherige Rechenvorlage ist für Sie nicht lesbar. Zum Speichern bitte eine lesbare Vorlage wählen.",
+    "templateUnreadable": "Die bisherige Rechenvorlage ist für Sie nicht lesbar. Wählen Sie zum Speichern eine lesbare Vorlage.",
     "switchTitle": "Rechenvorlage wechseln?",
     "switchMessage": "Die Eingänge werden für „{name}“ neu geladen. Zuordnungen bleiben nur für Eingänge erhalten, die es in der neuen Vorlage gibt.",
     "switchConfirm": "Wechseln",
@@ -2023,7 +2024,7 @@
     "inputsHint": "Nicht zugeordnete Eingänge sind erlaubt, liefern in der Kostenrechnung aber keine Werte.",
     "inputsLoading": "Eingänge werden geladen …",
     "inputsError": "Die Eingänge der Rechenvorlage konnten nicht geladen werden.",
-    "noTemplate": "Bitte zuerst eine Rechenvorlage wählen.",
+    "noTemplate": "Wählen Sie zuerst eine Rechenvorlage.",
     "noInputs": "Die Rechenvorlage hat keine Eingänge.",
     "assigned": "{n} von {total} Eingängen zugeordnet",
     "unassigned": "nicht zugeordnet",
@@ -2037,14 +2038,14 @@
     "openCosts": "Kostenrechnung öffnen",
     "openCostsHint": "zeigt den zuletzt gespeicherten Stand",
     "savedState": "Gespeichert",
-    "deleteTitle": "Abrechnung löschen",
+    "deleteTitle": "Abrechnung löschen?",
     "problem": {
-      "template": "Bitte eine Rechenvorlage wählen.",
-      "templateUnreadable": "Bitte eine lesbare Rechenvorlage wählen.",
-      "date": "Bitte ein gültiges Datum wählen oder das Feld leeren.",
+      "template": "Wählen Sie eine Rechenvorlage.",
+      "templateUnreadable": "Wählen Sie eine lesbare Rechenvorlage.",
+      "date": "Wählen Sie ein gültiges Datum oder leeren Sie das Feld.",
       "endBeforeStart": "Das Ende darf nicht vor dem Beginn liegen.",
       "textLength": "Höchstens {max} Zeichen.",
-      "contractType": "Bitte Strom, Gas oder Fernwärme wählen."
+      "contractType": "Wählen Sie Strom, Gas oder Fernwärme."
     }
   },
   "invoiceEdit": {
@@ -2053,7 +2054,7 @@
       "action": "Rechnung erfassen",
       "title": "Rechnung erfassen",
       "hint": "Für Rechnungen ohne E-Rechnungsdatei, z. B. auf Papier oder als einfaches PDF. Die Rechnung wird wie eine importierte E-Rechnung gespeichert und erscheint in der Rechnungsliste, den Rechnungsreihen und der Kostenrechnung.",
-      "choose": "Bitte wählen …",
+      "choose": "Auswählen …",
       "vat": "USt-IdNr. des Lieferanten",
       "periodStart": "Abrechnungszeitraum von",
       "periodEnd": "bis",
@@ -2097,47 +2098,47 @@
       "fileHint": "Höchstens 20 MB; wird an der Rechnung gespeichert und kann in der Rechnungsliste geöffnet werden.",
       "save": "Rechnung speichern",
       "saved": "Die Rechnung wurde gespeichert.",
-      "fix": "Bitte die markierten Felder prüfen.",
+      "fix": "Prüfen Sie die markierten Felder.",
       "duplicate": "Eine Rechnung mit diesem Lieferanten und dieser Rechnungsnummer gibt es in diesem Ordner schon.",
       "problem": {
-        "directory": "Bitte einen Ordner wählen.",
-        "medium": "Bitte ein Medium wählen.",
-        "seller": "Bitte den Lieferanten angeben.",
-        "number": "Bitte die Rechnungsnummer angeben.",
-        "date": "Bitte das Rechnungsdatum angeben.",
-        "period": "Bitte beide Daten des Zeitraums angeben oder keins.",
+        "directory": "Wählen Sie einen Ordner.",
+        "medium": "Wählen Sie ein Medium.",
+        "seller": "Geben Sie den Lieferanten an.",
+        "number": "Geben Sie die Rechnungsnummer an.",
+        "date": "Geben Sie das Rechnungsdatum an.",
+        "period": "Geben Sie beide Daten des Zeitraums an oder keins.",
         "periodOrder": "Das Ende liegt vor dem Beginn.",
-        "lines": "Bitte mindestens eine Position eintragen oder die Summen abweichend eintragen.",
-        "number_quantity": "Bitte eine Zahl eingeben.",
-        "number_unitPrice": "Bitte eine Zahl eingeben.",
-        "number_net": "Bitte eine Zahl eingeben.",
-        "number_taxRate": "Bitte eine Zahl eingeben.",
+        "lines": "Tragen Sie mindestens eine Position ein oder geben Sie die Summen direkt ein.",
+        "number_quantity": "Geben Sie eine Zahl ein.",
+        "number_unitPrice": "Geben Sie eine Zahl ein.",
+        "number_net": "Geben Sie eine Zahl ein.",
+        "number_taxRate": "Geben Sie eine Zahl ein.",
         "lineAmount": "Betrag oder Menge und Einzelpreis angeben.",
-        "lineDescription": "Bitte eine Bezeichnung angeben.",
+        "lineDescription": "Geben Sie eine Bezeichnung an.",
         "totals": "Netto und Brutto (oder Netto und Umsatzsteuer) angeben.",
-        "consumption": "Bitte eine Zahl eingeben."
+        "consumption": "Geben Sie eine Zahl ein."
       }
     },
     "hint": "Rechnungen können hier importiert und gelöscht werden; Vertragspartner, Preise und Abgaben unter „Verträge“.",
     "importAction": "Rechnungen importieren",
     "delete": "Löschen",
     "deleteLabel": "Rechnung {number} löschen",
-    "deleteTitle": "Rechnung löschen",
+    "deleteTitle": "Rechnung löschen?",
     "deleteQuestion": "Die Rechnung wird in den Papierkorb gelegt und aus den Rechnungsreihen herausgerechnet.",
     "deleted": "Rechnung {number} wurde in den Papierkorb gelegt.",
-    "conflictDelete": "Rechnung {number} wurde inzwischen geändert und nicht gelöscht. Die Liste wurde neu geladen – bitte prüfen und erneut versuchen.",
+    "conflictDelete": "Rechnung {number} wurde inzwischen geändert und nicht gelöscht. Die Liste wurde neu geladen. Prüfen Sie den Stand und versuchen Sie es erneut.",
     "import": {
       "title": "Rechnungen importieren",
       "hint": "E-Rechnungen (ZUGFeRD, Factur-X, XRechnung) als PDF oder XML, höchstens 20 MB je Datei. Die Dateien werden zuerst nur gelesen; importiert wird erst mit „Importieren“.",
       "folder": "Ordner",
-      "folderChoose": "Bitte Ordner wählen …",
+      "folderChoose": "Ordner wählen …",
       "folderLocked": "Der Ordner lässt sich ändern, nachdem die Liste geleert wurde.",
       "foldersLoading": "Ordner werden geladen …",
       "foldersError": "Die Ordner konnten nicht geladen werden.",
       "noFolders": "Es gibt keinen Rechnungsordner, in den Sie importieren dürfen.",
       "choose": "Dateien auswählen",
       "drop": "oder PDF- und XML-Dateien hierher ziehen",
-      "chooseFolderFirst": "Bitte zuerst einen Ordner wählen.",
+      "chooseFolderFirst": "Wählen Sie zuerst einen Ordner.",
       "parsing": "Dateien werden gelesen … {done} von {total}",
       "clear": "Liste leeren",
       "files": "Gewählte Dateien",
@@ -2193,8 +2194,8 @@
         "INVALID_DIRECTORY": "Der Ordner ist kein Rechnungsordner."
       },
       "leave": {
-        "title": "Import nicht abgeschlossen",
-        "message": "Gewählte Rechnungen wurden noch nicht importiert. Möchten Sie die Auswahl verwerfen?",
+        "title": "Auswahl verwerfen?",
+        "message": "Die gewählten Rechnungen wurden noch nicht importiert. Die Auswahl geht verloren.",
         "confirm": "Verwerfen"
       }
     }
@@ -2305,10 +2306,10 @@
       "AREA_DIRECTORY": "Den obersten Ordner eines Bereichs kann nur ein Sys Admin löschen oder verschieben.",
       "forbidden": "Dafür fehlt Ihnen die Berechtigung.",
       "notFound": "Der Eintrag ist nicht mehr vorhanden oder nicht lesbar.",
-      "conflict": "Der Eintrag wurde inzwischen geändert. Die Ansicht wurde neu geladen – bitte prüfen und erneut versuchen.",
+      "conflict": "Der Eintrag wurde inzwischen geändert. Die Ansicht wurde neu geladen. Prüfen Sie den Stand und versuchen Sie es erneut.",
       "invalid": "Die Eingabe wurde nicht angenommen.",
-      "session": "Die Sitzung ist abgelaufen. Bitte melden Sie sich erneut an.",
-      "failed": "Das Speichern ist fehlgeschlagen. Bitte später erneut versuchen."
+      "session": "Die Sitzung ist abgelaufen. Melden Sie sich erneut an.",
+      "failed": "Das Speichern ist fehlgeschlagen. Versuchen Sie es später erneut."
     },
     "leave": {
       "question": "Änderungen verwerfen? Ihre Eingaben in diesem Formular gehen verloren.",
@@ -2341,8 +2342,8 @@
     "nothingWritten": "Nichts geändert: keine Berechtigung für die Alarmkonfigurationen dieses Alarms.",
     "actions": "Aktion",
     "confirmAll": "Alle angezeigten quittieren",
-    "confirmAllTitle": "Angezeigte Alarme quittieren",
-    "confirmAllQuestion": "Kein offener Alarm | Den angezeigten offenen Alarm quittieren? | Die {n} angezeigten offenen Alarme quittieren?",
+    "confirmAllTitle": "Angezeigte Alarme quittieren?",
+    "confirmAllQuestion": "Kein offener Alarm | Der angezeigte offene Alarm wird quittiert. | Die {n} angezeigten offenen Alarme werden quittiert.",
     "confirmAllButton": "Quittieren",
     "confirmAllResult": "{confirmed} Alarme quittiert, {refused} Alarmkonfigurationen ohne Berechtigung abgelehnt.",
     "confirmAllDone": "Kein Alarm quittiert. | 1 Alarm quittiert. | {n} Alarme quittiert.",
@@ -2379,7 +2380,7 @@
   "alarmSettings": {
     "copy": {
       "button": "Regeln auf andere Datenreihen übertragen …",
-      "saveFirst": "Übertragen werden die gespeicherten Regeln. Bitte zuerst speichern oder verwerfen.",
+      "saveFirst": "Übertragen werden die gespeicherten Regeln. Speichern oder verwerfen Sie zuerst Ihre Änderungen.",
       "title": "Alarmregeln übertragen: {name}",
       "intro": "Die gespeicherte Alarmregel dieser Datenreihe wird auf die gewählten Datenreihen übertragen; dort wird „Alarm aktiv“ eingeschaltet. Grenzwerte werden nicht übertragen. | Die gespeicherte Alarmregel dieser Datenreihe wird auf die gewählten Datenreihen übertragen; dort wird „Alarm aktiv“ eingeschaltet. Grenzwerte werden nicht übertragen. | Die {n} gespeicherten Alarmregeln dieser Datenreihe werden auf die gewählten Datenreihen übertragen; dort wird „Alarm aktiv“ eingeschaltet. Grenzwerte werden nicht übertragen.",
       "targets": "Ziel-Datenreihen",
@@ -2424,9 +2425,9 @@
     "recipientCount": "keine Empfänger | 1 Empfänger | {n} Empfänger",
     "show": "Anzeigen",
     "showLabel": "„{name}“ anzeigen",
-    "multipleNotifications": "Diese Konfiguration hat mehrere E-Mail-Benachrichtigungen – JEAlarm versendet dann keine Mail. Bitte im Control Center auf eine Benachrichtigung reduzieren; hier wird keine bearbeitet.",
+    "multipleNotifications": "Diese Konfiguration hat mehrere E-Mail-Benachrichtigungen – JEAlarm versendet dann keine Mail. Reduzieren Sie sie im Control Center auf eine Benachrichtigung; hier wird keine bearbeitet.",
     "newTitle": "Neue Alarmkonfiguration",
-    "deleteTitle": "Alarmkonfiguration löschen",
+    "deleteTitle": "Alarmkonfiguration löschen?",
     "savedState": "Gespeichert",
     "readOnlyConfig": "Nur Ansicht – Ihnen fehlt das Schreibrecht für diese Konfiguration.",
     "directory": "Alarmverzeichnis",
@@ -2500,32 +2501,32 @@
     "lastRun": "Zuletzt geprüft bis: {time}",
     "noEmail": "Ohne E-Mail-Adresse (erhalten keine Mail): {names}",
     "problem": {
-      "objects": "Bitte mindestens eine Datenreihe wählen.",
+      "objects": "Wählen Sie mindestens eine Datenreihe.",
       "mail": "Keine gültige E-Mail-Adresse: {list}",
-      "noRecipient": "Bitte mindestens einen Empfänger angeben.",
+      "noRecipient": "Geben Sie mindestens einen Empfänger an.",
       "length": "Höchstens {max} Zeichen.",
-      "directory": "Bitte ein Alarmverzeichnis wählen.",
-      "number": "Bitte eine Zahl eingeben (Dezimalkomma erlaubt).",
+      "directory": "Wählen Sie ein Alarmverzeichnis.",
+      "number": "Geben Sie eine Zahl ein (Dezimalkomma erlaubt).",
       "minMax": "Der Maximalwert muss größer als der Minimalwert sein.",
       "default": "Für „Standardwert“ erforderlich.",
-      "steps": "Bitte mindestens eine Stufe festlegen.",
-      "limit": "Bitte einen Grenzwert eingeben.",
-      "limitData": "Bitte eine Vergleichsreihe wählen.",
-      "operator": "Bitte einen Operator wählen.",
+      "steps": "Legen Sie mindestens eine Stufe fest.",
+      "limit": "Geben Sie einen Grenzwert ein.",
+      "limitData": "Wählen Sie eine Vergleichsreihe.",
+      "operator": "Wählen Sie einen Operator.",
       "tolerance": "Die Toleranz darf nicht negativ sein.",
       "rules": "Höchstens {max} Alarmregeln.",
-      "days": "Bitte mindestens einen Wochentag wählen.",
-      "time": "Bitte „von“ und „bis“ als Uhrzeit angeben.",
+      "days": "Wählen Sie mindestens einen Wochentag.",
+      "time": "Geben Sie „von“ und „bis“ als Uhrzeit an.",
       "sameTime": "„Von“ und „bis“ dürfen nicht gleich sein.",
-      "noData": "Bitte angeben, nach welcher Zeit ohne neue Werte ein Alarm kommt.",
-      "noDataNumber": "Bitte eine ganze Zahl größer 0 eingeben (höchstens ein Jahr).",
-      "average": "Bitte ganze Minuten von 1 bis 10080 eingeben oder leer lassen.",
-      "summaryTime": "Bitte eine Uhrzeit angeben, z. B. 07:00.",
-      "patternWeeks": "Bitte ganze Wochen von 1 bis 52 eingeben.",
-      "patternSlots": "Bitte eine ganze Zahl von 1 bis 96 eingeben.",
-      "patternPercent": "Bitte eine Zahl größer 0 bis 1000 eingeben.",
-      "patternChecks": "Bitte „Verlauf prüfen“ oder „Tagessumme prüfen“ einschalten.",
-      "patternBase": "Bitte eine Temperatur von {min} bis {max} °C eingeben.",
+      "noData": "Geben Sie an, nach welcher Zeit ohne neue Werte ein Alarm kommt.",
+      "noDataNumber": "Geben Sie eine ganze Zahl größer 0 ein (höchstens ein Jahr).",
+      "average": "Geben Sie ganze Minuten von 1 bis 10080 ein oder lassen Sie das Feld leer.",
+      "summaryTime": "Geben Sie eine Uhrzeit an, z. B. 07:00.",
+      "patternWeeks": "Geben Sie ganze Wochen von 1 bis 52 ein.",
+      "patternSlots": "Geben Sie eine ganze Zahl von 1 bis 96 ein.",
+      "patternPercent": "Geben Sie eine Zahl größer 0 bis 1000 ein.",
+      "patternChecks": "Schalten Sie „Verlauf prüfen“ oder „Tagessumme prüfen“ ein.",
+      "patternBase": "Geben Sie eine Temperatur von {min} bis {max} °C ein.",
       "patternBaseOrder": "Die Kühlgrenze darf nicht unter der Heizgrenze liegen."
     },
     "row": {
@@ -2683,14 +2684,14 @@
     "text": "Notiz",
     "tags": "Tags",
     "customTags": "Weitere Tags aus älteren Daten ({tags}) bleiben erhalten, solange die Tags nicht geändert werden.",
-    "textRequired": "Bitte einen Text eingeben.",
-    "timeRequired": "Bitte einen gültigen Zeitpunkt wählen.",
-    "rowRequired": "Bitte einen Datenpunkt wählen.",
-    "exists": "Zu diesem Zeitpunkt gibt es bereits eine Notiz. Bitte einen anderen Zeitpunkt wählen oder die vorhandene Notiz bearbeiten.",
-    "changedMeanwhile": "Die Notiz wurde inzwischen geändert. Der aktuelle Stand wurde übernommen – bitte prüfen und erneut speichern.",
+    "textRequired": "Geben Sie einen Text ein.",
+    "timeRequired": "Wählen Sie einen gültigen Zeitpunkt.",
+    "rowRequired": "Wählen Sie einen Datenpunkt.",
+    "exists": "Zu diesem Zeitpunkt gibt es bereits eine Notiz. Wählen Sie einen anderen Zeitpunkt oder bearbeiten Sie die vorhandene Notiz.",
+    "changedMeanwhile": "Die Notiz wurde inzwischen geändert. Der aktuelle Stand wurde übernommen. Prüfen Sie den Stand und speichern Sie erneut.",
     "delete": "Löschen",
     "deleteTitle": "Notiz löschen",
-    "deleteQuestion": "Diese Notiz wirklich löschen?",
+    "deleteQuestion": "Notiz löschen? Die Notiz wird in den Papierkorb verschoben.",
     "deleteConfirm": "Endgültig löschen",
     "saved": "Die Notiz wurde gespeichert.",
     "deleted": "Die Notiz wurde gelöscht.",
@@ -2724,16 +2725,16 @@
       "YEAR": "Der Wert gilt für das Jahr (1. Januar)."
     },
     "zoneHint": "Zeitangabe in der Zeitzone des Standorts ({zone}).",
-    "timeRequired": "Bitte einen gültigen Zeitpunkt angeben.",
-    "valueRequired": "Bitte eine Zahl eingeben.",
-    "warningsTitle": "Bitte prüfen:",
+    "timeRequired": "Geben Sie einen gültigen Zeitpunkt an.",
+    "valueRequired": "Geben Sie eine Zahl ein.",
+    "warningsTitle": "Prüfen Sie:",
     "warningUnknown": "Der Wert ist auffällig.",
     "saveAnyway": "Trotzdem speichern",
     "saved": "Wert {value} für {time} gespeichert.",
     "deleteAction": "Löschen",
     "deleteLabel": "Manuell erfassten Wert vom {time} löschen",
-    "deleteTitle": "Erfassten Wert löschen",
-    "deleteQuestion": "Den manuell erfassten Wert vom {time} löschen?",
+    "deleteTitle": "Erfassten Wert löschen?",
+    "deleteQuestion": "Der manuell erfasste Wert vom {time} wird gelöscht.",
     "deleted": "Der Wert vom {time} wurde gelöscht."
   },
   "moduleEdit": {
@@ -2741,7 +2742,7 @@
     "done": "Erledigt",
     "doneLabel": "„{title}“ als erledigt markieren",
     "doneSaved": "„{title}“ ist erledigt.",
-    "doneQuestion": "„{title}“ als erledigt markieren? Wiederkehrende Termine werden auf die nächste Fälligkeit gesetzt.",
+    "doneQuestion": "„{title}“ wird als erledigt markiert. Wiederkehrende Termine werden auf die nächste Fälligkeit gesetzt.",
     "doneNext": "„{title}“ ist erledigt. Nächste Fälligkeit: {date}.",
     "status": "Status ändern",
     "statusLabel": "Status von „{title}“",
@@ -2751,7 +2752,8 @@
       "IN_PROGRESS": "In Arbeit",
       "DONE": "Erledigt"
     },
-    "conflict": "Der Eintrag wurde inzwischen geändert. Die Liste wurde neu geladen – bitte erneut versuchen."
+    "conflict": "Der Eintrag wurde inzwischen geändert. Die Liste wurde neu geladen. Versuchen Sie es erneut.",
+    "doneTitle": "Als erledigt markieren?"
   },
   "isoEdit": {
     "new": "Neu",
@@ -2773,9 +2775,9 @@
     },
     "entry": "Eintrag",
     "requiredHint": "Mit * markierte Felder sind Pflichtfelder.",
-    "required": "Bitte ausfüllen.",
-    "linkInvalid": "Bitte eine Adresse mit http:// oder https:// eingeben.",
-    "notInList": "„{value}“ steht nicht in der Liste des Plans – bitte entfernen oder einen anderen Wert wählen.",
+    "required": "Füllen Sie das Feld aus.",
+    "linkInvalid": "Geben Sie eine Adresse mit http:// oder https:// ein.",
+    "notInList": "„{value}“ steht nicht in der Liste des Plans. Entfernen Sie den Wert oder wählen Sie einen anderen.",
     "staleOption": "{value} (nicht mehr in der Liste)",
     "noSelection": "– keine Auswahl –",
     "noOptions": "Im Plan sind keine Werte festgelegt.",
@@ -2784,9 +2786,9 @@
     "calculatedShort": "Wird im Control Center berechnet.",
     "doneDateSet": "Abschlussdatum auf heute gesetzt.",
     "nothingChanged": "Keine Änderungen zum Speichern.",
-    "noVersion": "Der Eintrag kann nicht geändert werden (Versionsstand fehlt). Bitte die Ansicht neu laden.",
-    "conflict": "Der Eintrag wurde inzwischen geändert. Die aktuelle Fassung wurde geladen – bitte prüfen und erneut speichern.",
-    "conflictDelete": "Der Eintrag wurde inzwischen geändert und nicht gelöscht. Bitte prüfen und erneut versuchen.",
+    "noVersion": "Der Eintrag kann nicht geändert werden (Versionsstand fehlt). Laden Sie die Ansicht neu.",
+    "conflict": "Der Eintrag wurde inzwischen geändert. Die aktuelle Fassung wurde geladen. Prüfen Sie den Stand und speichern Sie erneut.",
+    "conflictDelete": "Der Eintrag wurde inzwischen geändert und nicht gelöscht. Prüfen Sie den Stand und versuchen Sie es erneut.",
     "invalidTitle": "Die Eingabe wurde nicht angenommen:",
     "requirementsTitle": "Die Abweichung erfüllt die Anforderungen nicht:",
     "created": "„{title}“ wurde angelegt.",
@@ -2794,8 +2796,8 @@
     "saved": "„{title}“ wurde gespeichert.",
     "savedShort": "Der Eintrag wurde gespeichert.",
     "deleted": "„{title}“ wurde gelöscht.",
-    "deleteTitle": "Eintrag löschen",
-    "deleteQuestion": "„{title}“ löschen? Der Eintrag wird als gelöscht markiert und verschwindet aus der Liste.",
+    "deleteTitle": "Eintrag löschen?",
+    "deleteQuestion": "„{title}“ wird als gelöscht markiert und verschwindet aus der Liste.",
     "attachments": {
       "upload": "Datei hochladen",
       "hint": "Oder Dateien hierher ziehen. Höchstens 25 MB je Datei.",
@@ -2804,8 +2806,8 @@
       "uploadError": "„{name}“ konnte nicht hochgeladen werden.",
       "tooLarge": "„{name}“ ist größer als 25 MB und wurde nicht hochgeladen.",
       "deleteLabel": "Anhang „{name}“ löschen",
-      "deleteTitle": "Anhang löschen",
-      "deleteQuestion": "„{name}“ löschen? Die Datei wird in den Papierkorb verschoben.",
+      "deleteTitle": "Anhang löschen?",
+      "deleteQuestion": "„{name}“ wird in den Papierkorb verschoben.",
       "deleted": "„{name}“ wurde gelöscht."
     }
   },
@@ -2830,7 +2832,7 @@
       "waiting": "Vorschau folgt …",
       "loading": "Vorschau wird aktualisiert …",
       "error": "Die Vorschau konnte nicht geladen werden.",
-      "invalid": "Keine Vorschau: bitte zuerst die markierten Eingaben korrigieren.",
+      "invalid": "Keine Vorschau: Korrigieren Sie zuerst die markierten Eingaben.",
       "hint": "Die Diagramme zeigen eine Vorschau der Änderungen."
     },
     "saved": "Die Analyse wurde gespeichert.",
@@ -2841,8 +2843,8 @@
     "conflict": "Die Analyse wurde inzwischen geändert.",
     "invalidSee": "Die Analyse wurde nicht angenommen – siehe Hinweise im Bearbeitungsbereich.",
     "invalidTitle": "Die Analyse wurde nicht angenommen:",
-    "fixProblems": "Bitte zuerst {n} markierte Eingabe korrigieren. | Bitte zuerst {n} markierte Eingaben korrigieren.",
-    "problemsTitle": "Bitte prüfen:",
+    "fixProblems": "Korrigieren Sie zuerst {n} markierte Eingabe. | Korrigieren Sie zuerst {n} markierte Eingaben.",
+    "problemsTitle": "Prüfen Sie:",
     "copyName": "{name} (Kopie)",
     "chartName": "Diagramm {n}",
     "readOnlyHint": "Sie dürfen diese Analyse nicht ändern; Ihre Einstellungen können Sie mit „Speichern unter“ als neue Analyse speichern.",
@@ -2987,7 +2989,7 @@
       "chart": "Diagramm",
       "add": "Datenreihen hinzufügen",
       "none": "Dieses Diagramm hat noch keine Datenreihen.",
-      "noCharts": "Bitte zuerst ein Diagramm anlegen.",
+      "noCharts": "Legen Sie zuerst ein Diagramm an.",
       "name": "Name in der Legende",
       "color": "Farbe",
       "unit": "Einheit",
@@ -3048,7 +3050,7 @@
       "error": "Die Auswahl konnte nicht geladen werden.",
       "empty": "Keine Einträge.",
       "noHits": "Keine Treffer.",
-      "tooMany": "Es werden höchstens 200 Treffer angezeigt – bitte die Suche eingrenzen.",
+      "tooMany": "Es werden höchstens 200 Treffer angezeigt. Grenzen Sie die Suche ein.",
       "expand": "{name} aufklappen",
       "collapse": "{name} zuklappen",
       "attribute": "Attribut von {name}",
@@ -3070,18 +3072,18 @@
       "openExisting": "Vorhandene Analyse öffnen"
     },
     "overwrite": {
-      "title": "Analyse überschreiben",
-      "message": "Die Analyse „{name}“ gibt es in diesem Verzeichnis bereits. Wollen Sie diese Analyse wirklich überschreiben?",
+      "title": "Analyse überschreiben?",
+      "message": "Die Analyse „{name}“ gibt es in diesem Verzeichnis bereits. Beim Überschreiben wird sie ersetzt.",
       "confirm": "Überschreiben"
     },
     "deleteDialog": {
-      "title": "Analyse löschen",
-      "message": "Möchten Sie die Analyse „{name}“ wirklich löschen? Sie wird in den Papierkorb verschoben.",
+      "title": "Analyse löschen?",
+      "message": "Die Analyse „{name}“ wird in den Papierkorb verschoben.",
       "confirm": "Löschen"
     },
     "leave": {
-      "title": "Ungespeicherte Änderungen",
-      "message": "Die Änderungen an dieser Analyse wurden nicht gespeichert. Möchten Sie sie verwerfen?",
+      "title": "Änderungen verwerfen?",
+      "message": "Die Änderungen an dieser Analyse wurden nicht gespeichert und gehen verloren.",
       "confirm": "Verwerfen"
     },
     "conflictDialog": {
@@ -3090,20 +3092,20 @@
       "reload": "Neu laden"
     },
     "problem": {
-      "required": "Bitte ausfüllen.",
+      "required": "Füllen Sie das Feld aus.",
       "nameLength": "Höchstens 100 Zeichen.",
       "nameChars": "Der Name darf keine Steuerzeichen enthalten.",
-      "range": "Bitte eine ganze Zahl von {min} bis {max}.",
-      "number": "Bitte eine Zahl eingeben.",
-      "positive": "Bitte eine Zahl größer als 0 eingeben.",
-      "color": "Bitte eine Farbe als #rrggbb.",
+      "range": "Geben Sie eine ganze Zahl von {min} bis {max} ein.",
+      "number": "Geben Sie eine Zahl ein.",
+      "positive": "Geben Sie eine Zahl größer als 0 ein.",
+      "color": "Geben Sie eine Farbe als #rrggbb ein.",
       "date": "Ungültiger Tag: {value}",
       "chartId": "Die Diagramm-Nummer ist doppelt oder ungültig.",
-      "height": "Bitte leer lassen (automatisch) oder mindestens 50 Pixel.",
-      "time": "Bitte eine Uhrzeit als HH:mm:ss.",
-      "decimals": "Bitte leer lassen oder eine ganze Zahl von 0 bis 20.",
-      "timeOffset": "Bitte eine ganze Zahl ungleich 0 angeben (höchstens etwa zehn Jahre).",
-      "interval": "Bitte Start und Ende angeben.",
+      "height": "Lassen Sie das Feld leer (automatisch) oder geben Sie mindestens 50 Pixel ein.",
+      "time": "Geben Sie eine Uhrzeit als HH:mm:ss ein.",
+      "decimals": "Lassen Sie das Feld leer oder geben Sie eine ganze Zahl von 0 bis 20 ein.",
+      "timeOffset": "Geben Sie eine ganze Zahl ungleich 0 an (höchstens etwa zehn Jahre).",
+      "interval": "Geben Sie Start und Ende an.",
       "intervalOrder": "Das Ende muss nach dem Start liegen."
     },
     "table": {
@@ -3155,7 +3157,7 @@
       "waiting": "Vorschau folgt …",
       "loading": "Vorschau wird aktualisiert …",
       "error": "Die Vorschau konnte nicht geladen werden.",
-      "invalid": "Keine Vorschau: bitte zuerst die markierten Eingaben korrigieren.",
+      "invalid": "Keine Vorschau: Korrigieren Sie zuerst die markierten Eingaben.",
       "hint": "Die Arbeitsfläche zeigt eine Vorschau der Änderungen."
     },
     "saved": "Das Dashboard wurde gespeichert.",
@@ -3165,8 +3167,8 @@
     "conflict": "Das Dashboard wurde inzwischen geändert.",
     "invalidSee": "Das Dashboard wurde nicht angenommen – siehe Hinweise im Bearbeitungsbereich.",
     "invalidTitle": "Das Dashboard wurde nicht angenommen:",
-    "fixProblems": "Bitte zuerst {n} markierte Eingabe korrigieren. | Bitte zuerst {n} markierte Eingaben korrigieren.",
-    "problemsTitle": "Bitte prüfen:",
+    "fixProblems": "Korrigieren Sie zuerst {n} markierte Eingabe. | Korrigieren Sie zuerst {n} markierte Eingaben.",
+    "problemsTitle": "Prüfen Sie:",
     "copyName": "{name} (Kopie)",
     "readOnlyHint": "Sie dürfen dieses Dashboard nicht ändern; Ihre Änderungen können Sie mit „Speichern unter“ als neues Dashboard speichern.",
     "canvas": {
@@ -3235,7 +3237,7 @@
       "LASTVALUE": "Letzter Wert"
     },
     "widget": {
-      "none": "Bitte auf der Arbeitsfläche ein Widget auswählen.",
+      "none": "Wählen Sie auf der Arbeitsfläche ein Widget aus.",
       "one": "Ausgewählt: {type}",
       "several": "{n} Widgets ausgewählt ({types}) – Änderungen gelten für alle.",
       "title": "Titel",
@@ -3298,7 +3300,7 @@
       "BOTTOM_RIGHT": "Unten rechts"
     },
     "data": {
-      "onlyOne": "Datenreihen und Typ-Einstellungen gibt es für ein einzelnes Widget – bitte nur eines auswählen.",
+      "onlyOne": "Datenreihen und Typ-Einstellungen gibt es für ein einzelnes Widget. Wählen Sie nur eines aus.",
       "rows": "Datenreihen",
       "noRows": "Dieses Widget hat noch keine Datenreihen.",
       "noPermissionHint": "Datenreihe ohne Leserecht (Objekt {id}); sie bleibt unverändert im Widget.",
@@ -3346,18 +3348,18 @@
       "openExisting": "Vorhandenes Dashboard öffnen"
     },
     "overwrite": {
-      "title": "Dashboard überschreiben",
-      "message": "Das Dashboard „{name}“ gibt es in diesem Verzeichnis bereits. Wollen Sie dieses Dashboard wirklich überschreiben?",
+      "title": "Dashboard überschreiben?",
+      "message": "Das Dashboard „{name}“ gibt es in diesem Verzeichnis bereits. Beim Überschreiben wird es ersetzt.",
       "confirm": "Überschreiben"
     },
     "deleteDialog": {
-      "title": "Dashboard löschen",
-      "message": "Möchten Sie das Dashboard „{name}“ wirklich löschen? Es wird in den Papierkorb verschoben.",
+      "title": "Dashboard löschen?",
+      "message": "Das Dashboard „{name}“ wird in den Papierkorb verschoben.",
       "confirm": "Löschen"
     },
     "leave": {
-      "title": "Ungespeicherte Änderungen",
-      "message": "Die Änderungen an diesem Dashboard wurden nicht gespeichert. Möchten Sie sie verwerfen?",
+      "title": "Änderungen verwerfen?",
+      "message": "Die Änderungen an diesem Dashboard wurden nicht gespeichert und gehen verloren.",
       "confirm": "Verwerfen"
     },
     "conflictDialog": {
@@ -3366,9 +3368,9 @@
       "reload": "Neu laden"
     },
     "problem": {
-      "required": "Bitte ausfüllen.",
-      "range": "Bitte eine Zahl von {min} bis {max}.",
-      "integerRange": "Bitte eine ganze Zahl von {min} bis {max}.",
+      "required": "Füllen Sie das Feld aus.",
+      "range": "Geben Sie eine Zahl von {min} bis {max} ein.",
+      "integerRange": "Geben Sie eine ganze Zahl von {min} bis {max} ein.",
       "color": "Ungültige Farbe.",
       "tooMany": "Höchstens 1000 Widgets."
     }
@@ -3438,7 +3440,8 @@
     },
     "confirm": {
       "title": "Endgültig löschen",
-      "message": "„{name}“ wird unwiderruflich gelöscht. Das kann nicht rückgängig gemacht werden."
+      "message": "„{name}“ wird unwiderruflich gelöscht. Das kann nicht rückgängig gemacht werden.",
+      "heading": "Endgültig löschen?"
     },
     "error": {
       "parentGone": "Der ursprüngliche Ort existiert nicht mehr. Wählen Sie ein Ziel.",
@@ -3469,7 +3472,7 @@
     "nextTitle": "Speichern und „{name}“ öffnen",
     "saved": "Ablesung „{name}“ gespeichert: {value} am {time}.",
     "savedNoPhoto": "Ablesung „{name}“ gespeichert: {value} am {time} (ohne Foto).",
-    "leave": "Die Ablesung wurde nicht gespeichert. Möchten Sie die Eingaben verwerfen?",
+    "leave": "Die Ablesung wurde nicht gespeichert. Ihre Eingaben gehen verloren.",
     "filter": {
       "label": "Anzeigen",
       "due": "Fällig",
@@ -3504,8 +3507,8 @@
       "range": "(Bereich {range})",
       "none": "Kein Erwartungswert für diesen Zeitpunkt (zu wenige Ablesungen oder nicht nach der letzten Ablesung).",
       "noPeriod": "Kein Erwartungswert – die Datenreihe hat keinen Turnus.",
-      "outside": "Der Stand liegt außerhalb des erwarteten Bereichs – bitte prüfen.",
-      "belowLast": "Der Stand ist kleiner als der letzte Stand – bitte prüfen."
+      "outside": "Der Stand liegt außerhalb des erwarteten Bereichs. Prüfen Sie den Wert.",
+      "belowLast": "Der Stand ist kleiner als der letzte Stand. Prüfen Sie den Wert."
     },
     "note": {
       "label": "Notiz",
@@ -3520,7 +3523,7 @@
       "remove": "Foto entfernen",
       "preview": "Vorschau des Fotos",
       "hint": "Das Foto wird nach dem Speichern der Ablesung hochgeladen (höchstens 15 MB).",
-      "notImage": "Bitte ein Bild wählen (JPEG, PNG, WebP oder HEIC).",
+      "notImage": "Wählen Sie ein Bild (JPEG, PNG, WebP oder HEIC).",
       "tooLarge": "Das Foto ist größer als 15 MB.",
       "uploadError": "Das Foto konnte nicht hochgeladen werden. {reason}",
       "savedWithout": "Die Ablesung wurde gespeichert, das Foto aber nicht.",
@@ -3646,7 +3649,7 @@
       "sheetError": "Der Laufzettel konnte nicht geladen werden. {reason}",
       "roundLoadError": "Die Runde konnte nicht geladen werden (gelöscht oder keine Berechtigung).",
       "noMeters": "Diese Runde enthält keine Zähler, die Sie lesen dürfen.",
-      "deleteTitle": "Runde löschen",
+      "deleteTitle": "Runde löschen?",
       "newTitle": "Neue Ableserunde",
       "editTitle": "„{name}“ bearbeiten",
       "optionsError": "Zähler und Personen des Standorts konnten nicht geladen werden.",
@@ -3710,7 +3713,7 @@
       "meters": {
         "count": "keine | 1 Zähler | {n} Zähler",
         "empty": "Noch keine Zähler in der Runde.",
-        "chooseSite": "Bitte zuerst den Standort wählen.",
+        "chooseSite": "Wählen Sie zuerst den Standort.",
         "loading": "Zähler werden geladen …",
         "add": "Zähler hinzufügen",
         "search": "Zähler suchen …",
@@ -3738,22 +3741,22 @@
         "removed": "„{name}“ entfernt."
       },
       "problem": {
-        "nameRequired": "Bitte einen Namen eingeben.",
+        "nameRequired": "Geben Sie einen Namen ein.",
         "nameTooLong": "Der Name darf höchstens {max} Zeichen lang sein.",
         "nameTaken": "Am Standort gibt es schon eine Runde mit diesem Namen.",
         "invalidChars": "Der Text enthält ungültige Zeichen.",
-        "siteRequired": "Bitte einen Standort wählen.",
-        "dateRequired": "Bitte ein gültiges Datum eingeben.",
-        "periodRequired": "Bitte einen Turnus wählen.",
-        "days": "Bitte eine ganze Zahl von 0 bis {max} eingeben.",
+        "siteRequired": "Wählen Sie einen Standort.",
+        "dateRequired": "Geben Sie ein gültiges Datum ein.",
+        "periodRequired": "Wählen Sie einen Turnus.",
+        "days": "Geben Sie eine ganze Zahl von 0 bis {max} ein.",
         "leadTooLong": "Der Vorlauf muss kürzer als der Turnus sein (höchstens {max} Tage).",
-        "timeRequired": "Bitte eine Uhrzeit (HH:mm) eingeben.",
-        "readersRequired": "Bitte mindestens einen Ableser wählen.",
-        "peopleUnknown": "Mindestens ein Eintrag ist nicht mehr verfügbar – bitte entfernen.",
-        "metersRequired": "Bitte mindestens einen Zähler hinzufügen.",
+        "timeRequired": "Geben Sie eine Uhrzeit (HH:mm) ein.",
+        "readersRequired": "Wählen Sie mindestens einen Ableser.",
+        "peopleUnknown": "Mindestens ein Eintrag ist nicht mehr verfügbar. Entfernen Sie ihn.",
+        "metersRequired": "Fügen Sie mindestens einen Zähler hinzu.",
         "metersTooMany": "Eine Runde kann höchstens {max} Zähler enthalten.",
         "metersDuplicate": "Ein Zähler ist mehrfach enthalten.",
-        "metersUnavailable": "Mindestens ein Zähler ist am Standort nicht verfügbar – bitte entfernen.",
+        "metersUnavailable": "Mindestens ein Zähler ist am Standort nicht verfügbar. Entfernen Sie ihn.",
         "remarksTooLong": "Die Bemerkungen dürfen höchstens {max} Zeichen lang sein."
       }
     },
@@ -3827,11 +3830,11 @@
       "none": "Kein Zugriff"
     },
     "problem": {
-      "directory": "Bitte wählen Sie, wo angelegt werden soll.",
-      "account": "Bitte geben Sie einen Benutzernamen ein.",
+      "directory": "Wählen Sie, wo angelegt werden soll.",
+      "account": "Geben Sie einen Benutzernamen ein.",
       "accountChars": "Der Benutzername darf keine Leerzeichen und keine Schrägstriche enthalten.",
-      "email": "Bitte geben Sie eine gültige E-Mail-Adresse ein.",
-      "name": "Bitte geben Sie einen Namen ein."
+      "email": "Geben Sie eine gültige E-Mail-Adresse ein.",
+      "name": "Geben Sie einen Namen ein."
     },
     "error": {
       "ACCOUNT_EXISTS": "Diesen Benutzernamen gibt es bereits.",
@@ -3839,7 +3842,7 @@
       "GRANT": "Sie können nur Rechte vergeben, die Sie in dieser Gruppe selbst haben.",
       "HAS_MEMBERS": "Die Gruppe hat noch Mitglieder und kann nicht gelöscht werden.",
       "PASSWORD_POLICY": "Das Passwort erfüllt die Passwortregeln nicht.",
-      "conflict": "Der Eintrag wurde inzwischen geändert. Der aktuelle Stand wird angezeigt – bitte prüfen und erneut speichern."
+      "conflict": "Der Eintrag wurde inzwischen geändert. Der aktuelle Stand wird angezeigt. Prüfen Sie den Stand und speichern Sie erneut."
     },
     "users": {
       "hint": "Benutzer der Standorte, die Sie verwalten. Ein Klick auf einen Benutzer öffnet Daten, Passwort und Gruppen.",
@@ -3879,7 +3882,7 @@
       "mfaOn": "Zwei-Faktor-Anmeldung eingerichtet",
       "mfaOff": "Keine Zwei-Faktor-Anmeldung",
       "mfaReset": "2FA zurücksetzen",
-      "mfaResetQuestion": "Zwei-Faktor-Anmeldung von „{name}“ zurücksetzen? Der Benutzer muss sie danach neu einrichten.",
+      "mfaResetQuestion": "Die Zwei-Faktor-Anmeldung von „{name}“ wird zurückgesetzt. Der Benutzer muss sie danach neu einrichten.",
       "mfaResetDone": "Die Zwei-Faktor-Anmeldung wurde zurückgesetzt.",
       "noGroups": "Keine Gruppenmitgliedschaften.",
       "addGroup": "Gruppe hinzufügen",
@@ -3889,7 +3892,8 @@
       "grantHint": "Sie können nur Rechte vergeben, die Sie in der Gruppe selbst haben. Gruppen ohne Schreibberechtigung bleiben unverändert.",
       "description": "Legen Sie Benutzer der Standorte an, die Sie verwalten, und pflegen Sie ihre Daten, Passwörter und Gruppen.",
       "none": "Noch keine Benutzer an diesem Standort.",
-      "moreGroups": "+ {n} weitere"
+      "moreGroups": "+ {n} weitere",
+      "mfaResetTitle": "Zwei-Faktor-Anmeldung zurücksetzen?"
     },
     "groups": {
       "hint": "Gruppen der Standorte, die Sie verwalten. Ein Klick auf eine Gruppe öffnet Name und Mitglieder.",
@@ -3915,10 +3919,11 @@
       "addMemberChoose": "Benutzer wählen …",
       "removeMember": "„{name}“ aus der Gruppe entfernen",
       "delete": "Gruppe löschen",
-      "deleteQuestion": "Die Gruppe „{name}“ in den Papierkorb verschieben?",
+      "deleteQuestion": "Die Gruppe „{name}“ wird in den Papierkorb verschoben.",
       "deleteHasMembers": "Nur Gruppen ohne Mitglieder können gelöscht werden.",
       "description": "Verwalten Sie die Gruppen Ihrer Standorte und deren Mitglieder.",
-      "none": "Noch keine Gruppen an diesem Standort."
+      "none": "Noch keine Gruppen an diesem Standort.",
+      "deleteTitle": "Gruppe löschen?"
     },
     "rightsMatrix": {
       "intro": "Alle Konten mit Zugang zum Standort und was sie je Bereich dürfen. Ändern lässt sich das unter „Freigaben“; ein Klick auf ein Konto zeigt seine Gruppen und Rollen.",
@@ -4096,9 +4101,10 @@
       "copied": "Kopiert",
       "delete": "Löschen",
       "deleteOf": "API-Schlüssel „{name}“ löschen",
-      "deleteQuestion": "API-Schlüssel „{name}“ löschen? Dienste, die ihn benutzen, können sich danach nicht mehr anmelden.",
+      "deleteQuestion": "Der API-Schlüssel „{name}“ wird gelöscht. Dienste, die ihn benutzen, können sich danach nicht mehr anmelden.",
       "deleted": "Der API-Schlüssel „{name}“ wurde gelöscht.",
-      "description": "Erzeugen Sie Schlüssel, mit denen sich Dienste und Skripte als ein gewählter Benutzer anmelden."
+      "description": "Erzeugen Sie Schlüssel, mit denen sich Dienste und Skripte als ein gewählter Benutzer anmelden.",
+      "deleteTitle": "API-Schlüssel löschen?"
     }
   },
   "objects": {
@@ -4202,17 +4208,17 @@
       "en": "Englisch"
     },
     "problem": {
-      "number": "Bitte eine Zahl eingeben.",
-      "integer": "Bitte eine ganze Zahl eingeben.",
-      "date": "Bitte ein Datum eingeben.",
-      "datetime": "Bitte Datum und Uhrzeit eingeben.",
-      "time": "Bitte eine Uhrzeit eingeben (hh:mm).",
-      "period": "Bitte einen Zeitraum wie PT15M, P1D oder P1M eingeben.",
-      "timezone": "Bitte eine gültige Zeitzone wählen.",
-      "calendar": "Bitte zuerst das Land angeben.",
-      "target": "Bitte ein Ziel wählen (ID oder ID:Eigenschaft).",
-      "password": "Bitte ein neues Passwort eingeben.",
-      "file": "Bitte eine Datei wählen.",
+      "number": "Geben Sie eine Zahl ein.",
+      "integer": "Geben Sie eine ganze Zahl ein.",
+      "date": "Geben Sie ein Datum ein.",
+      "datetime": "Geben Sie Datum und Uhrzeit ein.",
+      "time": "Geben Sie eine Uhrzeit ein (hh:mm).",
+      "period": "Geben Sie einen Zeitraum wie PT15M, P1D oder P1M ein.",
+      "timezone": "Wählen Sie eine gültige Zeitzone.",
+      "calendar": "Geben Sie zuerst das Land an.",
+      "target": "Wählen Sie ein Ziel (ID oder ID:Eigenschaft).",
+      "password": "Geben Sie ein neues Passwort ein.",
+      "file": "Wählen Sie eine Datei.",
       "lat": "Breitengrad zwischen −90 und 90 eingeben.",
       "lon": "Längengrad zwischen −180 und 180 eingeben.",
       "ele": "Die Höhe muss eine Zahl sein.",
@@ -4221,13 +4227,13 @@
       "identifierTwice": "Die Variable „{name}“ gibt es zweimal.",
       "inputTarget": "Jeder Eingang braucht eine Datenquelle.",
       "variable": "Im Ausdruck verwendet, aber kein Eingang: {names}",
-      "validFrom": "Bitte „Gültig ab“ prüfen.",
-      "class": "Bitte eine Klasse wählen.",
+      "validFrom": "Prüfen Sie „Gültig ab“.",
+      "class": "Wählen Sie eine Klasse.",
       "count": "Die Anzahl muss zwischen 1 und 99 liegen.",
-      "range": "Bitte „Von“ und „Bis“ angeben; „Bis“ darf nicht vor „Von“ liegen."
+      "range": "Geben Sie „Von“ und „Bis“ an; „Bis“ darf nicht vor „Von“ liegen."
     },
     "error": {
-      "conflict": "Das Objekt wurde inzwischen geändert. Die Ansicht wurde neu geladen – bitte prüfen und erneut speichern.",
+      "conflict": "Das Objekt wurde inzwischen geändert. Die Ansicht wurde neu geladen. Prüfen Sie den Stand und speichern Sie erneut.",
       "CLASS_NOT_ALLOWED": "Diese Klasse ist hier nicht erlaubt.",
       "INTO_ITSELF": "Ein Objekt kann nicht mit Unterstruktur in sich selbst kopiert werden.",
       "JOB_RUNNING": "Es läuft bereits eine Kopie. Warten Sie, bis sie fertig ist.",
@@ -4246,10 +4252,10 @@
     "sampleSaved": "Der Wert wurde geändert.",
     "sampleDeleted": "Der Wert wurde gelöscht.",
     "deleteSample": "Wert löschen",
-    "deleteSampleQuestion": "Den Wert vom {time} löschen?",
+    "deleteSampleQuestion": "Der Wert vom {time} wird gelöscht.",
     "deleteRange": "Zeitraum löschen",
     "deleteRangeButton": "Zeitraum löschen …",
-    "deleteRangeQuestion": "Alle Werte von {from} bis {until} löschen? Das kann nicht rückgängig gemacht werden.",
+    "deleteRangeQuestion": "Alle Werte von {from} bis {until} werden gelöscht. Das kann nicht rückgängig gemacht werden.",
     "rangeDeleted": "Die Werte des Zeitraums wurden gelöscht.",
     "from": "Von",
     "until": "Bis",
@@ -4325,7 +4331,7 @@
     "cancelCopy": "Kopie abbrechen",
     "created": "Angelegte Objekte",
     "copied": "Keine Objekte kopiert. | Ein Objekt kopiert. | {n} Objekte kopiert.",
-    "deleteQuestion": "„{name}“ mit allem darunter in den Papierkorb legen?",
+    "deleteQuestion": "„{name}“ wird mit allem darunter in den Papierkorb verschoben.",
     "deleted": "„{name}“ liegt jetzt im Papierkorb.",
     "toRecycle": "Zum Papierkorb",
     "rangeDeletedDependents": "Die Werte des Zeitraums wurden gelöscht; keine abhängigen Datenreihen betroffen. | Die Werte des Zeitraums wurden gelöscht; eine abhängige Datenreihe ({samples} Werte) wird neu berechnet. | Die Werte des Zeitraums wurden gelöscht; {rows} abhängige Datenreihen ({samples} Werte) werden neu berechnet.",
@@ -4344,7 +4350,7 @@
     },
     "clean": {
       "jsonToggle": "JSON",
-      "noForm": "Diese Konfiguration lässt sich nicht als Formular anzeigen; bitte als JSON bearbeiten.",
+      "noForm": "Diese Konfiguration lässt sich nicht als Formular anzeigen. Bearbeiten Sie sie als JSON.",
       "stepName": "Stufe {n}",
       "limitsHint": "Stufe 1 markiert Werte außerhalb der Grenzen nur, Stufe 2 ersetzt sie über die Lückenfüllung. Leer = keine Grenze.",
       "limitStep1": "Stufe 1 (nur markieren)",
@@ -4397,14 +4403,14 @@
       },
       "problem": {
         "shape": "Die Konfiguration hat nicht den erwarteten Aufbau.",
-        "number": "Bitte eine Zahl eingeben ({field}).",
+        "number": "Geben Sie eine Zahl ein ({field}).",
         "minMax": "Stufe {n}: Das Minimum darf nicht über dem Maximum liegen.",
         "type": "Eintrag {n}: Die Art „{type}“ wird nicht unterstützt.",
         "boundary": "Eintrag {n}: Die Grenze muss eine Zahl ab 0 sein.",
-        "defaultValue": "Eintrag {n}: Bitte einen Standardwert eingeben.",
-        "referencePeriod": "Eintrag {n}: Bitte einen Bezugszeitraum wählen.",
+        "defaultValue": "Eintrag {n}: Geben Sie einen Standardwert ein.",
+        "referencePeriod": "Eintrag {n}: Wählen Sie einen Bezugszeitraum.",
         "count": "Eintrag {n}: Die Anzahl der Zeiträume muss zwischen 1 und 6 liegen.",
-        "bind": "Eintrag {n}: Bitte eine Bindung wählen.",
+        "bind": "Eintrag {n}: Wählen Sie eine Bindung.",
         "tooMany": "Höchstens {max} Einträge."
       }
     },
@@ -4470,7 +4476,7 @@
       "resultHint": "Die Dienste berechnen die Werte im nächsten Lauf neu; den Stand sehen Sie unter „Letzter Wert“.",
       "failed": "Nicht zurückgesetzt",
       "problem": {
-        "from": "Bitte „Ab“ angeben oder „Alle Werte“ wählen."
+        "from": "Geben Sie „Ab“ an oder wählen Sie „Alle Werte“."
       }
     },
     "bulk": {
@@ -4525,14 +4531,17 @@
       "failed": "Nicht geändert",
       "noRecalc": "Vorhandene Werte werden nicht neu berechnet.",
       "problem": {
-        "limits": "Bitte mindestens eine Grenze eingeben.",
+        "limits": "Geben Sie mindestens eine Grenze ein.",
         "tolerance": "Die Toleranzen müssen Zahlen ab 0 sein.",
-        "gapFilling": "Bitte mindestens einen Eintrag anlegen.",
-        "nothing": "Bitte mindestens einen Wert angeben."
+        "gapFilling": "Legen Sie mindestens einen Eintrag an.",
+        "nothing": "Geben Sie mindestens einen Wert an."
       }
     },
     "noChoice": "– keine –",
-    "description": "Bearbeiten Sie alle Objekte, die Sie lesen dürfen; die Aktionen eines Objekts richten sich nach Ihren Rechten."
+    "description": "Bearbeiten Sie alle Objekte, die Sie lesen dürfen; die Aktionen eines Objekts richten sich nach Ihren Rechten.",
+    "deleteTitle": "Objekt löschen?",
+    "deleteRangeTitle": "Zeitraum löschen?",
+    "deleteSampleTitle": "Wert löschen?"
   },
   "datasources": {
     "hintReadOnly": "Die Datenquellen Ihrer Standorte mit dem Stand der letzten Auslesung; überfällige Kanäle sind rot markiert. Nur zum Ansehen.",
@@ -4683,7 +4692,7 @@
       "busy": "Lausche …",
       "listening": "Lausche {n} Sekunden am Broker …",
       "summary": "{topics} Topics, {messages} Nachrichten in {seconds} Sekunden.",
-      "more": "Es gibt weitere Topics; bitte den Filter einschränken.",
+      "more": "Es gibt weitere Topics. Schränken Sie den Filter ein.",
       "none": "In dieser Zeit kam keine Nachricht. Filter prüfen oder länger lauschen.",
       "caption": "Empfangene Topics von {name}",
       "col": {
@@ -4738,10 +4747,10 @@
       "create": "Anlegen"
     },
     "problem": {
-      "parent": "Bitte wählen Sie, wo der Kanal angelegt wird.",
-      "className": "Bitte wählen Sie eine Klasse.",
-      "name": "Bitte geben Sie einen Namen ein.",
-      "rowParent": "Bitte wählen Sie den Ordner der Datenreihe."
+      "parent": "Wählen Sie, wo der Kanal angelegt wird.",
+      "className": "Wählen Sie eine Klasse.",
+      "name": "Geben Sie einen Namen ein.",
+      "rowParent": "Wählen Sie den Ordner der Datenreihe."
     },
     "error": {
       "NOT_A_DATA_SOURCE": "Das Objekt ist keine Datenquelle.",
@@ -4980,13 +4989,13 @@
       },
       "hint": "Erlaubt sind 10 Sekunden bis 7 Tage. Der Dienst übernimmt den neuen Zyklus bei seinem nächsten Lauf.",
       "problem": {
-        "number": "Bitte geben Sie eine positive Zahl ein.",
+        "number": "Geben Sie eine positive Zahl ein.",
         "range": "Der Zyklus muss zwischen 10 Sekunden und 7 Tagen liegen."
       }
     },
     "error": {
       "BAD_CYCLE": "Der Zyklus muss zwischen 10 Sekunden und 7 Tagen liegen.",
-      "conflict": "Der Dienst wurde inzwischen geändert. Die Liste ist neu geladen – bitte erneut versuchen."
+      "conflict": "Der Dienst wurde inzwischen geändert. Die Liste ist neu geladen. Versuchen Sie es erneut."
     },
     "description": "Überwachen Sie die Dienste auf dem Server und sehen Sie, was in der Datenverarbeitung hängt: Datenquellen, bereinigte Daten, Berechnungen und Berichte."
   },
@@ -5031,12 +5040,12 @@
     "created": "Zählwerk „{name}“ angelegt.",
     "saved": "Zählwerk „{name}“ gespeichert.",
     "deleted": "Zählwerk „{name}“ in den Papierkorb verschoben. Die Datenreihe bleibt erhalten.",
-    "deleteTitle": "Zählwerk löschen",
-    "deleteQuestion": "Zählwerk „{name}“ in den Papierkorb verschieben? Die Datenreihe und ihre Werte bleiben erhalten.",
-    "deleteConflict": "Zählwerk „{name}“ wurde inzwischen geändert oder gelöscht. Die Liste ist neu geladen – bitte erneut versuchen.",
+    "deleteTitle": "Zählwerk löschen?",
+    "deleteQuestion": "Das Zählwerk „{name}“ wird in den Papierkorb verschoben. Die Datenreihe und ihre Werte bleiben erhalten.",
+    "deleteConflict": "Zählwerk „{name}“ wurde inzwischen geändert oder gelöscht. Die Liste ist neu geladen. Versuchen Sie es erneut.",
     "conflict": "Das Zählwerk wurde inzwischen von jemand anderem geändert. „Neu laden“ zeigt die aktuelle Fassung (Ihre Änderungen gehen verloren); „Weiter bearbeiten“ behält Ihre Eingaben.",
     "problem": {
-      "decimals": "Bitte eine ganze Zahl von 0 bis {max} eingeben oder leer lassen."
+      "decimals": "Geben Sie eine ganze Zahl von 0 bis {max} ein oder lassen Sie das Feld leer."
     },
     "field": {
       "name": "Name",
@@ -5074,7 +5083,7 @@
       "created": "Ein Zählwerk übernommen. | {n} Zählwerke übernommen."
     },
     "exchange": {
-      "hint": "Der Zähler hat mehrere Zählwerke: bitte für jedes Zählwerk den alten und den neuen Stand angeben. Oben stehen die Stände des Hauptzählwerks.",
+      "hint": "Der Zähler hat mehrere Zählwerke: Geben Sie für jedes Zählwerk den alten und den neuen Stand an. Oben stehen die Stände des Hauptzählwerks.",
       "register": "Zählwerk „{name}“",
       "last": "Letzter Stand: {value}"
     },
@@ -5083,7 +5092,7 @@
       "hint": "Für jedes abgelesene Zählwerk den Stand eingeben; leere Felder werden nicht gespeichert.",
       "last": "Letzter Stand: {value} am {time}",
       "saved": "gespeichert",
-      "oneRequired": "Bitte mindestens einen Zählerstand eingeben.",
+      "oneRequired": "Geben Sie mindestens einen Zählerstand ein.",
       "others": "Weitere Zählwerke (nur Anzeige)",
       "count": "{n} Zählwerke",
       "savedAll": "{n} Zählerstände von „{name}“ am {time} gespeichert.",
@@ -5154,7 +5163,7 @@
       "label": "Grund der Korrektur",
       "placeholder": "z. B. Tippfehler, Ablesefehler, Zähler getauscht",
       "hint": "Pflichtfeld – wird mit altem und neuem Wert im Änderungsverlauf gespeichert.",
-      "required": "Bitte einen Grund der Korrektur angeben.",
+      "required": "Geben Sie einen Grund der Korrektur an.",
       "tooLong": "Der Grund darf höchstens {max} Zeichen lang sein.",
       "invalid": "Der Grund enthält ungültige Zeichen.",
       "overwriteWarning": "Zu diesem Zeitpunkt gibt es bereits einen Wert – er wird überschrieben."
@@ -5176,14 +5185,14 @@
       "count": "{n} Warnungen | 1 Warnung | {n} Warnungen",
       "more": "… und {n} weitere",
       "checked": "Warnungen geprüft ({n}) – trotzdem importieren",
-      "confirmMissing": "Bitte die Warnungen prüfen und „Warnungen geprüft“ ankreuzen."
+      "confirmMissing": "Prüfen Sie die Warnungen und kreuzen Sie „Warnungen geprüft“ an."
     },
     "description": "Nachträglich geänderte oder gelöschte Messwerte mit altem und neuem Wert, Benutzer, Zeitpunkt und Grund."
   },
   "co2": {
     "hint": "CO₂-Faktoren je Standort und Medium (g/kWh, gültig ab einem Datum) und die CO₂-Zeilen der Verbrauchszeilen. Summen von Gebäuden und Standorten zählen nur Zeilen mit „Zählt zur Summe“.",
     "site": "Standort",
-    "chooseSite": "Bitte einen Standort wählen.",
+    "chooseSite": "Wählen Sie einen Standort.",
     "noSites": "Keine Standorte gefunden.",
     "siteCounts": "{factors} Faktoren, {rows} CO₂-Zeilen",
     "saved": "Gespeichert.",
@@ -5228,11 +5237,11 @@
       "saved": "Der Faktor „{name}“ wurde gespeichert."
     },
     "problem": {
-      "medium": "Bitte ein Medium wählen.",
-      "validFrom": "Wert {row}: Bitte ein gültiges Datum eingeben.",
-      "value": "Wert {row}: Bitte eine Zahl ≥ 0 eingeben.",
+      "medium": "Wählen Sie ein Medium.",
+      "validFrom": "Wert {row}: Geben Sie ein gültiges Datum ein.",
+      "value": "Wert {row}: Geben Sie eine Zahl ≥ 0 ein.",
       "twice": "Das Datum {day} kommt mehrfach vor.",
-      "noValue": "Bitte mindestens einen Wert eingeben."
+      "noValue": "Geben Sie mindestens einen Wert ein."
     },
     "rows": {
       "title": "Verbrauchszeilen",
@@ -5284,7 +5293,7 @@
       "CHANGED": "Faktor oder Einheit haben sich seit dem Anlegen geändert.",
       "NO_MEDIUM": "Die Zeile hat kein Medium.",
       "NO_FACTOR": "Für das Medium gibt es keinen Faktor (weder in der Tabelle noch als eigener Faktor).",
-      "NO_ENERGY_UNIT": "Die Einheit ist keine Energieeinheit (z. B. m³): bitte eine Zeile in kWh verwenden.",
+      "NO_ENERGY_UNIT": "Die Einheit ist keine Energieeinheit (z. B. m³): Verwenden Sie eine Zeile in kWh.",
       "NESTED": "Zählt zur Summe, und eine über- oder untergeordnete Zeile desselben Mediums zählt auch.",
       "UNKNOWN": ""
     },
@@ -5373,15 +5382,15 @@
     "discard": "Verwerfen",
     "loading": "Ziele werden geladen …",
     "loadError": "Die Ziele konnten nicht geladen werden.",
-    "check": "Bitte die Angaben prüfen.",
+    "check": "Prüfen Sie die Angaben.",
     "compare": "Zielvergleich öffnen",
     "problem": {
-      "year": "Zeile {row}: Bitte ein Jahr von 2000 bis 2100 eingeben.",
+      "year": "Zeile {row}: Geben Sie ein Jahr von 2000 bis 2100 ein.",
       "twice": "Für {year} gibt es mehrere Ziele.",
       "baseYear": "Zeile {row}: Das Basisjahr muss vor dem Jahr liegen.",
-      "baseYearRequired": "Zeile {row}: Bitte ein Basisjahr angeben.",
-      "percent": "Zeile {row}: Bitte Prozent zwischen −100 und 100 eingeben.",
-      "value": "Zeile {row}: Bitte einen Wert ≥ 0 eingeben."
+      "baseYearRequired": "Zeile {row}: Geben Sie ein Basisjahr an.",
+      "percent": "Zeile {row}: Geben Sie Prozent zwischen −100 und 100 ein.",
+      "value": "Zeile {row}: Geben Sie einen Wert ≥ 0 ein."
     }
   },
   "compare": {
@@ -5471,7 +5480,7 @@
     "rawToggle": "Als Text bearbeiten",
     "formToggle": "Als Tabelle bearbeiten",
     "problem": {
-      "co2": "Bitte eine Zahl ≥ 0 eingeben."
+      "co2": "Geben Sie eine Zahl ≥ 0 ein."
     }
   },
   "tableCalc": {
@@ -5501,7 +5510,7 @@
     "removeLabel": "{name} entfernen",
     "unnamed": "Berechnete Spalte ohne Namen",
     "problem": {
-      "empty": "Bitte eine Formel eingeben.",
+      "empty": "Geben Sie eine Formel ein.",
       "unexpected": "Unerwartetes Zeichen „{char}“ an Stelle {pos}.",
       "function": "Funktionen sind nicht erlaubt (Stelle {pos}).",
       "refOpen": "Die Klammer „[“ an Stelle {pos} wird nicht geschlossen.",
@@ -5636,12 +5645,12 @@
     "intro": "Ein Verbrauch wird nach Flächen oder festen Prozentsätzen auf eigene Datenreihen umgelegt. Was keinem Ziel zugeordnet ist, landet in der Reihe „Rest / Allgemeinfläche“, so ergibt die Summe immer die Quelle.",
     "site": "Standort",
     "chooseSite": "Standort wählen",
-    "noSite": "Bitte einen Standort wählen.",
+    "noSite": "Wählen Sie einen Standort.",
     "loading": "Umlagen werden geladen …",
     "empty": "An diesem Standort gibt es noch keine Umlage.",
     "listLabel": "Umlagen",
     "new": "Neue Umlage",
-    "select": "Bitte links eine Umlage wählen.",
+    "select": "Wählen Sie links eine Umlage.",
     "edit": "Bearbeiten",
     "delete": "Löschen",
     "rest": "Rest",
@@ -5650,8 +5659,8 @@
     "created": "Die Umlage „{name}“ wurde angelegt. Die neuen Reihen werden beim nächsten Rechenlauf ab dem ersten Wert der Quelle berechnet.",
     "saved": "Die Umlage „{name}“ wurde gespeichert.",
     "deleted": "Die Umlage „{name}“ liegt im Papierkorb.",
-    "deleteTitle": "Umlage löschen",
-    "deleteQuestion": "Die Umlage „{name}“ und ihre Berechnungen in den Papierkorb legen? Die umgelegten Reihen bleiben mit ihren Werten erhalten.",
+    "deleteTitle": "Umlage löschen?",
+    "deleteQuestion": "Die Umlage „{name}“ und ihre Berechnungen werden in den Papierkorb verschoben. Die umgelegten Reihen bleiben mit ihren Werten erhalten.",
     "deleteRows": "Umgelegte Reihen ebenfalls in den Papierkorb legen",
     "basis": {
       "AREA": "nach Fläche",
@@ -5884,7 +5893,7 @@
     "runningHint": "Der laufende Monat ist markiert und zählt nicht zur Summe.",
     "set": "Basislinie festlegen …",
     "edit": "Basislinie bearbeiten …",
-    "conflict": "Die Maßnahme wurde inzwischen geändert; der aktuelle Stand ist geladen. Bitte erneut speichern.",
+    "conflict": "Die Maßnahme wurde inzwischen geändert; der aktuelle Stand ist geladen. Speichern Sie erneut.",
     "status": {
       "NOT_STARTED": "Die Einsparung beginnt erst am {date} (Maßnahme noch nicht umgesetzt); bis dahin gibt es nur die geplante Einsparung.",
       "NO_BASELINE": "Ohne Basislinie gibt es keine gemessene Einsparung.",
@@ -5925,8 +5934,8 @@
       "remove": "Basislinie entfernen"
     },
     "problem": {
-      "model": "Bitte ein Modell wählen.",
-      "row": "Bitte eine Reihe wählen.",
+      "model": "Wählen Sie ein Modell.",
+      "row": "Wählen Sie eine Reihe.",
       "from": "Das Datum ist ungültig.",
       "months": "Die Monate der Basislinie müssen zwischen 1 und 36 liegen."
     }
@@ -6036,11 +6045,14 @@
       "downloading": "Wird geladen …",
       "delete": "Löschen",
       "cancel": "Abbrechen",
-      "deleteQuestion": "Möchten Sie das Paket „{name}“ löschen? Es kann danach nicht mehr heruntergeladen werden.",
-      "cancelQuestion": "Möchten Sie den Export „{name}“ abbrechen?",
+      "deleteQuestion": "Das Paket „{name}“ wird gelöscht und kann danach nicht mehr heruntergeladen werden.",
+      "cancelQuestion": "Der Export „{name}“ wird abgebrochen.",
       "deleted": "Das Paket „{name}“ wurde gelöscht.",
       "cancelled": "Der Export „{name}“ wird abgebrochen.",
-      "allTime": "Gesamter Zeitraum"
+      "allTime": "Gesamter Zeitraum",
+      "cancelTitle": "Export abbrechen?",
+      "deleteTitle": "Paket löschen?",
+      "cancelConfirm": "Export abbrechen"
     },
     "error": {
       "SCOPE": "Der Standort ist ungültig oder nicht lesbar.",
@@ -6114,14 +6126,14 @@
       "monthly": "Monatlich am {day}. um {time}",
       "disabled": "Ausgeschaltet",
       "runAs": "läuft als {user}",
-      "runAsMissing": "Kein gültiger Eigentümer – bitte erneut speichern.",
+      "runAsMissing": "Kein gültiger Eigentümer. Speichern Sie den Zeitplan erneut.",
       "runAsError": "Kein gültiger Eigentümer",
       "edit": "Bearbeiten",
       "editOf": "{name} bearbeiten",
       "run": "Jetzt ausführen",
       "runStarted": "„{name}“ wurde gestartet. Den Fortschritt sehen Sie im Bereich „Export“.",
       "delete": "Löschen",
-      "deleteQuestion": "Möchten Sie den geplanten Export „{name}“ löschen? Er wird in den Papierkorb verschoben.",
+      "deleteQuestion": "Der geplante Export „{name}“ wird in den Papierkorb verschoben.",
       "deleted": "Der geplante Export „{name}“ wurde in den Papierkorb verschoben.",
       "saved": "Der geplante Export „{name}“ wurde gespeichert.",
       "enabled": "Eingeschaltet",
@@ -6153,7 +6165,8 @@
       "recipients": "Empfänger",
       "recipientsHint": "Mehrere Adressen mit Komma trennen. Pakete bis 15 MB werden angehängt, größere stehen 7 Tage in der Web-App zum Herunterladen bereit.",
       "runAsHint": "Beim Speichern werden Sie als Eigentümer eingetragen: Der Export läuft künftig mit Ihren Rechten.",
-      "moreOf": "Weitere Aktionen für {name}"
+      "moreOf": "Weitere Aktionen für {name}",
+      "deleteTitle": "Geplanten Export löschen?"
     },
     "purge": {
       "title": "Organisation endgültig löschen",
@@ -6274,7 +6287,7 @@
       "reasonPlaceholder": "z. B. Absenkung über die Feiertage"
     },
     "value": {
-      "notNumber": "Bitte eine Zahl eingeben.",
+      "notNumber": "Geben Sie eine Zahl ein.",
       "belowMin": "Der Wert liegt unter dem Minimum {min}.",
       "aboveMax": "Der Wert liegt über dem Maximum {max}.",
       "step": "Der Wert muss in Schritten von {step} ab {base} liegen."
@@ -6286,7 +6299,7 @@
       "step": "Schritt {step}"
     },
     "error": {
-      "network": "Der Server ist nicht erreichbar. Bitte später erneut versuchen.",
+      "network": "Der Server ist nicht erreichbar. Versuchen Sie es später erneut.",
       "NO_EXECUTE": "Sie dürfen mit dieser Steuerung nicht schalten.",
       "DISABLED": "Die Steuerung ist deaktiviert.",
       "INVALID_VALUE": "Der Wert ist für diese Steuerung nicht zulässig.",
@@ -6297,7 +6310,7 @@
       "NOT_CANCELLABLEWith": "Der Vorgang kann nicht mehr abgebrochen werden: {value} ({status}).",
       "NOTIFIER_UNREACHABLE": "JENotifier ist nicht erreichbar (seit zwei Minuten kein Lebenszeichen). Der Wert wurde nicht gesendet.",
       "NOT_AVAILABLE": "Steuerung ist auf diesem Server noch nicht eingerichtet (Datenbank-Migration fehlt).",
-      "session": "Die Anmeldung ist abgelaufen. Bitte neu anmelden.",
+      "session": "Die Anmeldung ist abgelaufen. Melden Sie sich erneut an.",
       "notFound": "Die Steuerung gibt es nicht mehr oder Sie dürfen sie nicht sehen.",
       "server": "Der Server hat den Vorgang abgelehnt (Fehler {status})."
     },
@@ -6371,7 +6384,7 @@
     "intro": "Eine Verbrauchsreihe pro Zähler aus mehreren Quellen: Leittechnik, Lastgang, Ablesungen und Rechnungen. Je Zeitraum zählt die erste gültige Quelle mit Werten, Lücken füllt die nächste. Jeder Wert zeigt, woher er stammt.",
     "site": "Standort",
     "chooseSite": "Standort wählen",
-    "noSite": "Bitte einen Standort wählen.",
+    "noSite": "Wählen Sie einen Standort.",
     "loading": "Wird geladen …",
     "empty": "An diesem Standort gibt es noch keine zusammengeführten Reihen.",
     "listLabel": "Zusammengeführte Reihen",
@@ -6380,8 +6393,8 @@
     "disabled": "Ausgeschaltet",
     "edit": "Bearbeiten",
     "delete": "Löschen",
-    "deleteTitle": "Reihe löschen",
-    "deleteQuestion": "„{name}“ samt Ergebnisreihe in den Papierkorb legen?",
+    "deleteTitle": "Reihe löschen?",
+    "deleteQuestion": "„{name}“ wird samt Ergebnisreihe in den Papierkorb verschoben.",
     "created": "„{name}“ angelegt. Der JEDataProcessor berechnet die Werte im nächsten Lauf.",
     "saved": "„{name}“ gespeichert. Die Werte werden im nächsten Lauf neu berechnet.",
     "deleted": "„{name}“ liegt im Papierkorb.",
@@ -6493,7 +6506,7 @@
       "back": "Zurück",
       "next": "Weiter",
       "create": "Anlegen",
-      "conflict": "Die Reihe wurde inzwischen geändert und neu geladen. Bitte die Änderung erneut vornehmen."
+      "conflict": "Die Reihe wurde inzwischen geändert und neu geladen. Nehmen Sie die Änderung erneut vor."
     },
     "problem": {
       "noSources": "Mindestens eine Quelle wählen.",

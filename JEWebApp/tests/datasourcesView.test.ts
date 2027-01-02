@@ -359,7 +359,7 @@ describe('data source detail', () => {
     /* without the folder of the data row */
     d.querySelector<HTMLFormElement>('form')!.dispatchEvent(new Event('submit'))
     await flushPromises()
-    expect(d.querySelector('.iso-field-error')!.textContent).toBe('Bitte wählen Sie den Ordner der Datenreihe.')
+    expect(d.querySelector('.iso-field-error')!.textContent).toBe('Wählen Sie den Ordner der Datenreihe.')
     expect(post).not.toHaveBeenCalled()
 
     ;(d.querySelector('[data-action="folder"]') as HTMLElement).click()

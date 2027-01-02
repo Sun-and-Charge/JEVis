@@ -275,7 +275,7 @@ const badgeVariant = (state: string): BadgeVariant => BADGE_VARIANTS[state] ?? '
                 </button>
               </td>
               <td v-for="c in visible" :key="c.id" :class="{ nowrap: c.nowrap, num: c.numeric, 'iso-text': !c.nowrap && !c.numeric }">
-                <a v-if="href(c, row)" :href="href(c, row)!" target="_blank" rel="noopener noreferrer" class="iso-link">{{ cell(c, row) }}</a>
+                <a v-if="href(c, row)" :href="href(c, row)!" :title="href(c, row)!" target="_blank" rel="noopener noreferrer" class="iso-link">{{ cell(c, row) }}</a>
                 <StatusBadge v-else-if="c.badge?.(row)" :variant="badgeVariant(c.badge(row)!)">{{ cell(c, row) }}</StatusBadge>
                 <template v-else>{{ cell(c, row) }}</template>
               </td>

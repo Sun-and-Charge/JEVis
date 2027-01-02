@@ -296,7 +296,8 @@
 }
 
 .inv-items td {
-  overflow-wrap: anywhere;
+  overflow-wrap: break-word;
+  hyphens: auto;
 }
 
 .inv-items td.nowrap {

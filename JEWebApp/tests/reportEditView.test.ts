@@ -229,7 +229,7 @@ describe('report editor view (mocked API)', () => {
     Object.defineProperty(input.element, 'files', { value: [new File(['x'], 'Vorlage.pdf')], configurable: true })
     await input.trigger('change')
     expect(client.postForm).not.toHaveBeenCalled()
-    expect(w.find('.rep-tpl-error').text()).toBe('Bitte eine DOCX-Datei wählen.')
+    expect(w.find('.rep-tpl-error').text()).toBe('Wählen Sie eine DOCX-Datei.')
     await w.find('.rep-tpl-download[data-kind="xlsx"]').trigger('click')
     await flushPromises()
     expect(client.getBlob).toHaveBeenCalledWith('/web/reports/24001/template?kind=xlsx')

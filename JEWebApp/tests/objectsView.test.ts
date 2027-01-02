@@ -437,7 +437,7 @@ describe('actions', () => {
     await action(w, 'delete')
     await flushPromises()
     const dlg = dialogs().at(-1)!
-    expect(dlg.textContent).toContain('in den Papierkorb legen')
+    expect(dlg.textContent).toContain('in den Papierkorb verschoben')
     const ok = Array.from(dlg.querySelectorAll('button')).find((b) => b.textContent!.trim() === 'Löschen')!
     ok.click()
     await flushPromises()

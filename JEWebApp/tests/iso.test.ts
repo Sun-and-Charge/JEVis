@@ -310,3 +310,13 @@ describe('iso formatting', () => {
     expect(safeFileName('')).toBe('download')
   })
 })
+
+describe('legal register links (design review finding 19)', () => {
+  it('shows the domain instead of the raw address', async () => {
+    const { linkLabel } = await import('../src/iso/legal')
+    expect(linkLabel('https://www.gesetze-im-internet.de/geg/__1.html')).toBe('gesetze-im-internet.de')
+    expect(linkLabel('http://example.org/a/b?c=1')).toBe('example.org')
+    expect(linkLabel('siehe Ordner 3')).toBe('siehe Ordner 3')
+    expect(linkLabel(null)).toBe('')
+  })
+})

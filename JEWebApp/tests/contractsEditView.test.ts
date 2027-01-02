@@ -187,8 +187,8 @@ describe('contracts: editing (E6.2)', () => {
     await w.find('[role="dialog"] form').trigger('submit')
     await flushPromises()
     expect(post).not.toHaveBeenCalled()
-    expect(w.text()).toContain('Bitte einen Ordner wählen.')
-    expect(w.text()).toContain('Bitte einen Namen eingeben.')
+    expect(w.text()).toContain('Wählen Sie einen Ordner.')
+    expect(w.text()).toContain('Geben Sie einen Namen ein.')
 
     await field(w, 'Art').setValue('Gas Supply Contractor')
     await field(w, 'Ordner').setValue('601')
@@ -273,7 +273,7 @@ describe('contracts: editing (E6.2)', () => {
     expect(put).not.toHaveBeenCalled()
     const problems = table().find('.ctr-rng-problem-row').text()
     expect(problems).toContain('Zeile 2:')
-    expect(problems).toContain('Bitte alle Felder ausfüllen.')
+    expect(problems).toContain('Füllen Sie alle Felder aus.')
 
     await table().find('input[aria-label="Von, Zeile 2"]').setValue('100')
     await table().find('input[aria-label="Bis, Zeile 2"]').setValue('80')
@@ -303,7 +303,7 @@ describe('contracts: editing (E6.2)', () => {
     await panel(w).find('.ctr-rng-remove').trigger('click')
     await submit(w)
     expect(put).not.toHaveBeenCalled()
-    expect(panel(w).text()).toContain('Bitte mindestens eine Zeile eintragen.')
+    expect(panel(w).text()).toContain('Tragen Sie mindestens eine Zeile ein.')
   })
 
   it('writes a new price with comma and the 1st of next month; an overwrite needs "Trotzdem speichern"', async () => {
@@ -328,7 +328,7 @@ describe('contracts: editing (E6.2)', () => {
     await price.find('form').trigger('submit')
     await flushPromises()
     expect(post).not.toHaveBeenCalled()
-    expect(price.text()).toContain('Bitte eine Zahl eingeben')
+    expect(price.text()).toContain('Geben Sie eine Zahl ein')
 
     await price.find('input[inputmode="decimal"]').setValue('0,2875')
     expect(panel(w).find('.ctr-close').text()).toBe('Schließen')
@@ -368,7 +368,7 @@ describe('contracts: editing (E6.2)', () => {
     await price.find('form').trigger('submit')
     await flushPromises()
     expect(post).not.toHaveBeenCalled()
-    expect(price.text()).toContain('Bitte eine ganze Zahl eingeben.')
+    expect(price.text()).toContain('Geben Sie eine ganze Zahl ein.')
   })
 
   it('shows the history and deletes a value after the question', async () => {
@@ -384,7 +384,7 @@ describe('contracts: editing (E6.2)', () => {
     expect(rows.map((r) => r.text())).toEqual(['01.01.20260,28 €/kWhLöschen', '01.01.20250,31 €/kWh'])
     await rows[0].find('.ctr-price-delete').trigger('click')
     await flushPromises()
-    expect(dialogs()[1].textContent).toContain('Den Wert 0,28 €/kWh von „Arbeitspreis HT“ ab 01.01.2026 löschen?')
+    expect(dialogs()[1].textContent).toContain('Der Wert 0,28 €/kWh von „Arbeitspreis HT“ ab 01.01.2026 wird gelöscht.')
     dialogs()[1].querySelector<HTMLButtonElement>('.edit-submit')!.click()
     await flushPromises()
     expect(del).toHaveBeenCalledWith('/web/contracts/objects/23901/values?attribute=Energy+Price+HT&timestamp=2026-01-01T00%3A00%3A00.000%2B01%3A00')
@@ -419,7 +419,7 @@ describe('contracts: editing (E6.2)', () => {
     await openEdit(w)
     await panel(w).find('.ctr-delete').trigger('click')
     await flushPromises()
-    expect(dialogs()[1].textContent).toContain('in den Papierkorb verschieben?')
+    expect(dialogs()[1].textContent).toContain('wird in den Papierkorb verschoben.')
     dialogs()[1].querySelector<HTMLButtonElement>('.edit-submit')!.click()
     await flushPromises()
     expect(del).toHaveBeenLastCalledWith('/web/contracts/objects/23901?version=2026-01-01T00%3A00%3A00.000%2B01%3A00&confirm=false')
@@ -481,7 +481,7 @@ describe('contracts: editing (E6.2)', () => {
     await panel(w).find('.ctr-close').trigger('click')
     await flushPromises()
     expect(dialogs()).toHaveLength(2)
-    expect(dialogs()[1].textContent).toContain('Die Änderungen wurden nicht gespeichert.')
+    expect(dialogs()[1].textContent).toContain('Die Änderungen wurden nicht gespeichert')
     dialogs()[1].querySelectorAll<HTMLButtonElement>('button.btn-secondary')[0].click()
     await flushPromises()
     expect(dialogs()).toHaveLength(1)

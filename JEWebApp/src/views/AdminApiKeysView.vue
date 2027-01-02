@@ -232,7 +232,7 @@ async function confirmDelete() {
 
     <ConfirmDialog
       v-if="deleting"
-      :title="t('admin.apikeys.delete')"
+      :title="t('admin.apikeys.deleteTitle')"
       :message="t('admin.apikeys.deleteQuestion', { name: deleting.name })"
       :confirm-label="t('admin.apikeys.delete')"
       :busy="busy"

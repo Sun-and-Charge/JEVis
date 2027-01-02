@@ -295,7 +295,7 @@ describe('reading page', () => {
     await dialog(w).find('form').trigger('submit')
     await flushPromises()
     expect(post).not.toHaveBeenCalled()
-    expect(dialog(w).text()).toContain('Bitte eine Zahl eingeben.')
+    expect(dialog(w).text()).toContain('Geben Sie eine Zahl ein.')
 
     const leaving = router.push('/')
     await flushPromises()

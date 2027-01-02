@@ -358,9 +358,9 @@ describe('reading rounds view', () => {
     await dialog(w).find('form').trigger('submit')
     await flushPromises()
     expect(post).not.toHaveBeenCalled()
-    expect(dialog(w).text()).toContain('Bitte einen Namen eingeben.')
-    expect(dialog(w).text()).toContain('Bitte mindestens einen Ableser wählen.')
-    expect(dialog(w).text()).toContain('Bitte mindestens einen Zähler hinzufügen.')
+    expect(dialog(w).text()).toContain('Geben Sie einen Namen ein.')
+    expect(dialog(w).text()).toContain('Wählen Sie mindestens einen Ableser.')
+    expect(dialog(w).text()).toContain('Fügen Sie mindestens einen Zähler hinzu.')
     expect(document.activeElement?.id).toBe(field(w, 'name').attributes('id'))
 
     await field(w, 'name').setValue('Wasser Quartal')
@@ -442,7 +442,7 @@ describe('reading rounds view', () => {
     /* closing asks first */
     await button(dialog(w), 'Abbrechen')!.trigger('click')
     await flushPromises()
-    expect(w.text()).toContain('Die Änderungen wurden nicht gespeichert.')
+    expect(w.text()).toContain('Die Änderungen wurden nicht gespeichert')
     await button(w, 'Verwerfen')!.trigger('click')
     await flushPromises()
     expect(dialog(w).exists()).toBe(false)
@@ -498,7 +498,7 @@ describe('reading rounds view', () => {
   it('deletes a round with its version after asking', async () => {
     const { wrapper: w, del } = await mountView('/readings?view=rounds')
     await byLabel(w, '„Monatsablesung Musterwerk“ löschen')!.trigger('click')
-    expect(w.text()).toContain('„Monatsablesung Musterwerk“ in den Papierkorb verschieben?')
+    expect(w.text()).toContain('„Monatsablesung Musterwerk“ wird in den Papierkorb verschoben.')
     await w.find('[role="dialog"] .edit-submit').trigger('click')
     await flushPromises()
     expect(del).toHaveBeenCalledWith('/web/reading-rounds/7001?version=v1')

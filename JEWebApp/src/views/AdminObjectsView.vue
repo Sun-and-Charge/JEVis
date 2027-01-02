@@ -415,7 +415,7 @@ const forbidden = computed(() => admin.loaded && !admin.visible && !nav.configur
     />
     <ConfirmDialog
       v-if="dialog?.action === 'delete' && dialog.detail"
-      :title="t('objects.action.delete')"
+      :title="t('objects.deleteTitle')"
       :message="t('objects.deleteQuestion', { name: nodeName(dialog.detail.object) })"
       :confirm-label="t('objects.action.delete')"
       :busy="busy"

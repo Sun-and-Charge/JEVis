@@ -90,7 +90,7 @@ describe('action plans: editing (E2)', () => {
     expect(post).not.toHaveBeenCalled()
     const title = control(w, 'Titel')
     expect(title.attributes('aria-invalid')).toBe('true')
-    expect(document.getElementById(title.attributes('aria-describedby')!)?.textContent).toContain('Bitte ausfüllen')
+    expect(document.getElementById(title.attributes('aria-describedby')!)?.textContent).toContain('Füllen Sie das Feld aus')
 
     await title.setValue('Musterwerk Beleuchtung')
     await control(w, 'Status').setValue('Done')

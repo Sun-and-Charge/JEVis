@@ -268,7 +268,7 @@ async function doDeleteRange() {
 
   <ConfirmDialog
     v-if="confirmOne"
-    :title="t('objects.deleteSample')"
+    :title="t('objects.deleteSampleTitle')"
     :message="t('objects.deleteSampleQuestion', { time: tsText(confirmOne.ts, locale) })"
     :confirm-label="t('objects.delete')"
     :busy="busy"
@@ -282,7 +282,7 @@ async function doDeleteRange() {
   </ConfirmDialog>
   <ConfirmDialog
     v-if="confirmRange"
-    :title="t('objects.deleteRange')"
+    :title="t('objects.deleteRangeTitle')"
     :message="t('objects.deleteRangeQuestion', { from: tsText(isoWithOffset(fromDateTimeInput(rangeFrom)!), locale), until: tsText(isoWithOffset(fromDateTimeInput(rangeUntil)!), locale) })"
     :confirm-label="t('objects.delete')"
     :busy="busy"

@@ -133,7 +133,7 @@ describe('energy certificates (BA-07)', () => {
     await w.find('[role="dialog"] form').trigger('submit')
     await flushPromises()
     expect(put).toHaveBeenCalledWith('/web/certificates/100', expect.objectContaining({ version: V1 }))
-    expect(w.text()).toContain('Bitte nur Benutzer oder Gruppen wählen.')
+    expect(w.text()).toContain('Wählen Sie nur Benutzer oder Gruppen.')
   })
 
   it('requests a transfer', async () => {

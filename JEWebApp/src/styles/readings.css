@@ -980,7 +980,8 @@ p.rd-review-ignore-note {
     padding: 3pt 4pt;
     text-align: left;
     vertical-align: top;
-    overflow-wrap: anywhere;
+    overflow-wrap: break-word;
+  hyphens: auto;
   }
 
   .rd-print-table td {

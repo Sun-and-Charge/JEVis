@@ -39,11 +39,17 @@ export function targetText(target: TargetValue | null | undefined, t: Translate)
   return t('registers.targetHidden')
 }
 
+/** Year attributes ("Year of Construction"): plain "2011", never "2.011". */
+function isYearColumn(column: { key?: string; name?: string }): boolean {
+  return /\byear\b|jahr/i.test(column.key ?? '') || /\byear\b|jahr/i.test(column.name ?? '')
+}
+
 /** An attribute value formatted by its column type (NUMBER with locale and unit, BOOLEAN as yes/no, DATE local). */
-export function formatAttribute(value: RegisterValue | undefined, column: Pick<RegisterColumn, 'type' | 'unit'>, locale: string, t: Translate): string {
+export function formatAttribute(value: RegisterValue | undefined, column: Pick<RegisterColumn, 'type' | 'unit'> & { key?: string; name?: string }, locale: string, t: Translate): string {
   if (value == null || value === '') return ''
   if (isFileValue(value)) return value.file
   if (isTargetValue(value)) return targetText(value, t)
+  if (isNumber(value) && !column.unit && isYearColumn(column)) return String(Math.trunc(value))
   switch (column.type) {
     case 'NUMBER':
       return isNumber(value) ? numberWithUnit(value, column.unit, locale) : String(value)

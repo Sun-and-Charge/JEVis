@@ -123,7 +123,7 @@ export const LEGAL_COLUMNS: ColumnDef<LegalRow>[] = [
   dateColumn('examinationDate', 'iso.legal.col.examinationDate'),
   textColumn('category', 'iso.legal.col.category', (o) => o.category),
   textColumn('scope', 'iso.legal.col.scope', (o) => o.scope),
-  { id: 'link', label: 'iso.legal.col.link', text: (r) => r.item.link ?? '', href: (r) => safeLink(r.item.link) },
+  { id: 'link', label: 'iso.legal.col.link', text: (r) => linkLabel(r.item.link), href: (r) => safeLink(r.item.link) },
   textColumn('description', 'iso.legal.col.description', (o) => o.description),
   textColumn('importance', 'iso.legal.col.importance', (o) => o.importance),
   {
@@ -138,6 +138,14 @@ export const LEGAL_COLUMNS: ColumnDef<LegalRow>[] = [
 export const DEFAULT_LEGAL_COLUMNS = ['nr', 'title', 'designation', 'issueDate', 'currentVersionDate', 'relevant', 'examinationDate', 'category', 'scope', 'link']
 
 /** Only http(s) links are rendered (the server checks it as well). */
+/** Short text of a link (design system 10): the domain without "www.", e.g. "gesetze-im-internet.de"; the full
+ * address stays in the tooltip. Not a link → the text as it is. */
+export function linkLabel(link: string | null | undefined): string {
+  const safe = safeLink(link)
+  if (!safe) return link ?? ''
+  return new URL(safe).hostname.replace(/^www\./, '')
+}
+
 export function safeLink(link: string | null | undefined): string | null {
   if (!link) return null
   try {

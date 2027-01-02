@@ -23,7 +23,7 @@ import EntryDialog from '../components/edit/EntryDialog.vue'
 import NoteDialog from '../components/edit/NoteDialog.vue'
 import { formatEntryTime } from '../edit/entry'
 import type { OptionContext } from '../analysis/options'
-import { browserTimeZone, dataRequest, settingsFromQuery, settingsToQuery, shiftRange, type AnalysisSettings } from '../analysis/settings'
+import { browserTimeZone, dataRequest, settingsFromQuery, viewDefaults, settingsToQuery, shiftRange, type AnalysisSettings } from '../analysis/settings'
 import AnalysisChart from '../components/analysis/AnalysisChart.vue'
 import AnalysisToolbar from '../components/analysis/AnalysisToolbar.vue'
 import AnalysisEditPanel from '../components/analysis/edit/AnalysisEditPanel.vue'
@@ -52,7 +52,7 @@ let configSeq = 0
 let dataSeq = 0
 
 const title = computed(() => (config.value ? config.value.names?.[locale.value] || config.value.name : ''))
-const settings = computed<AnalysisSettings>(() => settingsFromQuery(route.query, config.value?.defaults))
+const settings = computed<AnalysisSettings>(() => settingsFromQuery(route.query, viewDefaults(config.value)))
 /** compares settings without object identity (the query object changes on every navigation) */
 const settingsKey = computed(() => JSON.stringify(settingsToQuery(settings.value)))
 

@@ -3,7 +3,7 @@
 import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { formatIsoDate } from '../../iso/format'
-import { relevanceState, safeLink, type LegalRow } from '../../iso/legal'
+import { linkLabel, relevanceState, safeLink, type LegalRow } from '../../iso/legal'
 import IsoAttachments from './IsoAttachments.vue'
 import IsoItemActions from './IsoItemActions.vue'
 
@@ -41,7 +41,7 @@ const general = computed(() =>
         <dd>{{ t('iso.legal.relevance.' + relevanceState(o)) }}</dd>
         <dt>{{ t('iso.legal.col.link') }}</dt>
         <dd>
-          <a v-if="link" :href="link" target="_blank" rel="noopener noreferrer">{{ o.link }}<span class="visually-hidden"> {{ t('iso.externalLink') }}</span></a>
+          <a v-if="link" :href="link" :title="link" target="_blank" rel="noopener noreferrer">{{ linkLabel(o.link) }}<span class="visually-hidden"> {{ t('iso.externalLink') }}</span></a>
           <template v-else>{{ t('modules.none') }}</template>
         </dd>
         <template v-for="[label, value] in general" :key="label">
